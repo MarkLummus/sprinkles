@@ -612,6 +612,17 @@ textarea {
   outline-offset: var(--focus-outline-offset);
 }
 
+/* A menu whose focus has moved to its hidden stop (Select.jsx,
+   bug-p12-tab-stuck-on-style-menu): on the iPad, once a select's list closes,
+   focus waits on the stop right after it so the next hardware Tab reaches the
+   page. The select wears the ring meanwhile, on plain :focus, because the move
+   is script focus and usually follows a tap, where WebKit draws no
+   :focus-visible. */
+select:has(+ .select-stop:focus) {
+  outline: var(--focus-outline-width) solid var(--sheet-ink);
+  outline-offset: var(--focus-outline-offset);
+}
+
 .versions__ceremony {
   margin-top: var(--gap-xs);
 }

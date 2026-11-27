@@ -8,6 +8,7 @@ import { FieldFeedback } from './FieldFeedback.jsx';
 import { Button } from './Button.jsx';
 import { holdReturn, stripNewlines } from './oneLineField.js';
 import { Checkbox } from './Checkbox.jsx';
+import { Select } from './Select.jsx';
 import { FoldRow } from './FoldRow.jsx';
 import { useFold } from './useBelowDesktop.js';
 
@@ -300,7 +301,7 @@ export function VersionRow({
                 {`${recordDateWords(citable[0].churn.churnDate)}${citable[0].churn.atTheMachine ? ` · ${citable[0].churn.atTheMachine}` : ''}`}
               </label>
             ) : (
-              <select
+              <Select
                 className="ink-field"
                 disabled={saveAction !== null}
                 value={penDraft.citedBatchId ?? ''}
@@ -315,7 +316,7 @@ export function VersionRow({
                     {recordDateWords(batch.churn.churnDate)}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </fieldset>
 

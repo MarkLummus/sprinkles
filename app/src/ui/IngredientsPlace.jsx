@@ -6,6 +6,7 @@ import { FIGURE_SPECS, figureLabelText } from '../domain/figures.js';
 import { ingredientCountWords } from './countWords.js';
 import { basisWord } from './IngredientTable.jsx';
 import { Button } from './Button.jsx';
+import { Select } from './Select.jsx';
 import { PAGE_LOAD_ERROR } from './RecipePage.jsx';
 import { holdReturn, stripNewlines } from './oneLineField.js';
 
@@ -205,14 +206,10 @@ export function IngredientsList({ records }) {
         </label>
         <label className="notebook-field ing__field ing__field--category">
           <span className="notebook-caption">Category</span>
-          {/* The tabindex scan cannot see a select, and WebKit without
-              Safari's tab-to-highlight preference Tabs only into controls
-              that carry an explicit tabindex (D-15). */}
-          <select
+          <Select
             className="ink-field"
             value={category}
             onChange={(event) => setCategory(event.target.value)}
-            tabIndex={0}
           >
             <option value={ALL}>{ALL}</option>
             {categories.map((word) => (
@@ -220,7 +217,7 @@ export function IngredientsList({ records }) {
                 {capitalised(word)}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </form>
       <div className="ing__status">

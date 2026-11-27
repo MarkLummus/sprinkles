@@ -42,7 +42,7 @@ function ruleFor(selector) {
 }
 
 describe('the outline split — focus reads heavier than state (D-14, 03.3.1.1 tenth round)', () => {
-  test('exactly four rules declare outline through --focus-outline-width: the global :focus-visible rule, the date input\'s :focus rule, the landing-focus exception, and the battery\'s focus-on-box rule (D-14, D-07, 03.3-06, G-03.3-1, 04-10)', () => {
+  test('exactly five rules declare outline through --focus-outline-width: the global :focus-visible rule, the date input\'s :focus rule, the landing-focus exception, the parked menu\'s ring, and the battery\'s focus-on-box rule (D-14, D-07, 03.3-06, G-03.3-1, 04-10, bug-p12-tab-stuck-on-style-menu)', () => {
     // `.is-landing-focus:focus` is a documented, self-clearing exception
     // (VersionRow.jsx): the fork's landing .focus() call follows a
     // mouse-driven Save click, so Chrome's :focus-visible heuristic draws
@@ -51,12 +51,16 @@ describe('the outline split — focus reads heavier than state (D-14, 03.3.1.1 t
     // option is a <label>, so the ring reads through :has() on the
     // opacity-0 radio's own :focus-visible, never on the input itself. The
     // date input's :focus rule (04-10) stands because WebKit never matches
-    // :focus-visible on it: focus lives in its inner segments.
+    // :focus-visible on it: focus lives in its inner segments. The parked
+    // menu's ring (Select.jsx) draws on a select while focus waits on the
+    // hidden stop right after it, on plain :focus, because that move is
+    // script focus, usually after a tap.
     const matches = rules.filter((r) => /outline:\s*var\(--focus-outline-width\)/.test(r.declarations));
     expect(matches.map((r) => r.selector)).toEqual([
       ':focus-visible',
       "input[type='date']:focus",
       '.is-landing-focus:focus',
+      'select:has(+ .select-stop:focus)',
       ".axis-mark__stop:has(input[type='radio']:focus-visible), .segmented__option:has(input[type='radio']:focus-visible)",
     ]);
   });

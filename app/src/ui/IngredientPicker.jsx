@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { Button } from './Button.jsx';
+import { Select } from './Select.jsx';
 import { filterLibrary, libraryCategories } from '../domain/ingredientSearch.js';
 import { ingredientCountWords } from './countWords.js';
 import { capitalised, summaryText } from './IngredientsPlace.jsx';
@@ -71,17 +72,14 @@ export function IngredientPicker({ records, addedIds, onPick, onCancel, describe
         </label>
         <label className="notebook-field ing__field ing__field--category">
           <span className="notebook-caption">Category</span>
-          {/* The tabindex scan cannot see a select, and WebKit without Safari's
-              tab-to-highlight preference Tabs only into controls that carry an
-              explicit tabindex (D-15). */}
-          <select className="ink-field" value={category} onChange={(event) => onChangeFilters({ ...filters, category: event.target.value })} tabIndex={0}>
+          <Select className="ink-field" value={category} onChange={(event) => onChangeFilters({ ...filters, category: event.target.value })}>
             <option value={ALL}>{ALL}</option>
             {categories.map((word) => (
               <option key={word} value={word}>
                 {capitalised(word)}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </form>
       <div className="ing__status">

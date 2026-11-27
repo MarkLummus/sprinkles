@@ -1,8 +1,11 @@
-// Guards two rules. First: every link, button, radio and checkbox the app
-// renders is an explicit Tab stop, a literal tabIndex={0} on the tag. Second
-// (D-19): raw buttons, checkboxes and radios live only in the three shared
-// components (Button.jsx, Checkbox.jsx, Radio.jsx), which carry the first
-// rule for every caller; the one allowlisted button below is the exemption.
+// Guards two rules. First: every link, button, radio, checkbox and select the
+// app renders is an explicit Tab stop, a literal tabIndex={0} on the tag.
+// Second (D-19): raw buttons, checkboxes, radios and selects live only in the
+// four shared components (Button.jsx, Checkbox.jsx, Radio.jsx, Select.jsx),
+// which carry the first rule for every caller; the one allowlisted button
+// below is the exemption. Select.jsx also carries the iPad's Tab fix for a
+// menu (bug-p12-tab-stuck-on-style-menu), so a raw select anywhere else would
+// bring that bug back.
 // WebKit without the
 // tab-to-highlight preference (every browser on the iPad) Tabs only into text
 // entry and into controls that carry an explicit tabindex; Chromium Tabs to
@@ -11,15 +14,16 @@
 //
 // The per-component tests keep pinning exact tag counts on rendered markup;
 // this file pins presence everywhere, by reading every non-test .jsx under
-// app/src as text. Known blind spots: an input whose type is computed, the
-// select element, and a tag built at runtime, none of which a text scan sees.
+// app/src as text. Known blind spots: an input whose type is computed and a
+// tag built at runtime, neither of which a text scan sees.
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-// The three components that may hold a raw button, checkbox or radio (D-19).
-const SHARED_CONTROL_FILES = ['ui/Button.jsx', 'ui/Checkbox.jsx', 'ui/Radio.jsx'];
+// The four components that may hold a raw button, checkbox, radio or select
+// (D-19).
+const SHARED_CONTROL_FILES = ['ui/Button.jsx', 'ui/Checkbox.jsx', 'ui/Radio.jsx', 'ui/Select.jsx'];
 
 // The one exemption, to both rules. A stale entry fails the real-tree test,
 // so it cannot outlive its tag.
@@ -61,12 +65,12 @@ function tagEnd(source, from) {
   return source.length;
 }
 
-// Every in-scope tag: an a, Link, NavLink or button, or an input whose
-// literal type is radio or checkbox.
+// Every in-scope tag: an a, Link, NavLink, button or select, or an input
+// whose literal type is radio or checkbox.
 function inScopeTags(file, source) {
   const clean = stripComments(source);
   const tags = [];
-  for (const match of clean.matchAll(/<(a|Link|NavLink|button|input)(?=[\s/>])/g)) {
+  for (const match of clean.matchAll(/<(a|Link|NavLink|button|select|input)(?=[\s/>])/g)) {
     const text = clean.slice(match.index, tagEnd(clean, match.index + match[0].length));
     const name = match[1];
     if (name === 'input' && !/\btype=(?:"(?:radio|checkbox)"|'(?:radio|checkbox)')/.test(text)) continue;
@@ -80,12 +84,12 @@ function scanSource(file, source) {
   return inScopeTags(file, source).filter((tag) => !tag.text.includes('tabIndex={0}'));
 }
 
-// The second rule: any in-scope button, or radio/checkbox input, found in a
-// file that is not one of the shared components. A tabIndex={0} does not save
-// it; the call site should render the shared component instead.
+// The second rule: any in-scope button, select, or radio/checkbox input,
+// found in a file that is not one of the shared components. A tabIndex={0}
+// does not save it; the call site should render the shared component instead.
 function rawControlsOutsideShared(file, source) {
   if (SHARED_CONTROL_FILES.includes(file)) return [];
-  return inScopeTags(file, source).filter((tag) => tag.name === 'button' || tag.name === 'input');
+  return inScopeTags(file, source).filter((tag) => ['button', 'select', 'input'].includes(tag.name));
 }
 
 function applyAllowlist(found, allowlist) {
@@ -106,6 +110,7 @@ describe('the scan can fail: in-memory fixtures, no component read', () => {
     ['button', 'button', '<button type="button">go</button>', '<button type="button" tabIndex={0}>go</button>'],
     ['radio input', 'input', '<input type="radio" name="g" />', '<input type="radio" name="g" tabIndex={0} />'],
     ['checkbox input', 'input', '<input type="checkbox" />', '<input type="checkbox" tabIndex={0} />'],
+    ['select', 'select', '<select><option>a</option></select>', '<select tabIndex={0}><option>a</option></select>'],
   ];
 
   it.each(kinds)('a %s without tabIndex is reported with file, line and tag name', (_kind, name, untagged) => {
@@ -137,15 +142,16 @@ describe('the scan can fail: in-memory fixtures, no component read', () => {
     expect(scanSource('ui/Fixture.jsx', untagged)).toHaveLength(1);
   });
 
-  it('text, number, date and file inputs, select, textarea and look-alike names are never reported', () => {
+  it('text, number, date and file inputs, textarea and look-alike names are never reported', () => {
     const source = [
       '<input type="text" />',
       '<input type="number" />',
       '<input type="date" />',
       '<input type="file" tabIndex={-1} />',
       '<input type={kind} />',
-      '<select><option>a</option></select>',
       '<textarea />',
+      '<selection>x</selection>',
+      '<Select>x</Select>',
       '<abbr>x</abbr>',
       '<article>x</article>',
       '<LinkButton>x</LinkButton>',
@@ -187,11 +193,20 @@ describe('the scan can fail: in-memory fixtures, no component read', () => {
     expect(rawControlsOutsideShared('ui/Checkbox.jsx', checkbox)).toEqual([]);
   });
 
+  it('a raw select outside the shared components is reported by the second rule even with tabIndex={0}; Select.jsx holds its own', () => {
+    const raw = '<select className="ink-field" tabIndex={0}>\n  <option>a</option>\n</select>';
+    const found = rawControlsOutsideShared('ui/Fixture.jsx', `const a = 1;\n${raw}\n`);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ file: 'ui/Fixture.jsx', line: 2, name: 'select' });
+    expect(rawControlsOutsideShared('ui/Select.jsx', raw)).toEqual([]);
+  });
+
   it('the shared components, links and text inputs are not reported by the second rule', () => {
     const source = [
       '<Button>go</Button>',
       '<Checkbox />',
       '<Radio />',
+      '<Select className="ink-field"><option>a</option></Select>',
       '<a href="/x" tabIndex={0}>go</a>',
       '<Link to="/x" tabIndex={0}>go</Link>',
       '<input type="text" />',
@@ -231,7 +246,7 @@ describe('the scan can fail: in-memory fixtures, no component read', () => {
   });
 });
 
-describe('the real tree: every link, button, radio and checkbox under app/src is an explicit Tab stop', () => {
+describe('the real tree: every link, button, radio, checkbox and select under app/src is an explicit Tab stop', () => {
   const srcDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const labels = readdirSync(srcDir, { recursive: true })
     .map((p) => p.split(path.sep).join('/'))
@@ -270,11 +285,11 @@ describe('the real tree: raw controls stay inside the shared components', () => 
     .sort();
   const read = (label) => readFileSync(path.join(srcDir, label), 'utf8');
 
-  it('reads the three shared components', () => {
+  it('reads the four shared components', () => {
     expect(labels).toEqual(expect.arrayContaining(SHARED_CONTROL_FILES));
   });
 
-  it('raw buttons, checkboxes and radios appear only in Button.jsx, Checkbox.jsx, Radio.jsx and the one allowlisted rule', () => {
+  it('raw buttons, checkboxes, radios and selects appear only in Button.jsx, Checkbox.jsx, Radio.jsx, Select.jsx and the one allowlisted rule', () => {
     const outcome = applyAllowlist(
       labels.flatMap((label) => rawControlsOutsideShared(label, read(label))),
       ALLOWLIST,

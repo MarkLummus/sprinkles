@@ -4,6 +4,7 @@ import { shownSignedValue } from './BatchRow.jsx';
 import { useCatalog } from './CatalogContext.jsx';
 import { FieldFeedback } from './FieldFeedback.jsx';
 import { Segmented } from './Segmented.jsx';
+import { Select } from './Select.jsx';
 import { holdReturn, stripNewlines } from './oneLineField.js';
 import { FIGURE_SPECS, figureLabelText } from '../domain/figures.js';
 import { mintScaleKey, MAX_RECIPE_PROBLEMS, MAX_RECIPE_SCALES } from '../domain/catalog.js';
@@ -159,10 +160,9 @@ export function CreationSetup({ createDraft, onChange, saveMessages = null }) {
         </div>
         <div className="mk-body">
           <div className="mk-menu-wrap">
-            <select
+            <Select
               className="ink-field mk-menu"
               aria-label="Style"
-              tabIndex={0}
               value={createDraft.style ?? ''}
               onChange={handleStyle}
             >
@@ -172,7 +172,7 @@ export function CreationSetup({ createDraft, onChange, saveMessages = null }) {
                   {style.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <label className="notebook-field">
             <span className="notebook-caption">Serving temperature</span>

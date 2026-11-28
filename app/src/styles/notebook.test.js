@@ -722,7 +722,8 @@ describe("the From batch menu takes the pen's field look at every width (bug-p12
       .map((d) => d.trim().replace(/\s+/g, ' '))
       .filter(Boolean);
 
-  test("a top-level rule on the menu takes the Style menu's padding and border, the control radius and the fields' background", () => {
+  // Mark, 2026-11-28, after his iPad look: the menu's text is ink like Version name, not pen blue.
+  test("a top-level rule on the menu takes the Style menu's padding and border, the control radius, the fields' background and their ink", () => {
     const rule = rules.find((r) => r.selector === MENU_SELECTOR && r.media === undefined);
     expect(rule, `expected a top-level ${MENU_SELECTOR} rule`).toBeTruthy();
     expect(declarationList(rule)).toEqual([
@@ -730,6 +731,7 @@ describe("the From batch menu takes the pen's field look at every width (bug-p12
       'border: var(--app-rule-row) solid var(--app-divider)',
       'border-radius: var(--app-radius-control)',
       'background-color: var(--app-background)',
+      'color: var(--app-text)',
     ]);
   });
 

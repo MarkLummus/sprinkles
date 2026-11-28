@@ -999,15 +999,18 @@
    longhand because the shorthand would reset app.css's chevron image at this
    specificity. The border shorthand also stands over app.css's select:hover 2px
    border and select:disabled dashed border, as it does on the Style menu. Font
-   size and colour are left to .ink-field: 15px at a fine pointer, as the Style
-   menu has, and the 16px touch size at a coarse one, as Version name has.
-   Top-level, so the menu and the fields agree at every width. */
+   size is left to .ink-field: 15px at a fine pointer, as the Style menu has, and
+   the 16px touch size at a coarse one, as Version name has. The text is ink, as
+   Version name and the Style menu have it, not .ink-field's pen blue (Mark, on
+   the iPad, 2026-11-28). Top-level, so the menu and the fields agree at every
+   width. */
 .notebook-ceremony__batch-fieldset .ink-field {
   padding: var(--app-notebook-gap-tight) var(--gap-select-chevron-room) var(--app-notebook-gap-tight)
     var(--app-notebook-field-pad-x);
   border: var(--app-rule-row) solid var(--app-divider);
   border-radius: var(--app-radius-control);
   background-color: var(--app-background);
+  color: var(--app-text);
 }
 
 .notebook-ceremony__batch-option {

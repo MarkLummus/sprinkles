@@ -6,10 +6,10 @@ current_phase: 12
 current_phase_name: Showing a recipe's own scales and problems, and the whole loop
 status: executing
 stopped_at: Completed 12-14-PLAN.md
-last_updated: "2026-11-28T16:55:09.438Z"
+last_updated: "2026-11-28T17:16:27.564Z"
 last_activity: 2026-11-28
 last_activity_desc: Phase 12 execution started
-state_head: d4f1b6a56f6651aadc62f8683c3a24059bd05205
+state_head: da2d8301eb314d5283964bfd6030acea0cb6b815
 progress:
   total_phases: 5
   completed_phases: 4
@@ -513,6 +513,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 262 | Name Select among the shared controls in Conventions (cbe28826) | 2026-11-28 | cbe28826 | — |
 | 261128-fav | From batch menu in the Next version pen gets the App corner radius (bug-p12-from-batch-menu-square-corners); corners only, device-unverified | 2026-11-28 | b1ee18e5 | [261128-fav-from-batch-menu-square-corners-in-the-ne](./quick/261128-fav-from-batch-menu-square-corners-in-the-ne/) |
 | 261128-g9l | From batch menu takes the pen fields' border, background and padding (bug-p12-from-batch-menu-square-corners); device-unverified | 2026-11-28 | d4f1b6a5 | [261128-g9l-from-batch-menu-takes-the-pen-field-look](./quick/261128-g9l-from-batch-menu-takes-the-pen-field-look/) |
+| 265 | From batch menu text is ink like Version name (da2d8301); device-unverified | 2026-11-28 | da2d8301 | — |
 
 ### Roadmap Evolution
 

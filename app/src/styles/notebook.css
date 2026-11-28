@@ -991,6 +991,17 @@
   gap: var(--app-notebook-gap-hairline);
 }
 
+/* The From batch menu sits in this fieldset, not in label.notebook-field, so the
+   `.notebook-field .ink-field` radius never reached it, and app.css's `.ink-field`
+   and `button, select` left it square: 0px against the Why's 10px, measured in
+   WebKit and Chrome at 1366 (bug-p12-from-batch-menu-square-corners). It takes the
+   one App control radius (sketch 011 decision 38 B). Only the corner: the menu keeps
+   its chevron room, border and font. Top-level, like the field's radius, so the
+   menu and the field beside it agree at every width. */
+.notebook-ceremony__batch-fieldset .ink-field {
+  border-radius: var(--app-radius-control);
+}
+
 .notebook-ceremony__batch-option {
   display: flex;
   align-items: center;

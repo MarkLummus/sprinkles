@@ -1,495 +1,524 @@
 # Pitfalls Research
 
-**Domain:** Adding recipe creation (first version authored from scratch) to the existing Sprinkles app: React 19 + Vite 8 + JSX, react-router 8, idb 8 over IndexedDB, Vitest 5; iPad WebKit is the real device; the printed bench sheet is the working surface.
-**Researched:** 2026-10-15
-**Milestone:** v2.0 Recipe creation (subsequent milestone; nothing here is generic web advice)
-**Confidence:** HIGH for pitfalls grounded in code read this session (paths cited per item); MEDIUM for the WebKit behaviours (vendor bug reports, not Apple docs, flagged inline); LOW only where marked "unverified".
+**Domain:** Adding Cloudflare hosting, a login, and offline-first sync to an existing local-only IndexedDB app (Sprinkles v2.1, Central storage and hosting on Cloudflare)
+**Researched:** 2026-11-28
+**Confidence:** MEDIUM-HIGH. Cloudflare limits and behaviours were read from developers.cloudflare.com on 2026-11-28 (HIGH). Safari storage behaviour is from WebKit's own posts plus secondary sources (MEDIUM; the persist-versus-seven-day interaction is unresolved). Access-plus-service-worker behaviour is from community post-mortems, not Cloudflare docs (MEDIUM). Items I could not verify are marked **UNVERIFIED** and are listed in Gaps.
 
-## How to read the phase labels
+Decided by Mark and not reopened here: Cloudflare free tier, a fixed address built from `main`, a login (one maker now, invitees later), every device keeps a full offline copy, the central store starts fresh from the seed. Open and covered at the end under "Open decision": two devices change the same record offline.
 
-The roadmap does not exist yet, so each pitfall names a **working phase label**. The roadmapper should map them onto real phase numbers (v1.1 ended at Phase 7).
+## What is specific to this app
 
-| Label | Working scope |
-|-------|---------------|
-| **P-Split** | Finish the `RecipePage` split; the maker sees no change |
-| **P-Library** | Settle the coefficient conflicts, expand the library seed, record provenance |
-| **P-Scales** | Recipe-defined scales and problems: the data shape, snapshot, validation |
-| **P-Create** | Creation core: domain operations for add/remove/reorder, creation draft, atomic save, the editor in create mode |
-| **P-Entry** | Notebook "new recipe" entry, the remaining sections (targets, equipment, process, Before you start), print of a fresh recipe |
-| **P-Ingredients** | Read-only `/ingredients` place |
-| **P-UAT** | Device walk on the iPad, WebKit first, one check at a time |
+These facts, read from the repo, change which generic pitfalls bite hardest.
 
-Ordering constraint the pitfalls below keep returning to: **P-Library and P-Scales (anything that changes a stored shape or the seed) must land before P-Create makes a recipe saveable on the iPad**, because the reset-not-migrate stance ends the day a real recipe can exist (Pitfall 5).
-
----
+| Fact (source) | Why it matters for sync |
+|---|---|
+| Nothing is ever deleted from the synced stores; only `drafts` are deleted, and drafts are never exported (`repository.js` D-14, `db.js`) | Lost deletes are a non-problem as long as it stays true. The danger is inferring a delete from absence. |
+| Records carry `createdAt` only; there is no `updatedAt`, revision or owner field (`grep` of `app/src`) | There is nothing to order or conflict-check on. Sync needs a revision the server assigns. |
+| A version is editable only until it has a batch or a child; batches embed as-made snapshots; tastings and amendments are separate records (`CLAUDE.md`, PROJECT.md) | Most data is append-only and cannot conflict. The conflict surface is small: an editable version, and the recipe record. The cross-record rule "immutable once it has a batch or child" can be broken by two offline devices. |
+| Sheet code is stored on the version, derived once from its id, and `sheetCodeProblems` makes `importAll` abort the whole transaction on a clash or a changed code (`sheetCode.js`, `repository.js`) | A sync that applies pulled rows with `importAll` semantics can wedge forever on one bad row. |
+| Seed rows (library 111 entries, four seed tables, seed recipes and batches) are written at boot by `seedIfEmpty`, with fixed `createdAt` constants in the seed files (`seed.js`, `data/*.js`) | Every fresh device creates "local" rows nobody authored. Sync must not treat them as edits. (Seed row ids look fixed; confirm before building: UNVERIFIED.) |
+| The seed recipes and Mark's first-batch notes ship inside the JS bundle (`data/seed-recipes.js`, `data/batch-2026-08-02.js`) | The built files are themselves private content. A public address leaks them without any API. |
+| `DB_VERSION` is 10; a profile below 10 is dropped and reseeded; an open connection closes and reloads the tab when a newer version wants the database (`db.js`) | A future version bump can destroy local data that has not synced, and a stale tab and a new tab can disagree about schema. |
+| One bundle, no `import()`/`lazy` (`grep`), `createBrowserRouter` with real paths, no `serviceWorker` or `navigator.storage` use yet | Deep links need SPA fallback. No chunk-404 risk today; code splitting would add it. |
+| Today's device test is `vite preview --host` over the LAN (`CLAUDE.md`) | Plain http on a LAN IP is not a secure context, so a service worker cannot register there. Offline testing needs localhost or the real HTTPS address. |
 
 ## Critical Pitfalls
 
-### Pitfall 1: The creation draft is deleted by the code that restores drafts
+### Pitfall 1: Private recipes reachable on a public address before the login exists
 
-**What goes wrong:** The maker types a long creation form, closes the tab or leaves for the bench, and comes back to an empty form. Or Home never offers "Go to draft" for it.
+**What goes wrong:** The first deploy makes the whole app, including Mark's seeded recipes and batch notes baked into the bundle, readable by anyone who finds or guesses the URL. Adding Access afterwards does not unpublish what crawlers or a shared link already fetched.
 
-**Why it happens:** Every draft path in the app assumes the version already exists in the store.
-- `RecipePage.jsx` restores a draft only after `version` has loaded; when `draftMatchesVersion(record, version, batches)` is false it calls `repository.deleteDraft(versionId)` "quietly" (restore effect, ~line 500).
-- `domain/draft.js` `KINDS = ['plan', 'record', 'amend']`; an unknown kind fails the match. `fitsPlanShape` requires the payload to hold "exactly this version's rows and steps", so a draft with an added row or step cannot fit a version that has fewer.
-- `ui/RecipeList.jsx` (Home) keeps a draft only when `versions.find(v => v.id === record.versionId)` exists, so a creation draft is invisible on Home.
-- The drafts store is keyed by `versionId` (`db.js`: "one unsaved draft per version"). A creation draft has no version yet.
+**Why it happens:** A Worker gets a `workers.dev` route by default and it is public (`developers.cloudflare.com/workers/configuration/routing/workers-dev/`). Version URLs (formerly preview URLs) follow the `workers.dev` default, are public, and are separate: disabling `workers.dev` does not disable them (`.../workers/configuration/previews/`). Builds on non-production branches create or update a Preview URL (`.../workers/ci-cd/builds/`). Redeploying with Wrangler re-enables a `workers.dev` route you only disabled in the dashboard unless `workers_dev = false` is in the config. Access is deny-by-default once an application exists, but "without an Access application the published application will be available to anyone on the Internet" (`.../self-hosted-public-app/`).
 
 **How to avoid:**
-1. Add a `create` draft kind with its own fit check that does not look for a stored version. Teach `draftMatchesVersion`, Home's filter and the restore path about it, or give creation its own restore path so the version-keyed one never sees it.
-2. Allocate `recipeId` and `versionId` once, when the creation screen opens, and keep them inside the draft. Save is then idempotent (same ids), which also covers a double-tap on the iPad.
-3. One creation draft slot per device, not one per visit. If every visit to the new-recipe route allocates a new id and writes a draft once dirty, older creation drafts become orphans no screen lists. The Notebook entry should read "Continue new recipe" when a creation draft exists; Cancel is the explicit discard.
-4. Keep the existing rule that a pen never dirtied writes nothing (`draftStoredRef`), so merely opening the screen leaves no draft.
-5. Reuse the debounce, `pagehide`/`visibilitychange` flush and the "Save and Cancel drop the pending write" ordering exactly as `flushPendingDraft` and `discardDraft` do. Do not re-derive them.
+1. Create the Access application and its Allow policy before the first deploy, or make the first deploy a placeholder page with no app bundle.
+2. Put `workers_dev` and `preview_urls` explicitly in the committed Wrangler config. Decide per URL: either set them false, or protect them with the Access toggle the docs describe for `workers.dev`, Preview URLs and Deployment URLs.
+3. Use the **Emails** selector (Mark's address; later each invitee) in the Allow policy. Do not use "Login Methods = One-time PIN" as an Include: the policy docs name that as a misconfiguration that lets any valid email in.
+4. Make the first milestone phase end with a curl check from outside the login: every URL (production, a branch preview, the `workers.dev` name) answers with an Access redirect, never with `index.html` or a JS file.
+5. Do not deploy a branch build for any branch until its Preview URL is covered.
 
-**Warning signs:** A jsdom test that reloads the creation page passes only because it seeds the draft after the version exists. Home shows no draft lead after typing in creation. `draftMatchesVersion` is called with `version === undefined` anywhere.
+**Warning signs:** `curl -I` on the address returns 200 with no redirect to `*.cloudflareaccess.com`; a Preview URL appears in the Workers dashboard that Access does not list; `workers.dev` reappears after a deploy.
 
-**Phase to address:** P-Create (draft kind and restore); P-Entry (the "Continue" affordance). Prove with a reload test against a real fake-indexeddb repository, then once on the iPad.
+**Phase to address:** First phase (hosting and login together; hosting never ships ahead of the login).
 
 ---
 
-### Pitfall 2: Creating a recipe is two writes today; a failure between them leaves an orphan
+### Pitfall 2: Safari quietly deletes the device's whole local database
 
-**What goes wrong:** `saveRecipe` and `saveVersion` are separate `put`s (`repository.js`). If the second fails, or the tab closes between them, the store holds a recipe with no version (or a version with no recipe). Home's lead card reads `entry.latestVersion`; a recipe with no versions is the shape the rest of the app never expected. Separately, the draft delete is a third write, so a half-finished save can leave both the draft and the recipe.
+**What goes wrong:** On the iPad or iPhone, the IndexedDB, the service worker registration and its caches vanish. The next open boots an empty store, reseeds, and the maker's unsynced work is gone. If the sync engine then reads "I have nothing" as the truth, it pushes a bare seed over, or treats every central record as new and duplicates work.
 
-**Why it happens:** Every existing save writes one record (a child version) or one batch. Creation is the first save that must write a recipe, a version and a draft deletion together.
+**Why it happens:** WebKit's tracking prevention deletes all script-writable storage (IndexedDB, localStorage, service worker registrations and cache) "after 7 days of no user interaction with the website"; the first-party domain of **home screen web applications is exempt** (`webkit.org/tracking-prevention/`). Interaction means click, tap or keyboard entry; scrolling does not count. The counter counts days Safari was used, not calendar days (secondary sources, MEDIUM). Separately, an origin is best-effort by default and is evicted whole, least-recently-used first, under storage pressure; `navigator.storage.persist()` is granted by WebKit heuristics "like whether the website is opened as a Home Screen Web App" and never prompts (`webkit.org/blog/14403/updates-to-storage-policy/`; MDN storage quotas page). Whether a granted `persist()` also exempts a plain Safari tab from the seven-day cap is **unresolved**: WebKit's tracking-prevention page lists only home screen apps as exempt. A Home Screen app and the Safari tab of the same site have separate storage and separate cookies, so installing it later starts empty.
 
 **How to avoid:**
-- Add one repository method (working name `createRecipeAtomic`) doing one readwrite transaction over `['recipes','versions','drafts']`, written in the abort-and-quiet shape `importAll` already uses (a put the store cannot clone throws before it queues; abort by hand or the queued puts commit).
-- Do it through the seam only; `idb` stays imported by `store/db.js` alone.
-- Hold the save lock the way `versionSaveLockRef` does for Save as a new version, and clear the pending debounced draft write first so a keystroke just before Save cannot write the draft back after it was deleted (the exact race `discardDraft` documents).
-- Close audit item W1 from v1.1 is still open: `creation-roundtrip.test.js` runs `createRecipe` output through `validateStoreFile` only, never through a real fake-indexeddb round trip. Add the round-trip test with this method.
+1. Treat the central store as the recovery copy and say so in the privacy policy: a wiped device re-pulls everything it had synced.
+2. Bootstrap rule: a device with no stored sync cursor always pulls first and never pushes seed or "everything I have". An empty local store is not evidence that central should be empty.
+3. Track unsynced work explicitly (a persistent outbox of pending changes) and show a plain "N changes not synced yet" line. Sync on every save, on start, on regaining focus, not only on a timer.
+4. Call `navigator.storage.persist()` after sign-in and record the answer, but do not rely on it for Safari tabs. Recommend adding to the Home Screen on the iPad and iPhone and test that flow, since Mark's current iPad use is a Safari tab.
+5. Decide explicitly what happens to **kept drafts** (version pen, batch record, creation): the `drafts` store is local-only today. They are the most exposed data, since they by definition have not been saved. Either accept that a seven-day wipe takes them (and keep Export available), or sync them as a separate, last-writer-per-device record. Surface this to Mark; do not decide silently.
+6. Keep Export working (`transfer.js`) as the offline safety net and make it reachable from the same place as the unsynced-changes line.
 
-**Warning signs:** Two `await repository.save...` lines in a save handler. A creation test that mocks the repository. A recipe visible in `listRecipes()` but absent from Home after a forced failure.
+**Warning signs:** After a week away the iPad opens on the first-run seed; the service worker is gone (`navigator.serviceWorker.getRegistration()` returns nothing); a freshly booted device pushes rows to central before pulling.
 
-**Phase to address:** P-Create.
+**Phase to address:** Sync design phase (bootstrap and outbox), then offline-shell phase (persist call, install guidance, device check).
 
 ---
 
-### Pitfall 3: Reconciling the dataset conflicts by picking numbers, not by deciding what each number means
+### Pitfall 3: A service worker strands an old app version against a newer schema or API
 
-**What goes wrong:** Dextrose PAC 174.8 vs 190 and salt 586 vs 580 are resolved by overwriting one with the other, or the whole 103-row seed is converted by script and trusted. Figures then move for existing recipes, or two recipes using "dextrose" disagree, or the Ingredients place shows a value that no stored version carries.
+**What goes wrong:** A cache-first shell keeps serving build N after build N+1 (with a new `DB_VERSION` or a new sync payload shape) is live. The old code pulls records written by the new code, does not know their fields, and pushes them back with those fields dropped. Or a newer tab opens the database at version 11, the old tab's `blocking` handler closes it and reloads, and the reload is served by the same stale worker, looping back to the old shell.
 
-**Why it happens (all verified in the files):**
-- The two candidates are **different bases, not just different numbers.** `data/library.js` stores dextrose as `sugar: 1, pac: 190` (a solids-basis constant with the sugar share at 1). The seed DB (`~/Downloads/sprinkles-ingredient-seed-db.json`) stores `sugars_pct: 92, pac: 174.8` "as-is" (190 x 92% solids). Mixing 174.8 with `sugar: 1`, or 190 with `sugars_pct 92`, double-counts or drops the 8% bound water.
-- **The seed DB contradicts itself.** Its `pac_provenance` says "calculated as-is ... x 92% solids" while its note says "PAC 190 on solids basis (=174.8 if water folded in - do NOT)". One row, two instructions.
-- **Salt is a science question, not a transcription.** The seed DB's own note flags 586 as ignoring NaCl dissociation (true effect near 1170 by van't Hoff) and says "verify the convention before shipping". The existing library uses 580. Choosing 586 vs 580 does not answer it.
-- **Ids collide.** The library's keys (`dextrose`, `salt`, `sucrose`, camelCase for others like `wholeMilk`) overlap the seed DB's ids (`dextrose`, `salt`, `sucrose`, kebab-case for others such as `butter-unsalted`). Same id, different record.
-- **Unit conventions differ.** The Ice Ed export is name-keyed per-gram fractions; the library header records that pac/pod were converted by hand (x100, sucrose = 100). A scripted conversion that is off by 10 or 100 on one field type will look plausible on every row.
-- **Basis vocabulary.** `library.js` defines `inherited` as "seed data, never reviewed", and `IngredientTable.weakestRowBasis` treats a missing basis as `inherited`, which lights the "unreviewed" flag. Bulk rows tagged `stated` would launder unreviewed numbers into trusted ones.
+**Why it happens:** A worker update only occurs if the worker script is byte-different; the update fetch skips the HTTP cache only if the last check was over 24 hours ago (MDN `ServiceWorkerRegistration.update`). Cloudflare's default for static assets is `Cache-Control: public, max-age=0, must-revalidate` (`.../workers/static-assets/headers/`), which is fine for the shell but is not under your control if you serve the worker from a Worker script. A new worker installs and then waits until old clients close unless `skipWaiting()` is called, which swaps code under a running page. Each deployed Worker version has its own asset manifest, and during rollout HTML and assets can come from different versions (`.../workers/static-assets/`).
 
 **How to avoid:**
-1. Put each conflict to Mark as a decide row with the basis spelled out in plain words; do not let research or a plan resolve it (the register governs, Mark decides). Record the choice and the reason next to the value as provenance.
-2. Keep the existing twelve-plus entries' coefficients **unchanged by id**: a test that pins every current `data/library.js` entry to its present values, and the existing "nine printed-sheet figures" parity test over the seeded recipes must stay green untouched.
-3. New seed rows get new ids and never replace an existing id. A conflict row carries both values in its provenance note, with one chosen as the value.
-4. Write the dataset conversion as a pure, tested module with known-answer rows (sucrose = 100 PAC and POD, dextrose both ways, salt) instead of a one-off script; commit its output as data, and keep runtime free of network (TRUST-01).
-5. Bulk rows get `inherited` (or `estimated`) per field with the source citation (`Goff 3.4`, `Mullan 2`, `USDA`, `legacy .iei`) kept; none is `stated` unless a label or a reference supports it.
-6. Keep a library-vs-embedded display rule in the design brief: a stored version's row shows the coefficients it embeds; the Ingredients place shows the library's. Where they differ (dextrose after a reconciliation), say so in words rather than letting the two disagree silently.
+1. Put a schema/protocol version in every sync request and response. The server refuses pushes from a client older than its minimum (HTTP 426 or a typed error) and tells the client to update; the client stops pushing and shows "Update needed". An old client must never write.
+2. Never whitelist fields when pulling or pushing. Store and send the whole record so an old client round-trips fields it does not understand.
+3. Prefer "prompt to reload" over `skipWaiting()`: a waiting worker, a visible "New version ready" control, and the reload only when no pen, record or creation draft is open. If `skipWaiting` is used, only at a safe point (no kept draft in the editor).
+4. Version bumps of `DB_VERSION` must write a lift branch, never the pre-10 drop-and-reseed. That drop would erase unsynced local data and, if sync infers deletes from absence, delete central data too (Pitfall 7).
+5. Keep one JS bundle or precache every chunk; if `lazy()` is ever added, an old shell requesting a chunk that the new version dropped gets `index.html` back (Pitfall 5).
+6. Register the worker only in the production build; never in `vite dev`. Test updates by deploying build A, opening it, deploying build B, and watching the old tab.
+7. Serve the worker at the site root, give it a revalidating cache header in `_headers` (limit: 100 rules, 2,000 characters per line), and do not let it fall through to the SPA fallback.
 
-**Warning signs:** A diff that changes a number in `data/library.js` for an existing key. A seed-coverage test that counts rows but does not compare values. Any figure on the churned olive oil version or its 2 Aug batch moving by a hair. A conversion script with no tests.
+**Warning signs:** `DB_VERSION` or the sync payload changes and two devices disagree about what a record contains; a hard refresh "fixes" things; users on an old shell see a blank page after a deploy.
 
-**Phase to address:** P-Library, gated on Mark's decisions before planning (the decision rows go on Mark's List first).
+**Phase to address:** Offline-shell phase, with the version gate built in the central store and sync phase.
 
 ---
 
-### Pitfall 4: The expanded seed never reaches the device that already has a library
+### Pitfall 4: The Access login and the service worker fight each other
 
-**What goes wrong:** Tests pass on a fresh fake-indexeddb, the build looks right on a clean profile, and Mark's iPad (already seeded at database version 9) keeps its old library forever. The read-only Ingredients place shows 12 entries on the device and 100+ in tests.
+**What goes wrong:** The Access session expires (default 24 hours for the cookie, per the authorization-cookie docs). The worker, already serving a cached shell, never goes back to Access. Sync calls fail with a bare `TypeError: Failed to fetch`, which the sync engine reads as "offline" and retries forever, so the maker thinks they are syncing when they are not. Worse, the worker can swallow the Access callback (`/cdn-cgi/access/authorized`) with the app shell, so signing in again fails until site data is cleared.
 
-**Why it happens:** `repository.seedLibraryIfEmpty` seeds only when the library holds no record, and `store/seed.js` documents that as a decision: "a library holding any record is never topped up (D-05)". Expanding the seed contradicts that recorded decision. v1.1 checked a v8 profile on the iPad, not a v9 profile with an old library.
+**Why it happens:** Access answers an unauthenticated request with a cross-origin redirect to the team login. A page's `fetch` cannot see a cross-origin redirect (it surfaces as a network/CORS error), and a worker cannot see it either. Cloudflare's docs do not describe this; the evidence is community post-mortems of PWAs behind Access (for example `geeera/team-console` issue 284 and its fix PR 286, the Actual Budget and Home Assistant recovery work), all MEDIUM confidence. Preflight is a second trap: a preflighted request gets 403 from Access because browsers never send cookies on OPTIONS (`.../authorization-cookie/cors/`).
 
 **How to avoid:**
-- Revise D-05 explicitly (a decision-log entry, not a quiet code change). Options for the plan to choose between with Mark: a versioned top-up that adds only ids the library lacks and never touches an existing id (preferred; consistent with Pitfall 3); or a database bump with a library-only repopulate branch.
-- Whatever the choice, it must run in one transaction (the property `seedLibraryIfEmpty` already has) and must be idempotent after an interrupted boot.
-- Test it from a **stored v9 profile holding the old twelve entries**, not from empty. Then check on the iPad profile.
-- `importAll` puts library records by id, so importing a pre-expansion file onto an expanded library overwrites reconciled values with the old ones (this is the open W3 audit item). With library editing out of scope this is low risk, but the Ingredients place makes the overwrite visible, so keep the "decide before library editing" note and add a test that records the current behaviour.
+1. Serve the API from the same hostname as the app (same Worker, `/api/*`). Same-origin fetches skip CORS and need no preflight. Do not put the API on a second `workers.dev` name.
+2. Exclude `/cdn-cgi/*` from every worker route and from any navigation fallback so the Access callback always reaches the network.
+3. Distinguish "offline" from "signed out": when a sync call fails, probe a tiny endpoint with `fetch(url, { redirect: 'manual' })`; an `opaqueredirect` result means the session expired. Show "Sign in again to sync" with a button that does a full-page navigation so Access can run. Keep working offline meanwhile.
+4. Make page navigations network-first with a short timeout, falling back to the cached shell, so an expired session reaches the login while an offline start still works.
+5. Raise the Access session duration for the application to something a maker will tolerate (a third-party table says up to one month; Cloudflare's own page for the limit was not found: UNVERIFIED), and tell Mark the iPad's Home Screen app has its own cookie jar and signs in separately.
+6. Link the web manifest with `crossorigin="use-credentials"` and test that it loads behind Access (an unauthenticated manifest fetch gets redirected: UNVERIFIED, general web behaviour).
 
-**Warning signs:** The seed change is entirely in `data/` plus a changed count in `seed.test.js`. No test constructs a profile before seeding the new rows. The iPad UAT step says "open Ingredients" without first stating what the device held.
+**Warning signs:** Sync status says "offline" while the device is online; sign-in loops or shows the app's own not-found page; devtools shows the login hostname in a failed request.
 
-**Phase to address:** P-Library; device check in P-UAT.
+**Phase to address:** Hosting-and-login phase (policy, hostname layout) and offline-shell phase (navigation handling, expired-session state).
 
 ---
 
-### Pitfall 5: The reset-not-migrate window closes the day a recipe can be created
+### Pitfall 5: SPA fallback serves `index.html` where a file or an API error should be
 
-**What goes wrong:** Mark creates a real recipe on the iPad during v2.0 UAT. A later phase in the same milestone (or a quick task) bumps `DB_VERSION`, and a returning profile loses it. Or the opposite: a shape change that should have been done as a reset while it was free (declared scales, library entry shape, draft kind) is left for a lift that nobody has written.
+**What goes wrong:** (a) A request for a hashed JS or CSS file that is no longer in the deployed version returns `index.html` with status 200 instead of 404, so the browser reports a MIME or syntax error and the page goes white. (b) `/sw.js` or the manifest missing from a build gets `index.html`, so registration fails in a confusing way. (c) Deep links such as a recipe or Sheet code URL return 404 because fallback was not configured. (d) `/api/*` typos return HTML.
 
-**Why it happens:** `db.js` resets only profiles below 8 (`oldVersion > 0 && oldVersion < 8`), and says so: "records Mark makes from now on are real, so a later bump must not inherit this wipe". PROJECT.md states the reset stays "until a recipe can be created from scratch". That moment is the end of P-Create, not the end of the milestone (retro lesson 4). A second hazard: the `blocking` handler closes the connection and reloads the other tab when a newer build opens, so a creation form with a lot of ink is reloaded and loses up to the last 250 ms.
+**Why it happens:** With `assets.not_found_handling = "single-page-application"`, any unmatched request is rewritten to `/index.html` with a 200. With a Worker present, navigation requests (`Sec-Fetch-Mode: navigate`) are served assets without invoking the Worker, while other requests such as `fetch()` invoke it; navigating straight to an API path in the browser returns the HTML shell (`.../static-assets/routing/single-page-application/`). Static asset requests are free and unlimited, but anything matched by `run_worker_first` always invokes the Worker and gets a 429, not the asset, once the free request limit is spent (`.../static-assets/billing-and-limitations/`).
 
 **How to avoid:**
-1. List every stored-shape change v2.0 needs (library entry fields, declared scale shape, draft `create` kind, any new field on a version) and land them all **before** the first phase that makes creation saveable on a device. Prefer shape changes that need no bump (additive fields, a new draft kind in the existing store).
-2. If a bump is unavoidable, do it once, early, with the reset branch's bound stated in the code comment in words, and add a test that fails if the upgrade deletes any store for a profile at or above the new floor.
-3. Put a Mark's List row before the first build that includes creation: "Export your data before pulling this build." Export and import exist (`exportAll`/`importAll`, one transaction each).
-4. Tell Mark, in plain words in the milestone roadmap, which phase ends the reset stance.
-5. Treat `blocking` during an open creation draft as a known limit: the draft survives (it is in the drafts store) but only up to the debounce; flush on `visibilitychange` as the existing code does.
+1. Use `not_found_handling: "single-page-application"` so `createBrowserRouter` deep links work; verify a cold load of a nested route in the deployed build, not only under `vite preview`.
+2. Use `run_worker_first: ["/api/*"]` (needs Wrangler 4.20.0 or later per the docs) so unknown API paths return JSON errors from the Worker, while the app and its assets stay free and survive a spent request quota.
+3. Add a build check that `sw.js` and the manifest exist in the output and that none of the app's own asset URLs resolves to HTML.
+4. Keep OAuth-style callbacks off the fallback; here the only callback is Access's `/cdn-cgi/` path (Pitfall 4).
+5. Pin Wrangler (4.169.0 on 2026-11-27) and set a `compatibility_date` deliberately; navigation behaviour depends on it (2025-04-01 or later, or the `assets_navigation_prefers_asset_serving` flag).
 
-**Warning signs:** `DB_VERSION` changes in any phase after P-Create. An upgrade branch that deletes stores without an `oldVersion` bound. A phase plan that says "migration later".
+**Warning signs:** "Unexpected token '<'" in the console; a hashed asset URL returns `content-type: text/html`; refreshing a nested route 404s.
 
-**Phase to address:** Roadmap ordering (P-Library and P-Scales before P-Create); enforced in P-Create's verification.
+**Phase to address:** Hosting-and-login phase (config and build check).
 
 ---
 
-### Pitfall 6: Step identity at creation: key reuse, dangling references and shipped `removed` flags
+### Pitfall 6: Last-write-wins ordered by device clocks
 
-**What goes wrong:** A step's stored number `n` is its identity (`stepNumbers.js`), referenced by every row's `portions[].step` and by nothing else; rows are referenced by `id` from steps' `uses` lists. Creation add/remove/reorder breaks one of these quietly:
-- Hard-deleting a step and then adding one reuses its key (`nextStepKey` scans only the live array, by design with no stored counter). Any portion still pointing at the old key now silently attaches to the new step. An "undo delete" resurrects a step whose key a new step already holds.
-- Deleting a row leaves its id in steps' `uses` lists; deleting a step leaves portions on a key no step has (they land in IngredientTable's "Unallocated" group, which exists as a safety net, not as a state a first version should ship in).
-- Using the existing remove flag at creation ships `removed: true` steps and lines inside a root version that has no parent, so the first version carries "Removed" groups in its own reading.
-- `rowFromLibraryRecord` defaults `step = 1`. If rows are added before any step exists, every portion points at a step that does not.
-- Row ids derived from array length or position (`row-NN`) get reused after a delete. Use `freshId`.
+**What goes wrong:** The iPad's clock is minutes off, or the Mac was asleep and wakes with a stale offline edit. "Latest save wins" picks the wrong side, silently dropping real work. Because the same maker uses all devices, each device's edit looks plausible, so nobody notices.
 
-**Why it happens:** The pen so far only edits what exists. `penDraft.js` has no step-add or row-add operation (v1.1 audit W2: "v2's step-add must call nextStepKey"), and `penDraftRows` and `blockedSaveMessage` iterate the stored version's rows, not the draft's (Pitfall 7).
+**Why it happens:** Today's records have only `createdAt` from `new Date().toISOString()` on the device. Reusing a device-stamped time as the merge key makes the weakest clock decide. Worker time is no help as a fix inside one request: `Date.now()` in a Worker returns the time of the last I/O and does not advance during execution (`.../workers/reference/security-model/`).
 
 **How to avoid:**
-- Build creation operations in a pure module under `app/src/domain/` (add/remove/reorder step, add/remove/reorder row, set a portion's step) on top of `nextStepKey` and `rowFromLibraryRecord`; no framework, DOM or store import, node-environment tests.
-- Within the creation session, **flag, don't delete**, using the existing remove machinery, and compact once at save in one operation: drop removed steps/lines/rows, prune `uses` of dropped row ids, reject any portion whose step is not in the method. Do not renumber the surviving keys (gaps are harmless because display numbers are derived).
-- Keep a session high-water key in the draft if any path can delete in-session, so `nextStepKey`'s "never reuse" holds across undo.
-- A property-style test: after any random sequence of add/remove/reorder/undo, every `portion.step` is a key in the method, every `uses` id is a row id, keys are unique, and no key is reissued.
-- Decide in the brief what "no step yet" means for a row (a null step state that blocks Save, or a required first step at row-add time), instead of leaning on `step = 1`.
+1. Do not order on client timestamps. Give every mutable record a server-assigned integer revision that increments on each accepted write. A push carries the `baseRev` the edit started from; the server accepts it only if `baseRev` equals the current revision (compare-and-swap), otherwise it is a conflict by construction, with no clock involved.
+2. Keep `createdAt` for display only, and never sort or resolve on it.
+3. If timestamps are ever shown to the maker next to a conflict ("saved on the iPad at 3:14"), label them as that device's clock.
 
-**Warning signs:** `method.length + 1` or `rows.length + 1` as an id. `filter(...)` removing a step from the array in a handler. A save that does not call a compaction function. A fresh recipe whose table shows an "Unallocated" or "Removed" group.
+**Warning signs:** A merge outcome changes when a device's date is changed; tests that pass only with fake timers set equal on all devices.
 
-**Phase to address:** P-Create.
+**Phase to address:** Central store and sync-protocol phase.
 
 ---
 
-### Pitfall 7: The editor's validators, builders and diff UI all assume a stored parent
+### Pitfall 7: Lost deletes, or deletes invented from absence
 
-**What goes wrong:** Reusing the shared editor for creation by feeding it a blank "version" produces silent data loss and noise:
-- `lineage.js` `blockedSaveMessage` walks `version.rows` (the stored rows) to find a blank or non-numeric amount. A row added in the session is not in `version.rows`, so a blank amount on it is never reported.
-- `penDraft.js` `penDraftRows` maps `version.rows` and, when a draft amount is blank or unparsable, falls back to "that portion's own stored amount". For a row with no stored amount, that fallback is `undefined` or whatever placeholder the blank version carries: a blank saves as 0 g or NaN. The project's rule is that blank stays distinct from zero (Phase 2 key decision) and "needs an amount, or remove it" must fire.
-- The pen seeds `reason`, `citedBatchId` and the lineage line "naming its parent and the batch" from a parent; the strike-old-value markup, "was 40 g, now 48 g" accessible names, `isPenDraftDirty(mode, penDraft, version)` and Show changes all read a baseline. With a placeholder baseline every field reads as changed, with empty "was" text.
-- The save ceremony's version-line gate (`versionLineUnique`) is built around a scoped list of sibling versions; a root has none.
+**What goes wrong:** (a) A feature later adds Delete and the record comes back from another device because there is no tombstone. (b) The reverse, specific to this app: the sync engine compares local and central and treats a missing row as a delete. A wiped Safari profile, the pre-10 reset in `upgradeStores`, or `importAll` (which is put-only and "nothing is ever deleted") then turns into a destructive push.
 
-**Why it happens:** The two sides share one component because Mark asked for one editor. The seam that makes that safe is "a baseline or no baseline", which does not exist in the code today.
+**Why it happens:** The app never deletes recipes, versions, batches, tastings or amendments, so no deletion model exists. Sync engines written for ordinary apps assume one.
 
 **How to avoid:**
-- Give the editor an explicit `baseline = null` mode: no diff markup, no struck values, no lineage line, no reason/cited-batch fields, and its own dirty check against a blank draft.
-- Make validators and builders iterate the **draft's** rows (the draft already keys rows by id), not `version.rows`. Add a test that a session-added row with a blank, "abc" and "-1" amount each blocks Save with the existing sentences.
-- In creation, no amount fallback: a blank amount blocks (never 0, never NaN).
-- Keep the form's own pre-validation: `createRecipe`, `rowFromLibraryRecord` and `nextStepKey` throw `TypeError`/`RangeError` for caller bugs by design (memory: throw for caller bugs, messages for maker input). The form must turn blank name, blank version line, no rows, a duplicate id and so on into the plain sentences before calling them, so a maker never reaches an uncaught throw.
-- Edit-mode renders **no** Add/Move/Hard-remove controls. Structure edits on later versions are explicitly out of v2.0 (no batch-recording of changed structure, no Show changes for added/moved steps). A test on rendered markup for a saved version pins their absence. Because the editor is shared, this is the easy way for scope to leak.
+1. State in the sync spec: v2.1 has no delete. Sync is add and update only. A row missing locally is "not pulled yet", a row missing centrally is "not pushed yet", never "deleted".
+2. The server API has no DELETE route in v2.1, and a test asserts it.
+3. If delete is ever added, add a `deletedAt` tombstone on the row first, in the same phase, with a test that a stale device does not resurrect it.
+4. Import is a bulk write like any other: after `importAll`, the imported rows enter the outbox as ordinary changes, and an old export cannot overwrite a newer central revision (Pitfall 6 rule). It does not become a "restore" of central.
 
-**Warning signs:** `version.rows.map` or `version.rows` in a function the creation path calls. A snapshot of the creation screen containing the word "was". A creation test that never types an invalid amount into an added row.
+**Warning signs:** A sync code path with the word "missing", "orphan" or "prune"; a test that wipes the local database and expects central to shrink.
 
-**Phase to address:** P-Split (design the baseline-or-none seam while splitting) then P-Create (implement).
+**Phase to address:** Sync design phase.
 
 ---
 
-### Pitfall 8: Splitting the 1,837-line `RecipePage` changes behaviour without anyone noticing
+### Pitfall 8: Several devices sync a fresh central store at once and duplicate the seed
 
-**What goes wrong:** The maker sees a change (focus lost, a pen that no longer restores, a hover state, a fold default), or a hook-order crash appears only in one state.
+**What goes wrong:** Mac, iPad and iPhone each open the new build the first time, each runs `seedIfEmpty`, each pushes. Central ends up with doubled seed recipes, doubled library entries, or a stale device's older seed overwriting a newer one.
 
-**Why it happens (verified in the file and the tests):**
-- Hook order is load-bearing: comments say hooks "must sit above the early returns" (`useBelowDesktop`, `useFold`, the effects at ~lines 500–700). Moving a region that contains hooks below a conditional return, or into a component rendered only when `version` has loaded, changes hook order between renders.
-- The effects form a chain: restore waits on `version` + `batchesLoaded`; `startTasting` and `startNextVersion` wait on `draftRestoreDone`; persist waits on the same flag. Extracting the loader changes when those flags flip.
-- `RecipePage.shell.test.js` pins the shell with **negative** source assertions (`not.toMatch(wholeWord(D12_SETTERS))`). Code moved out of `RecipePage.jsx` makes those pass vacuously. A split can go green while the thing it protects is no longer covered.
-- A creation page has no loaded version. If creation is pushed through a loader hook that returns `undefined` until a version loads, the page stays on its loading state forever.
-- The v1.1 retro lesson 3 says to extract the loader hook only when creation (the second consumer) exists, while PROJECT.md says to split first. Doing the loader extraction blind produces the wrong seam.
+**Why it happens:** The seed is written by client code at boot into every empty store. If seed ids are fixed (they appear to be, since seed `createdAt` values are constants and Sheet codes are precomputed in `data/seed-sheet-codes.js`: UNVERIFIED for ids), identical puts collapse harmlessly. The failure comes from any seed record that gets a fresh id (`freshId()`) per device, from a seed edited between builds (the library is 111 entries today and the earlier milestone had 26 or 112 in different docs), and from treating seed rows as local edits to push.
 
 **How to avoid:**
-- Split by job, not by line count. Phase one extracts the regions and the effect groups that do not depend on loading; extract the loader when creation's needs are written down as acceptance criteria (a source that can be "new, unsaved").
-- Keep the recorded WebKit before-walk (94 snapshots, v1.1) as the gate: re-run the same walk on the post-split build and require MATCH. No screen changed in v1.1 or since (the only commits after v1.1 are docs), so the recorded before-state is still valid; confirm by checking `git diff` on `app/` since the walk.
-- During a "no visible change" split, existing test files may change only in import paths. Any changed assertion is a review flag.
-- Add **positive** source assertions (the extracted module exists, exports X, and the shell renders it) next to the negative ones, so moved code stays covered.
-- Keep `RecipePageForRoute`'s `key` (`recipeId::versionId::batchId`) and the `onPenOpenChange` import guard intact; the creation route needs the same two properties (own key, registers as a pen so the Shell refuses Import while it is open).
-- The v1.1 audit's IN-03 (`removeTasting`/`undoRemoveTasting` read render-time state) was deferred "to v2 creation". If the split touches them, fix with a test; do not carry the latent bug into a new hook.
+1. Seed the central store once, from the deploy, with idempotent inserts keyed by the fixed seed ids (`INSERT OR IGNORE`, or an `ON CONFLICT DO NOTHING` upsert). Clients never push seed rows.
+2. Mark seed-origin rows as non-dirty (a field or a rule "id is in the seed set") so first sync pulls, not pushes, them.
+3. Keep the library and the four seed tables (machines, styles, scales, problems) out of the push path entirely: they are read-only in v2.0 and ship with the build. Sync only maker-authored records: recipes, versions, batches, tastings, amendments.
+4. Prove it with a test: three simulated empty devices sync against an empty server in every interleaving; the server table counts equal one seed.
 
-**Warning signs:** Any `useEffect` inside a conditionally rendered child that previously lived above the early returns. A drop in the number of lines the shell test asserts on. Diffs to `RecipePage.*.test.jsx` beyond imports.
+**Warning signs:** Row counts on central change after a second device first signs in; two Notebook entries named the same seed recipe; `SheetCodeError` on first sync.
 
-**Phase to address:** P-Split.
+**Phase to address:** Central store phase (server seed) and sync phase (dirty tracking).
 
 ---
 
-### Pitfall 9: Recipe-defined scales that resolve by name against a global catalog vanish silently
+### Pitfall 9: Partial syncs and retries wedge the sync or double-apply changes
 
-**What goes wrong:** A maker declares a scale called "Heat". Batches then show no Heat row, marks stored for it disappear from the reading, or editing the recipe's scale wording rewrites how an old batch reads.
+**What goes wrong:** A push dies midway when iOS suspends the tab. A retry resends everything with no idempotency, or half a change set is applied (a batch arrives before the version it cites). A pull applied with `importAll` aborts on one Sheet code clash or catalogue conflict and never advances, so sync is stuck behind one poison row.
 
-**Why it happens:**
-- A version's `declaredAxes` is a list of **names** looked up in the fixed `AXES` table (Body, Oil). `axesForBatch` and `axesForVersion` run `.filter((axis) => axis != null)`, so a name that resolves to nothing is dropped without error.
-- `store/transfer.js` `validateDeclaredAxes` refuses anything but the declared-pair names (and the old `{name, low, high}` shape), max 2, unique. A custom scale fails import validation.
-- `domain/draft.js` `declaredOf` derives allowed axis keys through `axesForVersion`; a custom scale's marks fail `fitsRecordValues` and a kept record draft is deleted.
-- `PrintLogPages` and `BatchRow`'s axes grid read the same lookup.
-- Marks are keyed by the axis `key`. A key derived from the label collides with a core key (`hardness`, `body`), with `__proto__`, or changes on rename so old marks no longer match.
-- The name-reference model is exactly the drift pattern the project fears: change the catalog wording and every stored batch's reading changes.
+**Why it happens:** Safari has no Background Sync (secondary sources agree; the MDN table did not load: MEDIUM), so nothing finishes a push after the page is backgrounded. `navigator.onLine` only says there is a network interface, not that the server is reachable. D1 limits shape the server: a Worker invocation on the free plan may run 50 queries, a `db.batch()` counts as one query and runs as a transaction that rolls back whole on failure, each statement is capped at 100 bound parameters and 100 KB of SQL, and a query may not run past 30 seconds (`.../d1/platform/limits/`, `.../d1/worker-api/d1-database/`). A multi-row `INSERT` of 111 library-like rows with six columns would exceed 100 bound parameters.
 
 **How to avoid:**
-- Store the **definition** (stable `key`, name, low and high anchor words) on the version and clone it into the batch snapshot (`createBatch` already `structuredClone`s `declaredAxes`/`declaredFlaws`). A batch then reads only its own snapshot, as `axesForBatch` already promises.
-- The key is generated once (`freshId`-style or a slug plus uniqueness check), stored, never recomputed from the label, and added to the reserved-name list that `transfer.test.js` pins against `domain/versionRow.js`.
-- Update every consumer in one plan, with the list above as the checklist (`axes.js`, `transfer.js` including the batch tasting-versus-snapshot check, `draft.js`, `PrintLogPages.jsx`, `BatchRow.jsx`, the `data/*.js` seeds). A test that a batch with a custom-scale snapshot survives export, import, reopen and a kept-draft restore.
-- Existing Body/Oil seeds and olive oil's `declaredFlaws: ['Bitter']` change shape with the model. That is a seeded-data change: it needs the seed to reach the device (Pitfall 4) or a reset while one is still free (Pitfall 5). Do not write a lift for data that exists only as seed.
-- One `MAX_DECLARED` constant shared by the UI and `transfer.js` (today the limit of 2 is restated in more than one place). Normalise problem words (trim, case-fold for the uniqueness check) and refuse a word equal to one of the four core `DEFECTS` so two chips never share a label while writing to two different lists (`defects` vs `declaredDefects`).
-- Put the open questions in SEED-261001-iq4 to Mark first: definitions per version or per recipe, the free-text name plus two end labels, the fate of the existing Body/Oil, where it is edited. The seed itself says to route to a phase, not a quick task, and to draw the surface first.
+1. Every change in the outbox has a client-generated unique operation id (a UUID from `domain/id.js`) and the server records applied operation ids, so a retry after a lost response is a no-op.
+2. Push in small groups, one `db.batch()` per group (single-row statements, not a giant multi-row insert). Order within a group so parents come first (recipe, version, batch, then tasting and amendment), and make the server accept a child whose parent is still in the same group; reject otherwise with a retryable code.
+3. Pull is cursor-based (`rev > cursor`) and the cursor advances only after the whole page is applied in one local transaction. Applying a pulled page must not run the maker-facing import checks; an unexpected clash is quarantined and reported, and the cursor still advances past it or the next sync halts.
+4. Triggers: on start, on a successful save (debounced), on `visibilitychange` to visible, on the `online` event, and on a backoff timer while visible. Treat each as a hint; a failed fetch decides, not the flag. Exponential backoff with jitter; stop the loop when signed out.
+5. A push is never "all rows"; it is "outbox entries". See Pitfall 10 for the cost of the alternative.
 
-**Warning signs:** `AXES.find(` in a new code path. A custom scale test that stops at the editor and never reaches a batch. A marks object with a key no rendered axis owns.
+**Warning signs:** The same record appears twice after a flaky connection; sync status is "syncing" for minutes; one malformed row blocks later changes.
 
-**Phase to address:** P-Scales (model, snapshot, validation); the editing surface rides with P-Entry once drawn.
-
----
-
-### Pitfall 10: Planning from the seed's stale "bug", and from other aged artifacts
-
-**What goes wrong:** A plan spends effort fixing "This recipe only appears for recipes with nothing recipe-specific" and "Bitter is hard-coded", which the code no longer does.
-
-**Why it happens:** SEED-261001-iq4 is dated 2026-10-01. In current code `BatchRow.jsx` renders the "This recipe only" group only when `declaredProblems.length > 0` (derived from the batch snapshot's `declaredFlaws`), and Bitter is data: olive oil's version carries `declaredFlaws: ['Bitter']`, Mexican Chocolate's carry `[]`. This is the retro's lesson 1 again: check the code before treating an artifact as open work. The same retro records twelve stale verifications at v1 close and one at v1.1.
-
-**How to avoid:** First task of P-Scales: a short code read that restates what exists today (what the empty state does, where Bitter lives) and updates or closes the seed text. Re-run a phase's verifier when a quick task edits files that phase covers.
-
-**Warning signs:** A plan task named after a bug without a failing test that reproduces it today.
-
-**Phase to address:** P-Scales (planning step zero).
+**Phase to address:** Sync engine phase.
 
 ---
 
-### Pitfall 11: Reorder that only works with a mouse
+### Pitfall 10: A chatty sync burns the free tier
 
-**What goes wrong:** Drag-to-reorder works in Chromium and in a desktop review, and fails or fights the OS on the iPad, which is the real device; keyboard users and the Tab path lose reachability; focus vanishes after a move.
+**What goes wrong:** Cloudflare stops answering, or stops querying, for the rest of the day. The app keeps working offline, which is the design, but the device silently stops syncing and the maker finds out later.
 
-**Why it happens (WebKit specifics; MEDIUM confidence, from vendor bug reports):**
-- Safari and iOS WebKit do not focus a native button on tap or click, so a "Move up" button that relies on staying focused after it is pressed loses focus; on iOS the browser may blur it asynchronously after the click ([React Spectrum, "Building a Button Part 3"](https://react-spectrum.adobe.com/blog/building-a-button-part-3.html); [WebKit bug 241408](https://bugs.webkit.org/show_bug.cgi?id=241408)).
-- Programmatic `focus()` outside a user gesture does not raise the software keyboard on iOS unless a hardware keyboard is attached ([WebKit bug 195884](https://bugs.webkit.org/show_bug.cgi?id=195884)). "Add row, then focus its amount field" from an effect after an async step will focus nothing visible on the iPad.
-- Long-press drag on touch collides with text selection and scrolling; HTML5 drag-and-drop on touch is not dependable (unverified for the current iPadOS; verify in the device walk, do not assume).
-- The project already learned that WebKit skips untagged controls (D-19): every new button must render through `ui/Button.jsx`, which carries `tabIndex={0}`, and `tabindex-scan.test.js` fails otherwise. Full Keyboard Access stays off, so UAT is tap-then-Tab.
+**Why it happens (numbers verified 2026-11-28, free plan):**
+
+| Limit | Free value | Source |
+|---|---|---|
+| Worker requests | 100,000 per day, resets 00:00 UTC; over it returns Error 1027 | `workers/platform/limits/` (page dated 2026-11-25) |
+| CPU per request | 10 ms | same |
+| Subrequests per invocation | 50 | same |
+| Static asset requests | free and unlimited (but `run_worker_first` paths always invoke the Worker and get 429 once the quota is spent) | `static-assets/billing-and-limitations/` |
+| Static asset files / size | 20,000 files per version, 25 MiB each | `workers/platform/limits/` |
+| D1 rows read | 5,000,000 per day | `d1/platform/pricing/` |
+| D1 rows written | 100,000 per day | same |
+| D1 storage | 5 GB total, 500 MB per database | `d1/platform/limits/` |
+| D1 queries per Worker invocation | 50 | same |
+| D1 over the daily limit | queries fail until reset, including reads | `d1/platform/pricing/` |
+| Rows read | counted by rows scanned, not returned; an unindexed filter scans the table | same |
+| Rows written | each row touched by INSERT, UPDATE or DELETE; an indexed column makes it two | same |
+| Workers Builds | 3,000 build minutes a month, 1 concurrent, 20 minute timeout | `workers/ci-cd/builds/limits-and-pricing/` |
+| Durable Objects (SQLite only on free) | 100,000 requests, 5M rows read, 100,000 rows written per day | `durable-objects/platform/pricing/` |
+| Workers KV | 100,000 reads, 1,000 writes per day, one write per second per key | `kv/platform/limits/` |
+| Access (Zero Trust Free) | 50 users; sources agree but Cloudflare's own plan page and account-limits page did not state it: UNVERIFIED | third-party pricing pages |
+
+Worked examples for this app (about 300 rows once library, seed tables and a year of recipes are counted: my estimate):
+- Three devices polling every 5 seconds for 12 hours each is 3 x 8,640 = 25,920 requests a day, about a quarter of the Worker quota. Polling every second with the screen on would exhaust it in under a day.
+- If each poll runs `SELECT * FROM versions` with no `WHERE rev > ?` on an indexed column, each poll reads every row. 300 rows x 25,920 polls = about 7.8 million rows read, over the 5 million daily cap. With an index on `rev` the same poll reads zero to a few rows.
+- A push that rewrites 300 rows on every retry, retried every 30 seconds after a failure, spends 100,000 writes in under three hours, and indexed columns double it. Whether an upsert of an unchanged row is counted as a write is **UNVERIFIED**; assume it is, because the docs count every row an INSERT or UPDATE affects.
+- KV is the wrong store for synced records: 1,000 writes a day and eventual consistency. A single Durable Object is possible but adds a second storage model; D1 matches the relational shape of the data.
 
 **How to avoid:**
-- Reorder is **Move up / Move down buttons** (through `Button`), disabled with the reason at the ends, in the same position as the Remove control. A drag handle, if Mark wants one later, is an addition, not the only path.
-- React keys are the stable ids (`step.n`, `row.id`), never the index, so a move relocates the DOM node and the input being edited keeps its cursor; an index key remounts the row.
-- After a move, set focus programmatically on the moved item's own Move control (in the click handler, synchronously, not from an effect after an async hop), and announce the new position in the existing live-region/page-status pattern ("Step moved to 2 of 5").
-- When adding a row, call `focus()` inside the same user gesture that opened the picker's choice, or accept that the keyboard does not appear and scroll the new row into view.
-- Row reorder has a design question that must be answered before building: the table groups lines by step (`groupPortionsByStep`), with entries in stored row order inside each group, so moving a row changes order only within its step group, and the printed sheet and sheet code follow stored order. A flat "reorder rows" control may appear to do nothing across groups.
-- Verify in Playwright WebKit (installed), then on the iPad over the LAN from the production build (`build` then `preview --host`), one check at a time, with steps walked first by the agent. A Chromium pass proves nothing here.
+1. Push only outbox entries at commit points (a Save, a saved batch, a saved tasting), never per keystroke. The pen and record drafts debounce to local IndexedDB only, as today.
+2. Pull with an indexed `rev` cursor and a page size; poll only while visible, at intervals of 30 to 60 seconds with backoff, plus an immediate pull on focus. No polling when hidden. Skip WebSockets and Durable Objects for one maker.
+3. Return the next cursor and a "more" flag so the engine never loops on an empty page.
+4. Count rows read and written per sync in a debug panel or a test so a regression shows up before the quota does.
+5. Treat quota errors (Error 1027, D1 "daily limit exceeded") as a distinct, calm state: "Sync paused until tomorrow", with local work unaffected.
 
-**Warning signs:** `draggable`, `onDragStart` or a DnD library in the diff with no button alternative. `key={index}`. Focus restoration implemented in `useEffect`. A new `<button>` outside `ui/Button.jsx`.
+**Warning signs:** Dashboard request count in the tens of thousands with one user; D1 rows-read in the millions; sync worked in the morning and fails after lunch.
 
-**Phase to address:** P-Create (controls and focus); P-UAT (iPad confirmation).
+**Phase to address:** Sync protocol and server design, then a measurement step in the verification phase.
 
 ---
 
-### Pitfall 12: Building undrawn surfaces from prose
+### Pitfall 11: Two offline devices break the "a version is immutable once it has a batch or child" rule
 
-**What goes wrong:** Gap rounds after the fact: the creation screen, the Notebook "new recipe" entry, the Ingredients place, the step and row add/remove/reorder controls and the custom-scale editor drift from what Mark approves, then need UAT-round fixes. v1's Phase 03.3.1 took 18 gaps and 03.4 six more for this reason; Phase 03.5 alone ran to 31 plans.
+**What goes wrong:** Offline, the iPad records a batch against version V while the Mac edits V (still allowed because V had no batch there). After sync V has been changed and also has a batch whose as-made snapshot was taken from the old V. Or the Mac creates a child of V while the iPad edits V: the child copied V's old content.
 
-**Why it happens:** `.planning/sketches/` runs 001 to 011 and none draws creation, the picker, reorder controls or the Ingredients place (checked this session). The recorded rule is that the sketch HTML (including its CSS) is the authority, drawn on a Claude Design canvas first, and that agents must read the file rather than a prose summary. Impeccable decides design; GSD executes the approved brief.
+**Why it happens:** The rule lives in app logic across two records. Neither whole-record last-write-wins nor a field merge enforces it. A batch's snapshot keeps its own figures right, but the lineage now tells a false story.
+
+**How to avoid:** Decide the rule centrally and test it: when the server receives a version edit and the version has gained a batch or child since the edit's `baseRev`, the edit is not applied over V. It is kept as a new sibling version of V's parent (or a child of V), marked as coming from a conflict (see the open decision). Append-only records (batches, tastings, amendments) are always accepted by id. Add a server-side check that no accepted write changes a version that already has a batch or child.
+
+**Warning signs:** A version with a batch whose `updatedAt`/revision is newer than the batch; two versions with the same parent and same label.
+
+**Phase to address:** Sync protocol phase (rule) and the conflict-handling phase (what the maker sees).
+
+---
+
+### Pitfall 12: A pulled row breaks a local invariant, such as the Sheet code rule
+
+**What goes wrong:** A pulled version collides with an existing Sheet code, or has a code that "changed" for an id already stored. The local import checks (`sheetCodeProblems`, `catalogConflicts`) throw and the whole page of changes is rejected.
+
+**Why it happens:** Codes derive from the version id with a 40-bit hash (`codeFromVersionId`), so the same id gives the same code everywhere, and the rule requires two ids never to share a code. A clash is astronomically unlikely, but "unlikely" with one poison row stalls every device that pulls it.
+
+**How to avoid:** Run the same Sheet code check on the server at write time (reject a clashing new version with a typed error so one device resolves it), and in the client apply step quarantine rather than abort. Never let a pull use the all-or-nothing maker-import path. Test with a deliberately clashing pair.
+
+**Phase to address:** Sync protocol phase.
+
+---
+
+### Pitfall 13: Secrets in the repo or the bundle; unauthenticated or cross-user API access
+
+**What goes wrong:** A key, the Access application AUD tag, or a signing secret lands in git or in the shipped JavaScript. Or the API trusts a user id sent by the client, so when invitees arrive every one of them can read the maker's recipes. Or a route that bypasses Access (a Version URL, `workers.dev`) skips authentication entirely.
+
+**Why it happens:** Anything Vite exposes (`VITE_*` and `import.meta.env`) ships to every browser. The Wrangler config is plain text in git: Cloudflare says not to use `vars` for sensitive data and to use secrets, set with `wrangler secret put`, and to keep `.dev.vars` and `.env` out of git (`.../workers/configuration/secrets/`). The `.gitignore` here does not yet list `.dev.vars*` or `.env*`. Access sits in front, but the docs still say to validate the `Cf-Access-Jwt-Assertion` header (not the cookie), against the keys at `<team>.cloudflareaccess.com/cdn-cgi/access/certs` (rotated about every six weeks, so fetch them, do not hard-code), checking signature, `aud`, `iss`, `exp` and `nbf` (`.../validating-json/`; `jose` is the library the docs use, 6.2.18 on 2026-11-18).
 
 **How to avoid:**
-- Treat "drawn and approved on the canvas" as a gate before planning each of those surfaces. The roadmap should show it as a dependency, not a task inside a build phase.
-- Plans cite the snapshotted sketch file by path, and the executor and checker open it. Conformance is measured side by side in the browser, in WebKit, never argued from prose or test count.
-- The new controls inherit the tokens rule: every visual value reads a CSS custom property from `styles/tokens.css`, `sheet-*`/`app-*` prefixed; no literals; the hand font only for observations and ideas, never for specs or app text.
-- Words follow the language rules (plain, short, sentence case, Cancel first; D11/D12 open labels stay open).
+1. With Access as the login there should be no client-side secret at all. If a secret appears, it is a Worker secret, set with `wrangler secret put`, never a `VITE_` variable. Add `.dev.vars*` and `.env*` to `.gitignore` in the first hosting commit and add a test or hook that fails on those files.
+2. The Worker verifies the Access JWT on every `/api` request (the AUD and team domain are config, not secret, but put them in `vars`, not in client code). Reject everything else with 401.
+3. Derive the owner from the verified token's identity claim (email or `sub`), never from a request field. Put an `owner` column on every central row and in every query's `WHERE` from day one; adding it later means rewriting every table and index and every sync cursor. One maker now, invitees later is only true if the schema is multi-owner now.
+4. The sync cursor and `rev` are per owner, so one user's activity does not change another's cursor or read cost.
+5. Build the Worker's logs and errors without echoing the JWT or the record body (recipes are private).
 
-**Warning signs:** A plan task that describes layout in sentences. A new CSS rule with a literal colour or size. A designer-facing question answered by an executor.
+**Warning signs:** `git grep -i "secret\|token\|key"` finds values; `dist/` contains an env value; a query lacks an owner filter; the API answers a request that did not come through Access.
 
-**Phase to address:** Before P-Create and P-Entry (design gate); P-Ingredients likewise.
+**Phase to address:** Hosting-and-login phase (gitignore, JWT check), then central store phase (owner column).
 
 ---
+
+### Pitfall 14: Starting the network before the privacy and network policy exists
+
+**What goes wrong:** The app begins calling the network (sync, and anything else such as analytics or fonts) while TRUST-01 still says no network use without a stated policy. Mark finds out from the dashboard.
+
+**Why it happens:** Sync is the first thing that makes the app talk to a server. It is easy to add the transport first and write the policy last.
+
+**How to avoid:** Write the policy first and have it name exactly what leaves the device (every synced record type, plus which ones do not: drafts, the library), where it is stored (Cloudflare D1, region not chosen here), who can read it (the signed-in owner; Cloudflare as processor), and how to turn sync off and delete the central copy. Sync stays off until sign-in has succeeded. Do not add third-party scripts, analytics or a CDN font. The app already self-hosts Caveat under `public/fonts`; keep that so the page makes no third-party request. Note D1 Time Travel keeps seven days of history on the free plan (`.../d1/reference/time-travel/`), which the policy should mention when it says "deleted".
+
+**Warning signs:** Any `fetch` or `<script src>` to a host that is not the app's own origin.
+
+**Phase to address:** Policy lands before or in the same phase as the first API call.
+
+---
+
+### Pitfall 15: Testing sync by eye on one device, or only against a happy server
+
+**What goes wrong:** The sync passes a manual two-tab test and fails the first time two real devices diverge, the connection drops mid-push, or a stale build talks to a new server. Mark spends an hour on device checks that cannot reach the failing state.
+
+**Why it happens:** Real divergence needs two separate IndexedDB stores, an interruptible network, controllable clocks and versions. Two tabs of one browser share one IndexedDB and one cookie jar, so they are not two devices.
+
+**How to avoid (a test ladder, cheapest first):**
+1. **Engine in a pure module.** Keep the sync engine framework-free under `app/src/domain/` or a sibling module with the transport and the clock injected, so it runs under Vitest's `node` environment like the rest of the domain code.
+2. **Two device stores in one process.** Create two repositories over `fake-indexeddb` (already a dev dependency, 6.2.5) with different database names, and point both at an in-memory fake server that implements the same contract as the Worker (`baseRev` check, operation-id idempotency, rev cursor). Add a "chaos" transport: drop a response after commit, deliver a request twice, reorder two requests, fail midway, return 426, return an expired-session redirect. Assert convergence: after every interleaving both stores equal the server.
+3. **The real Worker API.** Test the Worker and D1 together locally with Wrangler's local D1 and the Workers Vitest integration if it fits Vitest 5 (**UNVERIFIED**, check its supported Vitest version first); assert the contract tests from step 2 pass against it too, and assert the free-tier row counts of a sync.
+4. **Two browser contexts as two devices.** Playwright (WebKit is installed here) with two separate browser contexts has two IndexedDB stores and two cookie jars; use `context.setOffline(true)` and a fake clock to take one offline, edit, bring both back. Chromium passing does not stand in for WebKit.
+5. **One real device pass**, after the deployed address is live over HTTPS: on the iPad, edit offline in Airplane Mode, reopen cold with no network (the shell must load), then reconnect and watch the Mac. Walk each step in WebKit first, per the existing rule on verifying device-check steps. The worker cannot register over `http://<lan-ip>`, so this check is only valid against the real address or localhost.
+6. Include a stale-build case: a client at schema N against a server at N+1 must refuse to push.
+
+**Warning signs:** The only sync test is a happy-path integration test; no test starts from an empty device with a populated server.
+
+**Phase to address:** Built in the sync engine phase and gated in the verification phase.
 
 ## Moderate Pitfalls
 
-### Pitfall 13: A first save is a point of no return for structure
+### Pitfall 16: D1 read replicas and read-your-writes
 
-**What goes wrong:** A maker saves the first version, notices a missing row, and has no way to add it: structure edits on later versions are out of v2.0, so the fix is "start a new recipe".
-**Why it happens:** The scope line (creation only) is right for the cost, but it makes the first save an irreversible structure commitment for a tool whose point is iteration.
-**Prevention:** Make this visible rather than discover it in UAT. Put the question to Mark as a decide row (for example: a root version with no child and no batch stays structure-editable until it is either cited or printed? or accept the limit and make Save a deliberate act with a read-back of rows and steps). Do not build either without his answer. Meanwhile drafts persist until Save, so the practical mitigation is a review step before Save, drawn first.
-**Phase to address:** Roadmap/discuss; P-Create.
+**What goes wrong:** If read replication is turned on, a device pulls right after its own push from a replica that is behind and does not see its own change, so the cursor logic re-sends or hides it.
+**Prevention:** Leave read replication off for one maker. If enabled, use the Sessions API bookmark, or `withSession("first-primary")`, for the pull that follows a write (`.../d1/best-practices/read-replication/`).
 
-### Pitfall 14: Library entry shape, provenance and the missing row-to-library link
+### Pitfall 17: Kept drafts, Import and Export interact with sync
 
-**What goes wrong:** Provenance is stored on library entries, but a row embeds a clone with no record of which entry it came from (`rowFromLibraryRecord`: "the record's id never enters the row"). Later, "this row's source changed" cannot be shown, and the Ingredients place cannot say which recipes use an entry.
-**Prevention:** Decide before P-Create whether to add a `libraryId` (and the entry's provenance snapshot) to the cloned row; the row validator `validateRow` and the stored row shape must agree. If it is deferred, state that it is deferred so no one infers a link later from the name. `validateLibraryRecord` checks only name and composition today; add checks for the new provenance fields in the same plan that adds them (bounded, plain strings), with the store file's `schemaVersion` handled deliberately (`STORE_SCHEMA_VERSION` is 8).
-**Phase to address:** P-Library.
+**What goes wrong:** Import is refused while a creation draft is kept, and an import replaces local library rows. Under sync an import turns into a large burst of pushes and may overwrite newer central revisions.
+**Prevention:** After import, route changes through the outbox (Pitfall 7, item 4), keep the refusal rules, and keep the library out of sync so the "importAll replaces library entries without asking" gap from PROJECT.md cannot reach central.
 
-### Pitfall 15: New sections ship empty and a screen assumes they are present
+### Pitfall 18: Access free-plan edges
 
-**What goes wrong:** `createRecipe` leaves out `targets`, `equipment`, `process` and `iceEd` on purpose (nothing invented). Most readers tolerate that (`figures.js` uses `version.targets ?? {}`; `subScaleAdvisory` and `hydrationAdvisory` return null when absent; `composition.js` returns null at zero mass), but each new authoring field adds a reader that must tolerate the previous state too. Inventing default bands to make the figures "look right" would break the no-invention rule.
-**Prevention:** Authored-or-absent for every section; a fresh recipe with only a name, one row and no targets renders without a thrown error and without invented bands, in the read view, the pen, the print sheet and the batch pen. Print a freshly created recipe and check it on the iPad PDF, since Safari print differs from Chrome print.
-**Phase to address:** P-Entry.
+**What goes wrong:** One-time PIN login is the simplest method and works with just an email. Security scanners can consume a PIN link before the user does, a blocked address still sees "A code has been emailed", and a new PIN invalidates the old one (`.../one-time-pin/`).
+**Prevention:** Use the code, not the link, and tell Mark. Expect a 50-user cap before invitees matter (UNVERIFIED, see Gaps).
 
-### Pitfall 16: Duplicate and unvalidated names
+### Pitfall 19: A new component skips the project's keyboard and token rules
 
-**What goes wrong:** Two recipes with the same name, a name that is only spaces, or a version line colliding with itself. `createRecipe` trims and throws on blank; nothing checks uniqueness across recipes, and `sheetTitle` is set to the trimmed recipe name, so renames diverge.
-**Prevention:** Decide whether recipe names must be unique; if not, Home must still distinguish them. Form-side messages for blank/whitespace; trimmed value used everywhere including comparisons.
-**Phase to address:** P-Create.
+**What goes wrong:** The "update available", "sign in again" and "not synced" controls get a bare `<button>` or a literal colour, failing `tabindex-scan.test.js` or the token rule, or dropping iPad Tab behaviour.
+**Prevention:** Build them with `ui/Button.jsx` and the existing tokens, in plain words (no "sync conflict" jargon).
 
-### Pitfall 17: The library picker at 100+ entries on the iPad
+### Pitfall 20: Build and deploy from `main` surprises
 
-**What goes wrong:** A native `<select>` of 100+ options is awkward; a hand-built combobox adds accessibility and focus work; `VersionRow.jsx`'s one `select` is "neither scanned nor measured on WebKit" (engineering notes), so there is no WebKit precedent.
-**Prevention:** Choose the control in the drawn surface (grouped by category with a filter field is the likely shape); the filter input must be a real text input (WebKit tabs into text entry), results rendered through `Button`. Measure on WebKit at 393 and 1366 coarse. Keep every library read through the repository seam.
-**Phase to address:** P-Create (picker), P-Ingredients (shared listing).
-
-### Pitfall 18: Import and the one-pen rule during creation
-
-**What goes wrong:** Import (`importAll`) runs while a creation draft is open and overwrites library entries or collides with the screen's assumptions; or the creation screen forgets to register as a pen.
-**Prevention:** The creation route registers through the same `onPenOpenChange`/`guardImport` path as the recipe page (`router.jsx`). Test that Import is refused while creation holds ink. Drafts are never exported (by design); say so on the Continue affordance so nobody expects a backup to carry them.
-**Phase to address:** P-Create.
-
-### Pitfall 19: Close-out tooling debts repeat
-
-**What goes wrong:** Stale verifications (12 at v1, 1 at v1.1), unclosed debug sessions, and non-YAML summary frontmatter block the milestone close.
-**Prevention:** A quick task that edits a finished phase's covered files re-runs that phase's verifier (for example anything touching `store/transfer.js`, covered by the library phase). Quote colon-bearing and flow-sequence frontmatter values. Close a debug session or quick task when its fix lands.
-**Phase to address:** Every phase; checked at milestone close.
-
----
+**What goes wrong:** Workers Builds has one concurrent build, 3,000 free minutes and a 20 minute timeout; a root directory that does not match the Worker name fails the build; `app/dist` is git-ignored so the build must run in CI. Deploys from `main` ship whatever main holds, including a server schema change that old devices cannot handle (Pitfall 3).
+**Prevention:** Set the build root to `app`, build with `npm --prefix app run build`, run `npm --prefix app test` before deploy if the plan allows, and ship server changes backwards-compatibly: new server first, tolerate old clients, then retire.
 
 ## Minor Pitfalls
 
-### Pitfall 20: Free-text ids and prototype-pollution names
+### Pitfall 21: Static Range requests
+Workers static assets answer a `Range` request with a full 200, not 206 (`.../billing-and-limitations/`). Irrelevant today; matters only if audio or video is added.
 
-New free-text identifiers (scale keys, problem words, any library id) become object keys somewhere. Add them to the reserved list that `transfer.test.js` pins against `versionRow.js`, build maps with `Object.fromEntries` rather than bracket writes (the pen draft already does), and keep `scanForUnsafeKeys` over any new import field. Phase: P-Scales, P-Library.
+### Pitfall 22: Wrangler and package drift
+Cloudflare tooling moves weekly. Wrangler was 4.169.0 and `@cloudflare/vite-plugin` 1.70.2 on 2026-11-27; pin exact versions as the repo does, and re-check docs for the plugin before adopting it.
 
-### Pitfall 21: Notes and provenance render as text only
-
-Dataset names, notes and provenance strings (the seed DB has free text such as "FLAG: ... do NOT") must render as text; `dangerouslySetInnerHTML` is forbidden under `app/src` and is grep-enforced. Phase: P-Ingredients.
-
-### Pitfall 22: A dataset fetched at runtime
-
-TRUST-01/IMP-01: no network under `app/src`. Bundle the converted seed as data at build time; never fetch the JSON. Phase: P-Library.
-
-### Pitfall 23: Vite dev server for device checks, or two Vite processes
-
-Device checks come from `build` then `preview --host`; one Vite process per workspace. Both are recorded in the engineering notes and cost a UAT round when forgotten. Phase: P-UAT.
-
-### Pitfall 24: Tests that read stale frontmatter or fixed counts
-
-`db.test.js` hard-codes the newer-version number (v1.1 IN-03) and `seed.test.js` counts rows. A seed expansion or version bump will fail them for non-bugs. Update them in the same plan and keep the assertion meaningful (compare values for the pinned existing entries, not just counts). Phase: P-Library.
-
----
+### Pitfall 23: Clearing site data on the maker's side removes the worker and the local copy together
+**Prevention:** The first sign-in after a clear is a bootstrap pull (Pitfall 2), and the unsynced-changes line must be visible before the maker clears anything.
 
 ## Technical Debt Patterns
 
 | Shortcut | Immediate Benefit | Long-term Cost | When Acceptable |
 |----------|-------------------|----------------|-----------------|
-| Reuse the pen draft for creation by seeding a blank placeholder "version" | No new draft model, fastest path to a screen | Strike-old-value noise, silent 0 g/NaN on blank amounts, rows added in session unvalidated (Pitfall 7), draft deleted on restore (Pitfall 1) | Never as-is. Acceptable only if the baseline-or-none seam and draft-row iteration are built first |
-| Hard-delete steps/rows in the creation session | Simple array filters | Key reuse, dangling `uses` and portions (Pitfall 6) | Only if every reference is pruned in the same operation and undo is not offered |
-| Overwrite the existing library entry with the dataset's value | One source of truth in the Ingredients place | Existing recipes' embedded values then disagree with the library; trust in figures erodes | Never without Mark's decision and a provenance note |
-| Resolve custom scales by name against `AXES` plus a new array | Tiny diff | Silent drop on unresolved names; wording drift (Pitfall 9) | Never |
-| Defer the "top up the seed" question and ship the new data under the old guard | Smaller phase | The iPad keeps the old library (Pitfall 4) | Never |
-| Keep `step = 1` as the default step for a new row | Matches the helper's default | Portions on a step that does not exist | Only when a step 1 is guaranteed to exist at that moment |
-| Ship a lift for seeded data instead of resetting while free | Feels safer | Dead code for data that exists only as seed, and a lift nobody can test against real records | Only after a real recipe exists (after P-Create) |
-| Drag-only reorder | Looks modern | Fails the Tab path and possibly touch on WebKit | Only as an addition to Move up/down |
+| Whole-record last-write-wins ordered by client time | Smallest code | Silent loss of typed steps; clock-skew bugs | Never for versions; tolerable for a single trivial field only if ordered by server revision |
+| Full push and full pull every sync | No cursor code | Free-tier lockout in hours (Pitfall 10) | Never |
+| No `owner` column "because one user" | One fewer join | Rewrite of every table, index and cursor when invitees arrive | Never |
+| `skipWaiting` plus `clients.claim` for instant updates | New build at once | Swaps code under an open pen or record draft | Only when no draft is open |
+| Treating the seed as authored data | No special case | Duplicate seeds, stale seed overwrites | Never |
+| Access in front, no JWT check in the Worker | Less code | Bypassed by any route Access does not cover | Never |
+| Skipping the privacy policy for the first deploy | Faster first sync | Breaks TRUST-01 | Never |
 
 ## Integration Gotchas
 
-Internal seams here (there are no external services; TRUST-01 forbids network).
-
 | Integration | Common Mistake | Correct Approach |
 |-------------|----------------|------------------|
-| Repository seam (`store/repository.js`) | A second `await save...` for the second record, or importing `idb` in the new code | One transaction method per multi-store write; `idb` stays in `store/db.js` |
-| Drafts store (`drafts`, keyPath `versionId`) | Adding `create` drafts without teaching restore, Home, and the fit check | New kind plus its own fit check and restore; one slot per device (Pitfall 1) |
-| Library store (`library`, `{ id, entry }`) | Reading `data/library.js` at runtime for the Ingredients place | Read through the repository; `data/library.js` is imported by `store/seed.js` alone (audit-verified) |
-| `createRecipe` / `rowFromLibraryRecord` / `nextStepKey` | Calling them and letting the throw reach the maker | Pre-validate in the form and show plain sentences; the throws are for caller bugs |
-| Sheet code (`domain/sheetCode.js`) | Treating the code as stored or stable under reorder | It is computed from displayed step numbers and stored row order; a creation-time reorder changes it. Fine before any sheet is printed; once printed, it is one-way, and a new derivation needs a new tag |
-| `transfer.js` validators | Adding a stored field without validator and `STORE_SCHEMA_VERSION` thought | Same plan updates validator, test and the pinned reserved-name set; decide the schema version deliberately |
-| Router (`router.jsx`) | A creation route that reuses `RecipePageForRoute`'s key or skips the keyed remount | Own route and own key; the same import-guard registration |
-| Impeccable | Executor edits `app/` from an Impeccable "fix" | Impeccable decides; every `app/` edit goes through a GSD command |
+| Cloudflare Access | Public Version URL or `workers.dev` left open; PIN selector as an Include | Access app first; explicit `workers_dev` and `preview_urls`; Emails selector |
+| Access with fetch | Treating every failed fetch as offline | `redirect: 'manual'` probe, "sign in again" state, full-page navigation |
+| Access with the service worker | Worker handles `/cdn-cgi/*` and cached navigations | Exclude `/cdn-cgi/*`; network-first navigations with a cache fallback |
+| Workers static assets | SPA fallback hides missing files and the worker script | Build check; `run_worker_first: ["/api/*"]`; `_headers` for the worker file |
+| D1 | Multi-row inserts, unindexed pulls, many queries in one invocation | Single-row statements in `db.batch()`; index on owner and `rev`; page the pull |
+| IndexedDB (`idb` 8.0.3) | Open, edit and upgrade under a worker that serves the wrong build | Version gate; lift branches; whole-record round-trip |
+| Safari | Relying on `persist()`, Background Sync or `navigator.onLine` | Outbox, foreground triggers, Home Screen install, pull-first bootstrap |
 
 ## Performance Traps
 
-Scale here is one maker and a few hundred records; most of this is irrelevant. The real risks are device-shaped.
-
 | Trap | Symptoms | Prevention | When It Breaks |
 |------|----------|------------|----------------|
-| Whole-page re-render per keystroke in a 40-row creation table | Laggy typing on the iPad | Keep the amount inputs' state local per row until blur or debounce; do not rebuild the figures from the whole draft on every key if measured slow; measure on WebKit first | Roughly 30 or more rows plus live figures; measure, don't guess |
-| Debounced draft writes of a large creation payload | Dropped keystrokes at `pagehide` | Keep the 250 ms debounce and the visibility/pagehide flush; test the flush | Any closing tab inside the window (accepted bound of 250 ms) |
-| Native `<select>` of 100+ library entries | Hard to scan on touch | Filtered list through `Button` (Pitfall 17) | Above about 40 entries |
-| Dev-server measurement on the device | "Seconds to load" (6 MiB unbundled) | Serve the build | Always, on the LAN |
+| Unindexed "changes since" query | Rows read in the millions | Index on `(owner, rev)` | About 300 rows with three devices polling every 5 s |
+| Per-keystroke push | Writes climb | Push on save only | Tens of thousands of writes a day |
+| Retry storm with full re-push | Writes hit 100,000 quickly | Idempotent op ids, backoff with jitter | Within hours of one outage |
+| Polling while hidden | Requests in the tens of thousands | Visible-only, focus pull | About 100,000 requests a day |
+| Large pull payload parsed on 10 ms CPU | Error 1102-style CPU timeouts (UNVERIFIED code) | Page size cap, no JSON re-processing in the Worker | Large first sync of a long history |
 
 ## Security Mistakes
 
 | Mistake | Risk | Prevention |
 |---------|------|------------|
-| Dataset or note text rendered as markup | Script injection from imported text (low, local app) | Render as text; the `dangerouslySetInnerHTML` ban is grep-enforced |
-| New identifiers as object keys | Prototype mutation via `__proto__`, `constructor`, `prototype` | Extend the reserved list and the pinning test; `Object.fromEntries`; `scanForUnsafeKeys` on any new import field |
-| Fetching the dataset at runtime | Breaks TRUST-01 (no external calls without a stated policy) | Bundle as data at build time |
-| Import silently replacing library entries | Overwrites reconciled values with old ones (W3) | Test and document current behaviour now; decide the policy before any library editing |
+| Seed recipes and notes inside a public bundle | Private content readable by anyone with the URL | Access in front from the first deploy; no public preview URLs |
+| API trusts a client-sent user id | One invitee reads another's recipes | Owner from the verified JWT only |
+| Access JWT not verified | Any route Access skips is open | `jose` verify with `aud`, `iss`, `exp`, `nbf` |
+| `VITE_` secrets, `.env` and `.dev.vars` in git | Credential leak | `.gitignore` entries, secret scan, `wrangler secret put` |
+| Logging record bodies or tokens | Private data in Cloudflare logs | Log ids and counts only |
 
 ## UX Pitfalls
 
 | Pitfall | User Impact | Better Approach |
 |---------|-------------|-----------------|
-| Vocabulary from the book or the code ("coefficient", "portion", "declared") on screen | Maker cannot tell what a field means | Plain, short, sentence-case labels, no articles, Cancel first; technical depth available on demand (D11) |
-| A creation screen the size of the whole recipe with no sense of progress | Maker loses their place on an iPad | Keep the sections in the order the sheet prints; the drawn surface decides folds; draft kept notice as the pen already does |
-| Blank steps and rows allowed to save | A sheet prints with an empty line the maker cannot explain | Blocked-save sentences naming the row or step, with the existing focus-the-field behaviour |
-| Colour as the only carrier of status | Unreadable without colour | Text, outline and weight (recorded rule) |
-| Hover-only affordances for Move/Remove | Invisible on touch | Visible controls, touch-sized, with reasons when disabled |
-| Estimated library rows flagged everywhere | Every figure for a new recipe reads "estimated" and the flag stops meaning anything | Decide the flag rule with the basis vocabulary in Pitfall 3 before seeding; show what the flag rests on |
+| Silent failure to sync | Maker believes work is safe | Plain "N changes not synced" line, visible always |
+| "Offline" shown when the session expired | Maker never signs in again | Separate "Sign in to sync" state |
+| Conflict worded in technical terms | Confusion | Plain words, short sentence-case labels, no articles (existing language rule) |
+| Update swaps code mid-edit | Lost typing | Prompt to reload at a safe point |
+| First launch after install shows an empty app | Looks like data loss | "Getting your recipes" pull-first state with a clear end |
 
 ## "Looks Done But Isn't" Checklist
 
-- [ ] **Creation draft:** Often missing restore after reload and a Home or Notebook way back to it. Verify: type, reload, find it; then repeat on the iPad.
-- [ ] **Create save:** Often missing atomicity. Verify: force the version write to fail; recipe, version and draft are all unchanged.
-- [ ] **Library seed:** Often missing the device that already has a library. Verify: start from a stored v9 profile with the old twelve entries.
-- [ ] **Coefficients:** Often missing a pin on existing entries. Verify: every current `data/library.js` key equals its pre-milestone value; the printed-sheet figures test passes untouched.
-- [ ] **Steps:** Often missing pruning. Verify: after random add/remove/reorder/undo, every portion's step is in the method and every `uses` id is a row.
-- [ ] **Amounts:** Often missing the blank case on an added row. Verify: blank, "abc", "-1" each block Save with the existing sentence; none saves as 0 or NaN.
-- [ ] **Edit mode:** Often shows creation controls on later versions. Verify: a saved version's rendered markup has no Add, Move or hard Remove.
-- [ ] **Reorder:** Often mouse-only. Verify: Tab reaches each Move button on WebKit; tapping Move up keeps the moved item focused; key is the id, not the index.
-- [ ] **Custom scale:** Often stops at the editor. Verify: batch snapshot holds the definition; export, import, reopen and kept-draft restore all show the scale and its marks.
-- [ ] **Blank sections:** Often throws on absent targets/equipment/process. Verify: a one-row recipe renders in read view, pen, print and batch pen.
-- [ ] **Print:** Often checked in Chrome only. Verify: iPad PDF of a freshly created recipe.
-- [ ] **Split:** Often "green tests" with moved code. Verify: the 94-snapshot WebKit walk still MATCHes; existing tests changed only in imports; positive source assertions exist.
-- [ ] **Reset window:** Often forgotten. Verify: a test fails if the upgrade deletes a store at or above the new floor; the Mark's List export row exists before the first creation build.
-- [ ] **Import guard:** Often not wired on the new route. Verify: Import is refused while creation holds ink.
-- [ ] **Tab path:** Every new link, button, checkbox, radio goes through `ui/` components; `tabindex-scan.test.js` green.
-- [ ] **Tokens:** No literal colour, face, size, spacing or rule weight in new CSS.
+- [ ] **Hosting:** A deep link such as a recipe URL loads cold on the deployed address; `curl` of every URL (production, preview, `workers.dev`) hits the Access login, not the app.
+- [ ] **Login:** Sign-out, expired session and a second sign-in all work with the service worker installed; the `/cdn-cgi/` callback is not intercepted.
+- [ ] **Offline start:** With Airplane Mode on, a cold launch on the iPad opens the app and every saved recipe; nothing waits on the network before the store opens.
+- [ ] **Update:** Build A open, build B deployed, tab A shows the update prompt and an old tab cannot push.
+- [ ] **Bootstrap:** A new device and a wiped device both end identical to central; central row counts unchanged by their first sync.
+- [ ] **Idempotence:** Every push and pull retried twice leaves the same state.
+- [ ] **Quota:** A sync's rows read and written are counted and under budget for three devices.
+- [ ] **No delete:** The API has no delete route; the pre-10 reset is not reachable from a synced profile.
+- [ ] **Secrets:** `git grep` and `dist/` contain no keys; `.dev.vars*` and `.env*` are ignored.
+- [ ] **Policy:** The written policy lists exactly what is synced and nothing else leaves the device.
+- [ ] **Immutable versions:** A version with a batch or child cannot be changed by any accepted sync write.
 
 ## Recovery Strategies
 
 | Pitfall | Recovery Cost | Recovery Steps |
 |---------|---------------|----------------|
-| Orphan recipe or version (Pitfall 2) | LOW | Add the atomic method; one-off script via the repository to delete or complete the orphan; export first |
-| Creation draft lost (Pitfall 1) | LOW (code), HIGH (maker's lost typing) | Fix restore; nothing recovers the typing, so ship the flush tests first |
-| Wrong coefficient shipped (Pitfall 3) | MEDIUM | Stored versions and batches embed their own copies, so history does not move; correct the library entry and record the change in provenance; re-run the parity test; tell Mark which new recipes used the old value |
-| Seed not reaching device (Pitfall 4) | LOW | Ship the top-up; no data loss |
-| Real recipe wiped by a later bump (Pitfall 5) | HIGH | Only the last export recovers it; this is why the export row exists |
-| Key reuse in a saved first version (Pitfall 6) | HIGH | Child versions and batches already reference the keys; fix forward with a lift written against real records; do not rewrite keys in place |
-| Custom scale dropped on batches (Pitfall 9) | MEDIUM | Snapshots hold names only for old batches; for new ones the definition is the fix. Repair by re-snapshotting is forbidden (batch snapshot is taken once and never retaken) |
-| Split regressed behaviour (Pitfall 8) | MEDIUM | Revert the split commit; re-run the before-walk; split in smaller pieces |
-| Surface built without a drawing (Pitfall 12) | HIGH | UAT gap rounds; draw first, rebuild to the contract |
+| Public exposure before login | HIGH | Enable Access at once, rotate nothing (no secrets), assume seed text is exposed; restore a private-only address |
+| Safari wiped a device | LOW if synced | Sign in, bootstrap pull; unsynced work is gone unless exported |
+| Stale shell stuck | MEDIUM | Unregister the worker and clear site data on the device; ship a worker that self-unregisters if needed |
+| Duplicate seed on central | MEDIUM | Delete duplicates by id with a one-off script from Time Travel's 7-day history; add the idempotent seed |
+| Free-tier lockout | LOW | Wait for 00:00 UTC; fix the poll or retry loop; nothing is lost locally |
+| Conflict resolved the wrong way | MEDIUM | Restore from D1 Time Travel (7 days on free) into a copy, then re-enter the record |
 
 ## Pitfall-to-Phase Mapping
 
+Phase names are suggestions; the roadmapper owns numbering.
+
 | Pitfall | Prevention Phase | Verification |
 |---------|------------------|--------------|
-| 1 Creation draft deleted | P-Create (+ P-Entry affordance) | Reload test on real fake-indexeddb; Home/Notebook shows Continue; iPad check |
-| 2 Non-atomic create | P-Create | Forced-failure test leaves all stores unchanged; round-trip test closes audit W1 |
-| 3 Dataset conflicts | P-Library (Mark decisions first) | Pin test on existing entries; printed-sheet parity test untouched; decision rows answered |
-| 4 Seed never reaches device | P-Library | Test from a stored v9 profile; iPad shows the expanded library |
-| 5 Reset window closes | Roadmap ordering; P-Create verification | No `DB_VERSION` change after P-Create; bounded-reset test; export row on Mark's List |
-| 6 Step identity | P-Create | Property test of invariants; no Removed/Unallocated group in a fresh first version |
-| 7 Editor assumes a parent | P-Split (seam), P-Create | Added-row blank amount blocks; no diff markup in create mode; no structure controls in edit mode |
-| 8 Split changes behaviour | P-Split | 94-snapshot WebKit walk MATCH; tests changed only in imports; positive source assertions |
-| 9 Scales vanish by name | P-Scales | Custom-scale batch survives export/import/reopen/draft restore; all listed consumers updated |
-| 10 Stale seed text | P-Scales (step zero) | Code read restated in the plan; failing test per claimed bug |
-| 11 Reorder on WebKit | P-Create, P-UAT | Playwright WebKit then iPad; Tab reaches Move buttons; stable keys |
-| 12 Undrawn surfaces | Design gate before P-Create/P-Entry/P-Ingredients | Snapshotted sketch cited by path; side-by-side measurement in WebKit |
-| 13 First save irreversible | Roadmap/discuss; P-Create | Mark's decide row answered before planning |
-| 14 Library link and provenance | P-Library | Decision recorded on `libraryId`; validator updated with tests |
-| 15 Empty sections | P-Entry | One-row recipe renders everywhere; iPad PDF |
-| 16 Names | P-Create | Form messages tested; Home distinguishes same-named recipes |
-| 17 Picker at 100+ | P-Create | Measured on WebKit at 393 and 1366 |
-| 18 Import guard | P-Create | Import refused while creation holds ink |
-| 19 Close-out debts | Every phase | Verifier re-run after quick tasks; YAML quoting |
-| 20 to 24 Minor | As listed | As listed |
+| 1 Public before login | Hosting and login (first) | Outside-the-login `curl` on every URL |
+| 2 Safari eviction | Sync design; offline shell | Wipe a device in test and in WebKit; pull-first bootstrap; Home Screen check |
+| 3 Stale shell vs schema | Offline shell; version gate in sync | Deploy A then B with an old tab; old client refused |
+| 4 Access plus service worker | Hosting and login; offline shell | Expired-session test, callback not intercepted |
+| 5 SPA fallback | Hosting and login | Build check; cold deep link; sw file not HTML |
+| 6 Clock skew | Sync protocol | Test with skewed device clocks |
+| 7 Lost deletes | Sync design | No delete route; wipe test |
+| 8 Duplicate seed | Central store; sync | Three empty devices, every interleaving |
+| 9 Partial sync and retries | Sync engine | Chaos transport convergence |
+| 10 Free-tier burn | Protocol; verification | Counted reads and writes per sync |
+| 11 Immutable-version rule | Sync protocol | Concurrent batch-and-edit test |
+| 12 Sheet code in pulled rows | Sync protocol | Clashing-pair test |
+| 13 Secrets and tenancy | Hosting and login; central store | `git grep`, `dist/` scan, JWT-less request rejected |
+| 14 Policy first | Before first API call | Policy file reviewed by Mark |
+| 15 Testing | Sync engine; verification | Test ladder in Pitfall 15 |
+
+## Open Decision: two devices change the same thing while offline
+
+Mark decides after this research. Options with their real cost for this data; one recommendation, not a decision.
+
+**What can actually conflict.** Append-only records (batches, tastings, amendments, and a new version or recipe) have unique ids and merge by union: two devices adding different records never conflict. A conflict needs two devices to change the **same existing record** from the same starting point. By the app's rules that is only (a) an editable version (one with no batch or child) and (b) fields of the recipe record, and the second case is rare. Kept drafts are local and are not part of this.
+
+| Option | What it does | Real cost here | Failure mode |
+|---|---|---|---|
+| **A. Latest save wins, whole record** | The later push replaces the record | Cheapest: a revision per record and one rule. Needs server-ordered "later" (Pitfall 6), not client clocks | Silently drops a version's edited steps, rows or notes from the losing device with no sign anything was lost. Weakest for a version, which is the long text-and-table record |
+| **B. Latest wins per field** | Merge the changed fields, later wins per field | A change-set per record and field-level diffing; the version has nested rows and steps, so "field" means a path into arrays, with step and row keys already stable | Interleaves two edits into a combined version neither maker made; the printed Sheet and its stored Sheet code could describe a hybrid nobody reviewed |
+| **C. Keep both, say so** | The server accepts one; the other is stored as a sibling version off the same parent, marked "made on the iPad, 14:02, while offline", and a plain notice appears | A `baseRev` check (already needed), one new field on a version, one notice and a way to dismiss or choose; reuses the app's own "child version with lineage" model, so no new storage shape | Clutter: a maker sees two near-identical versions to reconcile; the notice must be in plain words; a rare second conflict on the sibling needs the same rule applied |
+| **D. Block and ask** | Hold the second change until the maker chooses | Needs UI before sync can complete and a pending state | Stops sync behind a decision; worst for a phone; not recommended |
+
+**Recommendation (for Mark to accept or change): C for versions, A for everything else.** The version is the one record whose loss hurts and the app already knows how to hold two versions with lineage, so "keep both" is nearly free here and cannot silently destroy a typed recipe. The recipe record's few fields and any other single-valued edits can use whole-record latest-wins ordered by server revision, because losing a stale rename costs a few seconds. Union for append-only records stays automatic. Both rules share one mechanism, the `baseRev` check; the cost of choosing C over A is the sibling-version marker field and one notice component, not a second sync engine. If Mark picks A for versions too, the cost is cheaper code and a documented possibility of silent loss on simultaneous offline edits of one editable version, which for one maker is rare but not zero.
+
+## Gaps to Address
+
+- **Access Free plan size and session limits.** The 50-user figure and the maximum session duration come from third-party pages; the Cloudflare plan page and the account-limits page did not state them. Confirm in the dashboard before promising invitees.
+- **Access on `workers.dev` and redeploys.** Docs say Access can protect `workers.dev`, Version URLs and Deployment URLs, but not whether a redeploy resets that. Does Mark own a domain on Cloudflare? If not, `workers.dev` is the only address, and the stability of "a fixed address" depends on the Worker and subdomain names staying fixed.
+- **Seed id stability.** Confirm every seed recipe, version, batch and library entry has a fixed id and not `freshId()`.
+- **Safari and `persist()` versus the seven-day cap.** Only a real iPad test settles it. Add it to the device-check list.
+- **Unchanged-row upsert counting in D1** and the exact CPU cost of a large pull on a 10 ms budget are not documented; measure.
+- **Workers Vitest integration.** Check its supported Vitest version before choosing it; Vitest is 5.0.0 here.
+- **Web manifest behind Access.** Test `crossorigin="use-credentials"` on the real address.
+- **Whether kept drafts should sync.** Mark's call (Pitfall 2).
 
 ## Sources
 
-Project artifacts (HIGH, read this session):
-- `/Users/mark/Documents/projects/sprinkles/.planning/PROJECT.md` (scope, key decisions, reset stance)
-- `/Users/mark/Documents/projects/sprinkles/.planning/RETROSPECTIVE.md` (v1 and v1.1 lessons)
-- `/Users/mark/Documents/projects/sprinkles/.planning/milestones/v1.1-MILESTONE-AUDIT.md` (open items W1, W2, W3, IN-03)
-- `/Users/mark/Documents/projects/sprinkles/.planning/seeds/SEED-261001-iq4-recipe-specific-tasting-measures-and-failures.md`
-- `/Users/mark/Documents/projects/sprinkles/.planning/notes/2026-10-01-engineering-notes.md` (tabindex rule, build-served UAT)
-- Code: `app/src/store/db.js`, `store/repository.js`, `store/seed.js`, `store/transfer.js`; `domain/newRecipe.js`, `stepKeys.js`, `versionRow.js`, `stepNumbers.js`, `uses.js`, `rows.js`, `axes.js`, `battery.js`, `draft.js`, `penDraft.js`, `lineage.js`, `sheetCode.js`, `advisories.js`; `ui/RecipePage.jsx`, `RecipePage.shell.test.js`, `RecipeList.jsx`, `IngredientTable.jsx`, `BatchRow.jsx`, `Placeholder.jsx`; `router.jsx`; `data/library.js`, `data/olive-oil.js`
-- Candidate dataset: `~/Downloads/sprinkles-ingredient-seed-db.json` (dextrose and salt rows, provenance and notes quoted above); `~/Downloads/ingredients.json` (Ice Ed export, name-keyed)
-- `.planning/sketches/` listing (001 to 011, none for creation)
+Cloudflare, read 2026-11-28 (HIGH):
+- https://developers.cloudflare.com/workers/platform/limits/
+- https://developers.cloudflare.com/d1/platform/limits/
+- https://developers.cloudflare.com/d1/platform/pricing/
+- https://developers.cloudflare.com/d1/worker-api/d1-database/
+- https://developers.cloudflare.com/d1/best-practices/read-replication/
+- https://developers.cloudflare.com/d1/reference/time-travel/
+- https://developers.cloudflare.com/durable-objects/platform/pricing/
+- https://developers.cloudflare.com/kv/platform/limits/
+- https://developers.cloudflare.com/workers/static-assets/
+- https://developers.cloudflare.com/workers/static-assets/routing/single-page-application/
+- https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/
+- https://developers.cloudflare.com/workers/static-assets/headers/
+- https://developers.cloudflare.com/workers/configuration/routing/workers-dev/
+- https://developers.cloudflare.com/workers/configuration/previews/
+- https://developers.cloudflare.com/workers/configuration/secrets/
+- https://developers.cloudflare.com/workers/ci-cd/builds/ and .../builds/limits-and-pricing/
+- https://developers.cloudflare.com/workers/reference/security-model/
+- https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/ (and .../validating-json/, .../cors/)
+- https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/
+- https://developers.cloudflare.com/cloudflare-one/access-controls/policies/
+- https://developers.cloudflare.com/cloudflare-one/integrations/identity-providers/one-time-pin/
+- https://developers.cloudflare.com/cloudflare-one/account-limits/
 
-WebKit behaviour (MEDIUM; vendor bug reports and a design-system write-up, not Apple documentation; verify on the device):
-- [React Spectrum, Building a Button Part 3: Keyboard Focus Behavior](https://react-spectrum.adobe.com/blog/building-a-button-part-3.html)
-- [WebKit bug 241408](https://bugs.webkit.org/show_bug.cgi?id=241408) (buttons not focused on click; `:focus-visible` side effects)
-- [WebKit bug 195884](https://bugs.webkit.org/show_bug.cgi?id=195884) (programmatic focus does not raise the software keyboard without a gesture)
+Browser behaviour (MEDIUM; WebKit primary, rest secondary):
+- https://webkit.org/tracking-prevention/ (seven-day cap; Home Screen web apps exempt; IndexedDB, service worker registrations and cache named)
+- https://webkit.org/blog/14403/updates-to-storage-policy/ (best-effort versus persistent; persist() granted by heuristics; LRU eviction)
+- https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria
+- https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerRegistration/update
+- Background Sync not in Safari: openpwa.net and caniuse search results (secondary)
+- Access plus service worker failures (MEDIUM, community): https://github.com/geeera/team-console/issues/284, the Actual Budget PR 4706, and Home Assistant Cloudflare Access recovery projects
 
-No provider-seam cache entries were written: the web findings are LOW to MEDIUM confidence by source tier and the rest is first-party code.
+Package registry (2026-11-28): wrangler 4.169.0, @cloudflare/vite-plugin 1.70.2, jose 6.2.18, vite-plugin-pwa 2.0.0, workbox-window 7.4.1, idb 8.0.4 (repo pins 8.0.3).
+
+Repo facts: `app/src/store/repository.js`, `db.js`, `seed.js`, `transfer.js`, `domain/sheetCode.js`, `domain/id.js`, `app/package.json`, `.planning/PROJECT.md`.
 
 ---
-*Pitfalls research for: adding recipe creation to the Sprinkles app (v2.0)*
-*Researched: 2026-10-15*
+*Pitfalls research for: Cloudflare hosting, login and offline-first sync on an existing IndexedDB app (Sprinkles v2.1)*
+*Researched: 2026-11-28*

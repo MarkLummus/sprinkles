@@ -1,368 +1,396 @@
-# Architecture Research: v2.0 Recipe creation
+# Architecture Research
 
-**Domain:** Local-first recipe app (React 19 + Vite + JSX, react-router 8, idb over IndexedDB, Vitest). Subsequent milestone on an existing codebase.
-**Researched:** 2026-10-15
-**Confidence:** HIGH on integration points, seams and store mechanics (read from the code). MEDIUM on the creation-editor shape (it depends on a surface Mark and Impeccable have not drawn). MEDIUM on the library dataset mapping (the converter rules are inferred from one candidate file and 26 app entries).
+**Domain:** Offline-first recipe app (React/Vite SPA over IndexedDB) gaining Cloudflare hosting, a login, and a central store that each device syncs with
+**Milestone:** v2.1 Central storage and hosting on Cloudflare (call it v2.1, not v3.0)
+**Researched:** 2026-11-28
+**Confidence:** MEDIUM-HIGH. Cloudflare limits and product behaviour are HIGH where tagged [verified] (read from developers.cloudflare.com on 2026-11-28). The sync design is reasoned from the code in app/src/store and is MEDIUM until a spike proves the Access plus service-worker plus iPad Safari interplay (flagged below). Anything tagged [unverified] was not confirmed against an official source.
 
-Scope: only what the seven v2.0 features need. Libraries are not re-researched. Every claim below was read in `app/src/`; file and line references are to the tree at commit `ad87a67`.
+## Verdicts up front
 
-## Headline findings
+| Question | Answer |
+|----------|--------|
+| Where does sync sit? | Beside the repository seam, not in front of it. A new framework-free engine reads and writes through a small **additive sync surface in repository.js**. Every existing repository method, every domain module and every UI component stays as it is. |
+| How are local changes found? | By **comparing each stored record with a saved copy of what the server last had** (a scan-diff), not by hooking each write. No write path can be missed, importAll is covered, and nothing in the domain changes. A decorator on the repository only nudges "something changed, sync soon". |
+| What does a record need to be syncable? | Almost nothing new inside the record. Ids are already collision-free UUIDs (domain/id.js). Sync bookkeeping lives in **side stores** (syncMeta, syncState), so the records, the store file format (STORE_SCHEMA_VERSION 9) and export/import do not change. No tombstones (nothing is ever deleted). No timestamps (a server revision number detects change). |
+| Server | One Cloudflare Worker serving the built app as static assets and a small JSON API under /api/*, with **D1** (SQLite) holding records as opaque JSON bodies keyed by (maker_id, table, id). Partition by maker_id taken only from the verified login token, never from the request. |
+| Login | **Cloudflare Access** in front of the whole hostname (one-time PIN by email), plus the Worker verifying the Cf-Access-Jwt-Assertion token itself. Inviting someone later is adding an email to the Access policy. |
+| Drafts | **Do not sync.** They are per-device scratch with structural fit checks tied to one device's view of a version. |
+| Conflicts | Detection is built the same way whatever Mark decides (a per-record revision check). What differs is one pure resolver function, so the open decision does not block the build until the last sync phase. See "The open decision". |
+| Biggest hidden work | A **service worker** (the app has none today, and "fully offline" needs one) and making it coexist with Access. This is the riskiest integration and has documented failure modes. |
 
-1. **The pen's whole visual grammar is "baseline vs draft".** `IngredientTable`, `Method`, `Headnote` and `VersionRow` only draw edits (struck old value beside new) when `mode === 'developing'` and a baseline exists. A creation editor cannot be "the pen over an empty version": it would strike a placeholder `0 g` beside every amount. It needs a fourth state (`'creating'`) in which the same components render the draft with **no baseline**. About 8 `'developing'` checks in the children need a one-line change; this is the real cost of "share one editor", more than the page split itself.
-2. **The pen cannot add or remove anything today.** `penDraft.rows` is a map keyed by existing row ids with a fixed `portions` length, and `penDraft.method` is a clone of the version's steps. Adding, removing and reordering rows and steps are new pure operations. At creation they are **hard deletes**, not `removed` flags, which means they must prune the references the flag model leaves alone (step `uses` lists naming a deleted row, portion `step` keys naming a deleted step).
-3. **Seeding more library entries never reaches an existing profile.** `store/seed.js` calls `seedLibraryIfEmpty`, which writes only into an empty library (Phase 6 D-05, "never topped up"). Mark's browsers hold the 26-entry library. Reaching them needs a `DB_VERSION` bump that clears the library store (library-only, no user data lost) or a deliberate top-up.
-4. **The candidate seed database double counts lactose if imported as-is.** It states `pac_includes_lactose: true` (whole milk `pac: 4.6`). `domain/composition.js` `computeBalance` already adds lactose PAC and POD from `msnf` (lactose is 54.5% of MSNF). A verbatim import would inflate PAC on every dairy row. The converter must zero `pac`/`pod` on dairy rows (and drop lactose from `sugar`); the engine must not change, because stored versions embed coefficients and their figures must not move.
-5. **SEED-261001-iq4 is smaller than it reads.** Its "bug today" is already fixed (`BatchRow.jsx` hides "This recipe only" when nothing is declared, `AxesGrid` line 189). Declared **problems are already free-text words** (`declaredFlaws`, 0 to 2, validated as non-empty unique strings; Bitter is just olive oil's value). Only **scales** are catalog-bound: `declaredAxes` is a list of names resolved against the fixed `AXES` table in `domain/axes.js`. Custom scales are a data-shape change; custom problems are only an authoring control. The seed's breadcrumbs (`bitterDeclared`, `onToggleBitter`) are stale.
-6. **Resets are free only until creation ships.** The milestone keeps "database reset on a version bump" until a recipe can be created from scratch. So every shape-changing store decision must land before the creation UI is usable, in one bump. After v2.0 the next shape change needs a lift.
+## Facts about the existing store that drive the design (read from code, 2026-11-28)
 
-## System overview (target, v2.0)
+- app/src/store/db.js opens IndexedDB database sprinkles at DB_VERSION 10 with stores versions, batches (index by-version), recipes, drafts (keyPath versionId), library, machines, styles, scales, problems. It is the only importer of idb.
+- repository.js is the seam. It has **no delete for recipes, versions or batches**. importAll puts and never deletes (D-14). Only drafts are deleted. So **tombstones are not needed in v2.1**.
+- **Correction to the brief:** tastings and amendments are **not** separate records. createBatch in domain/batch.js embeds `tasting` (zero or one) and `changed` (a timestamp) in the batch; completeRecord replaces `churn` and `tasting` wholesale and stamps `changed`. A batch is therefore a **mutable aggregate** (Correct, Record a tasting later), with an immutable `snapshot` (rows, coefficients, scale and problem definitions cloned once, never retaken).
+- Records carry no updatedAt. Version has createdAt, batch has recordedAt and changed. Drafts have updatedAt. Change detection must not rely on clocks.
+- New ids come from freshId() (UUID v4, domain/id.js). Seed records have fixed slug ids (e.g. olive-oil-ice-cream-v1) from data/seed-recipes.js (7 recipe groups).
+- Sheet code is derived from the version id (codeFromVersionId) and stored; the same id gives the same code on any device. sheetCodeProblems enforces uniqueness across stored versions inside putVersionChecked and importAll; catalogConflicts guards scales and problems in importAll.
+- Version writes: createVersion, saveVersion with expected (refuses has-batch and changed with VersionChangedError), createRecipeWithVersion, saveFirstVersionOver (refuses has-batch, has-child, changed). A version is editable until it has a batch (pen save-over) or, for a first version, until it has a batch or a child.
+- Reference tables (library 111 entries, machines, styles, scales, problems) are seeded from the build when empty and are read-only in the UI. Versions and batches embed clones, so a reference row never moves a stored figure.
+- Existing multi-tab guards (expected checks, single-transaction seeds, the blocking handler in db.js that closes and reloads) already treat another writer as a normal case. A sync writer is "another tab" to them.
+- The app makes no network calls today (fonts are vendored). Any fetch is new and falls under TRUST-01.
 
-```
- ROUTES (router.jsx)
- /                  RecipeList (Home)                 unchanged
- /notebook          NotebookPlace   NEW  (list + "New recipe" + kept create-draft)
- /notebook/new      RecipeCreatePage NEW  (static segment outranks /notebook/:recipeId)
- /notebook/:r/:v[/batch/:b]  RecipePageForRoute -> RecipePage (shrinks to a shell)
- /ingredients       IngredientsPlace NEW  (read-only)
-┌──────────────────────────────────────────────────────────────────────────────┐
-│ UI  app/src/ui                                                                │
-│  RecipePage (shell)         RecipeCreatePage (shell)       NotebookPlace      │
-│    │  hooks: useRecipeData,     │  hooks: useRecipeCreation,   IngredientsPlace│
-│    │  useKeptDraft, useAnnouncer│  useLibrary, useAnnouncer,        │          │
-│    │  useVersionPen, useBatch-  │  useKeptDraft('create')           │          │
-│    │  Recording, useRouteIntents│                                    │          │
-│    └────────────┬───────────────┴──────────────┐                    │          │
-│                 ▼                              ▼                    ▼          │
-│        RecipeSheet (EXTRACTED article: Headnote, Before you start,             │
-│        IngredientTable, Method, Balance fold, advisories)                      │
-│        mode: reading | recording | developing | creating                      │
-│        + create-only: IngredientPicker, row/step structure controls,         │
-│          ScalesAndProblems, TargetsEquipmentProcess                           │
-├──────────────────────────────────────────────────────────────────────────────┤
-│ DOMAIN  app/src/domain  (framework-free, node-testable)                       │
-│  creationDraft.js NEW (structure ops, save block, fields)                     │
-│  newRecipe.js MOD (createRecipe takes the authored sections)                  │
-│  penDraft.js, draft.js, axes.js, lineage.js MOD (small)                       │
-│  versionRow.js, stepKeys.js, composition.js, figures.js  unchanged            │
-├──────────────────────────────────────────────────────────────────────────────┤
-│ STORE  repository.js (sole idb path) -> db.js                                 │
-│  + createRecipeWithVersion (one tx over recipes+versions)                     │
-│  db.js DB_VERSION 9 -> 10 (clear library store only)                          │
-│  seed.js (same logic, larger data/library merge)                              │
-│  transfer.js MOD (declaredAxes accepts the object shape)                      │
-└──────────────────────────────────────────────────────────────────────────────┘
-```
-
-## What RecipePage is today (the separate jobs, from reading the 1,837 lines)
-
-The file holds one component, `RecipePage`, plus `joinNames`, `PageLoadFailed`, `RecipeNotFound`, 12 exported status strings. `RecipePage.shell.test.js` pins that module shape (see Pitfall 1). The jobs, with line ranges:
-
-| # | Job | Lines | What it owns | Creation needs it? |
-|---|-----|-------|--------------|--------------------|
-| J1 | Route identity and signals | 143-165 | `useParams`, `useSearchParams` (`?changes`), `location.state` flags `focusVersion`, `focusBatch`, `startTasting`, `startNextVersion` | No (own route; reuses the post-save `focusVersion` landing) |
-| J2 | Record loading | 166-182, 262-443 | Eight read effects: version, batches, drafts, versions, recipe, citedBatch, parentVersion, allBatches; `loadFailed`; tab title; not-found guards (725-746) | No (nothing loaded). Library load is new and separate |
-| J3 | Kept-draft persistence | 445-614 | Restore-once effect, 250 ms debounced persist, `flushPendingDraft`/`discardDraft`, pagehide and visibility flush, refs `draftStoredRef`, `pendingDraftRef`, `draftTimerRef` | **Yes, a variant** (a create draft has no version to read; see Draft persistence) |
-| J4 | Route-state openers | 616-659 | Consume-once effects that open the record pen (Record a tasting) or the Next version pen (Home action) | No |
-| J5 | Pen mode and guards | 192, 661-695, 750 | `mode`, `derivePenState`, Escape-closes-clean-pen, `onPenOpenChange` (Shell Import guard) | **Yes** (a 'create' pen state) |
-| J6 | Announcer | 214-247, 886-914 | Three live regions (`formStatus`, `tastingStatus`, `recordStatus`) and their guarded 5 s clears | **Yes** (formStatus only) |
-| J7 | Record-pen controller | 197-247, 933-1327 | `useRecordDraft` plus ~16 handlers, attempt counters, batch save lock, `handleSaveBatch`, `handleCancelRecording`; 35-prop hand-off to `BatchRow` | No |
-| J8 | Version-pen controller | 253-260, 1334-1552 | `usePenDraft` plus 11 edit handlers, `buildPenFields`, `handleSaveAsNewVersion`, `handleSaveOverVersion`, save lock, `penOpenedAtRef` | **Yes** (the edit handlers are the creation handlers; the save is replaced) |
-| J9 | Derived view model | 777-873 | `readingVersion`, `draftVersion`, `liveVersion`, `buildFigures`, focused-figure trace, `changeDiff`, `penDiff`, stale steps, step-number maps, `openBatch`, `comparisonBatch`, `waitingPlanDraft`, region visibility, `sheetClassName` | **Yes** (a no-baseline variant) |
-| J10 | Layout | 1579-1836 | Band (RecipeBand, VersionRow, GoToBatch, RecipeHistory), Sheet article (Headnote, Before you start, IngredientTable, Method, Balance fold, DerivedAdvisories, PenFoot), batch aside (BatchRow) | **The Sheet article, yes. The rest, no** |
-| J11 | Page-local fold and media state | 710-723 | `useBelowDesktop`, `useBelow724`, `useSheetTwoColumns`, `balanceOpen`, `batchOpen`, `focusedFigureKey` | Balance and width reads, yes |
-
-### Recommended cuts (extraction targets)
-
-Cut along the jobs, in this order. Each cut is internal, so the ten existing `RecipePage.*.test.jsx` files (they mount the page) stay as the no-visible-change net, plus the Phase 5 94-snapshot WebKit walk as the final proof.
-
-| Order | New unit | Absorbs | Why this order |
-|-------|----------|---------|----------------|
-| 1 | `useAnnouncer()` (hook) | J6 | Smallest, pure state and timers; creation needs it |
-| 2 | `useRecipeData(recipeId, versionId, batchId)` (hook; imports `repository`) | J2 | Removes ~180 lines of effects; mechanical. Keeps `loadFailed` semantics (the restore waits on it) |
-| 3 | `sheetView.js` (pure function) | J9 | Pure; unit-testable in node; takes `{version, mode, penDraft, parentVersion, showingChanges, ...}` returns the derived object. Takes `baseline = null` so the same function serves creation |
-| 4 | `RecipeSheet` (component) | J10 article part, J11 | The shared editor surface. Props in: derived view, mode, handlers, diff props (all nullable). Do **not** include the band or the batch aside |
-| 5 | `useVersionPen()` (hook) | J8 | Wraps `usePenDraft` plus the save locks and the two save handlers. Creation does not reuse the saves, but extracting makes the revise/create fork explicit |
-| 6 | `useKeptDraft(...)` (hook) | J3 | Highest risk (restore ordering, StrictMode double-run, the amend-redirect that deliberately leaves `draftRestoreDone` unset). Do after the simpler cuts and with its callbacks (`onRestorePlan`, `onRestoreRecord`) passed in |
-| 7 | `useRouteIntents(...)` (hook) | J4 | Depends on 5 and 6 |
-| 8 | `useBatchRecording()` (hook) | J7 | **Largest and least needed by creation.** Do last, and treat as droppable from the critical path: creation does not touch the batch side |
-
-After the cuts `RecipePage` is: params, `useRecipeData`, the hooks, the guards, `NotebookBand` markup, `<RecipeSheet/>`, `<BatchRow/>`. The existing `RecipePage.shell.test.js` ("declares no module-level function beyond joinNames, PageLoadFailed, RecipeNotFound and RecipePage", "loads its records through the repository seam", "hooks above the early returns, once") must be **rewritten to pin the new shape**, in the same plan as the cut that breaks it. The `hooks stop at the draft (D-07)` test forbids `repository` in `usePenDraft.js` and `useRecordDraft.js`; the new data and kept-draft hooks will import the repository, so keep them in separate files and have the test name which hooks may.
-
-## Sharing the editor without a loaded version
-
-### Recommended: `mode === 'creating'` over a base-plus-pen draft, no baseline
-
-State (new hook `useRecipeCreation`, same discipline as `usePenDraft`: plain `useState`, a single `clearBlock`, stops at the draft, imports only react and the domain):
+## System overview
 
 ```
-creationDraft = {
-  recipeId, versionId,            // minted once, in useState initialiser (not an effect: StrictMode)
-  recipe:  { name, description },
-  base:    version-shaped structure under construction:
-           rows[]   (id, ingredientName, ingredient = structuredClone of library entry at ADD time,
-                     portions [{step, grams: 0 placeholder}], removed:false)
-           method[] (n, leadIn, instruction, targets, purpose?, aside?, uses, removed:false)
-           targets?, equipment?, process?, declaredAxes[], declaredFlaws[]
-  pen:     the existing penDraft shape (raw typed grams strings, versionLabel, sheetTitle,
-           sheetDescription, authored.beforeYouStart, method clone)  <- all existing pen ops apply unchanged
-}
+ Device (each of Mac, iPad, iPhone)                          Cloudflare (one account, free tier)
+┌──────────────────────────────────────────────────────┐   ┌──────────────────────────────────────┐
+│ React UI (ui/*)  ── unchanged ──┐                    │   │  Access (login, OTP email)           │
+│ Domain (domain/*) ── unchanged ─┤                    │   │     │ Cf-Access-Jwt-Assertion         │
+│                                 ▼                    │   │     ▼                                 │
+│                    repository.js (the seam)          │   │  Worker                               │
+│        existing methods unchanged + NEW sync surface │   │   ├─ static assets (app/dist, SPA     │
+│                      │                               │   │   │  fallback)  ← free, no Worker run │
+│                      ▼                               │   │   └─ /api/*  (run_worker_first)       │
+│        db.js (idb)  IndexedDB  DB_VERSION 11         │   │        verify JWT (jose) → maker_id   │
+│   recipes versions batches drafts library …          │   │        POST /api/sync  push+pull      │
+│   + syncMeta + syncState (+ conflicts)  NEW stores   │   │        GET  /api/whoami               │
+│                      ▲                               │   │          │                            │
+│   sync/engine.js (NEW, no React) ── fetch /api ──────┼───┼──────────┘                            │
+│    scan-diff · push · pull · merge · apply           │   │          ▼                            │
+│   domain/syncMerge.js (NEW, pure)                    │   │   D1: makers, records  (+ superseded) │
+│   service worker (NEW): precaches the build          │   └──────────────────────────────────────┘
+└──────────────────────────────────────────────────────┘
 ```
 
-- Every existing pure pen op (`setPenGrams`, `setPenStepField`, `setPenStepTarget`, `togglePenStepUses`, `setPenNoteText`, `removePenNote`, `setPenField`) keeps working on `.pen`.
-- `penDraftVersion(base, pen)` builds the live version for the table, Balance fold, advisories and `blockedSaveMessage`. Figures answer live as the maker adds rows (`buildFigures` returns `[]` for no rows, `computeBalance` returns null at mass 0, so the empty start is safe).
-- New structure ops (pure, in `domain/creationDraft.js`) update `base` and `pen` together in one call so the two cannot disagree: `addRowFromLibrary(record, ids)` (uses `rowFromLibraryRecord`, then seeds `pen.rows[id]` with `grams: ''`), `removeRow`, `moveRow`, `addStep` (uses `nextStepKey`), `removeStep`, `moveStep`, `setPortionStep`, plus scale, problem, target, equipment and process setters.
-- **Hard delete with reference pruning.** `removeStep(n)` must also drop `n` from every row's portions' `step` (reassign or leave unallocated; the table already has an "Unallocated" group for a portion whose step does not resolve, `IngredientTable.groupPortionsByStep`) and `removeRow(id)` must drop `id` from every step's `uses`. Without this, a saved version carries dangling references the `removed`-flag model never needed to handle.
-- Reorder is array order only. A step's `n` is identity and display numbers derive from position (`stepNumbers.displayNumbers`), so moving a step needs no renumbering. Row order is the group-internal order in the step-grouped table, so "move row" changes position among its fellow entries within each step group; the Impeccable brief must pin that meaning.
-- A step key may be reused after a hard delete within the unsaved draft; that is harmless once pruning is in place and the saved first version contains no `removed` steps.
+## Component responsibilities: new vs modified
 
-Child components: add a `creating` state next to `developing`. The checks to change (counted): `Authored.jsx` 1, `FormulationNote.jsx` 1, `Headnote.jsx` 2, `IngredientTable.jsx` 2, `Method.jsx` 2, `VersionRow.jsx` 1, `RecipePage.jsx` 17 (the page checks shrink with the cuts). Introduce one tiny helper (`isPenMode(mode)` = developing or creating) and a rule that strike/diff rendering keys off `baselineVersion != null`, not off mode. `Method` already gates its pen path on `baselineVersion != null`; `IngredientTable` does not (its `rows` prop doubles as the baseline, so it needs an explicit "no baseline" branch).
+| Component | New / Modified | Responsibility |
+|-----------|----------------|----------------|
+| wrangler.jsonc (repo root) | NEW | Worker name, assets.directory ./app/dist, not_found_handling single-page-application, run_worker_first ["/api/*"], D1 binding, compatibility_date 2025-04-01 or later |
+| Cloudflare git integration (Workers Builds) | NEW (dashboard) | Build and deploy on push to main; build command `npm --prefix app ci && npm --prefix app run build`, deploy `npx wrangler deploy` |
+| Access application + policy | NEW (dashboard) | Login gate for the production hostname and preview URLs; email allow-list |
+| worker/index.js | NEW | Tiny fetch handler, three routes, no framework |
+| worker/auth.js | NEW | Verify the Access JWT (jose), return email, fail closed with 403 |
+| worker/sync.js | NEW | Revision-checked upserts, cursor pull, seed-once, min-shape check |
+| worker/migrations/*.sql | NEW | D1 schema, applied with `wrangler d1 migrations apply` |
+| app/src/sync/engine.js | NEW (no React, no idb) | Scan-diff, push, pull, merge, apply, scheduling, single-flight lock |
+| app/src/sync/client.js | NEW | fetch wrapper: same-origin, redirect manual, maps outcomes to offline / signed-out / error |
+| app/src/domain/syncMerge.js | NEW (pure, node tests) | Three-way merge by path; per-table policy; the one place the conflict decision lands |
+| app/src/store/repository.js | MODIFIED, additive only | Adds listSyncCandidates, applySyncPage, getSyncState/putSyncState, markSynced, listConflicts. No existing method changes. |
+| app/src/store/db.js | MODIFIED | DB_VERSION 11; guarded additive createObjectStore for syncMeta, syncState (and conflicts). No reset. db.test.js ratchets updated. |
+| app/src/store/transfer.js | MODIFIED (small) | Export the per-record validators so pulled records are validated before they are written |
+| app/src/main.jsx | MODIFIED | After seedIfEmpty and mount, start sync without awaiting it. Boot never waits on the network. |
+| app/src/ui/Shell.jsx + SyncStatus | MODIFIED + NEW | A quiet status (last synced, offline, signed out, needs a look). Built from Button.jsx and tokens; Impeccable owns the design. |
+| ui/PageNotice | REUSED | "Updated from another device" and "sign in again" lines |
+| Service worker (via vite-plugin-pwa) | NEW | Precache the build, navigation fallback with denylist, update prompt |
+| app/vite.config.js, app/package.json | MODIFIED | PWA plugin; no Cloudflare Vite plugin needed for v2.1 |
+| Privacy and network policy | NEW (doc) | TRUST-01 requirement; written before the first fetch ships |
+| domain/*, ui/* pages, seed.js, seedTables.js | **UNCHANGED** | |
 
-Create-only UI (new components, rendered only when `mode === 'creating'`): `IngredientPicker`, row structure controls (add, remove, move up, move down), step structure controls, `ScalesAndProblems`, `TargetsEquipmentProcess`, a `NewRecipeBand` (name, description; `RecipeBand` is an inline rename with its own save and is the wrong tool), and a slim version-line field (the revise `VersionRow` also carries Why, cited batch, Save over, Save as new, history).
+Not needed: Hono (three routes), zod, a state library, Durable Objects, KV, R2, Queues.
 
-### Alternatives rejected
-
-| Option | Why not |
-|--------|---------|
-| Fork `RecipePage` into a copy for creation | Duplicates 1,700 lines and every future fix; contradicts the milestone goal |
-| Persist an empty "draft version" in the `versions` store and open the pen on it | An abandoned creation leaves a ghost version in Home (`activeWork` reads versions); breaks "a recipe exists only on Save"; rows could not be added anyway |
-| `mode='developing'` over a synthetic empty baseline | Every field strikes `0 g` or empty beside the new value and every row reads as added; the diff grammar becomes noise |
-| Add structure ops to `penDraft.js` | `penDraft.js` is pinned pure and the whole revise path would gain add/remove it must refuse after v2.0 (structure edits on later versions are out of scope). Keep creation ops in their own module so the revise pen provably cannot restructure |
-
-## Save path
-
-- Extend `createRecipe` (`domain/newRecipe.js`) with **optional** inputs `{ description, sheetDescription, method, authored, declaredAxes, declaredFlaws, targets, equipment, process }`. Keep the three-field call behaving as today (Phase 7 tests pin it). It currently hard-codes `description: ''`, `method: []`, `declaredAxes: []`, and omits `targets`/`equipment`/`process` (the child copy rule `KEYS_COPIED_WHEN_OWNED` in `lineage.js` already copies them only when the parent owns them, so a created root with them flows into later versions with no change).
-- Save gate: `creationSaveBlock(draft)` composes what already exists: `recipeNameMessage` (name), `blockedSaveMessage(pen, base, [])` (version line, blank or non-numeric amounts), plus new rules that mirror `store/transfer.js` so a created version can always be exported and re-imported: at least one row (`validateVersion`: non-empty rows), every step has non-empty `leadIn` and `instruction` (`validateStep`), every step has `uses` (array) and `removed` (boolean), `targets` pairs non-empty, at most 2 scales and 2 problems, unique.
-- **Add `repository.createRecipeWithVersion({ recipe, version })`**: one readwrite transaction over `['recipes','versions']`, written like `importAll` (abort by hand on a failed put). Two separate `saveRecipe` then `saveVersion` calls can leave a recipe with no version after a failure; one transaction cannot. The seed's "versions written last" trick is not needed once it is atomic.
-- After the write: `navigate(notebookPath(recipe.id, version.id), { replace: true, state: { focusVersion: true } })`. `RecipePageForRoute` keys the page by route, so the new page mounts fresh. `Home` and `activeWork` pick the recipe up from the stores with no change.
-- Ids and clock stay in the one save handler (`freshId()`, `new Date().toISOString()`), as `handleSaveAsNewVersion` does; `createRecipe` stays deterministic.
-
-## Draft persistence for a create
-
-The `drafts` store is keyed by `versionId`, and `draftMatchesVersion(record, version, batches)` needs a version to compare against. A recipe that exists nowhere until Save has neither. Options:
-
-1. **Recommended: pre-mint `versionId` (and `recipeId`) when the maker presses New recipe, use `versionId` as the draft key, add `kind: 'create'` to `draft.js` with its own shape check that takes no version.** No `DB_VERSION` bump (same key path; drafts are device-only and never exported). Consumers that call `draftMatchesVersion` after `versions.find(...)` (`RecipeList.jsx` lines 94-101, `RecipePage` `waitingPlanDraft`) already skip a record with no matching version, so they ignore create drafts without change. `NotebookPlace` finds them by `kind === 'create'` and offers Resume. Restore reads `recipeId`/`versionId` from the record, not a fresh mint.
-2. No persistence in v2.0, rely on the native leave-warning. Cheaper, but creation is the heaviest ink the app has ever asked for and v1's UX1-02 ("entered data surviving a closed tab") is a shipped requirement. This is a **decision for Mark**, not a technical constraint. Recommend (1), scheduled as the last slice of the editor so it cannot block the rest.
-
-Note the `Escape` rule and dirty check for creation: `isPenDraftDirty` compares against a baseline version, so creation needs its own `isCreationDirty` (any ink beyond the blank draft).
-
-## Library: seeding, store and `/ingredients`
-
-### Mechanics found in the code
-
-- `data/library.js`: 26 hand-authored entries, camelCase keys (`wholeMilk`, `oliveOil`, ...). The seeded recipe files import entries **by key** (`library.wholeMilk` in `data/olive-oil.js` and the other seed files), so existing keys must not change.
-- Entry shape (what the engine and the validators read): `{ name, category, dairy?, composition: { fat, msnf, sugar, other, emulsifier, stabilizer, pac, pod }, basis: {field -> stated|derived|estimated|inherited}, source: {field -> text}, note?, heatTreatment?, densityGPerMl?, packedState? }`. `PAC`/`POD` are per 100 g as weighed (sucrose = 100), the same convention as the candidate file. `validateLibraryRecord` checks only `id`, `entry.name` and a numeric `composition`, so richer entries import fine.
-- `store/seed.js`: `seedLibraryIfEmpty(records)` is one transaction (count, then puts). It returns false for a non-empty library. **A larger `data/library.js` reaches only brand-new profiles.**
-- `db.js` is at version 9; the library store has `keyPath: 'id'`, records `{ id, entry }`, no index.
-- A row embeds `structuredClone(entry)` and never the library id (`versionRow.js`). So changing or replacing library records can never move a stored version's figures. This is what makes the library safe to reseed.
-- `importAll` replaces a local library record with the imported one silently (PROJECT.md "decide before library editing"). With a read-only library this stays harmless, which is a reason to keep `/ingredients` read-only and not add library editing in v2.0.
-
-### The candidate dataset (`~/Downloads/sprinkles-ingredient-seed-db.json`)
-
-103 rows (58 science, 45 legacy-imported from Ice Ed), percent fields (`fat_pct`, `msnf_pct`, `sugars_pct`, `solids_pct`), `pac` and `pod` per 100 g as-is, `pac_provenance` string, `sources[]`, `notes`. No per-field `basis`, no `dairy` flag. Compared by name with the 26 app entries: 23 match, 3 have no match (Graza olive oil, two coconut entries). Differences found:
-
-| Entry | App | Candidate | Note |
-|-------|-----|-----------|------|
-| dextrose | PAC 190, POD 70 | PAC 174.8, POD 74 | the known hazard |
-| salt | PAC 580 | 586 | the known hazard |
-| fructose | POD 170 | POD 173 | |
-| strawberries | PAC 8.5, POD 6.1 | 10.06, 9.8 | |
-| coconutMilk | fat 16.9%, PAC 2.23 | fat 2.08%, PAC 4.6 | possibly a different product, not a conflict |
-| skimMilkPowder | MSNF 97% | 96.3% | |
-| heavyCream | fat 36% | row is 40% cream | different product |
-| every dairy row | no `pac`/`pod` (engine derives lactose) | `pac` and `pod` include lactose | **double count if copied** |
-
-### Recommended approach
-
-- **Merge, do not replace.** New module `data/library-seed-db.js` (converter output, committed and reviewed) merged as `{ ...seedDbEntries, ...library }` in `seed.js` so an existing key always wins. The 26 app values (dextrose 190, salt 580) stay authoritative until Mark decides otherwise per ingredient.
-- **Conflict gate.** A test (`library-conflicts.test.js`) enumerates every same-ingredient pair whose coefficients differ beyond a tolerance and fails unless the pair is on a recorded-decision list. That makes "settle the coefficient conflicts first" mechanical, not a memory. This list is a **decide row** set for Mark (memory: decisions are radio-button rows, not looks) and is the long pole: raise it at milestone start so it clears while the page split runs.
-- **Converter rules** (an offline script, e.g. `app/scripts/`, not shipped): `fat = fat_pct/100`, `msnf = msnf_pct/100`; `sugar = sugars_pct/100` except dairy (lactose is already in MSNF, set `sugar` 0 for rows with `msnf > 0`); `other = solids - fat - msnf - sugar - emulsifier - stabilizer` (never negative); `emulsifier`/`stabilizer` from category; `dairy: true` for category `dairy`; **dairy `pac` and `pod` = 0 or omitted** (the lactose double-count); negative PAC rows (cocoa, nuts, "hardening") copy as-is, flagged for validation (the file itself says "starting points to validate"). `basis`: legacy-imported rows `inherited`, science rows `derived` for calculated PAC and `stated` for label values; `source` from `pac_provenance` and `sources[]`. This gives "with provenance" using fields the engine and `weakestBasis` already read, so estimated-data flags at row and figure keep working with no change.
-- **Reach existing profiles:** bump `DB_VERSION` to 10 and in `upgrade` run the library clear, guarded `oldVersion > 0 && oldVersion < 10 && db.objectStoreNames.contains('library')`, using `transaction.objectStore('library').clear()` (synchronous request, no `async` in the callback, which `db.js` documents as load-bearing). Boot's `seedIfEmpty` then reseeds the bigger merged set. This deletes no recipe, version or batch, so it is **not a reset**. Alternative: a put-if-absent top-up by id. Rejected because it contradicts Phase 6 D-05 and leaves no path to correct a seeded coefficient later; the clear-on-bump is the same cost each time the dataset changes and the library holds nothing a maker authored. Update the `db.js` comment that says a bump to 9 "needs neither a reset nor a lift".
-- `/ingredients` and the picker both read `repository.listLibrary()` (already exists; `{id, entry}` records). Share one `useLibrary()` hook and one entry-summary component (name, category, composition, basis flags, source, note). 103 rows grouped by category with a name filter is enough; no new repository method, no virtualisation. Filtering is a pure function (`domain/ingredientSearch.js`).
-- The picker is a v2.0 consumer of the library only through `rowFromLibraryRecord`, so the "row embeds a clone at authoring time" invariant holds by construction. Test it the way `store/creation-roundtrip.test.js` already does (edit the library after authoring, assert the saved version's figures do not move).
-
-## Custom scales and problems (SEED-261001-iq4)
-
-### State of the code the seed predates
-
-- Problems: `declaredFlaws` is already a list of 0 to 2 free-text words on the version and the batch snapshot (`createBatch` clones it; `declaredProblemsForBatch` reads the snapshot; `BatchRow` renders one chip per word, and the group is absent for none; the print log prints `[...DEFECTS, ...(version.declaredFlaws ?? [])]`). **Authoring them needs no data change**, only the creation control.
-- Scales: `declaredAxes` is a list of **names** resolved against `AXES` (`axesForBatch`, `axesForVersion`). The seed's "free-text measures" needs entries that carry their own `{ key, name, low, high }`. The comment above `validateDeclaredAxes` records that this object shape existed before the Phase 03.3.1 reset and was deliberately removed; this reintroduces it.
-- A mark is stored by `axis.key` (`markKeyFor`), so a custom scale needs a stable key.
-
-### Recommended model (decision for Mark; the seed lists it as open questions 1 to 5)
-
-- Keep definitions **per version** (as `declaredAxes` is today), copied to children by `createChildVersion`, snapshotted into each batch by `createBatch` (already `structuredClone`, so objects need no change there). Do not add a recipe-level store; that would break the snapshot invariant the seed itself says to keep.
-- Entry shape `{ key, name, low, high }` where `key` is minted once at creation (not derived from an editable name) and copied forward unchanged, so "Heat" in version 1 and version 2 share one mark key.
-- **Accept both shapes** in readers and validators (a legacy name resolves through `AXES`; an object is used as is). Then olive oil's seeded `['Body','Oil']`, the 2 Aug batch snapshot and every stored profile keep working with no bump and no lift, and no reset is needed for this feature. The alternative (objects only, reset) is cleaner code but spends the last free reset, and it requires checking Mark's devices for real batches first (memory: no-live-data-prefer-reset). Dual-shape costs one small resolver in `axes.js`.
-- Consumers to change (complete list from grep): `domain/axes.js` (`axesForBatch`, `axesForVersion` resolve both shapes; custom entries get `group: 'declared'`), `domain/draft.js` line 146 (`fitsRecordShape` checks mark keys against the global `AXES`; must check against the version's or snapshot's own axis keys, as `fitsRecordValues` already does via `declaredOf`), `store/transfer.js` (`DECLARED_AXIS_NAMES` and `validateDeclaredAxes`: accept name or `{key,name,low,high}`, still at most 2, unique by key), `domain/lineage.js` line 141 (`declaredAxes: parent.declaredAxes` shares the array by reference; `structuredClone` it, as is done for rows and method), optionally `VERSION_SCHEMA_VERSION` 6 to 7 and `BATCH_SCHEMA_VERSION` 4 to 5 as hygiene (not validated at import). `BatchRow`, `AxisMark`, `PrintLogPages` already read through `axesForBatch`/`axesForVersion`, so they should need no change if the resolved object keeps `{key, name, low, high, group}`. `sheetCode.js` excludes `declaredAxes` and `declaredFlaws`, so printed Sheet codes do not move.
-- Bitter: it is only olive oil's `declaredFlaws` value; nothing hard-coded remains in `BatchRow`. The open **Bitter bug row on Mark's List must be answered before this slice is planned**; do not touch Bitter until he does.
-- Authoring surface: in v2.0 only at creation (`ScalesAndProblems` fold in the creation editor). Editing them on a later version is not drawn and is out of v2.0 scope; children inherit.
-- Gate: the seed requires a Claude Design canvas for the new controls before building.
-
-## Store, DB-version and reset implications (summary)
-
-| Change | `DB_VERSION` | Reset? | `STORE_SCHEMA_VERSION` | Notes |
-|--------|--------------|--------|------------------------|-------|
-| Larger library seed | 9 to 10, clear `library` only | No (library holds no maker data) | unchanged (file shape unchanged) | Do it once, with the final dataset; every later dataset change needs another bump |
-| Create-draft kind | none | No | none (drafts are never exported) | `DRAFT_SHAPE_VERSION` stays 1 |
-| `createRecipeWithVersion` | none | No | none | New repository method only |
-| Custom scales (dual-shape) | none | No | optional 8 to 9 hygiene bump | A file with object scales is refused by an older build with a path error; acceptable |
-| Custom scales (objects only) | 10 with versions, batches, recipes, drafts dropped (the `<8` branch pattern) | **Yes** | 9 | Only if a check of Mark's devices finds no real records; the last chance before creation ships |
-
-Rule to state in the milestone: **all shape and seed changes land in the same early phase, before the creation UI is reachable.** After that, a maker's created recipes are real data and the next shape change must lift.
-
-## Build order
-
-Dependencies drive it. Letters are suggested phase groupings, not final phase numbers.
+## Recommended structure
 
 ```
-decide rows to Mark at milestone start (long poles, no code)
-   ├── library coefficient conflicts (per ingredient)         ──► B1
-   ├── Bitter bug row + iq4 open questions 1-5                 ──► E
-   └── Claude Design canvas: create editor, structure controls,
-       picker, scales/problems, targets/equipment/process,
-       Notebook place, Ingredients place                       ──► C, D, E
-
-A  Page split (no visible change)     B  Data foundation        (A and B are independent;
-   A1 useAnnouncer                       B1 converter + merged     B can run beside A)
-   A2 useRecipeData                         library + conflict test
-   A3 sheetView.js (pure)                B2 db 9->10 library clear + seed
-   A4 RecipeSheet                        B3 axes dual-shape + validators + draft.js
-   A5 useVersionPen                         + lineage clone
-   A6 useKeptDraft, A7 useRouteIntents   B4 createRecipe extension +
-   A8 useBatchRecording (droppable)         repository.createRecipeWithVersion +
-   rewrite RecipePage.shell.test.js         creationDraft.js (pure ops + save block)
-        │                                      │
-        └────────────────┬─────────────────────┘
-                         ▼
-C  Places (low risk, first visible value)
-   C1 /ingredients read-only   (needs B1, B2)
-   C2 /notebook place with "New recipe"   (needs only router; Resume wired in D4)
-                         ▼
-D  Creation editor on RecipeSheet   (needs A4, A5, B4, C2, the canvas)
-   D1 'creating' mode: isPenMode + no-baseline branches in the 8 child checks;
-      /notebook/new route; name, description, version line, Before you start,
-      step text (reuses existing pen ops)
-   D2 IngredientPicker + row add/remove/move + live Balance
-   D3 step add/remove/move + portion-to-step allocation + uses
-   D4 targets, equipment, process authoring; create-draft kind + Resume
-   D5 save: creationSaveBlock, createRecipeWithVersion, landing on the new page
-                         ▼
-E  Custom scales and problems authoring  (needs B3, D1, Mark's answers, canvas)
-F  Roundtrip proof: create -> print Sheet -> Sheet code -> record batch with a
-   custom scale -> export -> import; WebKit/iPad walk from the production build
+wrangler.jsonc
+worker/
+├── index.js            # route table: /api/whoami, /api/sync, /api/session
+├── auth.js             # jose JWT verify against the team JWKS, audience check
+├── sync.js             # push/pull/seed handlers over a small db interface
+└── migrations/0001_init.sql
+app/src/
+├── sync/
+│   ├── engine.js       # orchestration, scheduling, single-flight (navigator.locks)
+│   └── client.js       # fetch + outcome classification
+├── domain/syncMerge.js # pure merge and policy
+└── store/repository.js # + sync surface (only idb path stays db.js)
 ```
 
-Rationale:
+Rationale: the Worker stays a separate directory with its own tiny surface so Vitest 5 and the Vite build never import it. The engine is plain JS with no idb import (repository.js is the only path to the store, per the project convention). The merge lives in domain/ because it is pure and knows the record shapes; it runs under the node test environment like the rest of domain/.
 
-- **A first (as stated)**, but B is independent of it (pure domain and data) and has the human long pole (the conflict decisions), so start B1's decisions at once.
-- **B before any UI that creates data**, because B2/B3 are the store-shape changes that must precede real created recipes.
-- **C before D** because the Ingredients place proves the seeded library in the browser and the shared `useLibrary` hook and entry component are reused by the picker; the Notebook place is the entry point D needs.
-- **D2 before D3** is natural, but D3's allocation (`setPortionStep`) is what makes added rows land in a step; until D3 they sit in "Unallocated", which the table already draws.
-- **E last in the editor** because it is the only slice with open product questions and is separable: the creation editor is complete and shippable with `declaredAxes: []` and `declaredFlaws: []`.
-- **A8 (batch-recording controller) is the one cut creation does not need.** If the page split overruns, ship A1 to A7 and leave `useRecordDraft`'s handlers in `RecipePage`; creation is unaffected.
+## What each record type needs, and how it behaves under sync
 
-## Components: new versus modified
+| Record | Mutation profile (from code) | Sync behaviour |
+|--------|------------------------------|----------------|
+| recipes {id, name, description} | Rename (saveRecipe); written with a first version | Synced. Tiny, cosmetic; field-level merge makes name vs description edits never collide. |
+| versions | Created once; editable by pen save-over until a batch exists; first version editable until batch or child; sheetCode and createdAt never change | Synced. **A version that has a batch is treated as frozen by the merge.** An incoming edit to a frozen version is not applied; it is parked as a conflict (see S5 below). New child versions are inserts with unique ids: never conflict. |
+| batches | Created with immutable snapshot; later churn and tasting replaced wholesale (Correct, Record a tasting) | Synced as one record, **merged by section**: snapshot never differs; churn and tasting are independent sections; changed takes the later value. This makes the most likely real collision (tasting added on one device, churn corrected on another) merge cleanly. |
+| tastings, amendments | **Embedded in the batch**, not records | No separate handling. |
+| drafts | Keyed by versionId, one per version, kinds plan/record/amend/create/edit, deleted on save/cancel/misfit | **Not synced** (below). |
+| library, machines, styles, scales, problems | Seeded from the build when empty; read-only in UI | **Not synced in v2.1.** Identical on every device from the same build; syncing adds drift risk and no benefit. Revisit when library editing lands (decision already flagged in PROJECT.md for importAll). |
 
-### New
+Ids: no change. UUID v4 for everything new; seed slugs for seed rows. Per-record version: a **server revision (rev)** per (table, id), stored on the device in syncMeta. Device id: a random UUID stored in syncState, sent with pushes so a parked conflict can say "changed on another device"; it carries no personal data. Tombstones: not built. Rule recorded for later: the first feature that deletes a synced record must add a deleted marker to the wire and the merge.
 
-| Unit | Kind | Notes |
-|------|------|-------|
-| `domain/creationDraft.js` | pure | structure ops, scale/problem/target ops, `creationSaveBlock`, `creationFieldsFromDraft`, `isCreationDirty` |
-| `domain/ingredientSearch.js` | pure | name and category filter for picker and `/ingredients` |
-| `data/library-seed-db.js` + converter script + `library-conflicts.test.js` | data | converter output committed; conflict gate |
-| `ui/useRecipeCreation.js` | hook | draft state only; imports react and domain |
-| `ui/useLibrary.js` | hook | `repository.listLibrary()`; may import the repository (not a draft hook) |
-| `ui/useAnnouncer.js`, `useRecipeData.js`, `useKeptDraft.js`, `useRouteIntents.js`, `useVersionPen.js`, `useBatchRecording.js` | hooks | the page split |
-| `ui/sheetView.js` | pure | derived view model |
-| `ui/RecipeSheet.jsx` | component | extracted Sheet article, shared |
-| `ui/RecipeCreatePage.jsx` | route component | mints ids, owns save, navigates |
-| `ui/NotebookPlace.jsx`, `ui/IngredientsPlace.jsx` | route components | replace two `Placeholder` routes |
-| `ui/IngredientPicker.jsx`, row/step structure controls, `ScalesAndProblems.jsx`, `TargetsEquipmentProcess.jsx`, `NewRecipeBand.jsx` | components | create-only; every button through `ui/Button.jsx`, every link with `tabIndex={0}`, all values via `tokens.css` custom properties |
+### Should kept drafts sync? No.
 
-### Modified
+- A draft is a half-typed pen or creation tied to one device's view of a version. Restore runs draftMatchesVersion, which **deletes** a draft that no longer fits. Syncing drafts would make a pull on the Mac able to silently destroy the iPad pen (or the reverse).
+- Drafts write on a 250 ms debounce. Syncing them is a request per few keystrokes and sends unfinished private text to the server for no durable benefit; it also widens what the TRUST-01 policy must disclose.
+- Keep the existing line: drafts stay on the device and are not exported. A later "continue on another device" would be an explicit user action, not background sync.
+- Integration hazard that remains: a **pull can change a version under a kept pen draft** (only possible when two devices edited the same unbatched version). Because saveVersion carries expected, the pen's Save already refuses (VersionChangedError "changed"). The engine should skip applying a remote change to a version that has a kept draft on this device and park it instead; do not let the draft's misfit check delete the maker's work.
 
-| Unit | Change |
-|------|--------|
-| `router.jsx` | routes for `/notebook`, `/notebook/new`, `/ingredients`; the page-status and Import-guard wrapper in `RecipePageForRoute` becomes reusable so the create route gets the same `PageStatus` host |
-| `ui/RecipePage.jsx` | shrinks to a shell (the cuts) |
-| `ui/RecipePage.shell.test.js` | rewritten to pin the new shell shape |
-| `domain/penDraft.js` | `derivePenState` gains a create state; pen ops unchanged |
-| `ui/Headnote.jsx`, `Method.jsx`, `IngredientTable.jsx`, `Authored.jsx`, `FormulationNote.jsx`, `VersionRow.jsx` | `isPenMode`; no-baseline rendering (no strikes, no "Show changes", no parent compare); structure-control slots |
-| `domain/newRecipe.js` | optional authored sections |
-| `domain/draft.js` | `kind: 'create'` and its shape check; mark keys against the version's own axes |
-| `domain/axes.js`, `store/transfer.js`, `domain/lineage.js` | dual-shape scales; clone `declaredAxes` in the child |
-| `store/repository.js` | `createRecipeWithVersion` |
-| `store/db.js` | `DB_VERSION` 10, library clear; update the comments |
-| `store/seed.js`, `data/library.js` | merged library |
-| `ui/RecipeList.jsx` | none required (create drafts are already ignored); optionally a "New recipe" entry |
+## Server on Cloudflare
 
-### Unchanged on purpose
+### Hosting [all verified 2026-11-28 unless noted]
 
-`domain/composition.js` and `figures.js` (stored figures must not move), `versionRow.js`, `stepKeys.js`, `batch.js` `createBatch`, `sheetCode.js`, `BatchRow.jsx`, `AxisMark.jsx`, `PrintLogPages.jsx` (provided custom axes resolve to the same shape), the version-pen ops in `penDraft.js`.
+- Workers static assets serve app/dist. SPA fallback: `assets.not_found_handling = "single-page-application"` returns /index.html for unmatched paths; with compatibility_date 2025-04-01 or later navigations do not invoke the Worker. Needed because the app uses createBrowserRouter (/notebook/r/:id, print routes). (developers.cloudflare.com/workers/static-assets/routing/single-page-application/)
+- API routing: `run_worker_first: ["/api/*"]` sends only /api/* to the Worker; everything else is served as an asset. Needs Wrangler 4.20.0+ (current 4.169.0, npm, 2026-11-28).
+- Static asset requests are free and do not count against the Worker request budget (Pages-to-Workers migration page). Limits: 20,000 files per version, 25 MiB per file (app/dist is 872 KB).
+- Pages is not deprecated, but Cloudflare's own docs steer new work to Workers ("distinctly broader set of features", Durable Objects simpler). Use Workers, not Pages. No end-of-life date is stated.
+- Git build from main: Workers Builds connects the GitHub repo; builds of the production branch become the active deployment, other branches become previews. The Worker name in the dashboard must equal `name` in the wrangler config. Free plan: 3,000 build minutes a month, 20-minute timeout, one concurrent build per account (workers/ci-cd/builds/limits-and-pricing).
+- Address: `<worker>.<account-subdomain>.workers.dev` is fixed and free ("treated as a Free website", meant for personal projects). A custom domain needs a domain on Cloudflare; whether Mark has one is **not known**: ask. Disable preview/workers.dev exposure deliberately (`workers_dev = false` must be in the config file, or the next deploy re-enables it) or put them behind Access too.
+- Service workers require a secure context. The LAN vite preview over plain HTTP cannot register one, so **the hosted HTTPS address is the first place the offline shell can be tested on a device** [reasoning from platform rules; MEDIUM].
+
+### Login: Access in front, JWT verified in the Worker
+
+- Access protects the hostname; Mark's one-time PIN (email code, valid 10 minutes, single use) works without an identity provider. OTP is **not** enabled by default on new Zero Trust organisations; add it (verified, one-time-pin page). Allowlisted people only receive a code.
+- Inviting later = adding an email to the Access policy. No code, no user table of passwords.
+- Free tier: Zero Trust Free is $0 for up to 50 users per secondary sources; Cloudflare's own pages I fetched did not state seats **[unverified against an official page]**. One maker is far inside any plausible limit. Confirm in the dashboard (Settings, Cloudflare One plan) when enabling.
+- The Worker must verify the token itself. ctx.access (the convenient identity helper) is **not passed to Workers that serve static assets** because they run behind an internal router (workers/configuration/cloudflare-access). So: read the Cf-Access-Jwt-Assertion header (not the cookie), verify with jose (`createRemoteJWKSet` on `<team>.cloudflareaccess.com/cdn-cgi/access/certs`, check iss and the application AUD tag, exp, nbf). Fail closed with 403 when the header or the config is missing. jose 6.2.18 is current (npm).
+- Claims available: email (verified by the IdP) and sub (a user id unique per email per account, changes if the user is removed and re-added). Therefore **key the maker on the verified email into a makers row that holds its own random maker_id**; use maker_id everywhere else. Do not use sub as the partition key.
+- Sessions: application and global sessions can last up to one month (default 24 h). Set both long. Offline use never needs the cookie, but every sync does, so the app must handle expiry (below).
+- Preview URLs need their own Access coverage (the Worker's Access tab offers "previews only" or "all traffic") or branch builds expose the shell. With more than one hostname there can be more than one AUD tag: the Worker accepts a short configured list.
+
+### API shape: two data calls, no more
+
+```
+POST /api/sync
+  { deviceId, shape: 9, cursor: 1234,
+    changes: [ { table: "batches", id, baseRev: 3, body: "<record JSON>" }, ... ≤ 50 ] }
+→ { results: [ { table, id, status: "ok", rev: 4 }
+             | { table, id, status: "conflict", server: { rev, body, deviceId } } ],
+    changes: [ { table, id, rev, seq, body, deviceId } ... ],   // pulled page, ordered by seq
+    cursor: 1290, more: false, minShape: 9 }
+GET /api/whoami  → { email }      // proves the login, provisions the makers row
+```
+
+One request does push then pull, which halves Worker requests and keeps the cursor and the result consistent. Pages of at most 50 pushed and about 200 pulled records keep each request inside the **10 ms CPU limit of Workers Free** [verified: workers/platform/limits, page dated 2026-11-25]; the Worker never parses record bodies beyond a size check (≤ 256 KB) and a table whitelist. Deep validation happens on the receiving device with the validators the app already has.
+
+D1 sketch (Worker never interprets `body`):
+
+```sql
+CREATE TABLE makers (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, seq INTEGER NOT NULL DEFAULT 0,
+                     seeded_at TEXT, min_shape INTEGER NOT NULL DEFAULT 9, created_at TEXT NOT NULL);
+CREATE TABLE records (maker_id TEXT NOT NULL, tbl TEXT NOT NULL, id TEXT NOT NULL,
+                      rev INTEGER NOT NULL, seq INTEGER NOT NULL, body TEXT NOT NULL,
+                      device_id TEXT NOT NULL, at TEXT NOT NULL,
+                      PRIMARY KEY (maker_id, tbl, id)) WITHOUT ROWID;
+CREATE INDEX records_by_seq ON records (maker_id, seq);
+-- optional: superseded(maker_id, tbl, id, rev, body, device_id, at) keeps every overwritten body
+```
+
+- Revision-checked write per record, atomic with a D1 `batch()` (batched statements are a SQL transaction that rolls back on failure [verified]): `INSERT … ON CONFLICT (maker_id,tbl,id) DO UPDATE SET rev = rev+1, seq = ?, body = excluded.body … WHERE records.rev = ?baseRev OR records.body = excluded.body` then read `meta.changes`: 0 means conflict. A new record is baseRev 0. **Identical-body pushes succeed as no-ops**, which also makes a retry after a lost response safe.
+- seq: per-maker counter on makers. Reserve a block in one atomic batch (`UPDATE makers SET seq = seq + N` then `SELECT seq`), then number the records. Gaps are harmless. Cursor pull is `WHERE maker_id = ? AND seq > ? ORDER BY seq LIMIT 200` using the index.
+- Free-tier arithmetic (D1 Free: 5 M rows read/day, 100,000 rows written/day, 5 GB account storage, 500 MB per database, 50 queries per invocation, 100 bound parameters per query [verified: d1/platform/pricing and limits]). A write to an indexed table costs two rows written (table plus index); plus one for the makers counter: about three per record. A busy day of 200 saved records is about 600 writes (0.6 percent of the budget). Reads: an empty poll reads one makers row. Even three devices polling every minute all day is about 4,300 requests of the 100,000 Worker requests/day and a few thousand rows read. **Triggers should be events (open, return to foreground, online, after a write), not a tight timer.** Batched statements count as one query against the 50-per-invocation limit [verified].
+- Over the free daily limit D1 returns errors until 00:00 UTC. The client must treat a 5xx as "try later", never as data loss.
+- Not needed: D1 read replication and the Sessions API (opt-in; a single maker reads their own writes from the primary by default [verified]).
+- Durable Objects (SQLite-backed, allowed on Free: 100,000 requests/day, 5 M rows read, 100,000 rows written, 13,000 GB-s [verified]) would give one-actor-per-maker serialisation, but D1's single primary plus the rev check already gives correct ordering. Choose D1; it is simpler and its tooling (migrations, local dev) is plain SQL.
+
+### Per-maker partition for invites
+
+Every statement carries maker_id derived from the verified email (INSERT OR IGNORE into makers on first sight; Access already decided who may arrive). The id never comes from the body or a query string. Sharing between makers is out of scope (recipes are private per TRUST-01); a later share feature would add a table, not change this key.
+
+## Where sync sits and how it works
+
+### The repository sync surface (additive, in repository.js)
+
+- `listSyncCandidates()`: one readonly transaction over recipes, versions, batches and syncMeta; returns records with their saved base and rev.
+- `applySyncPage({ writes, meta, cursor, conflicts })`: **one readwrite transaction** over recipes, versions, batches, syncMeta, syncState (and conflicts). A page of pulled changes appears atomically (a recipe never shows without its version). Puts go straight in; it deliberately bypasses putVersionChecked's Sheet code scan (the data was valid where it was written; a 40-bit code clash would otherwise throw and wedge every sync), but it still runs the per-record validators and refuses a record whose shape is newer than this build.
+- `markSynced`, `get/putSyncState`, `listConflicts`.
+- The existing guarded writers are untouched, so every existing test and every caller keeps meaning exactly what it did.
+
+### Change detection: scan-diff against a saved base
+
+syncMeta keeps, per `table:id`, the server rev and a **copy of the record as last synced (the base)**. A record is dirty when it differs from its base (or has no base). Reasons to prefer this over an outbox written inside each write:
+
+- No existing write method changes, so there is no way to forget one (importAll, future writers, pen saves, the five save paths in useVersionPen, useBatchRecording and RecipePage are all covered).
+- No deletes exist, so the one thing a scan cannot see (a missing record) cannot happen.
+- The base is also exactly what a three-way merge needs.
+- Cost: a scan of a few hundred records per sync and roughly double the stored bytes. The tree today is on the order of hundreds of records; **measure on the iPad** and, if slow, compare via a cheap hash kept in syncMeta (the existing fingerprint() in domain/firstVersion.js is BigInt-per-character and should not be assumed fast enough).
+- Weakness: a scan cannot tell *when* something changed, so the nudge matters. A thin wrapper (or a repository change event) calls `engine.nudge()` after any successful write; the engine debounces (2 to 5 s) and syncs if online. The scan, not the nudge, is the source of truth, so a missed nudge only delays a sync.
+
+### Sync loop (engine, single-flight via navigator.locks)
+
+1. Triggers: boot (after mount, never awaited), the `online` event, `visibilitychange` to visible, the nudge, a manual "Sync now". **Background Sync is not available to rely on in Safari** (MDN marks the API limited availability and not Baseline; Safari status not confirmed from the page, from general knowledge it is unsupported [MEDIUM]), so an unsynced iPad change goes out the next time the app is open and online, not while it is closed. The status line must say how long ago the last sync was.
+2. Scan-diff, push dirty records (≤ 50 per request, order recipes then versions then batches), receive results and the next pull page in the same response.
+3. For each pulled change: if the local record is clean, take the remote. If both changed, run `syncMerge` (three-way, base from syncMeta). If a version is frozen locally (has a batch) or has a kept draft, park rather than apply.
+4. Apply the page with `applySyncPage`, advance the cursor in the same transaction, repeat while `more`, stop after a bounded number of rounds.
+5. Classify failures in client.js: network error or timeout means offline (retry on the next trigger, silently); redirect or 401/403 means **signed out**; 5xx means try later. Use `fetch(..., { redirect: "manual" })`: an expired Access cookie redirects cross-origin to the login host and a followed redirect surfaces on iOS Safari as an indistinguishable "Load failed" (documented in community reports, MEDIUM). Never wipe or mark records unsynced on an error.
+
+### Refreshing what the maker is looking at
+
+Pages read on mount and there is no live cross-tab refresh today. Applying a pull under an open page needs a defined behaviour: apply at once (the expected-checks protect writes), and show a PageNotice line "Updated from another device" with a way to reload the view. Do not rewrite state under a dirty pen. This is a small UI addition, not a rewrite of the pages.
+
+## Seeding the central store once
+
+- Local seeding stays exactly as is (seed.js, seedTables.js): a device that has never been online must still open with the seed. The 5 reference tables never sync.
+- The central store gets the 7 seed recipe groups (recipes, versions, batches) **from the first device that joins an empty maker**, not from the Worker (the seed is JS modules; parsing it in a 10 ms Worker is a risk, and the client already builds it).
+- Join, on a device whose syncState has no `joinedAt`: pull first. If the maker is empty (seeded_at null), push the local seed records at baseRev 0 and set seeded_at in the same batch (a guarded insert, `WHERE (SELECT seeded_at FROM makers WHERE id = ?) IS NULL`, plus the identical-body no-op rule, makes two devices joining at once harmless). If the maker is not empty, **replace the local record stores with the central copy**, which also overwrites the device's own seed copies.
+- This **is** the "no migration" decision from Mark (2026-11-28): any other device data is not carried over. Concrete risks to settle before building:
+  - A device with real recipes or batches made since v2.0 would lose them on join. Mark's memory says devices hold the seed and throwaway tests, but **check the three devices before building the confirm step**; if anything real exists, the join shows a one-time "Export first" gate (Export already works).
+  - A device whose Safari storage was evicted (7-day cap, below) looks new, and may have offline work made after the eviction. Rule: wipe only when local records are provably seed (id and content equal the build's seed). Otherwise show the same gate. This is the one case where "no migration" needs a human answer.
+  - Never do the wipe inside the IndexedDB upgrade callback: it cannot prompt, and db.test.js ratchets deliberately close the reset window opened in v2.0.
+
+## Versioning: IndexedDB, wire and D1 alongside each other
+
+Counters that exist today: DB_VERSION 10 (db.js), STORE_SCHEMA_VERSION 9 (transfer.js, the file and **the wire shape**), VERSION_SCHEMA_VERSION 6, BATCH_SCHEMA_VERSION 4, DRAFT_SHAPE_VERSION 1. v2.1 adds:
+
+| Counter | Where | Rule |
+|---------|-------|------|
+| DB_VERSION 11 | db.js | **Additive only**: guarded createObjectStore for syncMeta, syncState (and conflicts). No drop, no reset, no lift of existing stores; the existing guarded-create pattern is the template. Export format and STORE_SCHEMA_VERSION are untouched because the side stores are never exported. |
+| wire shape | request `shape` = STORE_SCHEMA_VERSION | Records go over the wire as the same JSON the store file carries, so one validator set serves import and sync. |
+| makers.min_shape | D1 | The server stays dumb: it stores opaque bodies and refuses pushes from a client below min_shape. A future shape change ships as a client lift (run locally and pushed) plus a bump of min_shape; older devices are told "update the app" and stop syncing instead of writing old shapes over new. |
+| D1 migrations | worker/migrations | Plain SQL, forward only, applied with wrangler d1 migrations. They change only when sync bookkeeping columns change, which is rare because bodies are opaque. |
+
+A pulled record whose shape is newer than the build is **not written**; the engine shows "update the app" and the service worker update prompt (below) is the way out.
+
+## Service worker and the offline shell (the riskiest integration)
+
+Today there is no service worker, so a closed-tab reload with no connection shows nothing. "Fully offline" needs one. Recommendation: vite-plugin-pwa 2.0.0 (peers Vite up to ^8, workbox-build ^7.4.1; npm 2026-11-28) with a generated precache and `registerType: "prompt"` so a new build never reloads a page mid-pen. The db.js blocking handler already reloads an old tab when a newer DB version opens; keep the update prompt as the only way a new build takes over an open tab so the two do not fight. Exact plugin option names for 2.0.0 are **[unverified]**: check at phase time.
+
+Documented failure modes of service workers behind Cloudflare Access (community issues, MEDIUM; reproduce in a spike on iPad Safari before building anything on top):
+
+1. The shell's navigation fallback served the cached app for Access's own callback path /cdn-cgi/access/authorized, so the Access cookie was never set and login never completed. **Deny /cdn-cgi/ in navigation fallback.**
+2. After cookie expiry an installed PWA could not re-authenticate because every navigation was answered from cache. **Deny /api/ in navigation fallback and re-authenticate by a top-level navigation to a protected /api/session path that redirects back to /**; Access then runs its login.
+3. The web manifest is fetched without cookies by default, so Access answered with its login redirect. **Use `<link rel="manifest" crossorigin="use-credentials">`**.
+4. Service worker scripts and manifests cannot follow redirects; keep sw.js and the manifest on paths Access serves, and treat a failed SW update after expiry as "keep the old worker".
+5. Do not let the worker cache /api/* responses.
+
+Storage: iPad and iPhone Safari delete script-writable storage (IndexedDB and service worker caches) after 7 days of Safari use without interacting with the site; Home Screen web apps keep their own use count and WebKit says it does not expect their data to be deleted (webkit.org/blog/10218). Quotas in Safari 17+: up to 60 percent of disk per origin in the browser, 15 percent elsewhere; `navigator.storage.persist()` is available and granted by heuristics such as being a Home Screen app (webkit.org/blog/14403). Consequences: **the central copy turns this from data loss into a re-download**, but unsynced work on an evicted device is lost, so show "last synced" and recommend Add to Home Screen on iPad and iPhone.
+
+## The open decision: two devices change the same record while offline
+
+How often it really happens for this data: new batches, new versions, new recipes get fresh UUIDs and **never collide**, so the common offline day (record a batch at the bench on the iPad, taste it on the Mac next day) is conflict-free under any option. A true collision needs the same record edited on two devices between syncs:
+
+| # | Scenario | Likelihood for one maker |
+|---|----------|--------------------------|
+| S1 | New batch, version or recipe on one device | Common, no conflict |
+| S2 | Tasting added to a batch on one device, churn corrected on another | Rare, plausible |
+| S3 | Recipe renamed on two devices | Very rare |
+| S4 | Same unbatched version saved over on two devices | Rare |
+| S5 | A version edited on one device while a batch is recorded against its older state on another | Rare; the batch's snapshot keeps its figures right, but the version-with-a-batch rule is broken by the merge unless handled |
+| S6 | Sheet code clash | Negligible (40-bit codes, derived from ids) |
+
+Options, with real cost for this app:
+
+| Option | What the maker sees | Build cost | Risk for this data |
+|--------|---------------------|------------|--------------------|
+| A. Latest save wins, no trace | Newest-arriving copy replaces the other | Lowest: no merge, no conflicts store, no UI | **Silent loss of as-made numbers or a tasting.** The Core Value is a trustworthy record of what happened; this is the one option that can quietly falsify it. If "latest" means the maker's own clock, a new updatedAt must be stamped in every write path (touches the seam's writers) and device clocks can disagree; arrival order avoids clocks but makes a late-syncing old edit win. |
+| B. Latest save wins, loser kept out of sight | Same as A on screen; the overwritten copy stays in the server superseded table and a local note | Low: one extra table and insert; no UI | Nothing is destroyed but nothing tells Mark; recovery is a manual database query. Cheap insurance under A. |
+| C. Keep both and say so | A plain line (for example "this batch was changed on two devices") and a way to look at both and keep one or the other | Highest: a conflicts store, a resolution surface (list, side-by-side, choose) designed by Impeccable, a new maker-facing word set (D11/D12 limit new vocabulary), and every reader must never see the parked copy. **Keep it in a separate store, never as a second batch or version**, or lists, the History rail, lastEvent and Sheet code search would show duplicates. | Real UI and copy to design and device-check; but no data is ever dropped. |
+| D. Merge by path first, keep both only on a true collision | S2 merges silently (a tasting and a churn correction touch different sections); S3 merges (name vs description); only the same field changed two ways, or S5, reach C | Medium on top of C: a ~100-line three-way merge by path (objects descend, arrays and scalars atomic, changed takes the later value), with tests per record type; needs the saved base (already kept) | The merge must know that a batch's tasting-null-versus-object and asMade per-row arrays are atoms. Without D, even S2 shows up as a conflict. |
+
+**Recommendation (not a decision):** build detection and parking so no option can lose data, and start with D feeding C for batches and versions; accept latest-wins (B) for the recipe record's name and description. Reasons: collisions are rare, so the C surface is rarely seen; the batch is the one record whose silent loss defeats the product's purpose; and D removes the only collision likely in practice (S2). If Mark chooses A or B instead, the engine, wire, D1 schema and merge scaffolding are the same; only the resolver function in syncMerge.js and the absence of the conflicts surface differ. Because detection is identical, **this decision gates only the last sync phase**.
+
+## Patterns to follow
+
+1. **Sync beside the seam, one additive surface.** Existing methods are never edited to carry sync concerns. Test: the full existing suite (4,708 tests at the v2.0 audit) passes unmodified except the db ratchets.
+2. **State-based sync with a saved base.** Detect by comparing, merge three ways, never by replaying an operation log; correct because no deletes exist and records are small.
+3. **Opaque bodies on the server.** The Worker does auth, partitioning, revision checks and ordering; it does not know recipes. Shape changes never need a server release.
+4. **Idempotent everything.** Identical-body pushes are successes; seeds are guarded; pages apply in one transaction; a retry after any failure is safe.
+5. **Fail closed on auth, fail soft on network.** No JWT means 403; no network means silence, not an error screen.
+
+## Anti-patterns to avoid
+
+- **Wrapping or rewriting repository methods to add an outbox.** Why bad: seven writers, atomicity with each transaction, ratchet tests. Instead: scan-diff plus a nudge.
+- **Syncing drafts, or syncing reference tables.** Covered above.
+- **Awaiting the network in main.jsx.** The existing boot is "seed, read catalog, render"; keep it. A sync that blocks boot breaks offline-first.
+- **Using sub or the client's claim as the partition key.** Use the verified email mapped to a stored maker_id.
+- **Parking a conflicting copy as a second batch or version.** It pollutes History, Sheet code search and balance lists.
+- **Letting the service worker answer /cdn-cgi/ or /api/ navigations.**
+- **Tombstones, timestamps or CRDTs "for later".** Nothing deletes; revisions detect change. Add when the first delete or the first real-time need exists.
+- **Cloudflare Access alone with no Worker check.** One mistake in the dashboard would expose the API. Verify the JWT in code and fail closed.
 
 ## Data flow
 
 ```
-Notebook "New recipe"
-  -> RecipeCreatePage: mint {recipeId, versionId} once (useState initialiser)
-  -> useLibrary()  <- repository.listLibrary()  [{id, entry}]
-  -> useRecipeCreation: creationDraft {recipe, base, pen}
-       pick ingredient  -> rowFromLibraryRecord(record, {id: freshId(), grams: 0})   (clone taken HERE)
-                         -> addRowFromLibrary: base.rows + pen.rows[id] = {portions:[{step, grams:''}]}
-       type grams       -> setPenGrams (raw string, parsed at save only)
-       add/move/remove  -> creationDraft ops (prune uses and portion steps on delete)
-  -> sheetView(base+pen, baseline=null) -> RecipeSheet (table, Balance, advisories live)
-  -> [250 ms debounce] repository.saveDraft({kind:'create', versionId, ...})   (optional slice D4)
-  -> Save: creationSaveBlock -> createRecipe(fields, {recipeId, versionId, now}) ->
-       repository.createRecipeWithVersion({recipe, version})  (one tx) ->
-       deleteDraft(versionId) -> navigate(notebookPath(...), {replace, state:{focusVersion}})
-  -> RecipePage mounts fresh (key = recipeId::versionId::) and reads the stores as for any recipe
+Record a batch on the iPad, offline
+ UI → repository.saveBatch (unchanged) → IndexedDB; nudge (no network, ignored)
+
+Back online (online event / app foregrounded)
+ engine (lock) → scan-diff finds the new batch (no base) → POST /api/sync { changes:[batch, baseRev 0] }
+ Worker: verify JWT → maker_id → conditional upsert → { ok, rev 1 } + pulled page after cursor
+ engine → merge pulled records → applySyncPage (one transaction: writes, syncMeta, cursor)
+ UI: PageNotice "Updated from another device" if an open page's records changed
+
+On the Mac later
+ foreground → POST /api/sync { cursor } → pulled batch → applied → History shows it
 ```
 
-Custom scale flow: `ScalesAndProblems` -> `declaredAxes: [{key, name, low, high}]` on the version -> child copies it (cloned) -> `createBatch` snapshots it -> `axesForBatch` returns core axes plus the snapshot's scales -> `BatchRow`/print log unchanged.
+## Free-tier risk register
 
-## Anti-patterns to avoid
+| Limit (Free) | Value [verified] | Pressure from this design |
+|--------------|------------------|---------------------------|
+| Worker requests | 100,000 per day; static assets free | Low (event-driven sync). |
+| Worker CPU per request | 10 ms | **The one to watch**: JWT verification plus JSON size checks and a 50-record page. Keep bodies opaque, cache the JWKS in the isolate, cap page sizes, measure in a spike. The $5 Workers Paid plan removes it but is outside the budget. |
+| Subrequests per invocation | 50 | Low (one JWKS fetch). |
+| D1 rows written / read | 100,000 / 5 M per day | Low. Index (maker_id, seq) is what keeps reads small. |
+| D1 queries per invocation | 50 (a batch is one) | Use batch(). |
+| D1 storage | 500 MB per database, 5 GB account | Far above one maker's data. |
+| Builds | 3,000 minutes per month, 1 concurrent | Low. |
+| Access seats | 50 users per secondary source [unverified] | Not a constraint. |
 
-- **Reading the library at render time into a row or figure.** Rows clone the entry when added. Anything that resolves a library id later reintroduces coefficient drift (the invariant D04/D09 exists for).
-- **Changing `computeBalance` to absorb the seed database's lactose convention.** It moves stored versions' figures. Convert the data instead.
-- **Silently letting a seed-DB value overwrite an app value** (or the reverse) without a recorded decision.
-- **A recipe-level scales store.** Breaks the batch snapshot invariant.
-- **Growing `penDraft.js` with add/remove ops.** The revise pen must stay unable to restructure.
-- **Persisting anything to `versions`/`recipes` before Save.**
-- **Minting ids inside an effect.** StrictMode runs effects twice in development and the kept draft would hold different ids than the page.
+## Integration points
 
-## Pitfalls specific to this milestone
+### External services
 
-1. **`RecipePage.shell.test.js` will fail the moment a cut lands.** It pins the module-level function list, the repository import in the page, and that `usePenDraft()`/`useRecordDraft()` are called once above the early returns. Rewrite it in the same plan as each cut, not afterwards.
-2. **Hook-order law.** Every hook sits above the early returns (`if (loadFailed) return`). A hook that moves behind a guard during extraction breaks on the first load.
-3. **The kept-draft restore is order-sensitive.** It waits on version, batches and `loadFailed`; the amend-redirect branch deliberately leaves `draftRestoreDone` false so the next page instance owns the draft. Extract it with its callbacks and keep the existing `RecipePage.drafts.test.jsx` untouched as the guard.
-4. **Tab-stop and token gates are tests.** `ui/tabindex-scan.test.js` fails any raw `button`/`input` radio/checkbox outside `Button`/`Radio`/`Checkbox` and any link without literal `tabIndex={0}`; the token rule forbids literals in CSS or components; `dangerouslySetInnerHTML` is forbidden. All new create controls inherit these.
-5. **One-pen rule and the Import guard.** The create route must report its pen as open (`onPenOpenChange`) so Shell still refuses Import, and Escape must close only a clean pen.
-6. **`/notebook/new` against `/notebook/:recipeId`.** React Router ranks the static segment higher, so the route works, but `NotebookLatestRedirect` would treat a recipe whose id is literally `new` as a missing recipe. Ids are UUIDs (`freshId`), so this cannot occur from the app; state it in a test.
-7. **Validators must admit what the editor can produce.** `validateVersion` requires non-empty rows; `validateStep` requires non-empty `leadIn` and `instruction`, a `uses` array and a boolean `removed`. A created recipe that the app cannot export and re-import is a defect; test the create to export to import roundtrip (extend `store/creation-roundtrip.test.js`).
-8. **Save-over is the only fix for a structure mistake.** After the first version is saved, v2.0 allows no structure edits (out of scope), yet `canSaveOver` lets the maker save over a zero-batch version, amounts and text only. A maker who mis-ordered steps cannot repair it until a later milestone. Surface to Mark; the structure ops being separate from `penDraft.js` keeps the option open later.
-9. **Two descriptions.** `createRecipe` writes `recipe.description ''` and `sheetDescription ''`; the recipe record and the Sheet each have one. Creation needs to know whether it asks for one or two (product copy, Impeccable).
-10. **Row "move" semantics.** The table is grouped by step, so a row's order is its position inside each step group. Moving a split row moves it in every group it appears in. Pin this in the brief.
-11. **Device-only defects.** Chromium passes do not prove the iPad (WebKit, 1366, coarse pointer). Add the new create route to the production-build WebKit walk; Playwright WebKit is installed for reproduction, and device-verified only when Mark confirms. Keep dev-server runs to one Vite process.
-12. **Design is a gate, not a side effect.** The create editor, picker, structure controls, scales/problems and the two places are undrawn. Per project rules, Impeccable owns the briefs and the Claude Design canvas holds the approved snapshots; plans consume them. A plan written before the boards invites the 03.3.1 → 18-gap failure the memory notes record.
+| Service | Pattern | Notes |
+|---------|---------|-------|
+| Cloudflare Workers + static assets | wrangler.jsonc at the repo root pointing at app/dist | Name must match the dashboard Worker for Workers Builds |
+| Cloudflare Access | Dashboard application and policy, JWT verified in the Worker | Protects previews too; exclude nothing |
+| D1 | One database, binding DB, migrations in worker/ | Local dev with wrangler; Worker logic written over a small db interface so it tests without the runtime |
+| GitHub (Workers Builds) | Production branch main | Mark's "deploy by hand between waves" habit changes: a push to main now deploys. Existing note "tell Mark when the dist build is safe" becomes a gate on merging to main |
 
-## Scaling
+Testing note: @cloudflare/vitest-pool-workers 0.23.0 requires Vitest ^4.1, and the app is on Vitest 5.0.0, so it cannot share the app's runner **[verified via npm peer ranges]**. Write the Worker handlers as plain functions over a minimal db interface and test them in node (with a SQLite-compatible fake) inside the existing Vitest 5 setup, or give worker/ its own Vitest 4 project. Decide in the store phase.
 
-Not a concern: a single user, a local store. The only size-sensitive point is the picker over 103 entries (a filtered list, no virtualisation) and `computeBalance` per keystroke over tens of rows (already the pen's behaviour).
+### Internal boundaries
+
+| Boundary | Communication | Notes |
+|----------|---------------|-------|
+| engine ↔ store | repository.js sync surface only | No idb import outside db.js |
+| engine ↔ merge | pure function call | syncMerge.js has no store, DOM or fetch import |
+| engine ↔ UI | a small status object and an event | UI never calls fetch |
+| UI ↔ domain | unchanged | |
+| Worker ↔ app | JSON over same-origin fetch | Same origin means no CORS; do not add cross-origin calls |
+| New UI ↔ conventions | Button.jsx and friends, tokens only, tabIndex rules, English strings, no dangerouslySetInnerHTML | Server-supplied text (names, notes) renders as text only |
+
+## Suggested build order
+
+Dependencies: a hosted HTTPS address precedes the service worker (SW needs a secure context); login precedes any API; the API and D1 precede the client; the client precedes conflict handling; the privacy and network policy precedes the first fetch the app makes (TRUST-01).
+
+1. **Hosting.** wrangler.jsonc, SPA fallback, Workers Builds on main, workers.dev (or Mark's domain) address, Access in front from the first deploy as a dashboard step so the shell is never public. Write the TRUST-01 policy draft and settle D16 here. App code unchanged. Verify: the app runs from the address on all three devices, sign-in works, deep links reload.
+2. **Login in code.** worker/ with /api/whoami, jose verification, fail-closed, makers row not yet needed. App shows "signed in as" and a sign-out/re-auth path via /api/session. Spike: expired-session behaviour with redirect manual on iPad Safari. No D1 yet.
+3. **Offline shell.** vite-plugin-pwa, denylist /cdn-cgi/ and /api/, manifest with credentials, update prompt, persist() request, Add to Home Screen guidance. Device UAT of: airplane-mode reload, expired session, Access callback, new build available. This phase is the riskiest; do it before data depends on it.
+4. **Central store.** D1 database, migrations, makers and records tables, /api/sync with revision checks, cursor pull, seed guard, min_shape. Worker tests. No client sync yet; exercise with scripted requests.
+5. **Sync client.** DB_VERSION 11 additive stores; repository sync surface; engine (scan-diff, push, pull, apply in one transaction); device id; join and seed-once flow with the Export gate; status UI; "Updated from another device" notice. Conflicts are detected and **parked** (never overwritten) with a plain status line, whatever the owner decides. Verify by an offline matrix across Mac, iPad and iPhone including a wiped device.
+6. **Conflict policy and surface.** The owner's decision lands here: the resolver in syncMerge.js, and for C or D the conflicts surface (Impeccable brief, then GSD plan). Then proof of S2 to S5 on devices.
+
+Phases that likely need deeper research: 3 (service worker plus Access on iPad Safari), 5 (scan-diff cost on the iPad, join edge cases), 6 (surface design). Phases 1, 2 and 4 follow documented patterns.
+
+## Unverified or to confirm in a spike
+
+- Access Free seat count from an official page (secondary sources say 50).
+- vite-plugin-pwa 2.0.0 option names and its behaviour with Vite 8.
+- The exact response an expired Access cookie gives a same-origin fetch on iPad Safari (opaque redirect versus an error).
+- Safari support for Background Sync (assumed absent) and Web Locks (assumed present in current Safari).
+- Whether Mark has a Cloudflare-hosted domain; the workers.dev name exposes his account subdomain.
+- A _headers file for cache control of sw.js and the hashed assets on Workers assets.
+- Real quantity and size of records on the three devices (sets scan cost and the wipe decision).
+- D1 rows-written accounting beyond the documented index rule.
 
 ## Sources
 
-All read from the repository at commit `ad87a67` unless noted.
-
-- `app/src/ui/RecipePage.jsx` (all 1,837 lines), `app/src/ui/RecipePage.shell.test.js`, `app/src/router.jsx`
-- `app/src/ui/usePenDraft.js`, `useRecordDraft.js`, `IngredientTable.jsx` (lines 20-84, 410-530), `Method.jsx` (519-640), `Headnote.jsx`, `RecipeList.jsx`, `NotebookRedirects.jsx`, `Placeholder.jsx`
-- `app/src/domain/newRecipe.js`, `versionRow.js`, `stepKeys.js`, `penDraft.js`, `draft.js`, `lineage.js`, `axes.js`, `battery.js`, `rows.js`, `stepNumbers.js`, `composition.js`, `figures.js`, `advisories.js`, `sheetCode.js`, `recipe.js`, `id.js`
-- `app/src/store/db.js`, `repository.js`, `seed.js`, `transfer.js` (validators, lines 75-175, 221-260, 337-392, 491-612, 647-703)
-- `app/src/data/library.js`, `olive-oil.js`, `seed-recipes.js`
-- `.planning/PROJECT.md`, `.planning/seeds/SEED-261001-iq4-recipe-specific-tasting-measures-and-failures.md`, `.planning/ROADMAP.md`, `.planning/notes/2026-10-01-engineering-notes.md`, `CLAUDE.md`, `.claude/CLAUDE.md`
-- `~/Downloads/sprinkles-ingredient-seed-db.json` (`meta.conventions`, `provenance_note`, 103 rows), compared with `data/library.js` by a throwaway script in the session scratchpad
-- Confidence: HIGH for everything attributed to a file above; MEDIUM for the converter rules and the recommended editor shape, which are proposals to be confirmed against Mark's decisions and the canvas.
+- Workers limits (Free, page dated 2026-11-25): https://developers.cloudflare.com/workers/platform/limits/ [HIGH]
+- Static assets SPA routing and run_worker_first: https://developers.cloudflare.com/workers/static-assets/routing/single-page-application/ [HIGH]
+- Pages to Workers: https://developers.cloudflare.com/workers/static-assets/migration-guides/migrate-from-pages/ [HIGH]
+- Workers Builds and limits: https://developers.cloudflare.com/workers/ci-cd/builds/ and /limits-and-pricing/ [HIGH]
+- workers.dev and Access: https://developers.cloudflare.com/workers/configuration/routing/workers-dev/ [HIGH]
+- Access on Workers, ctx.access and static assets: https://developers.cloudflare.com/workers/configuration/cloudflare-access/ [HIGH]
+- Access JWT validation: https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/ [HIGH]
+- Access token claims: .../authorization-cookie/application-token/ [HIGH]
+- Access CORS and expired sessions: .../authorization-cookie/cors/ [HIGH]
+- Access session management: https://developers.cloudflare.com/cloudflare-one/access-controls/access-settings/session-management/ [HIGH]
+- One-time PIN: https://developers.cloudflare.com/cloudflare-one/integrations/identity-providers/one-time-pin/ [HIGH]
+- D1 pricing and limits: https://developers.cloudflare.com/d1/platform/pricing/ and /limits/ [HIGH]; D1 Worker API (batch, sessions): https://developers.cloudflare.com/d1/worker-api/d1-database/ [HIGH]; read replication: https://developers.cloudflare.com/d1/best-practices/read-replication/ [HIGH]
+- Durable Objects pricing: https://developers.cloudflare.com/durable-objects/platform/pricing/ [HIGH]
+- WebKit storage policy: https://webkit.org/blog/14403/updates-to-storage-policy/ and https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/ [HIGH]
+- MDN Background Synchronization API (limited availability): https://developer.mozilla.org/en-US/docs/Web/API/Background_Synchronization_API [MEDIUM for Safari status]
+- Service worker with Access failures: github.com/geeera/team-console issue 284, github.com/vjt/grappa-irc issue 2530, and manifest-credentials fixes in several projects [MEDIUM, community]
+- Zero Trust Free seats: secondary sources only [LOW]
+- Package versions on npm, 2026-11-28: wrangler 4.169.0, @cloudflare/vite-plugin 1.70.2 (peers Vite ^6 to ^8), jose 6.2.18, vite-plugin-pwa 2.0.0, workbox-window 7.4.1, @cloudflare/vitest-pool-workers 0.23.0 (peer vitest ^4.1), hono 4.13.23 (not used)
+- Code read: app/src/store/db.js, repository.js, seed.js, transfer.js (header), domain/batch.js, draft.js, firstVersion.js, sheetCode.js, newRecipe.js, id.js, recipe.js, main.jsx, router.jsx
 
 ---
-*Architecture research for: Sprinkles v2.0 Recipe creation*
-*Researched: 2026-10-15*
+*Architecture research for: Sprinkles v2.1 Central storage and hosting on Cloudflare*
+*Researched: 2026-11-28*

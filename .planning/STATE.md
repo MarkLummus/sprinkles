@@ -1,20 +1,16 @@
 ---
 gsd_state_version: "1.0"
-milestone: v2.0
-milestone_name: Recipe creation
-status: Awaiting next milestone
-stopped_at: Phase 12 complete — all phases complete
-last_updated: "2026-11-28T18:02:45.235Z"
+milestone: v2.1
+milestone_name: Central storage and hosting on Cloudflare
+status: planning
+last_updated: "2026-11-28T19:57:07.075Z"
 last_activity: 2026-11-28
-last_activity_desc: Milestone v2.0 completed and archived
-state_head: 827d42caf829c0ddec35a1d7ce9849857ad255e6
 progress:
-  total_phases: 5
-  completed_phases: 5
-  total_plans: 65
-  completed_plans: 65
-  percent: 100
-current_phase: 12
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State
@@ -28,10 +24,11 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 
 ## Current Position
 
-Phase: Milestone v2.0 complete
+Phase: Not started (defining requirements)
 Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-11-28 — Milestone v2.0 completed and archived
+Status: Defining requirements
+Last activity: 2026-11-28 — Milestone v2.1 started
+
 
 ## Performance Metrics
 

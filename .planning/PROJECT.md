@@ -14,11 +14,27 @@ Make something you like, understand how it turned out, and know what to keep or 
 
 Shipped v2.0 Recipe creation (2026-11-28): a maker creates a recipe from scratch in the Notebook and makes it from a printed sheet. The Notebook starts a recipe from a name; the creation editor authors its description, Version name, Before you start, rows from the 112-entry reviewed library with live balance figures, Instructions steps and the rows each uses, a style and its target bands, and up to two scales and two problems of the recipe's own. Save writes the recipe and its first version in one transaction; the first version stays editable until it has a batch or a child version; the bench sheet prints with a stored Sheet code. A batch snapshots the recipe's own scales and problems, which the record pen, the reading and the printed log show, and a created recipe survives export and import. Below 724 wide the desk's jobs are left out. Checked by Mark on the iPad and on paper. Milestone audit: tech_debt, 33/33 requirements, 8/8 flows, 4708 tests green (`.planning/milestones/v2.0-MILESTONE-AUDIT.md`). About 28,400 lines of app source, 64,200 of tests and 8,900 of CSS.
 
+## Current Milestone: v2.1 Central storage and hosting on Cloudflare
+
+**Goal:** One Sprinkles at one address, with one set of data across the Mac, iPad and iPhone, that still works with no connection.
+
+**Target features:**
+- The app is hosted on Cloudflare at a fixed address, built from `main`, so there is always one place to find it (Mark, 2026-11-28: "we can run whatever on the device, but we must start somewhere").
+- A login guards the hosted app. One maker (Mark) this milestone, built so invited people can be added later.
+- Cloudflare holds the central store (Mark's existing account, the free tier). Each device keeps its own copy and works fully offline; changes sync when the connection returns.
+- The central store starts fresh from the seed. Nothing is carried over from the three devices' current data; Export stays available for a copy first.
+- A written privacy and network policy, which TRUST-01 requires before the app uses a network.
+- D16 (storage and synchronization) is settled in the decision register to match.
+
+**Open, Mark decides after research:** what happens when two devices change the same thing while offline (keep both and say so, or the latest save wins).
+
+**Not in this milestone (Mark, 2026-11-28):** phone work, the engineering safety nets, shared controls that own their look, and the fixes from the 2026-11-28 design critique. Those go through quick tasks or a later milestone.
+
 ## Next Milestone Goals
 
-Not yet defined; `/gsd-new-milestone` sets the scope. Candidates Mark has named, none of them decided:
+Candidates Mark has named for after v2.1, none of them decided:
 
-- Central storage: one store across the Mac, iPad and iPhone (D16 is still open). All further phone work waits on it (Mark, 2026-11-27); Import and Export are not the way to carry working data between devices.
+- Phone work, deferred until central storage exists (Mark, 2026-11-27); v2.1 builds that storage and leaves the phone work itself for later.
 - Shared controls that own their look: each control type as a component with Sheet or App as its only switch, so a control's look no longer depends on where it sits (Mark, 2026-11-28). Sid inventories the controls first.
 - Carried from "Out of v2.0" (Mark, 2026-10-16): structure edits on later versions, Show changes for dropped, added and moved steps, batches recording changed structure, the storage upgrade path, and import hardening. Decide before library editing: `importAll` replaces a local library entry with the imported one without asking.
 - Engineering safety nets surveyed on 2026-11-28 and not yet decided: CI on push, a linter, an error boundary, a committed end-to-end suite.
@@ -48,7 +64,12 @@ Not yet defined; `/gsd-new-milestone` sets the scope. Candidates Mark has named,
 
 ### Active
 
-None. v2.0 shipped all 33 of its requirements; the next milestone's requirements are written by `/gsd-new-milestone` (see Next Milestone Goals).
+v2.1 Central storage and hosting on Cloudflare (see Current Milestone). The requirements with their ids are in `.planning/REQUIREMENTS.md` once defined:
+
+- [ ] The app is hosted on Cloudflare at a fixed address, behind a login for one maker
+- [ ] Cloudflare holds the central store; each device works fully offline and syncs when it can
+- [ ] The central store starts fresh from the seed
+- [ ] A written privacy and network policy (TRUST-01), and D16 settled in the decision register
 
 ### Out of Scope
 
@@ -191,4 +212,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-28 after v2.0 milestone*
+*Last updated: 2026-11-28 after starting milestone v2.1 (Central storage and hosting on Cloudflare)*

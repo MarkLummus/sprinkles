@@ -539,6 +539,10 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 | Category | Item | Status | Deferred At | Milestone |
 |----------|------|--------|-------------|-----------|
+| todos | 2026-10-28-add-a-delete-recipe-feature.md | (presence-only) | 2026-11-28 | v2.0 |
+| todos | 2026-11-21-add-undo-for-destructive-operations.md | (presence-only) | 2026-11-28 | v2.0 |
+| todos | 2026-11-21-run-validate-phase-for-phases-08-and-10-at-v2-0-completion.md (validation stays off, Mark 2026-11-28) | (presence-only) | 2026-11-28 | v2.0 |
+| quick_tasks | 261023-u23-one-size-for-the-pen-s-control-text-15-m | missing | 2026-11-28 | v2.0 |
 | verification | Phase 6 06-VERIFICATION.md is stale (quick 261015-8y9 changed store/transfer.js after it ran); report still passed 4/4, suite green at 2932 | closed over (override_closeout) | 2026-10-15 | v1.1 |
 | quick_tasks | 260913-far, 261014-b25 (SUMMARY.md frontmatter quoted so it parses) | acknowledged | 2026-10-15 | v1.1 |
 | todos | 2026-09-23-build-the-recipe-book-print-format, 2026-09-24-write-a-product-brief-for-phone-based-jobs, 2026-10-04-consider-a-mise-en-place-auto-generator | acknowledged | 2026-10-15 | v1.1 |

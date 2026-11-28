@@ -12,22 +12,16 @@ Make something you like, understand how it turned out, and know what to keep or 
 
 ## Current State
 
-Shipped v1.1 Groundwork for creation (2026-10-15): the code is ready for recipe creation and no screen changed. `RecipePage` keeps its draft logic in pure `domain/` operations behind `usePenDraft` and `useRecordDraft`; the ingredient library is an object store (database version 9) behind the repository seam, carried by export and import; and framework-free `createRecipe`, `nextStepKey` and `rowFromLibraryRecord` exist with no UI calling them yet. Milestone audit: tech_debt, 10/10 requirements, 2932 tests green (`.planning/milestones/v1.1-MILESTONE-AUDIT.md`).
+Shipped v2.0 Recipe creation (2026-11-28): a maker creates a recipe from scratch in the Notebook and makes it from a printed sheet. The Notebook starts a recipe from a name; the creation editor authors its description, Version name, Before you start, rows from the 112-entry reviewed library with live balance figures, Instructions steps and the rows each uses, a style and its target bands, and up to two scales and two problems of the recipe's own. Save writes the recipe and its first version in one transaction; the first version stays editable until it has a batch or a child version; the bench sheet prints with a stored Sheet code. A batch snapshots the recipe's own scales and problems, which the record pen, the reading and the printed log show, and a created recipe survives export and import. Below 724 wide the desk's jobs are left out. Checked by Mark on the iPad and on paper. Milestone audit: tech_debt, 33/33 requirements, 8/8 flows, 4708 tests green (`.planning/milestones/v2.0-MILESTONE-AUDIT.md`). About 28,400 lines of app source, 64,200 of tests and 8,900 of CSS.
 
-## Current Milestone: v2.0 Recipe creation
+## Next Milestone Goals
 
-**Goal:** A maker can create a new recipe from scratch in the Notebook, authoring every section of it from a real ingredient library, and make it from a printed sheet.
+Not yet defined; `/gsd-new-milestone` sets the scope. Candidates Mark has named, none of them decided:
 
-**Target features:**
-- Finish splitting `RecipePage` (still one component of about 1,700 lines after Phase 5), first, so creating and editing share one editor and the maker sees no change.
-- A Notebook place that starts a new recipe (`/notebook` is a placeholder today).
-- A creation screen on the shared editor, authoring name and description, Version name, rows, Instructions, Before you start, scales and problems, and balance targets, equipment and process.
-- Add, remove and reorder steps and rows on a recipe's first version, while creating it and after Save until it has a batch or a child version.
-- The ingredient library seeded beyond the current recipes' rows, with provenance, after the coefficient conflicts between the candidate datasets are settled.
-- A read-only Ingredients place (`/ingredients`); no create or update.
-- Custom scales and problems for a new recipe (SEED-261001-iq4), settling Bitter and the "This recipe only" label.
-
-**Out of v2.0 (Mark, 2026-10-16):** structure edits on later versions, Show changes for dropped, added and moved steps, batches recording changed structure, the storage upgrade path, and import hardening. The database reset on a version bump stays until a recipe can be created from scratch. Decide before library editing: `importAll` replaces a local library entry with the imported one without asking.
+- Central storage: one store across the Mac, iPad and iPhone (D16 is still open). All further phone work waits on it (Mark, 2026-11-27); Import and Export are not the way to carry working data between devices.
+- Shared controls that own their look: each control type as a component with Sheet or App as its only switch, so a control's look no longer depends on where it sits (Mark, 2026-11-28). Sid inventories the controls first.
+- Carried from "Out of v2.0" (Mark, 2026-10-16): structure edits on later versions, Show changes for dropped, added and moved steps, batches recording changed structure, the storage upgrade path, and import hardening. Decide before library editing: `importAll` replaces a local library entry with the imported one without asking.
+- Engineering safety nets surveyed on 2026-11-28 and not yet decided: CI on push, a linter, an error boundary, a committed end-to-end suite.
 
 ## Requirements
 
@@ -50,11 +44,11 @@ Shipped v1.1 Groundwork for creation (2026-10-15): the code is ready for recipe 
 - ✓ The reviewed ingredient library (111 entries, with provenance and six nullable per-ingredient coefficients) reaches every profile through the one-way reset at database version 10; a recipe's own scale definitions carry their kind into the batches made from it; the read-only Ingredients place (search by name and category, open entry with Basis and Source) and the Notebook place listing the recipes — LIB-04 to LIB-09, CODE-01, TASTE-03, PLACE-01, PLACE-02 — Phase 9
 - ✓ A created recipe saves and prints: Instructions steps authored with the rows each uses and their portions; steps and rows added, removed and reordered with Move up and Move down (stored step numbers and row ids never change); Save writes the recipe and its first version in one transaction; the first version stays editable through Edit until it has a batch or a child version; the bench sheet prints with a stored Sheet code that survives edits — MAKE-07, MAKE-10, MAKE-12, STRUCT-01 to STRUCT-04 — Phase 11
 
+- ✓ A created recipe's whole loop: the record pen, the reading and the printed log show a recipe's own scales (each in its kind) and problems from the batch's snapshot; a created recipe round-trips through print, batch, export and import with the same Sheet code and figures; the printed logs start clear of a clipboard; below 724 the desk's jobs are left out and kept work says so; the creation editor's step controls stand in two groups; creation checked on the iPad from the production build — TASTE-04, PROOF-01, PROOF-02, LOG-01, PHONE-01, STRUCT-05 — Phase 12 (v2.0)
+
 ### Active
 
-v2.0 Recipe creation (see Current Milestone). Requirement IDs are assigned in `REQUIREMENTS.md`:
-
-- [ ] Phase 12: the record pen, the reading and the printed log show a created recipe's own scales and problems, and a created recipe survives print, batch, export and import on the iPad (see `ROADMAP.md`)
+None. v2.0 shipped all 33 of its requirements; the next milestone's requirements are written by `/gsd-new-milestone` (see Next Milestone Goals).
 
 ### Out of Scope
 
@@ -111,7 +105,7 @@ Boundaries come from the accepted decisions; reasons are recorded so they are no
 - **Product authority**: The decision register governs; Mark approves scope and design. Neither framework may resolve an open decision by running first.
 - **Tech stack (ratified)**: React with JSX, bundled by Vite, tested with Vitest, as recorded in `CLAUDE.md` — ratified in Phase 1 on real code. TypeScript is not adopted. Domain math lives in framework-free modules.
 - **Persistence (provisional)**: A local store behind a small repository seam, labeled provisional, so D16 stays open and the backend can be replaced without touching the domain.
-- **Ingredient data**: The old-sprinkles transcription (twelve rows, per-field basis) is the seed dataset, chosen in Phase 1 planning (D-01). Versions embed a copy of their rows' coefficients; batches snapshot them regardless.
+- **Ingredient data**: The seed dataset began as the old-sprinkles transcription (Phase 1, D-01); since v2.0 it is the reviewed library of 112 entries with provenance, and every seed dataset is rows in a store table. Versions embed a copy of their rows' coefficients; batches snapshot them regardless.
 - **Codebase mapping**: Deferred until real code lands in this repo; the JSX mockups are not a codebase.
 - **Privacy**: No external model calls or network import without a stated policy (TRUST-01, IMP-01).
 - **Design**: Impeccable owns design decisions and design QA; GSD phases consume approved surface briefs. Existing mockups and the old-sprinkles visual world are evidence until Mark confirms their authority (D13).
@@ -159,7 +153,7 @@ Boundaries come from the accepted decisions; reasons are recorded so they are no
 | Device UAT is served from the production build (`build` then `preview --host`), never the dev server | The iPad's "seconds to load" was 6 MiB of unbundled dev modules over the LAN; a device measurement against the dev server means nothing | ✓ Good — Phase 03.4 |
 | Every `<a>` the app renders carries an explicit `tabindex="0"`, pinned on rendered markup per component | WebKit's TabsToLinks gate skips links on Apple platforms and Full Keyboard Access does not widen it; confirmed on the iPad in UAT rounds four and five | ✓ Good — Phase 03.4 |
 | Full Keyboard Access stays off on the iPad; keyboard UAT is tap-then-Tab with it off | With it on the hardware keyboard locked until a power cycle, twice, with focus never in the page; the app has no code path that could cause it | ✓ Good — Mark, 2026-09-22 |
-| The same tabindex rule for every button, checkbox and radio (38 sites) is deferred to a shared Button component rather than a gap-closure plan | Mark, 2026-09-22: "defer this for now. I like the shared component idea the best, since we are using react"; the recipe page's controls are unreachable by Tab on iPadOS until it lands | ⚠️ Revisit — todo 2026-09-22-shared-button-component-carries-tabindex-for-webkit |
+| The same tabindex rule for every button, checkbox and radio (38 sites) is deferred to a shared Button component rather than a gap-closure plan | Mark, 2026-09-22: "defer this for now. I like the shared component idea the best, since we are using react"; the recipe page's controls are unreachable by Tab on iPadOS until it lands | ✓ Good — built: Button, Checkbox, Radio and Select carry it, enforced by `tabindex-scan.test.js` |
 | The draft logic is pure operations in `domain/` driven through hooks (`usePenDraft`, `useRecordDraft`), and the blocked-save and churn-date resets are each written in one place (`pure-ops`, Mark 2026-10-14) | Creating and editing need one editor, and the 32 and 16 repeated reset lines were the part most likely to drift | ✓ Good — Phase 5; a source test pins the shell shape |
 | The library store bump (8 to 9) only adds the store and resets no profile at 8; seeding the library is its own guard, independent of the recipes guard | Adding a store needs neither a reset nor a lift; a half-seeded profile must repair itself | ✓ Good — Phase 6, device-checked on the iPad |
 | `nextStepKey` is the highest key over every step, removed ones included, plus one, with no stored counter; `createRecipe` takes the caller's ids and clock | A removed step's key must never come back; the primitives stay pure and testable | ✓ Good — Phase 7 |
@@ -171,6 +165,13 @@ Boundaries come from the accepted decisions; reasons are recorded so they are no
 | The creation editor has no Save and no machine: a creation is only its `create` draft (one at a time, Resume stands in for New recipe), Import is refused while one is kept, and Cancel deletes the draft and waits for the delete before leaving | Keeps the reset window open through Phase 10 (nothing real is stored), and equipment belongs to churning a batch (Mark, 2026-10-18) | ✓ Good — Phase 10, walked in WebKit and checked on the iPad |
 | The page notice on the Notebook, the creation editor and the recipe route is sticky under the bar at the end gutter, beside Import | Pinned to the page top it scrolled off while editing at the bottom (iPad check) and covered the band's first caption (Sid's audit); Mark chose beside-import with sticky (decide-creation-notice-place) | ✓ Good — quick 261021-07s |
 | After an import whose reload fails, every route shows the recovery page titled Import with one line and no button; the browser's reload is the way out | No board drew it; Mark approved it as rendered (look-p9-new-lines-live) | ✓ Good — Phase 9 |
+| Save writes the recipe and its first version in one transaction and closes the reset window; a first version stays editable through Edit only until it has a batch or a child version | A created recipe is real stored data from Phase 11 on; a version a batch was made from must not move | ✓ Good — Phase 11, checked on the iPad |
+| A step's stored number and a row's id never change on reorder; Move up and Move down are buttons that work from the keyboard | Reordering by identity would strand batch records and step references (the Phase 3 rule, extended to rows) | ✓ Good — Phase 11 |
+| Below 724 wide the desk's jobs (New recipe, Edit, Resume, Next version, Import, Export) are left out and the editor addresses show a one-line page | The phone has one named job, recording a tasting; an editor at phone width was never drawn | ✓ Good — Phase 12 (PHONE-01); the wording is "in a wider window" (quick 261123-brl) |
+| Single-line text fields are one-row textareas and every native menu renders through `Select.jsx`, which parks focus beside the menu on the iPad | iPadOS 27 Safari drops the hardware Tab from every `input` and every native `select`; no app code can catch a key the page never gets | ✓ Good — quicks 261101-lec and 261101-nrg, fix d2a2e862; passed by Mark on the iPad |
+| Phone work is deferred until central storage exists; Import and Export are not a way to carry working data between devices | Each device has its own store, so the phone's one job has no real batch to work on (Mark, 2026-11-27) | — Pending — raised for the next milestone |
+| A control's look is set by where it sits, not by what it is; shared controls that own their look are planned as a phase after v2.0 | The From batch menu took the square Sheet look by sitting outside the wrappers that hand out the App look; a sweep found 35 placement-dependent rules (Mark, 2026-11-28) | ⚠️ Revisit — next milestone; evidence in `.planning/notes/2026-11-28-field-chrome-sweep/` |
+| Validation (`/gsd-validate-phase`, VALIDATION.md) stays off | Mark, 2026-11-28; verification per phase and the milestone audit are the gates | ✓ Good |
 
 ## Evolution
 
@@ -190,4 +191,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-15 after Phase 11*
+*Last updated: 2026-11-28 after v2.0 milestone*

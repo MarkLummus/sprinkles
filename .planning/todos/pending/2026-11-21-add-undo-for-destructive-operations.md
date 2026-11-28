@@ -7,6 +7,9 @@ files:
   - .impeccable/critique/2026-11-21T13-42-15Z__generators-boards-p12g2-steporder-dc-html-7590d248.md
   - .planning/phases/11-steps-structure-save-and-print/11-CONTEXT.md
   - .claude/skills/sketch-findings-sprinkles/references/cross-cutting-type-spacing-feedback.md
+audit_acknowledged:
+  milestone: v2.0
+  at: 2026-11-28
 ---
 
 ## Problem

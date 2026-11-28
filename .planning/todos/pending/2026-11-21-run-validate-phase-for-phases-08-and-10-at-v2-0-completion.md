@@ -6,6 +6,9 @@ severity: minor
 files:
   - .planning/phases/08-split-the-recipe-page-along-its-jobs/
   - .planning/phases/10-the-creation-editor-without-save/
+audit_acknowledged:
+  milestone: v2.0
+  at: 2026-11-28
 ---
 
 ## Problem

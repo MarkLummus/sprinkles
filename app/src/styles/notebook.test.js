@@ -710,6 +710,34 @@ describe('the ceremony fields and actions share the App control radius (sketch 0
   });
 });
 
+// The From batch menu sits in fieldset.notebook-ceremony__batch-fieldset, outside label.notebook-field,
+// so the field rule never reached it: measured 0px against the Why's 10px in WebKit and Chrome at 1366.
+describe("the From batch menu takes the pen's control radius at every width (bug-p12-from-batch-menu-square-corners)", () => {
+  const MENU_SELECTOR = '.notebook-ceremony__batch-fieldset .ink-field';
+  const declarationList = (rule) =>
+    rule.declarations
+      .split(';')
+      .map((d) => d.trim().replace(/\s+/g, ' '))
+      .filter(Boolean);
+
+  test('a top-level rule on the menu declares only border-radius: var(--app-radius-control)', () => {
+    const rule = rules.find((r) => r.selector === MENU_SELECTOR && r.media === undefined);
+    expect(rule, `expected a top-level ${MENU_SELECTOR} rule`).toBeTruthy();
+    expect(declarationList(rule)).toEqual(['border-radius: var(--app-radius-control)']);
+  });
+
+  test('guard: no media block sets the radius of the menu or of the field beside it', () => {
+    const scoped = rules.filter(
+      (r) =>
+        r.media !== undefined &&
+        (r.selector.includes('.notebook-ceremony__batch-fieldset') || r.selector.includes('.notebook-field .ink-field')),
+    );
+    for (const r of scoped) {
+      expect(r.declarations, `${r.selector} @ ${r.media}`).not.toMatch(/border-radius:/);
+    }
+  });
+});
+
 describe('the Version details rhythm (sketch 011 decision 39 B, Mark 2026-10-04; quick 261004-ox3)', () => {
   test('the details list reads its own 8px row-gap token, not the 4px hairline, and no media block sets its gap', () => {
     expect(tokens['--app-notebook-details-gap-row']).toBe('8px');

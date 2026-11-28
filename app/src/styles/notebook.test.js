@@ -711,8 +711,10 @@ describe('the ceremony fields and actions share the App control radius (sketch 0
 });
 
 // The From batch menu sits in fieldset.notebook-ceremony__batch-fieldset, outside label.notebook-field,
-// so the field rule never reached it: measured 0px against the Why's 10px in WebKit and Chrome at 1366.
-describe("the From batch menu takes the pen's control radius at every width (bug-p12-from-batch-menu-square-corners)", () => {
+// so the field rule never reached it. Measured before: an ink border, no fill, 6px padding and 34.25px
+// tall against Version name's 38.25px, in WebKit and Chrome at 1366. Mark, 2026-11-28: "give it the
+// Style menu's border and background also".
+describe("the From batch menu takes the pen's field look at every width (bug-p12-from-batch-menu-square-corners)", () => {
   const MENU_SELECTOR = '.notebook-ceremony__batch-fieldset .ink-field';
   const declarationList = (rule) =>
     rule.declarations
@@ -720,19 +722,24 @@ describe("the From batch menu takes the pen's control radius at every width (bug
       .map((d) => d.trim().replace(/\s+/g, ' '))
       .filter(Boolean);
 
-  test('a top-level rule on the menu declares only border-radius: var(--app-radius-control)', () => {
+  test("a top-level rule on the menu takes the Style menu's padding and border, the control radius and the fields' background", () => {
     const rule = rules.find((r) => r.selector === MENU_SELECTOR && r.media === undefined);
     expect(rule, `expected a top-level ${MENU_SELECTOR} rule`).toBeTruthy();
-    expect(declarationList(rule)).toEqual(['border-radius: var(--app-radius-control)']);
+    expect(declarationList(rule)).toEqual([
+      'padding: var(--app-notebook-gap-tight) var(--gap-select-chevron-room) var(--app-notebook-gap-tight) var(--app-notebook-field-pad-x)',
+      'border: var(--app-rule-row) solid var(--app-divider)',
+      'border-radius: var(--app-radius-control)',
+      'background-color: var(--app-background)',
+    ]);
   });
 
-  test('guard: no media block sets the radius of the menu or of the field beside it', () => {
-    const scoped = rules.filter(
-      (r) =>
-        r.media !== undefined &&
-        (r.selector.includes('.notebook-ceremony__batch-fieldset') || r.selector.includes('.notebook-field .ink-field')),
-    );
-    for (const r of scoped) {
+  test('guard: no media block styles the menu, and none sets the radius of the field beside it', () => {
+    const menuScoped = rules.filter((r) => r.media !== undefined && r.selector.includes('.notebook-ceremony__batch-fieldset'));
+    for (const r of menuScoped) {
+      expect(r.declarations, `${r.selector} @ ${r.media}`).not.toMatch(/(^|[;\s])(border[a-z-]*|padding[a-z-]*|background[a-z-]*):/);
+    }
+    const fieldScoped = rules.filter((r) => r.media !== undefined && r.selector.includes('.notebook-field .ink-field'));
+    for (const r of fieldScoped) {
       expect(r.declarations, `${r.selector} @ ${r.media}`).not.toMatch(/border-radius:/);
     }
   });

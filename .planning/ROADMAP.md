@@ -49,7 +49,7 @@ Full phase detail, plans and progress: `.planning/milestones/v1.1-ROADMAP.md`.
 - [x] **Phase 9: The library and the stored shapes, plus the two places** - The reviewed library reaches every profile with provenance, every shape creation will store is settled while a reset is still free, every seed dataset is rows in a store table, and the Ingredients and Notebook places list the library and the recipes (completed 2026-10-19)
 - [x] **Phase 10: The creation editor, without Save** - A maker starts a recipe from the Notebook with only a name, authors all of it but its steps against live figures (rows, Version name, Before you start, its own scales and problems, its style and balance targets), and can Resume it; nothing is saved yet (completed 2026-10-21)
 - [x] **Phase 11: Steps, structure, save and print** - A maker authors and shapes the new recipe's Instructions steps, saves it as its first version, which stays editable until it has a batch or a child version, and prints it as a bench sheet (completed 2026-11-15)
-- [ ] **Phase 12: Showing a recipe's own scales and problems, and the whole loop** - The record pen, the reading and the printed log show a created recipe's own scales and problems, and a created recipe survives print, batch, export and import on the iPad
+- [x] **Phase 12: Showing a recipe's own scales and problems, and the whole loop** - The record pen, the reading and the printed log show a created recipe's own scales and problems, and a created recipe survives print, batch, export and import on the iPad (completed 2026-11-28)
 
 ## Before planning
 
@@ -301,7 +301,7 @@ Plans:
   2. A recipe created in the app round-trips: it prints, a batch recorded against it marks a custom scale, and after export and import it reopens with the same figures, Sheet code and marks
   3. On the iPad, from the production build, a maker creates a recipe end to end, its scales, problems and targets included, and prints it: Tab reaches every creation control, each Move button included, and after a move focus stays with the moved step or row
 
-**Plans:** 16/16 plans executed in 3 waves for the first planning round (Gate 1; 12-08 is gap closure); a second planning round adds Gate 2's plans and the iPad proof (12-CONTEXT D-06)
+**Plans:** 16/16 plans complete in 3 waves for the first planning round (Gate 1; 12-08 is gap closure); a second planning round adds Gate 2's plans and the iPad proof (12-CONTEXT D-06)
 
 Plans:
 **Wave 1**
@@ -358,7 +358,7 @@ Phases execute in numeric order: 8 → 9 → 10 → 11 → 12. Phases 8 and 9 ar
 | 9. The library and the stored shapes, plus the two places | v2.0 | 17/17 | Complete    | 2026-10-19 |
 | 10. The creation editor, without Save | v2.0 | 12/12 | Complete    | 2026-10-21 |
 | 11. Steps, structure, save and print | v2.0 | 14/14 | Complete    | 2026-11-15 |
-| 12. Showing a recipe's own scales and problems, and the whole loop | v2.0 | 16/16 | In Progress (round one) | - |
+| 12. Showing a recipe's own scales and problems, and the whole loop | v2.0 | 16/16 | Complete    | 2026-11-28 |
 
 ## Later
 

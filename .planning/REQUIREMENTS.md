@@ -46,7 +46,7 @@ Requirement authority is `product-requirements/04-requirements.md` (packet IDs s
 - [x] **STRUCT-02**: A maker can reorder steps, and rows within a step, with Move up and Move down buttons that work by touch and keyboard.
 - [x] **STRUCT-03**: A step's stored number and a row's id never change on reorder.
 - [x] **STRUCT-04**: Add, Remove and Move controls appear on a first version that has no batch and no child version, and on no other saved version. The version pen's remove and restore on later versions is unchanged.
-- [ ] **STRUCT-05**: In the creation editor a step's controls stand in two groups: the step's own (lead-in, instruction, targets, purpose, uses, aside, then Preview step) and the step among the steps, on its last line (Add step, Move up, Move down, Remove); an ingredient row's stand the same way (Add to step while it is in no step, then Add ingredient, Move up, Move down, Remove). Add ingredient on a row lands the picked ingredient right after that row, in its step. Cmd+Return (or Ctrl+Return) adds a step or an ingredient after the one being typed in, and Ctrl+Cmd+Up and Down move it, with the caret kept where it was.
+- [x] **STRUCT-05**: In the creation editor a step's controls stand in two groups: the step's own (lead-in, instruction, targets, purpose, uses, aside, then Preview step) and the step among the steps, on its last line (Add step, Move up, Move down, Remove); an ingredient row's stand the same way (Add to step while it is in no step, then Add ingredient, Move up, Move down, Remove). Add ingredient on a row lands the picked ingredient right after that row, in its step. Cmd+Return (or Ctrl+Return) adds a step or an ingredient after the one being typed in, and Ctrl+Cmd+Up and Down move it, with the caret kept where it was.
 
 ### Sheet code
 
@@ -65,12 +65,12 @@ Requirement authority is `product-requirements/04-requirements.md` (packet IDs s
 
 ### On the phone
 
-- [ ] **PHONE-01**: Below 724 wide, New recipe, Edit, Resume editing, Next version (on the recipe page and on Home), Import and Export are left out of the page and Print sheet stays; a version with an edit kept or a Next version draft kept says so in one line ending "Finish it at the desk or on the iPad.", and the version holding a kept Next version draft offers no record act; the New recipe and Edit addresses show a page reading "Done at the desk or on the iPad." in place of the editor, and no kept draft is touched.
+- [x] **PHONE-01**: Below 724 wide, New recipe, Edit, Resume editing, Next version (on the recipe page and on Home), Import and Export are left out of the page and Print sheet stays; a version with an edit kept or a Next version draft kept says so in one line ending "Finish it at the desk or on the iPad.", and the version holding a kept Next version draft offers no record act; the New recipe and Edit addresses show a page reading "Done at the desk or on the iPad." in place of the editor, and no kept draft is touched.
 
 ### Proof
 
 - [x] **PROOF-01**: A recipe created in the app round-trips: print, record a batch with a custom scale, export, import.
-- [ ] **PROOF-02**: Creation is checked on the iPad from the production build, including Move focus and keyboard reach.
+- [x] **PROOF-02**: Creation is checked on the iPad from the production build, including Move focus and keyboard reach.
 
 ## Future Requirements
 
@@ -136,10 +136,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | TASTE-03 | Phase 9 | Complete |
 | TASTE-04 | Phase 12 | Complete |
 | PROOF-01 | Phase 12 | Complete |
-| PROOF-02 | Phase 12 | Pending |
+| PROOF-02 | Phase 12 | Complete |
 | LOG-01 | Phase 12 | Complete |
-| PHONE-01 | Phase 12 | Pending |
-| STRUCT-05 | Phase 12 | Pending |
+| PHONE-01 | Phase 12 | Complete |
+| STRUCT-05 | Phase 12 | Complete |
 
 **Coverage:**
 - v2.0 requirements: 33 total

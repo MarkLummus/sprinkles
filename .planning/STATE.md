@@ -6,10 +6,10 @@ current_phase: 12
 current_phase_name: Showing a recipe's own scales and problems, and the whole loop
 status: executing
 stopped_at: Completed 12-14-PLAN.md
-last_updated: "2026-11-28T16:19:39.917Z"
-last_activity: 2026-11-23
+last_updated: "2026-11-28T16:55:09.438Z"
+last_activity: 2026-11-28
 last_activity_desc: Phase 12 execution started
-state_head: b1ee18e59d63efd59c0c4ea1695869750cf9cb51
+state_head: d4f1b6a56f6651aadc62f8683c3a24059bd05205
 progress:
   total_phases: 5
   completed_phases: 4
@@ -32,7 +32,7 @@ See: .planning/PROJECT.md (updated 2026-11-15)
 Phase: 12 (Showing a recipe's own scales and problems, and the whole loop) — EXECUTING
 Plan: 11 of 16
 Status: Ready to execute
-Last activity: 2026-11-28 - Completed quick task 261128-fav: the From batch menu takes the App corner radius (corners only, device-unverified)
+Last activity: 2026-11-28 - Completed quick task 261128-g9l: the From batch menu takes the pen fields' border, background and padding (device-unverified)
 
 Progress: [████████░░] 80%
 
@@ -512,6 +512,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 261 | Record the phone-in-landscape decision and its deferral in sketch 011 decision 60; commit the PL boards and generator (651c3ab8) | 2026-11-28 | 651c3ab8 | — |
 | 262 | Name Select among the shared controls in Conventions (cbe28826) | 2026-11-28 | cbe28826 | — |
 | 261128-fav | From batch menu in the Next version pen gets the App corner radius (bug-p12-from-batch-menu-square-corners); corners only, device-unverified | 2026-11-28 | b1ee18e5 | [261128-fav-from-batch-menu-square-corners-in-the-ne](./quick/261128-fav-from-batch-menu-square-corners-in-the-ne/) |
+| 261128-g9l | From batch menu takes the pen fields' border, background and padding (bug-p12-from-batch-menu-square-corners); device-unverified | 2026-11-28 | d4f1b6a5 | [261128-g9l-from-batch-menu-takes-the-pen-field-look](./quick/261128-g9l-from-batch-menu-takes-the-pen-field-look/) |
 
 ### Roadmap Evolution
 

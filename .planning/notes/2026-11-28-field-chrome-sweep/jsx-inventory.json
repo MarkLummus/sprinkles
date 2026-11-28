@@ -1,0 +1,1412 @@
+{
+ "sites": [
+  {
+   "kind": "Button",
+   "file": "ui/Authored.jsx",
+   "line": 43,
+   "shared": false,
+   "classes": "text-control",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/Authored.jsx",
+   "line": 36,
+   "shared": false,
+   "classes": "prose-field",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/AxisMark.jsx",
+   "line": 78,
+   "shared": false,
+   "classes": "axis-mark__clear text-control",
+   "type": ""
+  },
+  {
+   "kind": "Radio",
+   "file": "ui/AxisMark.jsx",
+   "line": 95,
+   "shared": false,
+   "classes": "(none)",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/BatchRow.jsx",
+   "line": 777,
+   "shared": false,
+   "classes": "batch-row__correct text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/BatchRow.jsx",
+   "line": 791,
+   "shared": false,
+   "classes": "batch-row__record text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/BatchRow.jsx",
+   "line": 967,
+   "shared": false,
+   "classes": "text-control undo-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/BatchRow.jsx",
+   "line": 969,
+   "shared": false,
+   "classes": "text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/BatchRow.jsx",
+   "line": 1129,
+   "shared": false,
+   "classes": "chip-toggle",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/BatchRow.jsx",
+   "line": 1154,
+   "shared": false,
+   "classes": "chip-toggle",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/BatchRow.jsx",
+   "line": 1324,
+   "shared": false,
+   "classes": "notebook-action",
+   "type": ""
+  },
+  {
+   "kind": "Segmented",
+   "file": "ui/BatchRow.jsx",
+   "line": 913,
+   "shared": false,
+   "classes": "(none)",
+   "type": ""
+  },
+  {
+   "kind": "Segmented",
+   "file": "ui/BatchRow.jsx",
+   "line": 920,
+   "shared": false,
+   "classes": "(none)",
+   "type": ""
+  },
+  {
+   "kind": "Segmented",
+   "file": "ui/BatchRow.jsx",
+   "line": 1040,
+   "shared": false,
+   "classes": "(none)",
+   "type": ""
+  },
+  {
+   "kind": "MarkOneField",
+   "file": "ui/BatchRow.jsx",
+   "line": 903,
+   "shared": false,
+   "classes": "(none)",
+   "type": ""
+  },
+  {
+   "kind": "MarkOneField",
+   "file": "ui/BatchRow.jsx",
+   "line": 1059,
+   "shared": false,
+   "classes": "(none)",
+   "type": ""
+  },
+  {
+   "kind": "AxisMark",
+   "file": "ui/BatchRow.jsx",
+   "line": 207,
+   "shared": false,
+   "classes": "(none)",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/BatchRow.jsx",
+   "line": 143,
+   "shared": false,
+   "classes": "ink-field",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/BatchRow.jsx",
+   "line": 685,
+   "shared": false,
+   "classes": "prose-field prose-field--empty",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/BatchRow.jsx",
+   "line": 874,
+   "shared": false,
+   "classes": "prose-field prose-field--empty",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/BatchRow.jsx",
+   "line": 887,
+   "shared": false,
+   "classes": "prose-field prose-field--empty",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/BatchRow.jsx",
+   "line": 1011,
+   "shared": false,
+   "classes": "prose-field prose-field--empty",
+   "type": ""
+  },
+  {
+   "kind": "input",
+   "file": "ui/BatchRow.jsx",
+   "line": 129,
+   "shared": false,
+   "classes": "ink-field",
+   "type": "number"
+  },
+  {
+   "kind": "input",
+   "file": "ui/BatchRow.jsx",
+   "line": 831,
+   "shared": false,
+   "classes": "ink-field",
+   "type": "date"
+  },
+  {
+   "kind": "input",
+   "file": "ui/BatchRow.jsx",
+   "line": 985,
+   "shared": false,
+   "classes": "ink-field",
+   "type": "date"
+  },
+  {
+   "kind": "button",
+   "file": "ui/Button.jsx",
+   "line": 8,
+   "shared": true,
+   "classes": "(none)",
+   "type": ""
+  },
+  {
+   "kind": "input",
+   "file": "ui/Checkbox.jsx",
+   "line": 7,
+   "shared": true,
+   "classes": "(none)",
+   "type": "checkbox"
+  },
+  {
+   "kind": "Button",
+   "file": "ui/CreationPage.jsx",
+   "line": 837,
+   "shared": false,
+   "classes": "notebook-action--outline",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/CreationPage.jsx",
+   "line": 840,
+   "shared": false,
+   "classes": "notebook-action",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/CreationPage.jsx",
+   "line": 882,
+   "shared": false,
+   "classes": "mk-head-act text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/CreationPage.jsx",
+   "line": 889,
+   "shared": false,
+   "classes": "mk-head-act text-control",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/CreationPage.jsx",
+   "line": 788,
+   "shared": false,
+   "classes": "ink-field",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/CreationPage.jsx",
+   "line": 803,
+   "shared": false,
+   "classes": "prose-field",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/CreationPage.jsx",
+   "line": 822,
+   "shared": false,
+   "classes": "ink-field",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/CreationSetup.jsx",
+   "line": 150,
+   "shared": false,
+   "classes": "text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/CreationSetup.jsx",
+   "line": 254,
+   "shared": false,
+   "classes": "text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/CreationSetup.jsx",
+   "line": 290,
+   "shared": false,
+   "classes": "mk-add text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/CreationSetup.jsx",
+   "line": 318,
+   "shared": false,
+   "classes": "text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/CreationSetup.jsx",
+   "line": 326,
+   "shared": false,
+   "classes": "mk-add text-control",
+   "type": ""
+  },
+  {
+   "kind": "Select",
+   "file": "ui/CreationSetup.jsx",
+   "line": 158,
+   "shared": false,
+   "classes": "ink-field mk-menu",
+   "type": ""
+  },
+  {
+   "kind": "Segmented",
+   "file": "ui/CreationSetup.jsx",
+   "line": 274,
+   "shared": false,
+   "classes": "(none)",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/CreationSetup.jsx",
+   "line": 46,
+   "shared": false,
+   "classes": "ink-field",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/CreationSetup.jsx",
+   "line": 175,
+   "shared": false,
+   "classes": "ink-field mk-signed-field",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/CreationSetup.jsx",
+   "line": 200,
+   "shared": false,
+   "classes": "ink-field",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/CreationSetup.jsx",
+   "line": 212,
+   "shared": false,
+   "classes": "ink-field",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/CreationSteps.jsx",
+   "line": 158,
+   "shared": false,
+   "classes": "text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/CreationSteps.jsx",
+   "line": 168,
+   "shared": false,
+   "classes": "text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/CreationSteps.jsx",
+   "line": 172,
+   "shared": false,
+   "classes": "text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/CreationSteps.jsx",
+   "line": 193,
+   "shared": false,
+   "classes": "text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/CreationSteps.jsx",
+   "line": 232,
+   "shared": false,
+   "classes": "text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/CreationSteps.jsx",
+   "line": 236,
+   "shared": false,
+   "classes": "text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/CreationSteps.jsx",
+   "line": 262,
+   "shared": false,
+   "classes": "text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/CreationSteps.jsx",
+   "line": 274,
+   "shared": false,
+   "classes": "text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/CreationSteps.jsx",
+   "line": 302,
+   "shared": false,
+   "classes": "mk-head-act text-control",
+   "type": ""
+  },
+  {
+   "kind": "Checkbox",
+   "file": "ui/CreationSteps.jsx",
+   "line": 210,
+   "shared": false,
+   "classes": "(none)",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/CreationSteps.jsx",
+   "line": 95,
+   "shared": false,
+   "classes": "prose-field prose-field--lead-in",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/CreationSteps.jsx",
+   "line": 109,
+   "shared": false,
+   "classes": "prose-field",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/CreationSteps.jsx",
+   "line": 134,
+   "shared": false,
+   "classes": "ink-field target-chip__label-field",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/CreationSteps.jsx",
+   "line": 146,
+   "shared": false,
+   "classes": "ink-field target-chip__value-field",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/CreationSteps.jsx",
+   "line": 179,
+   "shared": false,
+   "classes": "prose-field",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/CreationSteps.jsx",
+   "line": 218,
+   "shared": false,
+   "classes": "prose-field",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/FoldRow.jsx",
+   "line": 29,
+   "shared": false,
+   "classes": "fold-row",
+   "type": ""
+  },
+  {
+   "kind": "button",
+   "file": "ui/GraduatedRule.jsx",
+   "line": 78,
+   "shared": false,
+   "classes": "graduated-rule",
+   "type": "button"
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/Headnote.jsx",
+   "line": 39,
+   "shared": false,
+   "classes": "prose-field",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/Headnote.jsx",
+   "line": 56,
+   "shared": false,
+   "classes": "prose-field prose-field--empty",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/IngredientPicker.jsx",
+   "line": 48,
+   "shared": false,
+   "classes": "text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/IngredientPicker.jsx",
+   "line": 88,
+   "shared": false,
+   "classes": "ing__clear notebook-link",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/IngredientPicker.jsx",
+   "line": 103,
+   "shared": false,
+   "classes": "pick__row pick__row--added",
+   "type": ""
+  },
+  {
+   "kind": "Select",
+   "file": "ui/IngredientPicker.jsx",
+   "line": 73,
+   "shared": false,
+   "classes": "ink-field",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/IngredientPicker.jsx",
+   "line": 58,
+   "shared": false,
+   "classes": "ink-field",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/IngredientTable.jsx",
+   "line": 225,
+   "shared": false,
+   "classes": "text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/IngredientTable.jsx",
+   "line": 270,
+   "shared": false,
+   "classes": "text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/IngredientTable.jsx",
+   "line": 278,
+   "shared": false,
+   "classes": "text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/IngredientTable.jsx",
+   "line": 292,
+   "shared": false,
+   "classes": "text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/IngredientTable.jsx",
+   "line": 298,
+   "shared": false,
+   "classes": "text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/IngredientTable.jsx",
+   "line": 308,
+   "shared": false,
+   "classes": "mk-off text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/IngredientTable.jsx",
+   "line": 319,
+   "shared": false,
+   "classes": "mk-off text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/IngredientTable.jsx",
+   "line": 330,
+   "shared": false,
+   "classes": "text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/IngredientTable.jsx",
+   "line": 438,
+   "shared": false,
+   "classes": "(none)",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/IngredientTable.jsx",
+   "line": 509,
+   "shared": false,
+   "classes": "text-control",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/IngredientTable.jsx",
+   "line": 181,
+   "shared": false,
+   "classes": "ink-field",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/IngredientTable.jsx",
+   "line": 463,
+   "shared": false,
+   "classes": "ingredient-table__as-made-field ink-field",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/IngredientTable.jsx",
+   "line": 831,
+   "shared": false,
+   "classes": "ink-field mk-focus",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/IngredientsPlace.jsx",
+   "line": 221,
+   "shared": false,
+   "classes": "ing__clear notebook-link",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/IngredientsPlace.jsx",
+   "line": 250,
+   "shared": false,
+   "classes": "ing__head",
+   "type": ""
+  },
+  {
+   "kind": "Select",
+   "file": "ui/IngredientsPlace.jsx",
+   "line": 202,
+   "shared": false,
+   "classes": "ink-field",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/IngredientsPlace.jsx",
+   "line": 188,
+   "shared": false,
+   "classes": "ink-field",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/MarkOneField.jsx",
+   "line": 56,
+   "shared": false,
+   "classes": "segmented-field__clear text-control",
+   "type": ""
+  },
+  {
+   "kind": "Radio",
+   "file": "ui/MarkOneField.jsx",
+   "line": 72,
+   "shared": false,
+   "classes": "(none)",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/Method.jsx",
+   "line": 391,
+   "shared": false,
+   "classes": "text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/Method.jsx",
+   "line": 421,
+   "shared": false,
+   "classes": "text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/Method.jsx",
+   "line": 432,
+   "shared": false,
+   "classes": "text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/Method.jsx",
+   "line": 444,
+   "shared": false,
+   "classes": "text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/Method.jsx",
+   "line": 484,
+   "shared": false,
+   "classes": "(none)",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/Method.jsx",
+   "line": 509,
+   "shared": false,
+   "classes": "text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/Method.jsx",
+   "line": 512,
+   "shared": false,
+   "classes": "(none)",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/Method.jsx",
+   "line": 569,
+   "shared": false,
+   "classes": "text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/Method.jsx",
+   "line": 584,
+   "shared": false,
+   "classes": "text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/Method.jsx",
+   "line": 642,
+   "shared": false,
+   "classes": "method-step__on-demand",
+   "type": ""
+  },
+  {
+   "kind": "Checkbox",
+   "file": "ui/Method.jsx",
+   "line": 459,
+   "shared": false,
+   "classes": "(none)",
+   "type": ""
+  },
+  {
+   "kind": "Checkbox",
+   "file": "ui/Method.jsx",
+   "line": 620,
+   "shared": false,
+   "classes": "(none)",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/Method.jsx",
+   "line": 244,
+   "shared": false,
+   "classes": "prose-field prose-field--lead-in",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/Method.jsx",
+   "line": 258,
+   "shared": false,
+   "classes": "prose-field",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/Method.jsx",
+   "line": 301,
+   "shared": false,
+   "classes": "ink-field target-chip__label-field",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/Method.jsx",
+   "line": 314,
+   "shared": false,
+   "classes": "ink-field target-chip__value-field",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/Method.jsx",
+   "line": 354,
+   "shared": false,
+   "classes": "prose-field",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/Method.jsx",
+   "line": 372,
+   "shared": false,
+   "classes": "prose-field",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/Method.jsx",
+   "line": 630,
+   "shared": false,
+   "classes": "prose-field",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/NotebookPlace.jsx",
+   "line": 228,
+   "shared": false,
+   "classes": "notebook-action",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/NotebookPlace.jsx",
+   "line": 255,
+   "shared": false,
+   "classes": "notebook-action--outline",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/NotebookPlace.jsx",
+   "line": 258,
+   "shared": false,
+   "classes": "notebook-action",
+   "type": "submit"
+  },
+  {
+   "kind": "Button",
+   "file": "ui/NotebookPlace.jsx",
+   "line": 283,
+   "shared": false,
+   "classes": "notebook-action--outline",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/NotebookPlace.jsx",
+   "line": 339,
+   "shared": false,
+   "classes": "notebook-action--outline",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/NotebookPlace.jsx",
+   "line": 237,
+   "shared": false,
+   "classes": "ink-field",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/PenFoot.jsx",
+   "line": 40,
+   "shared": false,
+   "classes": "text-control undo-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/PenFoot.jsx",
+   "line": 43,
+   "shared": false,
+   "classes": "save-ceremony__add-tasting text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/PenFoot.jsx",
+   "line": 45,
+   "shared": false,
+   "classes": "(none)",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/PenFoot.jsx",
+   "line": 48,
+   "shared": false,
+   "classes": "(none)",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/PrintSheet.jsx",
+   "line": 149,
+   "shared": false,
+   "classes": "notebook-action",
+   "type": ""
+  },
+  {
+   "kind": "input",
+   "file": "ui/Radio.jsx",
+   "line": 8,
+   "shared": true,
+   "classes": "(none)",
+   "type": "radio"
+  },
+  {
+   "kind": "Button",
+   "file": "ui/RecipeBand.jsx",
+   "line": 105,
+   "shared": false,
+   "classes": "notebook-action--outline",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/RecipeBand.jsx",
+   "line": 108,
+   "shared": false,
+   "classes": "notebook-action",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/RecipeBand.jsx",
+   "line": 120,
+   "shared": false,
+   "classes": "notebook-link",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/RecipeBand.jsx",
+   "line": 75,
+   "shared": false,
+   "classes": "ink-field",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/RecipeBand.jsx",
+   "line": 92,
+   "shared": false,
+   "classes": "prose-field",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/Segmented.jsx",
+   "line": 52,
+   "shared": false,
+   "classes": "segmented-field__clear text-control",
+   "type": ""
+  },
+  {
+   "kind": "Radio",
+   "file": "ui/Segmented.jsx",
+   "line": 70,
+   "shared": false,
+   "classes": "(none)",
+   "type": ""
+  },
+  {
+   "kind": "select",
+   "file": "ui/Select.jsx",
+   "line": 74,
+   "shared": true,
+   "classes": "(none)",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/SheetCodeSearch.jsx",
+   "line": 108,
+   "shared": false,
+   "classes": "notebook-action",
+   "type": "submit"
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/SheetCodeSearch.jsx",
+   "line": 94,
+   "shared": false,
+   "classes": "ink-field",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/Shell.jsx",
+   "line": 539,
+   "shared": false,
+   "classes": "shell__menu",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/Shell.jsx",
+   "line": 568,
+   "shared": false,
+   "classes": "shell__place",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/Shell.jsx",
+   "line": 576,
+   "shared": false,
+   "classes": "shell__place",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/Shell.jsx",
+   "line": 604,
+   "shared": false,
+   "classes": "shell__place",
+   "type": ""
+  },
+  {
+   "kind": "input",
+   "file": "ui/Shell.jsx",
+   "line": 580,
+   "shared": false,
+   "classes": "shell__file-input",
+   "type": "file"
+  },
+  {
+   "kind": "summary",
+   "file": "ui/Shell.jsx",
+   "line": 682,
+   "shared": false,
+   "classes": "shell__place",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/StepMoves.jsx",
+   "line": 12,
+   "shared": false,
+   "classes": "mk-off text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/StepMoves.jsx",
+   "line": 23,
+   "shared": false,
+   "classes": "mk-off text-control",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/VersionRow.jsx",
+   "line": 322,
+   "shared": false,
+   "classes": "notebook-action--outline",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/VersionRow.jsx",
+   "line": 325,
+   "shared": false,
+   "classes": "notebook-action",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/VersionRow.jsx",
+   "line": 329,
+   "shared": false,
+   "classes": "notebook-action--outline",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/VersionRow.jsx",
+   "line": 475,
+   "shared": false,
+   "classes": "notebook-action",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/VersionRow.jsx",
+   "line": 484,
+   "shared": false,
+   "classes": "notebook-action",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/VersionRow.jsx",
+   "line": 497,
+   "shared": false,
+   "classes": "notebook-link",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/VersionRow.jsx",
+   "line": 502,
+   "shared": false,
+   "classes": "notebook-link",
+   "type": ""
+  },
+  {
+   "kind": "Button",
+   "file": "ui/VersionRow.jsx",
+   "line": 512,
+   "shared": false,
+   "classes": "notebook-link",
+   "type": ""
+  },
+  {
+   "kind": "Select",
+   "file": "ui/VersionRow.jsx",
+   "line": 293,
+   "shared": false,
+   "classes": "ink-field",
+   "type": ""
+  },
+  {
+   "kind": "Checkbox",
+   "file": "ui/VersionRow.jsx",
+   "line": 283,
+   "shared": false,
+   "classes": "(none)",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/VersionRow.jsx",
+   "line": 241,
+   "shared": false,
+   "classes": "ink-field",
+   "type": ""
+  },
+  {
+   "kind": "textarea",
+   "file": "ui/VersionRow.jsx",
+   "line": 262,
+   "shared": false,
+   "classes": "notebook-ceremony__why",
+   "type": ""
+  }
+ ],
+ "summary": {
+  "Button": {
+   "count": 83,
+   "files": 21,
+   "byFile": {
+    "ui/Authored.jsx": 1,
+    "ui/AxisMark.jsx": 1,
+    "ui/BatchRow.jsx": 7,
+    "ui/CreationPage.jsx": 4,
+    "ui/CreationSetup.jsx": 5,
+    "ui/CreationSteps.jsx": 9,
+    "ui/FoldRow.jsx": 1,
+    "ui/IngredientPicker.jsx": 3,
+    "ui/IngredientTable.jsx": 10,
+    "ui/IngredientsPlace.jsx": 2,
+    "ui/MarkOneField.jsx": 1,
+    "ui/Method.jsx": 10,
+    "ui/NotebookPlace.jsx": 5,
+    "ui/PenFoot.jsx": 4,
+    "ui/PrintSheet.jsx": 1,
+    "ui/RecipeBand.jsx": 3,
+    "ui/Segmented.jsx": 1,
+    "ui/SheetCodeSearch.jsx": 1,
+    "ui/Shell.jsx": 4,
+    "ui/StepMoves.jsx": 2,
+    "ui/VersionRow.jsx": 8
+   },
+   "byClass": {
+    "text-control": 28,
+    "axis-mark__clear text-control": 1,
+    "batch-row__correct text-control": 1,
+    "batch-row__record text-control": 1,
+    "text-control undo-control": 2,
+    "chip-toggle": 2,
+    "notebook-action": 8,
+    "notebook-action--outline": 7,
+    "mk-head-act text-control": 3,
+    "mk-add text-control": 2,
+    "fold-row": 1,
+    "ing__clear notebook-link": 2,
+    "pick__row pick__row--added": 1,
+    "mk-off text-control": 4,
+    "(none)": 5,
+    "ing__head": 1,
+    "segmented-field__clear text-control": 2,
+    "method-step__on-demand": 1,
+    "notebook-action [type=submit]": 2,
+    "save-ceremony__add-tasting text-control": 1,
+    "notebook-link": 4,
+    "shell__menu": 1,
+    "shell__place": 3
+   }
+  },
+  "Select": {
+   "count": 4,
+   "files": 4,
+   "byFile": {
+    "ui/CreationSetup.jsx": 1,
+    "ui/IngredientPicker.jsx": 1,
+    "ui/IngredientsPlace.jsx": 1,
+    "ui/VersionRow.jsx": 1
+   },
+   "byClass": {
+    "ink-field mk-menu": 1,
+    "ink-field": 3
+   }
+  },
+  "Checkbox": {
+   "count": 4,
+   "files": 3,
+   "byFile": {
+    "ui/CreationSteps.jsx": 1,
+    "ui/Method.jsx": 2,
+    "ui/VersionRow.jsx": 1
+   },
+   "byClass": {
+    "(none)": 4
+   }
+  },
+  "Radio": {
+   "count": 3,
+   "files": 3,
+   "byFile": {
+    "ui/AxisMark.jsx": 1,
+    "ui/MarkOneField.jsx": 1,
+    "ui/Segmented.jsx": 1
+   },
+   "byClass": {
+    "(none)": 3
+   }
+  },
+  "Segmented": {
+   "count": 4,
+   "files": 2,
+   "byFile": {
+    "ui/BatchRow.jsx": 3,
+    "ui/CreationSetup.jsx": 1
+   },
+   "byClass": {
+    "(none)": 4
+   }
+  },
+  "MarkOneField": {
+   "count": 2,
+   "files": 1,
+   "byFile": {
+    "ui/BatchRow.jsx": 2
+   },
+   "byClass": {
+    "(none)": 2
+   }
+  },
+  "AxisMark": {
+   "count": 1,
+   "files": 1,
+   "byFile": {
+    "ui/BatchRow.jsx": 1
+   },
+   "byClass": {
+    "(none)": 1
+   }
+  },
+  "textarea": {
+   "count": 39,
+   "files": 14,
+   "byFile": {
+    "ui/Authored.jsx": 1,
+    "ui/BatchRow.jsx": 5,
+    "ui/CreationPage.jsx": 3,
+    "ui/CreationSetup.jsx": 4,
+    "ui/CreationSteps.jsx": 6,
+    "ui/Headnote.jsx": 2,
+    "ui/IngredientPicker.jsx": 1,
+    "ui/IngredientTable.jsx": 3,
+    "ui/IngredientsPlace.jsx": 1,
+    "ui/Method.jsx": 7,
+    "ui/NotebookPlace.jsx": 1,
+    "ui/RecipeBand.jsx": 2,
+    "ui/SheetCodeSearch.jsx": 1,
+    "ui/VersionRow.jsx": 2
+   },
+   "byClass": {
+    "prose-field": 11,
+    "ink-field": 13,
+    "prose-field prose-field--empty": 5,
+    "ink-field mk-signed-field": 1,
+    "prose-field prose-field--lead-in": 2,
+    "ink-field target-chip__label-field": 2,
+    "ink-field target-chip__value-field": 2,
+    "ingredient-table__as-made-field ink-field": 1,
+    "ink-field mk-focus": 1,
+    "notebook-ceremony__why": 1
+   }
+  },
+  "input": {
+   "count": 4,
+   "files": 2,
+   "byFile": {
+    "ui/BatchRow.jsx": 3,
+    "ui/Shell.jsx": 1
+   },
+   "byClass": {
+    "ink-field [type=number]": 1,
+    "ink-field [type=date]": 2,
+    "shell__file-input [type=file]": 1
+   }
+  },
+  "select": {
+   "count": 0
+  },
+  "button": {
+   "count": 1,
+   "files": 1,
+   "byFile": {
+    "ui/GraduatedRule.jsx": 1
+   },
+   "byClass": {
+    "graduated-rule [type=button]": 1
+   }
+  },
+  "summary": {
+   "count": 1,
+   "files": 1,
+   "byFile": {
+    "ui/Shell.jsx": 1
+   },
+   "byClass": {
+    "shell__place": 1
+   }
+  },
+  "dialog": {
+   "count": 0
+  }
+ },
+ "oneLineFieldImporters": {
+  "ui/BatchRow.jsx": 4,
+  "ui/CreationPage.jsx": 6,
+  "ui/CreationSetup.jsx": 10,
+  "ui/CreationSteps.jsx": 7,
+  "ui/IngredientPicker.jsx": 4,
+  "ui/IngredientTable.jsx": 8,
+  "ui/IngredientsPlace.jsx": 4,
+  "ui/Method.jsx": 10,
+  "ui/NotebookPlace.jsx": 4,
+  "ui/RecipeBand.jsx": 4,
+  "ui/SheetCodeSearch.jsx": 4,
+  "ui/VersionRow.jsx": 4
+ }
+}

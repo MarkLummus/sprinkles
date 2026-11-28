@@ -1,0 +1,1243 @@
+{
+ "controlClasses": [
+  "axis-mark__clear",
+  "axis-mark__stop",
+  "batch-row__correct",
+  "batch-row__record",
+  "chip-toggle",
+  "fold-row",
+  "graduated-rule",
+  "ing__clear",
+  "ing__head",
+  "ingredient-table__as-made-field",
+  "ink-field",
+  "is-off",
+  "method-step__on-demand",
+  "method-step__strike-control",
+  "method-step__uses-item",
+  "mk-add",
+  "mk-focus",
+  "mk-head-act",
+  "mk-menu",
+  "mk-off",
+  "mk-signed-field",
+  "notebook-action",
+  "notebook-action--outline",
+  "notebook-ceremony__batch-option",
+  "notebook-ceremony__why",
+  "notebook-link",
+  "pick__row",
+  "prose-field",
+  "prose-field--empty",
+  "prose-field--lead-in",
+  "save-ceremony__add-tasting",
+  "segmented-field__clear",
+  "segmented__option",
+  "shell__menu",
+  "shell__place",
+  "target-chip__label-field",
+  "target-chip__value-field",
+  "text-control",
+  "undo-control"
+ ],
+ "total": 74,
+ "standalone": 39,
+ "containerDependent": 35,
+ "summary": [
+  {
+   "container": "(own tag/class only, no container)",
+   "selectors": 39,
+   "files": [
+    "app.css",
+    "notebook.css",
+    "shell.css"
+   ]
+  },
+  {
+   "container": ".notebook-log",
+   "selectors": 15,
+   "files": [
+    "notebook.css"
+   ]
+  },
+  {
+   "container": ".notebook",
+   "selectors": 3,
+   "files": [
+    "notebook.css"
+   ]
+  },
+  {
+   "container": ".notebook-field",
+   "selectors": 3,
+   "files": [
+    "notebook.css"
+   ]
+  },
+  {
+   "container": ".place",
+   "selectors": 3,
+   "files": [
+    "shell.css"
+   ]
+  },
+  {
+   "container": ".batch-margin",
+   "selectors": 2,
+   "files": [
+    "app.css"
+   ]
+  },
+  {
+   "container": ".notebook-log .save-ceremony",
+   "selectors": 2,
+   "files": [
+    "notebook.css"
+   ]
+  },
+  {
+   "container": ".notebook-log .mo-group",
+   "selectors": 2,
+   "files": [
+    "notebook.css"
+   ]
+  },
+  {
+   "container": ".notebook .pick .ing__filters",
+   "selectors": 1,
+   "files": [
+    "notebook.css"
+   ]
+  },
+  {
+   "container": ".notebook .pick",
+   "selectors": 1,
+   "files": [
+    "notebook.css"
+   ]
+  },
+  {
+   "container": ".notebook .notebook-log",
+   "selectors": 1,
+   "files": [
+    "notebook.css"
+   ]
+  },
+  {
+   "container": ".notebook-ceremony__batch-fieldset",
+   "selectors": 1,
+   "files": [
+    "notebook.css"
+   ]
+  },
+  {
+   "container": ".place .ing__filters",
+   "selectors": 1,
+   "files": [
+    "shell.css"
+   ]
+  }
+ ],
+ "rules": [
+  {
+   "file": "app.css",
+   "line": 65,
+   "media": "",
+   "selector": "button",
+   "subject": "button",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": true,
+   "decls": [
+    "border: var(--rule-ink-field) solid var(--sheet-ink)",
+    "border-radius: 0",
+    "background: none"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 65,
+   "media": "",
+   "selector": "select",
+   "subject": "select",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": true,
+   "decls": [
+    "border: var(--rule-ink-field) solid var(--sheet-ink)",
+    "border-radius: 0",
+    "background: none"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 84,
+   "media": "",
+   "selector": "button:hover",
+   "subject": "button:hover",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": true,
+   "decls": [
+    "border-width: var(--rule-hover)"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 84,
+   "media": "",
+   "selector": "select:hover",
+   "subject": "select:hover",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": true,
+   "decls": [
+    "border-width: var(--rule-hover)"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 90,
+   "media": "",
+   "selector": "button:disabled",
+   "subject": "button:disabled",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": true,
+   "decls": [
+    "border-style: dashed",
+    "background: none"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 90,
+   "media": "",
+   "selector": "select:disabled",
+   "subject": "select:disabled",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": true,
+   "decls": [
+    "border-style: dashed",
+    "background: none"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 106,
+   "media": "",
+   "selector": ".text-control",
+   "subject": ".text-control",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": false,
+   "decls": [
+    "border: none",
+    "border-radius: 0",
+    "background: none"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 128,
+   "media": "",
+   "selector": ".text-control:disabled",
+   "subject": ".text-control:disabled",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": false,
+   "decls": [
+    "border: none"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 215,
+   "media": "",
+   "selector": "select",
+   "subject": "select",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": true,
+   "decls": [
+    "background-image: linear-gradient(45deg, transparent 50%, var(--sheet-ink) 50%), linear-gradient(135deg, var(--sheet-ink) 50%, transparent 50%)"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 215,
+   "media": "",
+   "selector": "select.ink-field",
+   "subject": "select.ink-field",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": true,
+   "decls": [
+    "background-image: linear-gradient(45deg, transparent 50%, var(--sheet-ink) 50%), linear-gradient(135deg, var(--sheet-ink) 50%, transparent 50%)"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 234,
+   "media": "",
+   "selector": "input[type='checkbox']",
+   "subject": "input[type='checkbox']",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": true,
+   "decls": [
+    "border: var(--rule-graduation) solid var(--sheet-ink)",
+    "border-radius: 0",
+    "background: none"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 247,
+   "media": "",
+   "selector": "input[type='checkbox']:hover",
+   "subject": "input[type='checkbox']:hover",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": true,
+   "decls": [
+    "border-width: var(--rule-hover)"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 251,
+   "media": "",
+   "selector": "input[type='checkbox']:checked",
+   "subject": "input[type='checkbox']:checked",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": true,
+   "decls": [
+    "background: var(--sheet-pen-blue)",
+    "border-color: var(--sheet-pen-blue)"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 1472,
+   "media": "",
+   "selector": ".graduated-rule",
+   "subject": ".graduated-rule",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": false,
+   "decls": [
+    "border: none",
+    "background: none"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 1544,
+   "media": "",
+   "selector": ".prose-field",
+   "subject": ".prose-field",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": false,
+   "decls": [
+    "border: none",
+    "background: none"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 1562,
+   "media": "",
+   "selector": ".prose-field--empty",
+   "subject": ".prose-field--empty",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": false,
+   "decls": [
+    "border-bottom: var(--rule-graduation) solid var(--sheet-ink)"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 1576,
+   "media": "",
+   "selector": ".ink-field",
+   "subject": ".ink-field",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": false,
+   "decls": [
+    "border: var(--rule-ink-field) solid var(--sheet-ink)",
+    "border-radius: 0",
+    "background: none"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 2022,
+   "media": "",
+   "selector": ".axis-mark__stop",
+   "subject": ".axis-mark__stop",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": false,
+   "decls": [
+    "border: var(--rule-ink-field) solid var(--sheet-ink)",
+    "border-radius: 0"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 2066,
+   "media": "",
+   "selector": ".axis-mark__stop:has(input[type='radio']:checked)",
+   "subject": ".axis-mark__stop:has(input[type='radio']:checked)",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": false,
+   "decls": [
+    "background: var(--sheet-pen-blue)",
+    "border-color: var(--sheet-pen-blue)"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 2066,
+   "media": "",
+   "selector": ".segmented__option:has(input[type='radio']:checked)",
+   "subject": ".segmented__option:has(input[type='radio']:checked)",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": false,
+   "decls": [
+    "background: var(--sheet-pen-blue)",
+    "border-color: var(--sheet-pen-blue)"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 2084,
+   "media": "",
+   "selector": ".axis-mark__stop:hover",
+   "subject": ".axis-mark__stop:hover",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": false,
+   "decls": [
+    "border-width: var(--rule-hover)"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 2132,
+   "media": "",
+   "selector": ".segmented__option",
+   "subject": ".segmented__option",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": false,
+   "decls": [
+    "border: var(--rule-ink-field) solid var(--sheet-ink)",
+    "border-radius: 0"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 2157,
+   "media": "",
+   "selector": ".segmented__option:hover",
+   "subject": ".segmented__option:hover",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": false,
+   "decls": [
+    "border-width: var(--rule-hover)"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 2190,
+   "media": "",
+   "selector": ".batch-margin .chip-toggle",
+   "subject": ".chip-toggle",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".batch-margin",
+   "viaTag": false,
+   "decls": [
+    "border: 0",
+    "border-radius: 0",
+    "background: none"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 2209,
+   "media": "",
+   "selector": ".batch-margin .chip-toggle:hover",
+   "subject": ".chip-toggle:hover",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".batch-margin",
+   "viaTag": false,
+   "decls": [
+    "border: 0"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 2214,
+   "media": "",
+   "selector": ".chip-toggle::before",
+   "subject": ".chip-toggle::before",
+   "pseudoEl": true,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": false,
+   "decls": [
+    "border: var(--rule-graduation) solid var(--sheet-ink)"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 2224,
+   "media": "",
+   "selector": ".chip-toggle:hover::before",
+   "subject": ".chip-toggle:hover::before",
+   "pseudoEl": true,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": false,
+   "decls": [
+    "border-width: var(--rule-hover)"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 2228,
+   "media": "",
+   "selector": ".chip-toggle[aria-pressed='true']::before",
+   "subject": ".chip-toggle[aria-pressed='true']::before",
+   "pseudoEl": true,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": false,
+   "decls": [
+    "background: var(--sheet-pen-blue)",
+    "border-color: var(--sheet-pen-blue)"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 2893,
+   "media": "@media (forced-colors: active)",
+   "selector": ".axis-mark__stop:has(input[type='radio']:checked)",
+   "subject": ".axis-mark__stop:has(input[type='radio']:checked)",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": false,
+   "decls": [
+    "background: Highlight",
+    "border-color: Highlight"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 2893,
+   "media": "@media (forced-colors: active)",
+   "selector": ".segmented__option:has(input[type='radio']:checked)",
+   "subject": ".segmented__option:has(input[type='radio']:checked)",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": false,
+   "decls": [
+    "background: Highlight",
+    "border-color: Highlight"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 2893,
+   "media": "@media (forced-colors: active)",
+   "selector": ".chip-toggle[aria-pressed='true']::before",
+   "subject": ".chip-toggle[aria-pressed='true']::before",
+   "pseudoEl": true,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": false,
+   "decls": [
+    "background: Highlight",
+    "border-color: Highlight"
+   ]
+  },
+  {
+   "file": "app.css",
+   "line": 2893,
+   "media": "@media (forced-colors: active)",
+   "selector": "input[type='checkbox']:checked",
+   "subject": "input[type='checkbox']:checked",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": true,
+   "decls": [
+    "background: Highlight",
+    "border-color: Highlight"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 481,
+   "media": "",
+   "selector": ".notebook .pick .ing__filters select.ink-field",
+   "subject": "select.ink-field",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".notebook .pick .ing__filters",
+   "viaTag": true,
+   "decls": [
+    "background-color: var(--app-background)",
+    "background-image: linear-gradient(45deg,transparent 50%,var(--app-text) 50%),linear-gradient(135deg,var(--app-text) 50%,transparent 50%)"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 508,
+   "media": "",
+   "selector": ".notebook .pick .ing__clear",
+   "subject": ".ing__clear",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".notebook .pick",
+   "viaTag": false,
+   "decls": [
+    "border-radius: var(--app-radius-control)"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 521,
+   "media": "",
+   "selector": ".notebook .pick__row",
+   "subject": ".pick__row",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".notebook",
+   "viaTag": false,
+   "decls": [
+    "border: none",
+    "border-bottom: var(--app-rule-row) solid var(--app-divider)",
+    "border-radius: 0",
+    "background: none"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 542,
+   "media": "",
+   "selector": ".notebook .pick__row:hover",
+   "subject": ".pick__row:hover",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".notebook",
+   "viaTag": false,
+   "decls": [
+    "border: none",
+    "border-bottom: var(--app-rule-row) solid var(--app-divider)"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 648,
+   "media": "",
+   "selector": ".notebook .notebook-log .mk-menu",
+   "subject": ".mk-menu",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".notebook .notebook-log",
+   "viaTag": false,
+   "decls": [
+    "border: var(--app-rule-row) solid var(--app-divider)",
+    "border-radius: var(--app-radius-control)"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 797,
+   "media": "",
+   "selector": ".notebook .fold-row",
+   "subject": ".fold-row",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".notebook",
+   "viaTag": false,
+   "decls": [
+    "border: none",
+    "border-radius: 0",
+    "background: none"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 870,
+   "media": "",
+   "selector": ".notebook-field .ink-field",
+   "subject": ".ink-field",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".notebook-field",
+   "viaTag": false,
+   "decls": [
+    "border: var(--app-rule-row) solid var(--app-divider)",
+    "border-radius: var(--app-radius-control)",
+    "background: var(--app-background)"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 870,
+   "media": "",
+   "selector": ".notebook-field input",
+   "subject": "input",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".notebook-field",
+   "viaTag": true,
+   "decls": [
+    "border: var(--app-rule-row) solid var(--app-divider)",
+    "border-radius: var(--app-radius-control)",
+    "background: var(--app-background)"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 870,
+   "media": "",
+   "selector": ".notebook-field textarea",
+   "subject": "textarea",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".notebook-field",
+   "viaTag": true,
+   "decls": [
+    "border: var(--app-rule-row) solid var(--app-divider)",
+    "border-radius: var(--app-radius-control)",
+    "background: var(--app-background)"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 890,
+   "media": "",
+   "selector": ".notebook-action",
+   "subject": ".notebook-action",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": false,
+   "decls": [
+    "border-radius: var(--app-radius-control)",
+    "border: var(--app-rule-row) solid var(--app-blue-text)",
+    "background: var(--app-blue-text)"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 908,
+   "media": "",
+   "selector": ".notebook-action--outline",
+   "subject": ".notebook-action--outline",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": false,
+   "decls": [
+    "border-radius: var(--app-radius-control)",
+    "border: var(--app-rule-row) solid var(--app-blue-text)",
+    "background: var(--app-background)"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 926,
+   "media": "",
+   "selector": ".notebook-link",
+   "subject": ".notebook-link",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": false,
+   "decls": [
+    "border: none",
+    "background: none"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 967,
+   "media": "",
+   "selector": ".notebook-action:hover",
+   "subject": ".notebook-action:hover",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": false,
+   "decls": [
+    "border-width: var(--rule-hover)"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 967,
+   "media": "",
+   "selector": ".notebook-action--outline:hover",
+   "subject": ".notebook-action--outline:hover",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": false,
+   "decls": [
+    "border-width: var(--rule-hover)"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 1001,
+   "media": "",
+   "selector": ".notebook-ceremony__batch-fieldset .ink-field",
+   "subject": ".ink-field",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".notebook-ceremony__batch-fieldset",
+   "viaTag": false,
+   "decls": [
+    "border-radius: var(--app-radius-control)"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 1759,
+   "media": "",
+   "selector": ".notebook-log *",
+   "subject": "*",
+   "pseudoEl": false,
+   "universal": true,
+   "ancestors": ".notebook-log",
+   "viaTag": false,
+   "decls": [
+    "border-color: var(--app-divider)"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 1790,
+   "media": "",
+   "selector": ".notebook-log .ink-field",
+   "subject": ".ink-field",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".notebook-log",
+   "viaTag": false,
+   "decls": [
+    "border-radius: var(--app-radius-control)"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 1796,
+   "media": "",
+   "selector": ".notebook-log .axis-mark__stop",
+   "subject": ".axis-mark__stop",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".notebook-log",
+   "viaTag": false,
+   "decls": [
+    "border-color: var(--app-text-secondary)"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 1796,
+   "media": "",
+   "selector": ".notebook-log .segmented__option",
+   "subject": ".segmented__option",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".notebook-log",
+   "viaTag": false,
+   "decls": [
+    "border-color: var(--app-text-secondary)"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 1801,
+   "media": "",
+   "selector": ".notebook-log .axis-mark__stop:first-child",
+   "subject": ".axis-mark__stop:first-child",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".notebook-log",
+   "viaTag": false,
+   "decls": [
+    "border-top-left-radius: var(--app-radius-control)",
+    "border-bottom-left-radius: var(--app-radius-control)"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 1801,
+   "media": "",
+   "selector": ".notebook-log .segmented__option:first-child",
+   "subject": ".segmented__option:first-child",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".notebook-log",
+   "viaTag": false,
+   "decls": [
+    "border-top-left-radius: var(--app-radius-control)",
+    "border-bottom-left-radius: var(--app-radius-control)"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 1807,
+   "media": "",
+   "selector": ".notebook-log .axis-mark__stop:last-child",
+   "subject": ".axis-mark__stop:last-child",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".notebook-log",
+   "viaTag": false,
+   "decls": [
+    "border-top-right-radius: var(--app-radius-control)",
+    "border-bottom-right-radius: var(--app-radius-control)"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 1807,
+   "media": "",
+   "selector": ".notebook-log .segmented__option:last-child",
+   "subject": ".segmented__option:last-child",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".notebook-log",
+   "viaTag": false,
+   "decls": [
+    "border-top-right-radius: var(--app-radius-control)",
+    "border-bottom-right-radius: var(--app-radius-control)"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 1813,
+   "media": "",
+   "selector": ".notebook-log .axis-mark__stop:has(input[type='radio']:checked)",
+   "subject": ".axis-mark__stop:has(input[type='radio']:checked)",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".notebook-log",
+   "viaTag": false,
+   "decls": [
+    "background: var(--app-blue-text)",
+    "border-color: var(--app-blue-text)"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 1813,
+   "media": "",
+   "selector": ".notebook-log .segmented__option:has(input[type='radio']:checked)",
+   "subject": ".segmented__option:has(input[type='radio']:checked)",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".notebook-log",
+   "viaTag": false,
+   "decls": [
+    "background: var(--app-blue-text)",
+    "border-color: var(--app-blue-text)"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 1827,
+   "media": "",
+   "selector": ".notebook-log .chip-toggle::before",
+   "subject": ".chip-toggle::before",
+   "pseudoEl": true,
+   "universal": false,
+   "ancestors": ".notebook-log",
+   "viaTag": false,
+   "decls": [
+    "border-color: var(--app-text-secondary)",
+    "border-radius: var(--app-radius-rail)"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 1832,
+   "media": "",
+   "selector": ".notebook-log .chip-toggle[aria-pressed='true']::before",
+   "subject": ".chip-toggle[aria-pressed='true']::before",
+   "pseudoEl": true,
+   "universal": false,
+   "ancestors": ".notebook-log",
+   "viaTag": false,
+   "decls": [
+    "background: var(--app-blue-text)",
+    "border-color: var(--app-blue-text)"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 1839,
+   "media": "",
+   "selector": ".notebook-log .save-ceremony button",
+   "subject": "button",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".notebook-log .save-ceremony",
+   "viaTag": true,
+   "decls": [
+    "border-color: var(--app-blue-text)",
+    "border-radius: var(--app-radius-control)",
+    "background: none"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 1849,
+   "media": "",
+   "selector": ".notebook-log .save-ceremony button:last-of-type",
+   "subject": "button:last-of-type",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".notebook-log .save-ceremony",
+   "viaTag": true,
+   "decls": [
+    "background: var(--app-blue-text)"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 2247,
+   "media": "@media (forced-colors: active)",
+   "selector": ".notebook-log .axis-mark__stop:has(input[type='radio']:checked)",
+   "subject": ".axis-mark__stop:has(input[type='radio']:checked)",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".notebook-log",
+   "viaTag": false,
+   "decls": [
+    "background: Highlight",
+    "border-color: Highlight"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 2247,
+   "media": "@media (forced-colors: active)",
+   "selector": ".notebook-log .segmented__option:has(input[type='radio']:checked)",
+   "subject": ".segmented__option:has(input[type='radio']:checked)",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".notebook-log",
+   "viaTag": false,
+   "decls": [
+    "background: Highlight",
+    "border-color: Highlight"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 2247,
+   "media": "@media (forced-colors: active)",
+   "selector": ".notebook-log .chip-toggle[aria-pressed='true']::before",
+   "subject": ".chip-toggle[aria-pressed='true']::before",
+   "pseudoEl": true,
+   "universal": false,
+   "ancestors": ".notebook-log",
+   "viaTag": false,
+   "decls": [
+    "background: Highlight",
+    "border-color: Highlight"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 2290,
+   "media": "",
+   "selector": ".notebook-log .mo-group .segmented__option.is-off",
+   "subject": ".segmented__option.is-off",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".notebook-log .mo-group",
+   "viaTag": false,
+   "decls": [
+    "border-style: dashed"
+   ]
+  },
+  {
+   "file": "notebook.css",
+   "line": 2296,
+   "media": "",
+   "selector": ".notebook-log .mo-group .segmented__option.is-off:hover",
+   "subject": ".segmented__option.is-off:hover",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".notebook-log .mo-group",
+   "viaTag": false,
+   "decls": [
+    "border-width: var(--rule-ink-field)"
+   ]
+  },
+  {
+   "file": "shell.css",
+   "line": 100,
+   "media": "",
+   "selector": ".shell__menu",
+   "subject": ".shell__menu",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": false,
+   "decls": [
+    "border: none",
+    "background: none",
+    "border-radius: var(--app-radius-control)"
+   ]
+  },
+  {
+   "file": "shell.css",
+   "line": 202,
+   "media": "",
+   "selector": "button.shell__place",
+   "subject": "button.shell__place",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": true,
+   "decls": [
+    "border: none",
+    "background: none"
+   ]
+  },
+  {
+   "file": "shell.css",
+   "line": 595,
+   "media": "",
+   "selector": ".place .ing__filters select.ink-field",
+   "subject": "select.ink-field",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".place .ing__filters",
+   "viaTag": true,
+   "decls": [
+    "background-color: var(--app-background)",
+    "background-image: linear-gradient(45deg,transparent 50%,var(--app-text) 50%),linear-gradient(135deg,var(--app-text) 50%,transparent 50%)"
+   ]
+  },
+  {
+   "file": "shell.css",
+   "line": 621,
+   "media": "",
+   "selector": ".place .ing__clear",
+   "subject": ".ing__clear",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".place",
+   "viaTag": false,
+   "decls": [
+    "border-radius: var(--app-radius-control)"
+   ]
+  },
+  {
+   "file": "shell.css",
+   "line": 649,
+   "media": "",
+   "selector": ".place .ing__head",
+   "subject": ".ing__head",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".place",
+   "viaTag": false,
+   "decls": [
+    "border: none",
+    "border-radius: var(--app-radius-control)",
+    "background: none"
+   ]
+  },
+  {
+   "file": "shell.css",
+   "line": 669,
+   "media": "",
+   "selector": ".place .ing__head:hover",
+   "subject": ".ing__head:hover",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": ".place",
+   "viaTag": false,
+   "decls": [
+    "border: none"
+   ]
+  },
+  {
+   "file": "shell.css",
+   "line": 944,
+   "media": "",
+   "selector": ".shell__place",
+   "subject": ".shell__place",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": false,
+   "decls": [
+    "border-radius: var(--app-radius-control)"
+   ]
+  },
+  {
+   "file": "shell.css",
+   "line": 973,
+   "media": "",
+   "selector": ".shell__place[aria-current='page']",
+   "subject": ".shell__place[aria-current='page']",
+   "pseudoEl": false,
+   "universal": false,
+   "ancestors": "",
+   "viaTag": false,
+   "decls": [
+    "background: var(--app-surface-subtle)"
+   ]
+  }
+ ]
+}

@@ -1,6 +1,6 @@
 ---
 phase: 10-the-creation-editor-without-save
-verified: 2026-10-20T17:05:00Z
+verified: 2026-11-28T12:55:00Z
 status: passed
 score: 5/5 must-haves verified
 covered_files:
@@ -28,93 +28,81 @@ covered_files:
   - ".planning/phases/10-the-creation-editor-without-save/10-11-SUMMARY.md"
   - ".planning/phases/10-the-creation-editor-without-save/10-12-PLAN.md"
   - ".planning/phases/10-the-creation-editor-without-save/10-12-SUMMARY.md"
-  - ".planning/phases/10-the-creation-editor-without-save/10-board-check.mjs"
-  - ".planning/phases/10-the-creation-editor-without-save/10-device-steps.mjs"
-  - ".planning/phases/10-the-creation-editor-without-save/10-walk-check.sh"
   - "app/src/domain/creation.js"
   - "app/src/domain/draft.js"
-  - "app/src/domain/lineage.js"
   - "app/src/domain/recipe.js"
   - "app/src/router.jsx"
   - "app/src/styles/notebook.css"
-  - "app/src/styles/shell.css"
   - "app/src/ui/Authored.jsx"
   - "app/src/ui/CreationFlow.test.jsx"
   - "app/src/ui/CreationPage.jsx"
   - "app/src/ui/CreationRoute.jsx"
   - "app/src/ui/CreationSetup.jsx"
-  - "app/src/ui/FormulationNote.jsx"
-  - "app/src/ui/Headnote.jsx"
   - "app/src/ui/IngredientPicker.jsx"
-  - "app/src/ui/IngredientTable.jsx"
-  - "app/src/ui/IngredientsPlace.jsx"
   - "app/src/ui/NotebookPlace.jsx"
   - "app/src/ui/PageNotice.jsx"
   - "app/src/ui/RecipeSheet.jsx"
   - "app/src/ui/Segmented.jsx"
+  - "app/src/ui/Select.jsx"
   - "app/src/ui/Shell.creationGuard.test.jsx"
   - "app/src/ui/Shell.jsx"
   - "app/src/ui/notebookPaths.js"
   - "app/src/ui/useKeptDraft.js"
-covered_digest: "v3:sha256:526241d67955ba2a98fe9d6c52b39246e53527ec3235ed1bad47a03a7bd69733"
+covered_digest: "v4:sha256:bad9103f5a335474c2b64682561623012404087c6ffbdbfc0b550f00833bdcdb"
 behavior_unverified: 0
 overrides_applied: 0
-human_verification:
-  - test: "On the iPad (Safari, landscape), from the production build (`npm --prefix app run build && npm --prefix app run preview -- --host`), follow the ten steps of Mark's List row check-creation-editor-ipad: New recipe, a name, Start; fill in a description, a note, two ingredient rows, a style, a scale and a problem; try Import (refused); close the tab; reopen the Notebook; Resume; Cancel."
-    expected: "The creation survives the closed tab, Resume brings back every field as left (scales, problems and targets included), Import is refused while the creation is kept, and Cancel leaves the Notebook with the same recipes as before and no draft row."
-    why_human: "The iPad is WebKit at 1366 with a coarse pointer and a real keyboard. The phase's own convention is that this check happens on the device, not in Chromium or Playwright WebKit. The row is open (version 1) on Mark's List."
 ---
 
 # Phase 10: The creation editor, without Save - Verification Report
 
 **Phase Goal:** A maker can start a blank recipe from the Notebook with only a name and author everything its first version carries apart from its steps: the recipe's name and one description, its Version name, its Before you start, its rows from the library with grams and live balance figures, its own scales and problems, and its style and balance targets; a half-made recipe survives a closed tab. There is deliberately no Save, so nothing real is stored yet.
-**Verified:** 2026-10-20T17:05:00Z
-**Status:** human_needed
-**Re-verification:** No, initial verification
+**Verified:** 2026-11-28T12:55:00Z (HEAD 93638c71)
+**Status:** passed
+**Re-verification:** Yes. This replaces the stale 2026-10-20 report, which was written as `human_needed` (its frontmatter said `passed` while its body said `human_needed`). The one human item it raised, the iPad check, was completed by Mark on 2026-10-21 (see 10-UAT.md below).
+
+This refresh did not re-run the code review, security review, UI review or state machine audit; the ones on file in the phase directory stand.
+
+## What changed since the last report
+
+The phase goal and all five roadmap criteria were checked against the code as it is now. Later work changed the editor on purpose, and none of it is a gap:
+
+- Phase 11 added Save, steps, structure and the Edit act to the same `CreationPage`. The phrase "there is no Save" in the goal and in criterion 5 described Phase 10's own deliverable and was true when the phase closed. It is no longer true of the app, by design (ROADMAP Phase 11). What Phase 10 owned still holds: nothing writes a record until the maker presses Save, and before Save the only thing a creation writes is its draft.
+- Quick 261101-lec and batch 261101-nrg turned the single-line fields (Recipe name, Version name, Notebook Name, the picker's Name, scale and problem fields, band ends, serving temperature, grams) into one-row textareas so the iPad's Tab moves on. The code reads as `<textarea rows="1">` with `holdReturn` and `stripNewlines`.
+- d2a2e862 moved the Style menu, and the picker's Category menu, to the shared `app/src/ui/Select.jsx`.
+- The Notebook's New recipe entry is not drawn below 724 (261122-tqk), and the picker, step and row work of Phase 11 and 12 sits in the same page.
+- 1acb082b added length limits on a recipe's own scale words and problems at Save (Phase 12 review decision).
 
 ## Goal Achievement
-
-Every roadmap success criterion is backed by code I read and by checks I ran myself rather than took from the SUMMARYs. The one open item is the iPad device check, which the phase deliberately routes to Mark.
 
 ### Observable Truths (the five ROADMAP success criteria)
 
 | # | Truth | Status | Evidence |
 |---|-------|--------|----------|
-| 1 | The Notebook place offers New recipe, and a maker starts a blank recipe from it by giving only a name; a name another recipe already has is allowed and the Notebook warns of it; the editor opens with the Version name "Version 1", which the maker can change | VERIFIED | `NotebookPlace.jsx` `NotebookHead` renders New recipe only while no draft is kept, then the entry form. `recipeNameMessage` refuses a blank name ("Enter a recipe name."). `recipeNameTaken` is a trimmed, case-insensitive warning that never blocks (`domain/recipe.js`). `handleStart` writes one name-only create draft through `repository.saveDraft` and then navigates to `/notebook/new`. `blankCreateDraft` sets `versionLabel: 'Version 1'` (`domain/draft.js:537`). `CreationPage` binds the Version name to an editable field. `CreationFlow.test.jsx:232` and `:250` pin Start's write and the "Version 1" value. |
-| 2 | While creating, the maker writes the recipe's name, one description that fills both the recipe description and the Sheet description, and Before you start notes | VERIFIED | `CreationPage.jsx` has Recipe name and Recipe description fields. The draft holds a single `description`, and `creationSheetVersion` projects it as `sheetDescription`, so one box feeds both. Before you start is `authored.beforeYouStart`, edited through `addNote`, `updateNote` and `removeNote` in `domain/creation.js`, with `Authored.jsx` making `NoteList` editable in `creating` mode. |
-| 3 | While creating, the maker picks rows from the library, enters grams, removes a row (deleted outright) and the balance figures follow; an ingredient not in the library reads "Not in the library yet" and adds nothing | VERIFIED | `IngredientPicker.jsx` reuses `filterLibrary`. A pick calls `addRow`, an entry already on the recipe reads "Added" with no `onClick`, and an empty result renders "Not in the library yet" with no list. Grams go through `setRowGrams`, `removeRow` filters the row out, and `creationSheetVersion` projects each row through `rowFromLibraryRecord` with `parseGramsDraft(raw) ?? 0`. The Sheet's `FormulationNote` and the figures follow from the new version object. `IngredientTable.jsx` carries the per-row grams message on blur. `IngredientPicker.test.jsx:111` pins the "Not in the library yet" case. |
-| 4 | While creating, the maker defines 0 to 2 scales (name, an end label each, kind) and 0 to 2 problems; chooses an ice cream style so the bands fill in, then edits or blanks them; sees an empty target reading with no gap or error | VERIFIED | `CreationSetup.jsx` and `domain/creation.js`: `addScale` caps at `MAX_RECIPE_SCALES` and `addProblem` at `MAX_RECIPE_PROBLEMS`, and the add controls vanish at two. A scale carries name, `low`, `high` and `kind` (`goldilocks` "Right in the middle", `magnitude` "Low to high"), and a per-scale radio name keeps the two cards' groups apart. `applyStyle` replaces the six bands and the serving temperature from the catalog's style row, and `clearStyle` and `setBandEnd` leave the bands editable or blank. `creationTargets` feeds only readable bands to the Balance, so an unread band shows "no target set" and no error. `CreationFlow.test.jsx:1201` to `:1249` pin the "no target set" reading with no error. The seeded style bands (philadelphia, french, gelato, sorbet) all parse. |
-| 5 | A half-made recipe survives a closed tab: the Notebook offers Resume and reopens it as left, scales, problems and targets included; abandoning it leaves no record; there is no Save, the Notebook lists no new recipe, and the only record a creation writes is its draft | VERIFIED | `useKeptDraft` has a `creating` branch (kind `create`) with a 250 ms debounced write, a flush on unmount, and a restore through `draftMatchesCreate` and `onRestoreCreate`. A started creation is overwritten, never deleted, by an edit (D-04a). `NotebookPlace` reads the drafts at load and draws the draft row with Resume. Cancel deletes the draft and is final only once the delete succeeds. A grep of `CreationPage`, `CreationRoute`, `CreationSetup`, `IngredientPicker`, `PageNotice` and `NotebookPlace` finds no repository call except `saveDraft` (once, in Start), `deleteDraft` (through the writer), `listDrafts` and `listLibrary`. `CreationFlow.test.jsx` spies on every non-drafts write (`WRITE_SPIES`) and asserts none is called. The suite has "a creation survives a closed tab" cases (`:566`). I re-ran `10-device-steps.mjs` in WebKit on a fresh build: 16 PASS, 0 FAIL, including the closed tab, Resume, Import refused, Cancel, and the recipes, versions and batches stores unchanged with the drafts store empty at the end. |
+| 1 | The Notebook place offers New recipe; a maker starts a blank recipe with only a name; a name another recipe has is allowed and the Notebook warns; the editor opens with Version name "Version 1", which the maker can change | VERIFIED | `NotebookPlace.jsx` `NotebookHead` draws New recipe only while no draft is kept, then the Name entry. `recipeNameMessage` refuses a blank name; `recipeNameTaken` (`domain/recipe.js`) is a trimmed, case-insensitive warning that never blocks, and the line reads `RECIPE_NAME_TAKEN` ("Another recipe already has this name. You can still use it."), pinned in `NotebookPlace.test.jsx:590`. `handleStart` re-reads drafts, writes one name-only `create` draft through `repository.saveDraft`, then navigates to `/notebook/new`. `blankCreateDraft` sets `versionLabel: 'Version 1'` (`domain/draft.js:569`); `CreationPage` binds it to an editable Version name field. `CreationFlow.test.jsx:258` pins Start's write and the "Version 1" value. |
+| 2 | While creating, the maker writes the recipe's name, one description filling both descriptions, and Before you start notes | VERIFIED | `CreationPage.jsx` has Recipe name and Recipe description fields. The draft holds one `description`, and `creationSheetVersion` projects it as `sheetDescription`; Save's `buildCreation` takes it from the same draft field. Before you start is `beforeYouStart`, edited through `addNote`, `updateNote`, `removeNote` (`domain/creation.js`), wired to `RecipeSheet` through `onChangePenNoteText`, `onRemovePenNote` and `beforeAct`, and `Authored.jsx` makes the list editable when `mode === 'creating'`. |
+| 3 | The maker picks rows from the library, enters grams, removes a row outright, and the balance follows; an ingredient not in the library reads "Not in the library yet" and adds nothing | VERIFIED | `IngredientPicker.jsx` filters the library through `filterLibrary`; an entry already on the recipe reads Added and does nothing; an empty result renders "Not in the library yet" with no list (`IngredientPicker.test.jsx:135`). `handlePick` mints the row id and calls `addRow` or `addRowAfter`. Grams go through `setLineGrams`; `removeRow` filters the row out and prunes it from every step's `uses`. `creationSheetVersion` projects each row through `rowFromLibraryRecord` with grams that do not parse or are not finite read as 0, and `CreationPage` rebuilds the Sheet view from it on every draft or library change, so the figures follow. |
+| 4 | The maker defines 0 to 2 scales (name, an end label each, kind) and 0 to 2 problems; chooses a style so the bands fill, then edits or blanks them; an empty target reading shows no gap or error | VERIFIED | `CreationSetup.jsx` and `domain/creation.js`: `addScale` throws past `MAX_RECIPE_SCALES` and `addProblem` past `MAX_RECIPE_PROBLEMS`, and the add controls are not drawn at two. A scale carries name, Low end, High end and Kind ("Right in the middle" is goldilocks, "Low to high" is magnitude), with a per-scale radio group. `applyStyle` replaces the six bands and the serving temperature from the catalog's style row; `setBandEnd` keeps typed ends and drops a band left blank at both ends; `clearStyle` empties the style and temperature. `creationTargets` hands the Balance only bands whose two ends parse and are finite with low at or below high, so an unread band reads "no target set" with no error (`CreationFlow.test.jsx:1363`, `:1375`, `:1405`). The editor offers no machine and no pasteurise fields (the Style region holds only the menu, temperature and bands). |
+| 5 | A half-made recipe survives a closed tab: the Notebook offers Resume and reopens it as left, scales, problems and targets included; abandoning it leaves no record; before Save, the only record a creation writes is its draft | VERIFIED | `useKeptDraft.js` has a `creating` branch (debounced write, flush on pagehide, hidden tab and unmount, restore through the create fit check and `onRestoreCreate`). `CreationFlow.test.jsx:592` "a creation survives a closed tab" runs the pagehide, visibilitychange and unmount cases and asserts Resume keeps the description and that none of `WRITE_SPIES` (saveVersion, createVersion, saveRecipe, saveBatch, putAll*, importAll) is called. `NotebookPlace` reads drafts at load and draws the draft row with Resume. Cancel (`handleCancel`) discards the draft and navigates only after the delete succeeds; a failed delete releases the lock and says so. The Phase 11 Save paths (`createRecipeWithVersion`, `saveFirstVersionOver`) are reached only from `handleSave`, after `creationSaveBlock` passes; that is Phase 11 scope and not a Phase 10 gap. Import is refused while a creation is kept (`Shell.jsx` `creationStateRef`, `CREATION_IMPORT_BLOCKED_STATUS`; `Shell.creationGuard.test.jsx`). |
 
-**Score:** 5/5 truths verified (0 present, behavior-unverified). The closed-tab and Cancel truths are behavior-dependent. Each is backed by passing tests that exercise the transition, and by my WebKit re-run, so none is left on symbol presence alone.
+**Score:** 5/5 truths verified (0 present, behavior-unverified). The closed-tab, Cancel and Import-refusal truths are behavior-dependent. Each is backed by a passing test that exercises the transition, and by Mark's device UAT below.
 
-### CONTEXT decisions honored
+### Human verification already recorded
 
-| Decision | Honored | Evidence |
-|----------|---------|----------|
-| D-01 / D-02 fixed route `/notebook/new`, silent redirect with no draft | Yes | `router.jsx:123` registers it before `/notebook/:recipeId`. `CreationRoute` finds the newest create draft and otherwise `navigate(NOTEBOOK_PLACE_PATH, { replace: true })`. |
-| D-03 Cancel: no dialog, no Undo, page-scoped "Draft discarded." | Yes | `handleCancel` and `DRAFT_DISCARDED_STATUS`. |
-| D-04 / D-04a / D-04b Start writes at once, stays kept when blank, one draft at a time | Yes | `handleStart` re-reads the drafts and writes nothing if one exists. The persist effect has a `creating` branch that always writes. |
-| D-05 / D-06 flat table, no step heads, no Sheet code | Yes | The creation table has no Step heads (`method: []`). No code is minted. |
-| D-07 / D-08 / D-08a / D-08b Balance reads the library, grams parsing, side region only once there are figures, band validity | Yes | `creationSheetVersion`, `creationTargets`, and the `RecipeSheet.jsx:205` condition `(mode !== 'creating' || view.figures.length > 0)`. |
-| D-09 / D-09a leave freely, no `beforeunload` | Yes | A grep of `app/src` outside tests finds no `beforeunload`. |
-| D-10 Import refused while a creation is kept | Yes | `Shell.jsx` `creationStateRef` and `CREATION_IMPORT_BLOCKED_STATUS`. Refusal is exercised in `Shell.creationGuard.test.jsx` and in the WebKit walk (no file chooser fires). |
-| D-11 strict 94-snapshot walk | Yes | See below. |
-| No machine, no process in the editor | Yes | `CreationSetup.jsx` has only Style, Scales and Problems regions. |
+10-UAT.md (status complete, 1 of 1 passed): Mark's List row `check-creation-editor-ipad` closed 2026-10-21 with steps 1 to 6 passed and step 7 failed (the Import notice scrolled off); that was fixed by quick 261021-07s (61d2fe9c), and the follow-up row `check-creation-editor-ipad-2` closed the same day with "Pass" (Import notice sticky beside Import, Resume and Cancel as expected). That UAT is the device evidence for the closed tab, Resume, Import refusal and Cancel. This refresh did not repeat any device check.
 
 ### Required Artifacts
 
 | Artifact | Expected | Status | Details |
 |----------|----------|--------|---------|
-| `app/src/domain/creation.js` | Pure helpers for notes, rows, style, bands, scales and problems | VERIFIED | 331 lines, framework-free, imports only domain modules. |
-| `app/src/ui/CreationRoute.jsx` | The `/notebook/new` wrapper | VERIFIED | Wired in `router.jsx:123`. |
-| `app/src/ui/CreationPage.jsx` | The editor | VERIFIED | Mounts `RecipeSheet` in `creating` mode, `IngredientPicker`, `CreationSetup` and `useKeptDraft`. |
-| `app/src/ui/CreationSetup.jsx` | Style, Scales and Problems log column | VERIFIED | Rendered by `CreationPage`. |
-| `app/src/ui/IngredientPicker.jsx` | The picker | VERIFIED | Rendered by `CreationPage` as `ingredientsFoot`. |
-| `app/src/ui/PageNotice.jsx` | Page-scoped notice region | VERIFIED | Used by `CreationPage` and `NotebookPlace`. |
-| `app/src/ui/NotebookPlace.jsx` | New recipe, entry, draft row, Resume | VERIFIED | The New recipe entry and draft row are in place. |
-| `app/src/ui/Shell.jsx` | Import refusal while a creation is kept | VERIFIED | `creationStateRef` and the refusal path. |
-| `app/src/ui/useKeptDraft.js` | `creating` branch kept until Cancel | VERIFIED | The persist effect always writes a create record. |
+| `app/src/domain/creation.js` | Framework-free helpers for notes, rows, style, bands, scales, problems | VERIFIED | 402 lines; imports only other domain modules. |
+| `app/src/ui/CreationRoute.jsx` | The `/notebook/new` wrapper | VERIFIED | Finds the newest create draft, otherwise replaces the address with the Notebook; wired in `router.jsx:149` inside `DeskOnly`. |
+| `app/src/ui/CreationPage.jsx` | The editor | VERIFIED | Mounts `RecipeSheet` in `creating` mode, `IngredientPicker`, `CreationSetup`, `CreationSteps` and `useKeptDraft`. |
+| `app/src/ui/CreationSetup.jsx` | Style, Scales and Problems regions | VERIFIED | Rendered as the page's "Setup" aside. |
+| `app/src/ui/IngredientPicker.jsx` | The picker | VERIFIED | Rendered by `CreationPage`; uses the shared `Select`. |
+| `app/src/ui/PageNotice.jsx` | Page-scoped notice | VERIFIED | Used by `CreationPage` and `NotebookPlace`. |
+| `app/src/ui/NotebookPlace.jsx` | New recipe, entry, draft row, Resume | VERIFIED | As above. |
+| `app/src/ui/Shell.jsx` | Import refusal while a creation is kept | VERIFIED | Refusal at the click and again after the file read. |
+| `app/src/ui/useKeptDraft.js` | `creating` branch kept until Cancel | VERIFIED | Writes a create record on every change; the writer family is `create` or `edit`. |
 
 ### Key Link Verification
 
@@ -124,76 +112,63 @@ Every roadmap success criterion is backed by code I read and by checks I ran mys
 | `CreationRoute` | `CreationPage` | `repository.listDrafts` filtered by `draftMatchesCreate` | WIRED |
 | `CreationPage` | `RecipeSheet` | `creationSheetVersion` into `sheetView({ baseline: null, mode: 'creating' })` | WIRED |
 | `CreationPage` | drafts store | `useKeptDraft({ creating: true, createDraft })` | WIRED |
-| `CreationPage` | library | `repository.listLibrary` shared by the picker and the projection | WIRED |
-| `CreationSetup` | draft | updater callbacks into `domain/creation.js` | WIRED |
+| `CreationPage` | library | `repository.listLibrary`, shared by the picker and the projection | WIRED |
+| `CreationSetup` | draft | updater callbacks into `domain/creation.js` through `setCreateDraft` | WIRED |
 | `Shell.chooseImportFile` | creation state | `creationStateFromRoute` and `creationStateRef` | WIRED |
 
 ### Data-Flow Trace (Level 4)
 
 | Artifact | Data | Source | Real data | Status |
 |----------|------|--------|-----------|--------|
-| Balance figures in `RecipeSheet` | `view.figures` | draft rows through the library (`repository.listLibrary`) through `rowFromLibraryRecord` through `sheetView` | Yes | FLOWING |
-| Style options | `catalog.styles` | boot catalog seeded from `STYLE_ROWS` | Yes | FLOWING |
-| Draft row on the Notebook | `draft` | `repository.listDrafts` | Yes | FLOWING |
+| Balance figures in `RecipeSheet` | `view.figures` | draft rows through `repository.listLibrary` through `rowFromLibraryRecord` through `sheetView` | Yes | FLOWING |
+| Style menu options | `catalog.styles` | boot catalog (`useCatalog`) from the seeded styles table | Yes | FLOWING |
+| Notebook draft row | `draft` | `repository.listDrafts` | Yes | FLOWING |
 
-### Behavioral Spot-Checks and Proofs (run by me)
+### Behavioral Spot-Checks
 
 | Behavior | Command | Result | Status |
 |----------|---------|--------|--------|
-| Whole suite | `npm --prefix app test` | 120 files, 3728 tests passed | PASS |
-| Strict walk, 94 snapshots against the recorded baseline | `sh 10-walk-check.sh` (scratch build) | `MATCH 94 snapshots` | PASS |
-| All five sketch 013 boards against the final build in WebKit | `10-board-check.mjs` over the notebook, editor, picker, style and scales specs | 2660 PASS, 0 FAIL, matching 10-10-SUMMARY | PASS |
-| The iPad steps in WebKit at 1366, coarse pointer | `10-device-steps.mjs` | 16 PASS, 0 FAIL | PASS |
+| Phase 10 domain and UI tests | `npm --prefix app test -- --run` on `creation.test.js`, `draft.test.js`, `recipe.test.js`, `CreationFlow.test.jsx`, `CreationSetup.test.jsx`, `NotebookPlace.test.jsx`, `IngredientPicker.test.jsx`, `Shell.creationGuard.test.jsx`, `CreationPage.twoTabs.test.jsx`, `useKeptDraft.test.jsx` | 10 files, 512 tests passed | PASS |
+| Full suite (run by the orchestrator at this HEAD just before this refresh) | `npm --prefix app test` | 138 files, 4708 tests passed (stated in the refresh rules, not re-run by me) | PASS (reported) |
+
+The Phase 10 strict 94-snapshot walk, the sketch 013 board run and the WebKit device-steps script from the original report were not re-run. They were proofs of the phase as closed; later phases deliberately changed the editor, so a byte match against the old baseline would not be meaningful now, and running them risked writing tracked files.
 
 ### Probe Execution
 
-Step 7c: SKIPPED. The phase declares no `probe-*.sh` scripts. Its proofs are the walk, board and device-step scripts above, which I ran.
+Step 7c: SKIPPED. The phase declares no `probe-*.sh` scripts.
 
 ### Requirements Coverage
 
-All eight phase IDs appear in the PLAN frontmatter (10-10 claims all eight) and in REQUIREMENTS.md. No Phase 10 requirement is orphaned.
+All eight phase IDs appear in PLAN frontmatter (10-10 claims all eight) and in REQUIREMENTS.md. No Phase 10 requirement is orphaned.
 
-| Requirement | Source plans | Description | Status | Evidence |
-|-------------|--------------|-------------|--------|----------|
-| MAKE-04 | 10-02, 10-03, 10-10 | Blank recipe from the Notebook with only a name; shared names warned | SATISFIED | Truth 1 |
-| MAKE-05 | 10-02, 10-05, 10-10 | Name, one description, Version name starting "Version 1" | SATISFIED | Truths 1 and 2 |
-| MAKE-06 | 10-06, 10-07, 10-12, 10-10 | Rows from the library, grams, live balance, outright remove, "Not in the library yet" | SATISFIED | Truth 3 |
-| MAKE-08 | 10-05, 10-10 | Before you start notes | SATISFIED | Truth 2 |
-| MAKE-09 | 10-08, 10-10 | Style, bands filled and editable or blank, serving temperature, no machine or process | SATISFIED | Truth 4 |
-| MAKE-11 | 10-01, 10-02, 10-04, 10-11, 10-10 | Survives a closed tab, Resume, abandoning leaves no record | SATISFIED in code and WebKit; iPad pending (human item) | Truth 5 |
-| TASTE-01 | 10-09, 10-10 | 0 to 2 own scales with name, end labels and kind | SATISFIED | Truth 4 |
-| TASTE-02 | 10-09, 10-10 | 0 to 2 own problems | SATISFIED | Truth 4 |
+| Requirement | Source plans | Status | Evidence |
+|-------------|--------------|--------|----------|
+| MAKE-04 | 10-02, 10-03, 10-10 | SATISFIED | Truth 1 |
+| MAKE-05 | 10-02, 10-05, 10-10 | SATISFIED | Truths 1 and 2 |
+| MAKE-06 | 10-06, 10-07, 10-12, 10-10 | SATISFIED | Truth 3 |
+| MAKE-08 | 10-05, 10-10 | SATISFIED | Truth 2 |
+| MAKE-09 | 10-08, 10-10 | SATISFIED | Truth 4 |
+| MAKE-11 | 10-01, 10-02, 10-04, 10-11, 10-10 | SATISFIED | Truth 5, and the iPad UAT |
+| TASTE-01 | 10-09, 10-10 | SATISFIED | Truth 4 |
+| TASTE-02 | 10-09, 10-10 | SATISFIED | Truth 4 |
 
-Note for the orchestrator: the REQUIREMENTS.md traceability table still reads "Pending" for MAKE-04, MAKE-05, MAKE-06, MAKE-08, MAKE-09 and MAKE-11, and their checkboxes are unticked. TASTE-01 and TASTE-02 already read Complete. This is bookkeeping for phase completion, not a code gap.
+REQUIREMENTS.md now ticks all eight and its traceability table reads Complete for each, so the bookkeeping gap the old report noted is closed.
 
 ### Anti-Patterns Found
 
 | File | Pattern | Severity | Impact |
 |------|---------|----------|--------|
-| (phase source files) | `TBD`, `FIXME`, `XXX`, `TODO`, `HACK`, `PLACEHOLDER` | none found | No debt markers in any file this phase touches. |
-| `app/src` outside tests | `beforeunload`, `dangerouslySetInnerHTML`, `idb` imports | none beyond the existing rule | The only `idb` import is `store/db.js`. The one `dangerouslySetInnerHTML` match is a comment in `RecipeList.jsx`. |
+| `CreationPage.jsx`, `CreationSetup.jsx`, `NotebookPlace.jsx`, `IngredientPicker.jsx`, `useKeptDraft.js`, `CreationRoute.jsx`, `PageNotice.jsx`, `domain/creation.js` | `TBD`, `FIXME`, `XXX` | none found | No unreferenced debt markers in the phase's main files. |
+| `app/src` outside tests | `beforeunload` | none found | Leaving is free (D-09). |
+| `app/src` outside tests | `dangerouslySetInnerHTML`, `idb` imports | none beyond the rule | The one `dangerouslySetInnerHTML` match is a comment in `RecipeList.jsx`; the only `idb` import is `store/db.js`. |
 
-Advisory code-review findings (10-REVIEW.md: 0 critical, 3 warnings, 8 info) are recorded as open in 10-REVIEW-DISPOSITION.md and are not re-run here. None of the three warnings defeats a success criterion:
-
-- WR-01 is a stale Import refusal across tabs.
-- WR-02 is the Notebook failing whole when the drafts read fails.
-- WR-03 is that band ends beyond two decimals or with a comma are dropped without a message. The four seeded styles' bands all parse.
-
-I read each against the goal and none changes a verdict, but WR-02 and WR-03 are worth a quick task. The Impeccable audit (10-UI-REVIEW.md, 33/40, no P0) is also advisory and was not re-run.
-
-### Human Verification Required
-
-#### 1. iPad creation check (Mark's List row `check-creation-editor-ipad`, open, version 1)
-
-**Test:** On the iPad (Safari, landscape), from the production build (`npm --prefix app run build && npm --prefix app run preview -- --host`), follow the row's ten steps: New recipe, a name, Start; add a description, a note, two ingredient rows, a style, a scale and a problem; try Import; close the tab; reopen the Notebook; Resume; Cancel.
-**Expected:** The creation survives the closed tab, Resume brings back every field as left (scales, problems and targets included), Import is refused while the creation is kept, and Cancel leaves the Notebook with the same recipes as before and no draft row.
-**Why human:** The iPad is WebKit at 1366 with a coarse pointer and a real keyboard. The phase's own convention (CONTEXT D-12) is that this check happens on the device. Everything else, including the same sixteen steps in Playwright WebKit, is automated and passes.
+Advisory review findings stand as recorded in 10-REVIEW-DISPOSITION.md (0 critical, 3 warnings, 8 info, all open). I looked at the code again for the three warnings and each is unchanged: WR-01 (a stale Import refusal across tabs), WR-02 (`NotebookPlace` sets `failed` when any of its four reads, `listDrafts` included, rejects) and WR-03 (a band end beyond two decimals or with a comma is dropped from the targets without a message). None defeats a success criterion, so they do not change the status. They are candidates for a quick task.
 
 ### Gaps Summary
 
-No gaps. All five roadmap success criteria, all eight requirement IDs and the CONTEXT decisions are backed by code I read and proofs I ran: the full suite (3728 tests), the strict walk (MATCH 94), the board run (2660 PASS, 0 FAIL) and the WebKit device steps (16 PASS). The status is `human_needed` solely because of the pending iPad device check. I found no `gaps_found` condition, no deferred items and no overrides.
+No gaps. All five roadmap success criteria and all eight requirement IDs hold against the code as it is at HEAD 93638c71, after the later deliberate changes listed above. The device evidence is Mark's recorded UAT pass, so no human item is open.
 
 ---
 
-_Verified: 2026-10-20T17:05:00Z_
+_Verified: 2026-11-28T12:55:00Z_
 _Verifier: Claude (gsd-verifier)_

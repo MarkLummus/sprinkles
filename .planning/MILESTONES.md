@@ -1,5 +1,29 @@
 # Milestones
 
+## v2.0 Recipe creation (Shipped: 2026-11-28)
+
+**Phases completed:** 5 phases (8 to 12), 65 plans, 123 tasks
+
+**Delivered:** A maker creates a new recipe from scratch in the Notebook, authors every section of it from a reviewed ingredient library, saves it, prints it as a bench sheet, records a batch against its own scales and problems, and gets the same recipe back from an export.
+
+**Closeout:** override_closeout. All 5 phases have a passing VERIFICATION.md (regenerated 2026-11-28; the reviews on file were not re-run) and all 33 requirements are satisfied, with 8 of 8 cross-phase flows complete (see `milestones/v2.0-MILESTONE-AUDIT.md`, status tech_debt). It is an override only because open items were acknowledged at the close.
+
+**Known verification overrides:** 4 newly acknowledged, 39 carried forward from a prior close (see STATE.md Deferred Items).
+
+**Stats:** 962 commits from 2026-10-15 to 2026-11-28 (44 days); 223 files changed under `app/` (+47,783, -3,920); about 28,400 lines of app source, 64,200 of tests and 8,900 of CSS; 138 test files, 4,708 tests green. Git range: v1.1..v2.0.
+
+**Key accomplishments:**
+- `RecipePage.jsx` became a route shell over eight job modules (announcer, record loading, sheet view, `RecipeSheet`, version pen, kept drafts, route intents, record pen), so creating and editing mount the same Sheet; a 94-snapshot WebKit walk matched before and after (Phase 8).
+- The reviewed ingredient library (112 entries, with provenance) reaches every profile through the one-way reset at database version 10; every seed dataset is rows in a store table; every version stores its Sheet code; a recipe's own scale and problem definitions travel into the batches made from it; the Ingredients and Notebook places opened (Phase 9).
+- The creation editor: a recipe started from a name, authored against live balance figures with rows from the library picker, a style that fills the target bands, up to two scales and two problems, and a kept draft that survives a closed tab (Phase 10).
+- Steps and structure: Instructions steps with the rows each uses, add, remove and reorder by buttons that work from the keyboard, Save writing the recipe and its first version in one transaction, a first version editable until it has a batch or a child, and the bench sheet printed with its stored Sheet code (Phase 11).
+- The whole loop on a created recipe: the record pen, the reading and the printed log show its own scales and problems from the batch's snapshot; export and import return the same Sheet code and figures; the printed logs clear a clipboard; below 724 the desk's jobs are left out; checked by Mark on the iPad and on paper (Phase 12).
+- Keyboard reach on iPadOS 27: single-line fields became one-row textareas and every native menu goes through a shared `Select`, after Safari began dropping the hardware Tab from inputs and menus (quicks 261101-lec, 261101-nrg; fix d2a2e862).
+
+**Deferred to later milestones:** central storage across devices and all further phone work; shared controls that own their look; the open review warnings and the two security reviews listed in the audit.
+
+---
+
 ## v1.1 Groundwork for creation (Shipped: 2026-10-15)
 
 **Phases completed:** 3 phases, 12 plans, 30 tasks

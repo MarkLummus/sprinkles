@@ -354,6 +354,82 @@ describe('Record tasting opens the amend pen on Add tasting (261002-wn0)', () =>
   });
 });
 
+// bug-tasting-refused-when-churn-date-unknown, Mark's answer 2026-11-29 on
+// decide-churn-date-on-a-saved-batch-without-one ("Do not ask on a saved batch
+// that has no date"): a batch saved with no churn date takes a correction or a
+// tasting without one. A new batch, and a batch that has a date, still need it.
+describe('decide-churn-date-on-a-saved-batch-without-one', () => {
+  const undated = {
+    ...structuredClone(augustSecondBatch),
+    tasting: null,
+    churn: { ...structuredClone(augustSecondBatch.churn), churnDate: null },
+  };
+  const dateInput = () => pen().querySelector('input[type="date"]');
+
+  it('U1: Record tasting on a batch with no date saves the tasting and keeps the date null', async () => {
+    installMatchMedia();
+    await mountAt(VERSION_PATH, [undated]);
+    expect(band().textContent).toBe('Record tasting');
+    expect(current.container.querySelector('.batch-row__head .fold-row__count').textContent).toBe('churned date unknown');
+
+    await click(band());
+    await setValue(pen().querySelector('textarea[aria-label="How did it turn out?"]'), 'Soft, not greasy.');
+    await setValue(pen().querySelector('textarea[aria-label^="Tempering"]'), '10');
+    await click(buttonByText(pen(), 'Save batch'));
+    await flush(() => pen() === null);
+
+    expect(store.saveBatch).toHaveBeenCalledTimes(1);
+    const saved = store.saveBatch.mock.calls[0][0];
+    expect(saved.id).toBe(undated.id);
+    expect(saved.churn.churnDate).toBe(null);
+    expect(saved.tasting.note).toBe('Soft, not greasy.');
+    expect(pageStatus.mock.calls.some(([message]) => message === 'Batch saved.')).toBe(true);
+    expect(current.container.querySelector('#field-error-churnDate')).toBeNull();
+    expect(current.container.querySelector('.batch-row__head .fold-row__count').textContent).toBe('churned date unknown');
+  });
+
+  it('U2: Correct on a batch with no date saves a changed measurement and keeps the date null', async () => {
+    installMatchMedia();
+    await mountAt(VERSION_PATH, [undated]);
+    await click(current.container.querySelector('.batch-row__correct'));
+    await setValue(pen().querySelector('input[aria-label="Out of machine, degrees Celsius"]'), '-6');
+    await click(buttonByText(pen(), 'Save batch'));
+    await flush(() => pen() === null);
+
+    expect(store.saveBatch).toHaveBeenCalledTimes(1);
+    const saved = store.saveBatch.mock.calls[0][0];
+    expect(saved.churn.churnDate).toBe(null);
+    expect(saved.churn.outOfMachineTempC).toBe(-6);
+  });
+
+  // Guard: a batch that has a date cannot have it cleared.
+  it('U3: Correct on a dated batch, with its date emptied, writes nothing and asks for the date', async () => {
+    installMatchMedia();
+    await mountAt(VERSION_PATH, [awaiting]);
+    await click(current.container.querySelector('.batch-row__correct'));
+    await setValue(dateInput(), '');
+    await click(buttonByText(pen(), 'Save batch'));
+    await flush(() => false);
+
+    expect(store.saveBatch).not.toHaveBeenCalled();
+    expect(pen()).not.toBeNull();
+    expect(current.container.querySelector('#field-error-churnDate').textContent).toBe('Enter the date you churned.');
+  });
+
+  // Guard: a new batch still needs its date (03.3.1 D-05).
+  it('U4: Record another with the date empty writes nothing and asks for the date', async () => {
+    installMatchMedia();
+    await mountAt(VERSION_PATH, [augustSecondBatch]);
+    expect(band().textContent).toBe('Record another');
+    await click(band());
+    await click(buttonByText(pen(), 'Save batch'));
+    await flush(() => false);
+
+    expect(store.saveBatch).not.toHaveBeenCalled();
+    expect(current.container.querySelector('#field-error-churnDate').textContent).toBe('Enter the date you churned.');
+  });
+});
+
 // bug-phone-record-cancel-focus-wrong-opener (Mark's answer: Cancel returns
 // focus to the button that opened the pen). Below 724 the band's Record
 // another and Record batch open the same new-record pen as the log's own

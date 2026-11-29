@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { augustSecondBatch } from '../data/batch-2026-08-02.js';
+import { mexicanChocolateV3Batch } from '../data/mexican-chocolate.js';
 import { oliveOilVersion } from '../data/olive-oil.js';
 import { SEED_CATALOG } from '../data/seed-catalog.js';
 import { asMadeForPortion, completeRecord, createBatch } from './batch.js';
@@ -13,6 +14,7 @@ import {
   buildChurnFieldsFromDraft,
   buildTastingFieldsFromDraft,
   draftFromBatch,
+  isChurnDateRequired,
   isDraftDirty,
   isTastingBodyField,
   parseAllMeasuredFields,
@@ -75,6 +77,44 @@ describe('validateRecordDraft — the record pen\'s save gate', () => {
       expect(draft).toEqual(before);
       expect(validateRecordDraft(draft)).toEqual(first);
     }
+  });
+});
+
+// decide-churn-date-on-a-saved-batch-without-one (Mark, 2026-11-29; bug-tasting-
+// refused-when-churn-date-unknown): the date is asked for on a new record and on
+// a batch that had one, never on a batch saved without one. The rule reads the
+// amend baseline (what the batch held when the pen opened), not the draft.
+describe('isChurnDateRequired and the save gate\'s second argument', () => {
+  it('requires the date for a new record and for a baseline that holds one, not for a baseline that holds none', () => {
+    expect(isChurnDateRequired(null)).toBe(true);
+    expect(isChurnDateRequired({ churnDate: '' })).toBe(false);
+    expect(isChurnDateRequired({ churnDate: '2026-08-02' })).toBe(true);
+  });
+
+  it('keeps the one-argument gate blocking a blank date', () => {
+    expect(validateRecordDraft(gateDraft()).blockedDateMessage).toBe(CHURN_DATE_BLOCKED_MESSAGE);
+  });
+
+  it('lets a blank date through when the baseline held none', () => {
+    expect(validateRecordDraft(gateDraft(), { churnDate: '' }).blockedDateMessage).toBe(null);
+  });
+
+  it('still blocks a blank date when the baseline held one (a saved date cannot be cleared)', () => {
+    expect(validateRecordDraft(gateDraft(), { churnDate: '2026-08-02' }).blockedDateMessage).toBe(CHURN_DATE_BLOCKED_MESSAGE);
+  });
+
+  it('reports a malformed measurement first even on an undated baseline', () => {
+    const result = validateRecordDraft(gateDraft({ churnDurationMinutes: '-3' }), { churnDate: '' });
+    expect(result.invalidFieldKey).toBe('churnDurationMinutes');
+    expect(result.blockedDateMessage).toBe(null);
+  });
+
+  it('takes a tasting on the seeded undated Mexican Chocolate batch and keeps its date null', () => {
+    const baseline = amendDraftFromBatch(mexicanChocolateV3Batch, 'record-a-tasting');
+    const draft = setRecordField(baseline, 'note', 'Smooth.');
+    const result = validateRecordDraft(draft, baseline);
+    expect(result.blockedDateMessage).toBe(null);
+    expect(recordFieldsFromDraft(draft, result.parsed).churnFields.churnDate).toBe(null);
   });
 });
 

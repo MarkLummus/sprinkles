@@ -292,7 +292,7 @@ Radius: app-control 10px, app-row-mark 4px, app-sprinkle 3px
 North Star: "The Formulation Cookbook"
 Rules:
 - The Context Boundary Rule. Apply Sheet rules to Recipe Sheets, batch/tasting logs, and print, not to every element on a recipe route.
-- (+19 more)
+- (+20 more)
 Don't:
 - Don't impose the Sheet palette's four colors on Home, navigation, recipe context, History, Ingredients, Kitchen, or consultations.
 - Don't extend the Sheet's flatness, square corners, no-motion treatment, or image restrictions into app-wide bans.
@@ -313,4 +313,5 @@ Map: .impeccable/surfaces/route.md
 Map: .impeccable/surfaces/route-recipe.md
 Map: app/src
 Map: .impeccable/proposals/2026-10-21-log-column-ladder.md
+Map: .planning/sketches/018-control-library/
 Full: .impeccable/design-full.md (read a section when you need its detail)

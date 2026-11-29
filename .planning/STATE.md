@@ -300,8 +300,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-29T21:12:54.653Z
-Stopped at: context exhaustion at 75% (2026-11-29)
+Last session: 2026-11-29T21:49:22.000Z
+Stopped at: Session resumed; design round 1 approved by Mark, Sid snapshotting the boards to sketch 018 and revising DESIGN.md
 Resume file: None
 
 ## Operator Next Steps

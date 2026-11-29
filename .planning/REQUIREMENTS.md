@@ -3,9 +3,9 @@
 **Defined:** 2026-11-28
 **Core Value:** Make something you like, understand how it turned out, and know what to keep or change next time. If everything else fails, a maker must still be able to develop a recipe, make it from a printed sheet, and get back a record of what happened that the next version can cite.
 
-**Status: Confirmed by Mark, 2026-11-29.** Mark answered three decisions on 2026-11-29 (Mark's List rows `decide-v21-clash-rule`, `decide-v21-address`, `decide-v21-deploys`): the clash rule (CLASH-02), the address (HOST-01) and when the hosted app updates (HOST-02). Mark also agreed five choices the draft had made for him (2026-11-29): kept drafts stay on the device, the reference tables are not synced, sync runs on events only (SYNC-04), the login covers the whole address (HOST-04), and a lost device is handled by revoking the sign-in with no device list (SIGN-06). From his comments on the page the same day: SIGN-06, STORE-03, STORE-04 and SYNC-02 were reworded, SIGN-05 gained a sentence, and STORE-06 was added.
+**Status: Confirmed by Mark, 2026-11-29.** Mark answered three decisions on 2026-11-29 (Mark's List rows `decide-v21-clash-rule`, `decide-v21-address`, `decide-v21-deploys`): the clash rule (CLASH-02), the address (HOST-01) and when the hosted app updates (HOST-02). Mark also agreed five choices the draft had made for him (2026-11-29): kept drafts stay on the device, the reference tables are not synced, sync runs on events only (SYNC-04), the login covers the whole address (HOST-04), and a lost device is handled by revoking the sign-in with no device list (SIGN-06). From his comments on the page the same day: SIGN-06, STORE-03, STORE-04 and SYNC-02 were reworded, SIGN-05 gained a sentence, and STORE-06 was added. Later the same day Mark brought the shared component library into the milestone: the Components group (COMP-01 to COMP-04) was added and shared controls left Out of Scope.
 
-Requirement authority is `product-requirements/04-requirements.md` (TRUST-01, UX-01) and the decision register (D16). This file selects what milestone v2.1 needs and states it as testable criteria. All category IDs are new in v2.1: `HOST`, `SIGN`, `STORE`, `SYNC`, `CLASH`, `OFFL`, `POLICY`, `DEVICE`. Archived: `milestones/v1-REQUIREMENTS.md`, `milestones/v1.1-REQUIREMENTS.md`, `milestones/v2.0-REQUIREMENTS.md`. Research: `.planning/research/SUMMARY.md`.
+Requirement authority is `product-requirements/04-requirements.md` (TRUST-01, UX-01) and the decision register (D16). This file selects what milestone v2.1 needs and states it as testable criteria. All category IDs are new in v2.1: `HOST`, `SIGN`, `STORE`, `SYNC`, `CLASH`, `OFFL`, `POLICY`, `DEVICE`, `COMP`. Archived: `milestones/v1-REQUIREMENTS.md`, `milestones/v1.1-REQUIREMENTS.md`, `milestones/v2.0-REQUIREMENTS.md`. Research: `.planning/research/SUMMARY.md`.
 
 ## v2.1 Requirements — Central storage and hosting on Cloudflare
 
@@ -68,6 +68,13 @@ Requirement authority is `product-requirements/04-requirements.md` (TRUST-01, UX
 
 - [ ] **DEVICE-01**: On the hosted address, Mark makes a change on the iPad with no connection, reconnects, and sees it on the Mac; the same check passes from the iPhone.
 
+### Components
+
+- [ ] **COMP-01**: (Mark, 2026-11-29) Every control on a page or destination that is new in v2.1 is a shared component that owns its look. Its only switch is Sheet or App. No new page styles a control by where it sits.
+- [ ] **COMP-02**: (Mark, 2026-11-29) The whole control library is listed with its states and designed in one pass, before the first screen phase is planned. The App look is complete; the Sheet look is drawn only for the controls a Sheet needs.
+- [ ] **COMP-03**: (Mark, 2026-11-29) A scan test fails when a new page uses a raw control in place of a shared component.
+- [ ] **COMP-04**: (Mark, 2026-11-29) Existing destinations keep their controls and their look in this milestone; none is swapped to the new components.
+
 ## Future Requirements
 
 Deferred. Tracked, not in this roadmap.
@@ -96,14 +103,54 @@ Deferred. Tracked, not in this roadmap.
 | A password system of our own | Cloudflare's one-time code does the job |
 | Background sync while the app is closed | Safari does not support it |
 | Timed polling | Costs free-tier requests for little gain; sync runs on events |
-| Phone work, engineering safety nets, shared controls, the 2026-11-28 critique fixes | Mark, 2026-11-28: not in this milestone |
+| Phone work, engineering safety nets, the 2026-11-28 critique fixes | Mark, 2026-11-28: not in this milestone |
+| Swapping existing destinations to the shared components | Mark, 2026-11-29: v2.1 builds the component library and uses it on new pages only (COMP-04) |
 
 ## Traceability
 
-Filled in when the roadmap is created.
+Filled in 2026-11-29 when the roadmap was created, and revised the same day when the component library became Phase 13 (`ROADMAP.md`, Phases 13 to 18). Coverage: 39 of 39 v2.1 requirements mapped, each to exactly one phase.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
+| HOST-01 | Phase 14 | Pending |
+| HOST-02 | Phase 14 | Pending |
+| HOST-03 | Phase 14 | Pending |
+| HOST-04 | Phase 14 | Pending |
+| HOST-05 | Phase 14 | Pending |
+| SIGN-01 | Phase 14 | Pending |
+| SIGN-02 | Phase 16 | Pending |
+| SIGN-03 | Phase 16 | Pending |
+| SIGN-04 | Phase 17 | Pending |
+| SIGN-05 | Phase 18 | Pending |
+| SIGN-06 | Phase 18 | Pending |
+| STORE-01 | Phase 17 | Pending |
+| STORE-02 | Phase 16 | Pending |
+| STORE-03 | Phase 16 | Pending |
+| STORE-04 | Phase 16 | Pending |
+| STORE-05 | Phase 18 | Pending |
+| STORE-06 | Phase 16 | Pending |
+| SYNC-01 | Phase 16 | Pending |
+| SYNC-02 | Phase 16 | Pending |
+| SYNC-03 | Phase 17 | Pending |
+| SYNC-04 | Phase 17 | Pending |
+| SYNC-05 | Phase 17 | Pending |
+| SYNC-06 | Phase 17 | Pending |
+| SYNC-07 | Phase 17 | Pending |
+| SYNC-08 | Phase 17 | Pending |
+| CLASH-01 | Phase 17 | Pending |
+| CLASH-02 | Phase 17 | Pending |
+| CLASH-03 | Phase 17 | Pending |
+| OFFL-01 | Phase 15 | Pending |
+| OFFL-02 | Phase 15 | Pending |
+| OFFL-03 | Phase 15 | Pending |
+| POLICY-01 | Phase 14 | Pending |
+| POLICY-02 | Phase 14 | Pending |
+| POLICY-03 | Phase 16 | Pending |
+| DEVICE-01 | Phase 18 | Pending |
+| COMP-01 | Phase 13 | Pending |
+| COMP-02 | Phase 13 | Pending |
+| COMP-03 | Phase 13 | Pending |
+| COMP-04 | Phase 13 | Pending |
 
 ---
 *Requirements defined: 2026-11-28*

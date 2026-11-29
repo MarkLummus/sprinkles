@@ -1,20 +1,21 @@
 ---
 gsd_state_version: "1.0"
 milestone: v2.1
-current_phase_name: defining requirements
+milestone_name: Central storage and hosting on Cloudflare
+current_phase: 13
+current_phase_name: The component library
 status: planning
-stopped_at: Phase 12 complete — all phases complete
-last_updated: "2026-11-29T03:49:06.908Z"
-last_activity: 2026-11-28
-last_activity_desc: Milestone v2.1 started
-state_head: 89ce07b3ea71e962cd9ee15c940fd82533716624
+stopped_at: v2.1 roadmap approved; design round 1 (the control library) is next
+last_updated: "2026-11-29T16:44:20.000Z"
+last_activity: 2026-11-29
+last_activity_desc: Roadmap v2.1 revised (component library added as Phase 13; Phases 13 to 18)
+state_head: bd96f4d393f5ff36e32107758f5da75c33fdefd8
 progress:
-  total_phases: 0
+  total_phases: 6
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
   percent: 0
-milestone_name: Central storage and hosting on Cloudflare
 ---
 
 # Project State
@@ -24,14 +25,16 @@ milestone_name: Central storage and hosting on Cloudflare
 See: .planning/PROJECT.md (updated 2026-11-28)
 
 **Core value:** Make something you like, understand how it turned out, and know what to keep or change next time.
-**Current focus:** Planning the next milestone (v2.0 Recipe creation shipped 2026-11-28)
+**Current focus:** Phase 13: The component library (v2.1 roadmap created and revised 2026-11-29, awaiting Mark's approval)
 
 ## Current Position
 
-Phase: Not started (defining requirements)
+Phase: 13 of 18 (The component library); v2.1 is Phases 13 to 18
 Plan: —
-Status: Defining requirements
-Last activity: 2026-11-28 - Completed quick task 261128-vhx: Churn date not required when correcting or tasting a saved batch that has none
+Status: Ready to plan once design round 1 (the whole control library, in one pass) is approved
+Last activity: 2026-11-29 - Roadmap v2.1 revised: six phases, 39/39 requirements mapped (the component library is Phase 13)
+
+Progress: [░░░░░░░░░░] 0%
 
 
 ## Performance Metrics
@@ -171,6 +174,7 @@ Last activity: 2026-11-28 - Completed quick task 261128-vhx: Churn date not requ
 
 Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–D16 live in `product-requirements/03-decision-register.md` and are accepted.
 
+- [Roadmap v2.1, 2026-11-29, revised the same day]: Six phases: 13 The component library (COMP-01 to COMP-04; Mark added it as the first phase on 2026-11-29), 14 The hosted address behind the login (HOST-01 to HOST-05, SIGN-01, POLICY-01, POLICY-02), 15 Sprinkles opens with no connection (OFFL-01 to OFFL-03), 16 The central store and each device's first copy (STORE-02, STORE-03, STORE-04, STORE-06, SIGN-02, SIGN-03, SYNC-01, SYNC-02, POLICY-03), 17 Changes travel between the devices (STORE-01, SYNC-03 to SYNC-08, CLASH-01 to CLASH-03, SIGN-04), 18 Leaving a device, and the proof on Mark's devices (SIGN-05, SIGN-06, STORE-05, DEVICE-01). Every page new in v2.1 uses only the shared components (COMP-01); existing destinations are not swapped (COMP-04). The offline shell comes before the central store (research Disagreement 1), for Mark to confirm or change: the riskiest integration (Access, the service worker, iPad Safari) is tried first, its finding on a run-out session shapes SIGN-04, and SYNC-01's "ready to use without a connection" is only true once OFFL-01 holds; Phase 16's server work can start early if the shell stalls. Decisions 1 to 11, 15 and 16 are settled in REQUIREMENTS.md; open: 17 (whether Phase 13 builds the form controls) blocks Phase 13, 13 (what the policy says about removal, and whether it names the Cloudflare account and the sign-in logs) blocks Phase 14, and 12 (Home Screen install advised or required) blocks Phase 15; 14 (a kept copy when a different person signs in) is deferred. Every phase has a design gate, in four rounds: the whole control library in one pass (before 13), the policy page (before 14), the new-build offer, storage line and Home Screen advice (before 15), and the sync state with everything it reports (before 16, for 16 to 18); rounds 2 to 4 compose from round 1's components.
 - [Phase 10, 2026-10-21]: Phase 10 verified and closed: the creation editor at /notebook/new without Save (12 plans, 3728 tests, strict walk MATCH 94, five sketch 013 boards 2660 PASS, iPad check passed after quick 261021-07s moved the page notice sticky beside Import). Open from its reviews: WR-01 to WR-03 and IN-01 to IN-08 in 10-REVIEW-DISPOSITION.md; Sid's P1 (the "Every recipe" cue face) and the P10_Scales canvas republish wait on Sid; DESIGN.md's notice placement line is stale. 33 threats closed in 10-SECURITY.md.
 - Roadmap: Milestone 1 is four vertical slices on the olive oil working case (read → record → develop → print), not technical layers.
 - Roadmap: No storage/backend phase — D16 stays open, milestone 1 uses a provisional local store behind a repository seam.
@@ -211,6 +215,9 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 
 ### Blockers/Concerns
 
+- [v2.1 → Phase 16] Anything made at the hosted address before a device's first sign-in to the central store is replaced at that sign-in (SYNC-02). The export-first row goes on Mark's List before Phase 16's first deploy. The devices' current copies, at the address the preview build is served from, are a different origin and nothing in v2.1 touches them.
+- [v2.1 → Phases 15 to 18] Device checks of the shell and of sync run on the hosted address after a deploy: a service worker registers only over HTTPS, and from Phase 16 the data API exists only where the Worker runs. Screen-only checks, Phase 13's included, can still use the production build over the LAN.
+- [v2.1 → Phase 17] No build that sends records to the central store is deployed until CLASH-01 to CLASH-03 and SYNC-06 are in it.
 - [Phase 03.4 → 4, UX-01] On iPadOS Safari with Full Keyboard Access off, Tab skips every button, checkbox and radio without an explicit tabindex (38 sites, 11 in the recipe page's reading view); the recipe page is unreachable by keyboard past the running head. Deferred by Mark to a shared Button component: `.planning/todos/pending/2026-09-22-shared-button-component-carries-tabindex-for-webkit.md`, debug `.planning/debug/ipad-recipe-page-tab-skips-controls.md`. Phase 4 verifies UX-01 end to end, so it must land or be re-ruled there.
 - [Phase 03.4 → 4] Code review WR-01/WR-02 (03.4-REVIEW.md, carried): Shell.jsx's tab-row comment claims focus returns to the summary in both cases but the route-change effect only closes More; shell.css has no rule suppressing summary::-webkit-details-marker on the More disclosure.
 - [260912-ti1 carry] The recipe page still overflows horizontally at 393px (scrollWidth 608 vs 393) — pre-existing, proven unchanged when the task's media block was removed live; the below-760px page arrangement (the ladder) that resolves it belongs to the page-shell finding (`.claude/skills/sketch-findings-sprinkles/references/page-shell-front-matter.md`). Recorded in `.planning/quick/260912-ti1-apply-cross-cutting-sketch-findings-to-t/deferred-items.md`. Task 3's browser measurements (44px targets, 40x44 stops, 6px gaps, compact 768px) are recorded in the task SUMMARY for end-of-phase UAT confirmation.
@@ -267,6 +274,8 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 - v1.1 roadmap created (2026-10-14): Phase 5 Split the recipe page, Phase 6 The ingredient library in the store, Phase 7 Creation primitives. The former Phase 5 (Version evolution) left the active phase list for the roadmap's v2 candidates (Mark, 2026-10-14)
 - v2.0 roadmap created (2026-10-16): Phase 8 Split the recipe page along its jobs, Phase 9 The library and the stored shapes, plus the two places, Phase 10 The creation editor, without Save, Phase 11 Steps, structure, save and print, Phase 12 A recipe's own scales, and the whole loop. Revised the same day from a four-phase draft (Mark's notes): its Phase 10 (14 requirements) split into Phases 10 and 11, PLACE-01 and PLACE-02 moved to Phase 9, and its Phase 11 became Phase 12. Version evolution stays in the roadmap's Later list (out of v2.0, Mark, 2026-10-16)
 - v2.0 roadmap revised (2026-10-16) after a Codex review and Mark's answers: MAKE-09, SCALE-01 and SCALE-02 moved from Phase 12 to Phase 10 with their design gates; Phase 12 renamed Showing a recipe's own scales and problems, and the whole loop (SCALE-04, PROOF-01, PROOF-02); decisions 1 to 15 recorded as decided, decision 17 added as open, and the Codex review's two open questions noted
+- v2.1 roadmap created (2026-11-29): Phase 13 The hosted address behind the login, Phase 14 Sprinkles opens with no connection, Phase 15 The central store and each device's first copy, Phase 16 Changes travel between the devices, Phase 17 Leaving a device, and the proof on Mark's devices. Numbering continues from v2.0's Phase 12. The offline shell is placed before the central store, for Mark to confirm or change
+- v2.1 roadmap revised (2026-11-29), before approval: Mark brought the shared component library into the milestone as a new first phase, so Phase 13 is The component library (COMP-01 to COMP-04) and the five other phases moved to 14 to 18 with their names and requirements unchanged; the design rounds became four, the first being the whole control library in one pass
 
 ## Deferred Items
 
@@ -289,11 +298,14 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-22T22:43:04.200Z
-Stopped at: Phase 12 complete — all phases complete
+Last session: 2026-11-29T16:40:05.641Z
+Stopped at: v2.1 roadmap approved; design round 1 (the control library) is next
 Resume file: None
 
 ## Operator Next Steps
 
 
-- Start the next milestone with /gsd-new-milestone
+- Mark approves the v2.1 roadmap or asks for changes, and confirms or changes the build order (the offline shell before the central store)
+- Before Phase 13 is planned: design round 1 (the whole control library, in one pass). Decision 17 is answered (Mark, 2026-11-29): only what v2.1 uses is built
+- Before Phase 14 is planned: decision 13 (what the policy says about removal, and whether it names the Cloudflare account and the sign-in logs) and design round 2 (the policy page)
+- Then /gsd-discuss-phase 13

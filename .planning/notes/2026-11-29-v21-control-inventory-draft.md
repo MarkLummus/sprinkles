@@ -1,0 +1,70 @@
+# Control library inventory, v2.1 (for confirmation)
+
+**Status:** listed by Sid 2026-11-29 for COMP-02. Not confirmed. No board, no code. Nothing here was measured in this run; what exists today is taken from Bishop's sweep of 2026-11-28 (`.planning/notes/2026-11-28-field-chrome-sweep/`, WebKit and Chrome at 1366, not device-verified) and from reading `app/src/ui/`.
+
+**Rules this list follows (Mark, 2026-11-29)**
+
+- Each control is a shared component that owns its look. Its only switch is Sheet or App (COMP-01).
+- The App look is complete: every control has one. The Sheet look is drawn only where a Sheet uses that control (COMP-02).
+- v2.1 builds the library and uses it on new pages only. No existing destination is swapped (COMP-04).
+- Names are working names for the components, not screen words.
+
+**States, in one place.** Every interactive control has rest, hover, focus and pressed unless its row says otherwise. Focus is the ink ring in both looks (decided 2026-10-06). **Disabled is deliberately absent from the whole library:** the App has no approved disabled state, and a control that cannot act now says so in words when pressed, or shows busy. Today's stylesheet does carry a dashed-border `button:disabled`; whether the library keeps any disabled state is decision 6. Hover and pressed in the App are not yet approved values (DESIGN.md calls them unresolved); the one design pass settles them.
+
+## The controls (24)
+
+| # | Name | For | Variants | States that apply | App look | Sheet look | v2.1 page uses it | Exists today |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Button | Doing something on this page | Filled (the one main action), Outline (any other action), Word (a quiet action set as an underlined word, such as Clear or Rename) | Rest, hover, focus, pressed, busy (the label says what is happening). No picked. Disabled absent | Yes | Yes: the Sheet's binder buttons (Cancel, Save batch, Done, Done differently) | Yes | `Button.jsx` carries the Tab rule only, 83 call sites. Look comes from `.notebook-action`, `.home__action`, `.text-control` or from where the button sits. Record batch in the log has a grey border where every other filled action has a blue one |
+| 2 | Link | Going somewhere | Inline (inside a sentence), Standalone (a word or phrase on its own line or in a row), Back | Rest, hover, focus, pressed, current. Visited is deliberately the same as rest | Yes | Yes: links on a Sheet-ground page, in ink with the hairline underline | Yes | `Link` and `NavLink` with a literal `tabIndex={0}`; look from `.notebook-link`, Home's list rules and placement |
+| 3 | Place | A destination in the bar, the rail, the fly-out and the tab row | Link, Button (Import, Export, Close), tab tile | Rest, hover, focus, pressed, current (subtle surface and weight 600) | Yes | No: a Sheet has no navigation | No: the shell is not swapped (COMP-04). Listed because the Bar status item takes its shape | `.shell__place` in `Shell.jsx` |
+| 4 | Text field | One line of typed entry | Text, Number with unit, Date | Rest, hover, focus, filled, invalid, required (the quiet "Required" hint). No disabled. Read-only not needed | Yes | Yes: grams, as-made grams, step target label and value | No | No shared component. 39 raw textareas in 14 files with 10 class sets, 4 raw inputs, `oneLineField.js`. Two App variants measured: white with 10px padding in a field wrapper; unfilled with 6px in the log |
+| 5 | Prose field | Several lines of the maker's words | One; grows with its content | Rest, hover, focus, filled, invalid, required | Yes | Yes: Sheet description and step text on the paper column | No | `textarea.prose-field`. Unboxed in the record pen, boxed on Recipe description: one class, two looks |
+| 6 | Menu | Picking one from a long or changing list | One | Rest, hover, focus, open (the browser's own list), picked value shown, invalid | Yes | No: no Sheet draws a menu of its own. The From batch menu is App context and took the Sheet look by accident. Depends on decision 4 | No | `Select.jsx` (Tab rule and the iPad focus stop), 4 call sites; look from `.ink-field` and placement |
+| 7 | Checkbox | One yes or no | Box with label | Rest, hover, focus, pressed, checked, invalid | Yes | Yes: Skipped and uses on the paper column | No | `Checkbox.jsx`, 4 call sites. The one App checkbox (From batch) has the Sheet look: square, ink, navy tick |
+| 8 | Radio | Picking one from a short list set out as a list | Dot with label | Rest, hover, focus, pressed, picked, invalid (on the group) | Yes | No: a Sheet picks only through the scale and the checkbox | No | `Radio.jsx`, 3 call sites, all inside Segmented and Axis mark. No stand-alone radio look exists |
+| 9 | Segmented | Picking one of two to four short words, final once picked | With Clear, without Clear | Rest, hover, focus, pressed, picked, invalid (on the group, with its message) | Yes | No: its users (the record pen, creation Setup) are App context since 2026-09-23. The Sheet tokens for it in DESIGN.md stay as they are | No | `Segmented.jsx`, 4 call sites. 10px outer corners, 0 inner, grey border, blue when picked |
+| 10 | Axis mark | A scale's stops (the tasting battery) | Core scale, recipe's own scale | Rest, hover, focus, pressed, picked, cleared | Yes | No: on paper a scale is printed blank for the pen and is not a control | No | `AxisMark.jsx`; shares the segmented option's box |
+| 11 | Chip toggle | Marking one of several that may all apply (problems) | One | Rest, hover, focus, pressed, on | Yes | No: used only in the record pen | No | `button.chip-toggle`; its box is 13px with 4px corners and a grey border, unlike the checkbox |
+| 12 | Field | The frame every form control sits in: caption, the control, helper, the one feedback line | With helper, without | Rest, required, invalid (the message replaces the hint in the same place) | Yes | Yes: the pen caption and helper over a Sheet field | No | `FieldFeedback.jsx`, `label.notebook-field`, `.pen-caption`, `.pen-helper`. The bug where the From batch menu crowds its caption belongs here |
+| 13 | Fold row | Showing or hiding a section | With a count or date slot, without | Rest, hover, focus, pressed, open, closed | Yes | Yes: the Sheet's own section folds (to confirm by measuring which folds stand on paper) | No | `FoldRow.jsx`; heading and button read out as one word ("BalanceHide"), a parked bug |
+| 14 | Heading | Naming a page, a section or a block | Page title, Section heading, Block heading | Rest; focused when the app moves focus to it. Not interactive: no hover or pressed | Yes | Yes, and already drawn: the Sheet's region name. Nothing new to design | Yes | App title, lead-name, name and identity roles; `.place__title`; Sheet region name |
+| 15 | Bar status item | Saying in the bar what is true of this device's copy, and leading to its page | One; one phrase or two | Rest, hover, focus, pressed, current, attention (ink outline). Its five meanings are data, not states of the control | Yes | No: App chrome only, never printed | Yes | Nothing. Takes the Place's shape |
+| 16 | Status mark | The shape that goes with a state's words | Tick, open circle, arrow up, circle with slash, exclamation mark | None: a still drawing in ink, hidden from screen readers | Yes | No | Yes | Nothing. The shell's icons set the grammar (20px, 1.5 stroke) |
+| 17 | State block | The one place a page says what is true now and offers the one action | With button, without | Rest. Its Heading takes focus after an action. Its Button carries its own states | Yes | No | Yes | Nothing |
+| 18 | In-place choice | A question answered where it was asked, with no dialog | With warning line, without | Closed (left out of the markup), open | Yes | No: the Sheet's save ceremonies are not swapped in v2.1 | Yes | Kin only: the save ceremony, Rename's two fields |
+| 19 | Entry row | One thing in a list, with what it is, what happened and what can be done | With action, without | Rest; removed (focus moves on) | Yes | No | Yes | Kin only: Home's row, History's row, `VersionRow`, `BatchRow` |
+| 20 | State panel | Standing in for a page that cannot be shown yet | Working (with a count in words), Done, Stopped, Signed out | Rest | Yes | No: the "no recipe found" page keeps its Sheet ground and is not swapped | Yes | Kin only: `Placeholder.jsx`, `DeskOnly.jsx`, the not-found page |
+| 21 | Result line | Saying beside a control what its last press did | Plain, Advice (a short titled paragraph) | Empty (left out), shown | Yes | No | Yes | Kin only: `.field-error`, the log's provenance line |
+| 22 | Page notice | A short word about the page the maker is on | Timed (five seconds), Staying | Empty, shown | Yes | No: hidden in print, App card even over paper | Yes | `PageNotice.jsx` and `usePageNotice`; built and approved 2026-10-25 |
+| 23 | Announcer | Saying a change to a screen reader | Polite. Assertive deliberately absent, pending decision 9 | Silent, speaking | Yes (it has no look) | No look in either | Yes | `useAnnouncer.js`, `useStructureWord`, the notice's `role="status"` |
+| 24 | Reading layout | A page that is read, not worked | One | Rest | Yes | No | Yes | Nothing |
+
+**Counts.** 24 controls. All 24 have an App look. 8 need a Sheet look (Button, Link, Text field, Prose field, Checkbox, Field, Fold row, Heading; Heading's is already drawn). 13 are used by a v2.1 page (Button, Link, Heading, Bar status item, Status mark, State block, In-place choice, Entry row, State panel, Result line, Page notice, Announcer, Reading layout). The 11 others are designed in the same pass and built in the library phase, and wait for a later milestone to be used.
+
+**Not in the library:** the Import error panel, the fly-out and its scrim, the tab row's More panel (shell pieces, not swapped); the graduated rule, the target chip and the ingredient table (Sheet signatures, not controls).
+
+## Decisions that are Mark's
+
+1. **One App field or two.** The sweep measured two: white fill with 10px padding inside a field wrapper, and no fill with 6px in the log. Recommended: one, the white field with 10px. The library cannot own a look that still depends on where the field sits.
+2. **Segmented corners and border.** Today 10px outside, square inside, grey border. Options: (a) keep the joined shape and settle the border colour; (b) separate options, each with the full 10px corner. Axis mark follows whichever is chosen.
+3. **The prose field's box.** Unboxed in the record pen, boxed on Recipe description. Options: (a) always boxed in the App; (b) always unboxed in the App, with a bottom rule when empty; (c) keep both as two named variants. Recommended: (a).
+4. **The editors' paper column.** It is Sheet ground inside App pages, with Sheet-look fields and the picker's App-look Name and Category on it. Is a control on that column Sheet or App? This decides whether Menu needs a Sheet look.
+5. **The App checkbox and the chip's box.** The one App checkbox has the Sheet look; the chip's box is 13px with 4px corners. The planner's suggestion, not decided: the checkbox takes the grey border and blue tick of the chip. Also whether Record batch takes a blue border like every other filled action.
+6. **Disabled.** Recommended: none in the library, in either look; busy and words do the work. The existing dashed-border disabled button would go when its page is swapped.
+7. **Hover and pressed in the App.** Not approved values today. The design pass proposes them; Mark approves them on the board.
+8. **Whether Place joins the library now.** It is listed and not rebuilt. The Bar status item is new and must match it, so the two would be drawn together.
+9. **Polite only, or an assertive announcement too** (carried from the surfaces brief).
+10. **Button's Word variant against Link.** Proposed rule: it is a Button when it does something here and a Link when it goes somewhere, whatever it looks like.
+
+## Answered by Mark, 2026-11-29
+
+- Decision 1: one App field look, the white one.
+- Decision 2: segmented options are joined.
+- Decision 3: the prose field is always boxed in the App.
+- Decision 6: no disabled state in the library.
+- Decision 9: announcements are polite only.
+- Roadmap decision 17: Phase 13 builds only the controls v2.1 uses; the rest are designed and stay unbuilt.
+- Boards at 1366 only; 393 boards are not needed yet.
+
+Still open: decisions 4, 5, 7, 8 and 10 above.

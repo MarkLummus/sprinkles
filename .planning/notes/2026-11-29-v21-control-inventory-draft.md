@@ -1,6 +1,6 @@
 # Control library inventory, v2.1 (for confirmation)
 
-**Status:** listed by Sid 2026-11-29 for COMP-02. Confirmed by Mark on 2026-11-29. Drawn the same day on the canvas page "v2.1 control library" (boards LIB_Actions, LIB_Forms, LIB_Pieces, LIB_Sheet); Mark answered the nine board decisions, recorded below. Not snapshotted. No code. Nothing here was measured in this run; what exists today is taken from Bishop's sweep of 2026-11-28 (`.planning/notes/2026-11-28-field-chrome-sweep/`, WebKit and Chrome at 1366, not device-verified) and from reading `app/src/ui/`.
+**Status:** listed by Sid 2026-11-29 for COMP-02. Confirmed by Mark on 2026-11-29. Drawn the same day on the canvas page "v2.1 control library" (boards LIB_Actions, LIB_Forms, LIB_Pieces, LIB_Sheet); Mark answered the board decisions and approved the boards the same day, recorded below. Snapshot: `.planning/sketches/018-control-library/`. No code. Nothing here was measured in this run; what exists today is taken from Bishop's sweep of 2026-11-28 (`.planning/notes/2026-11-28-field-chrome-sweep/`, WebKit and Chrome at 1366, not device-verified) and from reading `app/src/ui/`.
 
 **Rules this list follows (Mark, 2026-11-29)**
 
@@ -84,7 +84,16 @@
 - The ring on a link inside a sentence (`-inline-link-ring`): on the link, 0px off (`--focus-outline-offset-inline: 0px`), inline links only.
 - Measured for the boards (WebKit at 1366): no button and no underlined word stands on the read Sheet, and print has no controls, so Button and the Word have no Sheet look. The Sheet look is Link, Fold row and Heading only.
 
-Still open: nothing in this list. The boards are settled to these answers and looked at once more before the snapshot.
+## Approved by Mark, 2026-11-29 (Mark's List)
+
+- The boards (`look-v21-control-library-settled`): "approve", Done. The row asked him to approve or change the Invalid look on it, so the approval covers the Invalid look of fields and groups as drawn: the control's border goes to 2px ink, the message stands in the hint's place in ink (13/600), a checkbox's box takes the 2px ink border, a group says it in its message only, and nothing is red.
+- Hover, pressed and Current off the App answer (`decide-v21-lib-sheet-link-and-fold-states`): "As drawn on the boards". The Sheet-look link takes hover (underline 1.5px), pressed (underline 2px) and Current (bold ink, no underline, not a link). Both fold rows, App and Sheet, take hover (the control word's underline 1.5px) and pressed (2px). The built fold rows on existing pages do not change in v2.1 (COMP-04).
+
+Nothing on the boards is marked proposed any longer.
+
+## Still open, for Phase 13 planning
+
+- **The fallback corner.** Sid proposed that the library's one focus rule also set the word corner at no weight (`:where(:focus-visible) { border-radius: var(--app-radius-word) }` in the App look), so a new component that forgets its corner still gets a rounded ring. It was never drawn or tested, and Mark has not decided it. As written it would round a middle Segmented option and an Axis mark stop, which breaks his exception. Phase 13 planning settles it: the two excepted controls opt out, or the fallback goes. The Round Ring Rule itself does not depend on it: every App component carries its own corner.
 
 ## Corrections from Sid, 2026-11-29 (read from source, not measured)
 

@@ -204,7 +204,9 @@ export function useRecordDraft() {
   // (with the parsed fields buildFields takes). The caller announces the
   // matching status and owns the save lock.
   function checkSave() {
-    const { fieldErrors: errors, invalidFieldKey, blockedDateMessage: dateMessage, parsed } = validateRecordDraft(draft);
+    // The baseline is what the batch held when the pen opened, so a dated
+    // batch's date still cannot be cleared.
+    const { fieldErrors: errors, invalidFieldKey, blockedDateMessage: dateMessage, parsed } = validateRecordDraft(draft, amendBaseline);
 
     if (invalidFieldKey !== null) {
       setFieldErrors(errors);

@@ -38,7 +38,17 @@ export function parseAllMeasuredFields(draft) {
   return { fieldErrors, hasErrors, parsed };
 }
 
-// validateRecordDraft(draft) -> { fieldErrors, invalidFieldKey,
+// isChurnDateRequired(baseline) -> boolean. The churn date is asked for on a
+// new record (baseline null) and on a saved batch that had one when the pen
+// opened; it is not asked for on a batch saved without one (Mark, 2026-11-29,
+// decide-churn-date-on-a-saved-batch-without-one). Ruling 03.3.1 D-05 still
+// holds for new batches. Keyed to the baseline, never the draft, so a saved
+// date cannot be cleared by emptying the field.
+export function isChurnDateRequired(baseline) {
+  return baseline === null || baseline.churnDate !== '';
+}
+
+// validateRecordDraft(draft, baseline) -> { fieldErrors, invalidFieldKey,
 // blockedDateMessage, parsed }. Pure (03.3.1-02 Task 2): the record pen's
 // one save gate. Every measurement validates first (RESEARCH.md Open
 // Question 3), via parseAllMeasuredFields above; only once every
@@ -48,13 +58,14 @@ export function parseAllMeasuredFields(draft) {
 // the first invalid field in BATTERY_FIELDS order — Object.keys on a
 // plain object preserves string-key insertion order, and fieldErrors is
 // built by iterating BATTERY_FIELDS in that same order, so the first key
-// is the first field the traversal found invalid.
-export function validateRecordDraft(draft) {
+// is the first field the traversal found invalid. The second argument is the
+// amend baseline (null for a new record); isChurnDateRequired reads it.
+export function validateRecordDraft(draft, baseline = null) {
   const { fieldErrors, hasErrors, parsed } = parseAllMeasuredFields(draft);
   if (hasErrors) {
     return { fieldErrors, invalidFieldKey: Object.keys(fieldErrors)[0], blockedDateMessage: null, parsed };
   }
-  const blockedDateMessage = draft.churnDate === '' ? CHURN_DATE_BLOCKED_MESSAGE : null;
+  const blockedDateMessage = draft.churnDate === '' && isChurnDateRequired(baseline) ? CHURN_DATE_BLOCKED_MESSAGE : null;
   return { fieldErrors: {}, invalidFieldKey: null, blockedDateMessage, parsed };
 }
 

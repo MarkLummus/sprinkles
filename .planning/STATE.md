@@ -1,16 +1,20 @@
 ---
 gsd_state_version: "1.0"
 milestone: v2.1
-milestone_name: Central storage and hosting on Cloudflare
+current_phase_name: defining requirements
 status: planning
-last_updated: "2026-11-28T19:57:07.075Z"
+stopped_at: Phase 12 complete — all phases complete
+last_updated: "2026-11-29T03:49:06.908Z"
 last_activity: 2026-11-28
+last_activity_desc: Milestone v2.1 started
+state_head: 89ce07b3ea71e962cd9ee15c940fd82533716624
 progress:
   total_phases: 0
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
   percent: 0
+milestone_name: Central storage and hosting on Cloudflare
 ---
 
 # Project State
@@ -27,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 Phase: Not started (defining requirements)
 Plan: —
 Status: Defining requirements
-Last activity: 2026-11-28 — Milestone v2.1 started
+Last activity: 2026-11-28 - Completed quick task 261128-vhx: Churn date not required when correcting or tasting a saved batch that has none
 
 
 ## Performance Metrics
@@ -244,6 +248,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 
 | # | Description | Date | Commit | Directory |
 |---|-------------|------|--------|-----------|
+| 261128-vhx | Churn date not required when correcting or tasting a saved batch that has none | 2026-11-28 | 89ce07b3 | [261128-vhx-churn-date-not-required-on-a-saved-batch](./quick/261128-vhx-churn-date-not-required-on-a-saved-batch/) |
 
 ### Roadmap Evolution
 

@@ -1,6 +1,6 @@
 # Control library inventory, v2.1 (for confirmation)
 
-**Status:** listed by Sid 2026-11-29 for COMP-02. Confirmed by Mark on 2026-11-29, with decision 7 (hover and pressed) left for the board. No board, no code. Nothing here was measured in this run; what exists today is taken from Bishop's sweep of 2026-11-28 (`.planning/notes/2026-11-28-field-chrome-sweep/`, WebKit and Chrome at 1366, not device-verified) and from reading `app/src/ui/`.
+**Status:** listed by Sid 2026-11-29 for COMP-02. Confirmed by Mark on 2026-11-29. Drawn the same day on the canvas page "v2.1 control library" (boards LIB_Actions, LIB_Forms, LIB_Pieces, LIB_Sheet); Mark answered the nine board decisions, recorded below. Not snapshotted. No code. Nothing here was measured in this run; what exists today is taken from Bishop's sweep of 2026-11-28 (`.planning/notes/2026-11-28-field-chrome-sweep/`, WebKit and Chrome at 1366, not device-verified) and from reading `app/src/ui/`.
 
 **Rules this list follows (Mark, 2026-11-29)**
 
@@ -71,7 +71,19 @@
 - Roadmap decision 17: Phase 13 builds only the controls v2.1 uses; the rest are designed and stay unbuilt.
 - Boards at 1366 only; 393 boards are not needed yet.
 
-Still open: decision 7 only (hover and pressed in the App), approved on the board.
+## Answered by Mark on the boards, 2026-11-29 (Mark's List rows `decide-v21-lib-...`)
+
+- Hover and pressed in the App (decision 7; `-hover-pressed`): weight where there is a line (border 1 to 2px, underline 1 to 1.5px), surface where there is none (Filled goes to a darker blue; Place and the status item take the subtle surface). Pressed shows on every pointer. Busy is the pressed look with the label changed. One new colour, `--app-blue-pressed` `#1163bc`.
+- The Word's one drawing (`-word-drawing`): blue companion, 14/600, underline 1px, 2px off, 44px hit area. The Standalone link is drawn the same.
+- The built bar tools (`-bar-tools-hover`): Search, Import and Export take the same hover and pressed when the status item lands in Phase 17. A named exception to COMP-04.
+- Typed words in an App field (`-field-text-colour`): App ink.
+- The box's one size (`-box-size`): 16px for the checkbox, the chip's box and the radio dot.
+- Clear on an Entry row (`-entry-row-clear`): the Word. This changes decision 10 above in one respect: the Word is built in v2.1. Clear is read as putting a notice away, not as a discard; if Clear ever deletes a record it must become a box.
+- The focus ring on a word or a link (`-focus-ring-on-words`, `-word-ring-room`): rounded, with room. A 4px corner (`--app-radius-word`) and 4px room each side inside the ring (`--app-pad-word`), so the ring stands 6px off the letters; words and links in a row stand 20px apart (`--gap-m`). A link on Sheet ground and the built fold rows stay square.
+- The ring on a link inside a sentence (`-inline-link-ring`): on the link, 0px off (`--focus-outline-offset-inline: 0px`), inline links only.
+- Measured for the boards (WebKit at 1366): no button and no underlined word stands on the read Sheet, and print has no controls, so Button and the Word have no Sheet look. The Sheet look is Link, Fold row and Heading only.
+
+Still open: nothing in this list. The boards are settled to these answers and looked at once more before the snapshot.
 
 ## Corrections from Sid, 2026-11-29 (read from source, not measured)
 

@@ -1,0 +1,550 @@
+{
+ "engine": "webkit",
+ "at": "2026-11-29T17:37:13.349Z",
+ "heights": {
+  "LIB_Actions": 6771,
+  "LIB_Forms": 6460,
+  "LIB_Pieces": 9679,
+  "LIB_Sheet": 2174
+ },
+ "overflow": {
+  "LIB_Actions": {
+   "docW": 1366,
+   "wide": 5,
+   "cellsOver": []
+  },
+  "LIB_Forms": {
+   "docW": 1366,
+   "wide": 0,
+   "cellsOver": []
+  },
+  "LIB_Pieces": {
+   "docW": 1366,
+   "wide": 1,
+   "cellsOver": []
+  },
+  "LIB_Sheet": {
+   "docW": 1366,
+   "wide": 0,
+   "cellsOver": []
+  }
+ },
+ "bar": {
+  "rows": [
+   {
+    "words": "Up to date",
+    "w": 133.8,
+    "h": 44,
+    "x": 796.7,
+    "lead_end": 206,
+    "search_x": 950.5,
+    "bar_w": 1366,
+    "bar_h": 57,
+    "gap_to_search": 20
+   },
+   {
+    "words": "Offline · 3 waiting",
+    "w": 179.1,
+    "h": 44,
+    "x": 751.4,
+    "lead_end": 206,
+    "search_x": 950.5,
+    "bar_w": 1366,
+    "bar_h": 57,
+    "gap_to_search": 20
+   },
+   {
+    "words": "3 things to look at · 12 waiting",
+    "w": 258.3,
+    "h": 44,
+    "x": 672.2,
+    "lead_end": 206,
+    "search_x": 950.5,
+    "bar_w": 1366,
+    "bar_h": 57,
+    "gap_to_search": 20
+   },
+   {
+    "words": "Up to date",
+    "w": 136.2,
+    "h": 44,
+    "x": 794.3,
+    "lead_end": 206,
+    "search_x": 950.5,
+    "bar_w": 1366,
+    "bar_h": 57,
+    "gap_to_search": 20
+   }
+  ],
+  "longest_w": 258.3,
+  "longest_x": 672.2,
+  "lead_end": 206,
+  "free": 466.2,
+  "search_x": "950.5",
+  "bar_h": 57,
+  "place": {
+   "w": 111,
+   "h": 44
+  },
+  "statuses": [
+   {
+    "t": "Up to date",
+    "w": 133.8,
+    "h": 44
+   },
+   {
+    "t": "3 changes waiting",
+    "w": 183,
+    "h": 44
+   },
+   {
+    "t": "Sending",
+    "w": 118.8,
+    "h": 44
+   },
+   {
+    "t": "Offline",
+    "w": 109,
+    "h": 44
+   },
+   {
+    "t": "Sign in again",
+    "w": 148.3,
+    "h": 44
+   },
+   {
+    "t": "Offline · 3 waiting",
+    "w": 179.1,
+    "h": 44
+   },
+   {
+    "t": "Up to date · Update ready",
+    "w": 232.8,
+    "h": 44
+   },
+   {
+    "t": "Sign in again · 3 waiting",
+    "w": 218.3,
+    "h": 44
+   },
+   {
+    "t": "3 things to look at · 12 waiting",
+    "w": 258.3,
+    "h": 44
+   },
+   {
+    "t": "3 changes waiting",
+    "w": 183,
+    "h": 44
+   },
+   {
+    "t": "3 changes waiting",
+    "w": 183,
+    "h": 44
+   },
+   {
+    "t": "3 changes waiting",
+    "w": 183,
+    "h": 44
+   },
+   {
+    "t": "3 changes waiting",
+    "w": 183,
+    "h": 44
+   },
+   {
+    "t": "3 changes waiting",
+    "w": 188.4,
+    "h": 44
+   },
+   {
+    "t": "Update needed",
+    "w": 165.5,
+    "h": 44
+   },
+   {
+    "t": "Update needed",
+    "w": 165.5,
+    "h": 44
+   },
+   {
+    "t": "Couldn't send",
+    "w": 160.3,
+    "h": 44
+   }
+  ],
+  "buttons": [
+   {
+    "t": "Send now",
+    "cls": "sc-btn ",
+    "w": 107.9,
+    "h": 44,
+    "bg": "rgb(20, 117, 221)",
+    "border": "1px"
+   },
+   {
+    "t": "Send now",
+    "cls": "sc-btn is-hover",
+    "w": 107.9,
+    "h": 44,
+    "bg": "rgb(19, 110, 208)",
+    "border": "1px"
+   },
+   {
+    "t": "Send now",
+    "cls": "sc-btn is-pressed",
+    "w": 107.9,
+    "h": 44,
+    "bg": "rgb(17, 99, 188)",
+    "border": "1px"
+   },
+   {
+    "t": "Send now",
+    "cls": "sc-btn is-focus",
+    "w": 107.9,
+    "h": 44,
+    "bg": "rgb(20, 117, 221)",
+    "border": "1px"
+   },
+   {
+    "t": "Send now",
+    "cls": "sc-btn is-busy",
+    "w": 107.9,
+    "h": 44,
+    "bg": "rgb(17, 99, 188)",
+    "border": "1px"
+   },
+   {
+    "t": "Sending",
+    "cls": "sc-btn is-busy",
+    "w": 97.3,
+    "h": 44,
+    "bg": "rgb(17, 99, 188)",
+    "border": "1px"
+   },
+   {
+    "t": "Sign in again",
+    "cls": "sc-btn ",
+    "w": 127.9,
+    "h": 44,
+    "bg": "rgb(20, 117, 221)",
+    "border": "1px"
+   },
+   {
+    "t": "Update now",
+    "cls": "sc-btn ",
+    "w": 122.8,
+    "h": 44,
+    "bg": "rgb(20, 117, 221)",
+    "border": "1px"
+   },
+   {
+    "t": "Start",
+    "cls": "sc-btn ",
+    "w": 75.7,
+    "h": 44,
+    "bg": "rgb(20, 117, 221)",
+    "border": "1px"
+   },
+   {
+    "t": "Sign out and keep copy",
+    "cls": "sc-btn ",
+    "w": 198.9,
+    "h": 44,
+    "bg": "rgb(20, 117, 221)",
+    "border": "1px"
+   },
+   {
+    "t": "Send now",
+    "cls": "sc-btn ",
+    "w": 107.9,
+    "h": 44,
+    "bg": "rgb(20, 117, 221)",
+    "border": "1px"
+   },
+   {
+    "t": "Send now",
+    "cls": "sc-btn is-hover",
+    "w": 107.9,
+    "h": 44,
+    "bg": "rgb(19, 110, 208)",
+    "border": "1px"
+   }
+  ]
+ },
+ "forms": {
+  "figure_need": 37,
+  "figure_inner": 42,
+  "figure_w": 64,
+  "figure_h": 44,
+  "figure_scroll": 62,
+  "figure_client": 62,
+  "date_w": 120,
+  "date_h": 44,
+  "date_inner": 98,
+  "date_auto_w": 117.3,
+  "date_need": 95.3,
+  "date_scroll": 118,
+  "date_client": 118,
+  "text_h": 44,
+  "heights": [
+   44
+  ],
+  "prose_h": 94,
+  "seg_h": [
+   44
+  ],
+  "stops_w": [
+   216
+  ],
+  "box": [
+   16,
+   13,
+   20
+  ],
+  "check_h": [
+   44
+  ],
+  "segW": [
+   333.6,
+   333.6
+  ]
+ },
+ "pieces": {
+  "states": [
+   {
+    "lead": "Up to date",
+    "w": 640,
+    "h": 98.7
+   },
+   {
+    "lead": "3 changes waiting",
+    "w": 640,
+    "h": 98.7
+   },
+   {
+    "lead": "Sign in again",
+    "w": 640,
+    "h": 121.2
+   },
+   {
+    "lead": "Couldn't send 3 changes",
+    "w": 640,
+    "h": 98.7
+   },
+   {
+    "lead": "Sending",
+    "w": 640,
+    "h": 98.7
+   },
+   {
+    "lead": "Offline",
+    "w": 640,
+    "h": 146.8
+   },
+   {
+    "lead": "Up to date",
+    "w": 640,
+    "h": 98.7
+   },
+   {
+    "lead": "Update needed",
+    "w": 640,
+    "h": 121.2
+   }
+  ],
+  "entries": [
+   {
+    "w": 640,
+    "h": 441,
+    "rows": [
+     92.5,
+     92.5,
+     70,
+     92.5,
+     92.5
+    ]
+   },
+   {
+    "w": 640,
+    "h": 396,
+    "rows": [
+     70,
+     92.5,
+     70,
+     70,
+     92.5
+    ]
+   },
+   {
+    "w": 640,
+    "h": 348.5,
+    "rows": [
+     92.5,
+     70,
+     92.5,
+     92.5
+    ]
+   },
+   {
+    "w": 640,
+    "h": 163.5,
+    "rows": [
+     70,
+     92.5
+    ]
+   }
+  ],
+  "choices": [
+   {
+    "w": 640,
+    "h": 126,
+    "actsRows": 1
+   },
+   {
+    "w": 640,
+    "h": 154.5,
+    "actsRows": 1
+   },
+   {
+    "w": 640,
+    "h": 183,
+    "actsRows": 1
+   }
+  ],
+  "notices": [
+   {
+    "t": "Batch saved.",
+    "w": 135.1,
+    "h": 50
+   },
+   {
+    "t": "Updated from another device.",
+    "w": 259,
+    "h": 50
+   },
+   {
+    "t": "Changed on another device. You",
+    "w": 634.8,
+    "h": 74
+   }
+  ],
+  "folds": [
+   {
+    "w": 350,
+    "h": 44
+   },
+   {
+    "w": 350,
+    "h": 44
+   },
+   {
+    "w": 350,
+    "h": 44
+   },
+   {
+    "w": 350,
+    "h": 44
+   },
+   {
+    "w": 350,
+    "h": 44
+   },
+   {
+    "w": 350,
+    "h": 44
+   }
+  ],
+  "read": {
+   "measure": 634.8,
+   "h1": {
+    "w": 417.4,
+    "h": 39.1
+   }
+  },
+  "panels": [
+   {
+    "w": 600,
+    "h": 268.8
+   },
+   {
+    "w": 600,
+    "h": 265.6
+   },
+   {
+    "w": 600,
+    "h": 265.6
+   },
+   {
+    "w": 600,
+    "h": 265.6
+   }
+  ]
+ },
+ "sheet": {
+  "folds": [
+   {
+    "w": 304,
+    "h": 44,
+    "ground": "rgb(247, 247, 244)",
+    "font": "14px/600",
+    "color": "rgb(51, 81, 59)",
+    "transform": "uppercase",
+    "control": "13px/400 rgb(20, 20, 20) underline auto none"
+   },
+   {
+    "w": 304,
+    "h": 44,
+    "ground": "rgb(247, 247, 244)",
+    "font": "14px/600",
+    "color": "rgb(51, 81, 59)",
+    "transform": "uppercase",
+    "control": "13px/400 rgb(20, 20, 20) underline auto none"
+   },
+   {
+    "w": 304,
+    "h": 44,
+    "ground": "rgb(247, 247, 244)",
+    "font": "14px/600",
+    "color": "rgb(51, 81, 59)",
+    "transform": "uppercase",
+    "control": "13px/400 rgb(20, 20, 20) underline auto none"
+   },
+   {
+    "w": 304,
+    "h": 44,
+    "ground": "rgb(247, 247, 244)",
+    "font": "14px/600",
+    "color": "rgb(51, 81, 59)",
+    "transform": "uppercase",
+    "control": "13px/400 rgb(20, 20, 20) underline 1.5px none"
+   },
+   {
+    "w": 304,
+    "h": 44,
+    "ground": "rgb(247, 247, 244)",
+    "font": "14px/600",
+    "color": "rgb(51, 81, 59)",
+    "transform": "uppercase",
+    "control": "13px/400 rgb(20, 20, 20) underline 2px none"
+   },
+   {
+    "w": 304,
+    "h": 44,
+    "ground": "rgb(247, 247, 244)",
+    "font": "14px/600",
+    "color": "rgb(51, 81, 59)",
+    "transform": "uppercase",
+    "control": "13px/400 rgb(20, 20, 20) underline auto none"
+   }
+  ],
+  "links": [
+   "15px/400 rgb(20, 20, 20) underline 1px 2px",
+   "15px/400 rgb(20, 20, 20) underline 1.5px 2px",
+   "15px/400 rgb(20, 20, 20) underline 2px 2px",
+   "15px/400 rgb(20, 20, 20) underline 1px 2px",
+   "15px/700 rgb(20, 20, 20) none auto 2px"
+  ],
+  "built": "15px/400 rgb(20, 20, 20) underline 1px 2px on rgb(247, 247, 244)"
+ }
+}

@@ -1,0 +1,258 @@
+{
+ "dist": "/private/tmp/claude-501/-Users-mark-Documents-projects-sprinkles/ce7e01a5-c1b3-4ccb-a7f2-f8325aca6e7b/scratchpad/dist",
+ "commit": "85d8b2ab",
+ "engine": "webkit",
+ "at": "2026-11-29T17:24:00.207Z",
+ "head": {
+  "html": "<header class=\"shell__head\"><div class=\"shell__lead\"><button type=\"button\" class=\"shell__menu\" aria-label=\"Places\" aria-expanded=\"false\" aria-controls=\"places\" tabindex=\"0\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><circle cx=\"5\" cy=\"12\" r=\"1.2\"></circle><circle cx=\"12\" cy=\"12\" r=\"1.2\"></circle><circle cx=\"19\" cy=\"12\" r=\"1.2\"></circle></svg></button><div><p class=\"shell__brand\"><a tabindex=\"0\" href=\"/\" data-discover=\"true\">Sprinkles</a></p><div class=\"shell__sprinkles\" aria-hidden=\"true\"><span class=\"shell__sprinkle shell__sprinkle--notebook\"></span><span class=\"shell__sprinkle shell__sprinkle--recipe-book\"></span><span class=\"shell__sprinkle shell__sprinkle--idea-log\"></span><span class=\"shell__sprinkle shell__sprinkle--ingredients\"></span><span class=\"shell__sprinkle shell__sprinkle--kitchen\"></span></div></div></div><div class=\"shell__tools\"><a tabindex=\"0\" class=\"shell__place\" href=\"/search\" data-discover=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><circle cx=\"10\" cy=\"10\" r=\"6\"></circle><line x1=\"15\" y1=\"15\" x2=\"21\" y2=\"21\"></line></svg>Search</a><button type=\"button\" class=\"shell__place\" tabindex=\"0\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M12 3v12\"></path><path d=\"M7 10l5 5 5-5\"></path><path d=\"M4 19h16\"></path></svg>Import</button><button type=\"button\" class=\"shell__place\" tabindex=\"0\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M12 15V3\"></path><path d=\"M7 8l5-5 5 5\"></path><path d=\"M4 19h16\"></path></svg>Export</button><input accept=\"application/json\" class=\"shell__file-input\" tabindex=\"-1\" aria-hidden=\"true\" type=\"file\"></div></header>",
+  "chain": [
+   "div.shell",
+   "div"
+  ],
+  "w": 1366,
+  "h": 57
+ },
+ "homeLead": {
+  "html": "<section class=\"home__lead\"><span class=\"home__rail\" aria-hidden=\"true\"></span><div class=\"home__lead-identity\"><p class=\"home__lead-place\">Notebook</p><h2 class=\"home__lead-name\"><a tabindex=\"0\" href=\"/notebook/mexican-chocolate/mexican-chocolate-v4\" data-discover=\"true\">Mexican Chocolate</a></h2><p class=\"home__lead-meta\">Version 4 · v4</p></div><span class=\"home__actions\"><a class=\"home__action\" tabindex=\"0\" href=\"/notebook/mexican-chocolate/mexican-chocolate-v3/batch/mexican-chocolate-v3-batch-01\" data-discover=\"true\">Record tasting</a><a class=\"home__action home__action--secondary\" tabindex=\"0\" href=\"/notebook/mexican-chocolate/mexican-chocolate-v4\" data-discover=\"true\">Keep developing</a></span></section>",
+  "chain": [
+   "div.home",
+   "div.list-page",
+   "main.shell__main",
+   "div.shell__body",
+   "div.shell",
+   "div"
+  ],
+  "w": 1270,
+  "h": 122
+ },
+ "homeRow": {
+  "html": "<li class=\"home__row\"><span class=\"home__rail\" aria-hidden=\"true\"></span><p class=\"home__place\">Notebook</p><h2 class=\"home__name\"><a tabindex=\"0\" href=\"/notebook/mexican-chocolate/mexican-chocolate-v4\" data-discover=\"true\">Mexican Chocolate</a></h2><span class=\"home__standing\">Awaiting tasting</span><span class=\"home__meta\"><span class=\"home__tally\" aria-hidden=\"true\"><span class=\"home__tally-mark\"></span><span class=\"home__tally-mark\"></span></span><span class=\"home__count\">2 batches</span></span><span class=\"home__actions\"><a class=\"home__action\" tabindex=\"0\" href=\"/notebook/mexican-chocolate/mexican-chocolate-v3/batch/mexican-chocolate-v3-batch-01\" data-discover=\"true\">Record tasting</a><a class=\"home__action home__action--secondary\" tabindex=\"0\" href=\"/notebook/mexican-chocolate/mexican-chocolate-v4\" data-discover=\"true\">Keep developing</a></span></li>",
+  "chain": [
+   "ul.home__list",
+   "div.home",
+   "div.list-page",
+   "main.shell__main",
+   "div.shell__body",
+   "div.shell",
+   "div"
+  ],
+  "w": 1270,
+  "h": 102
+ },
+ "homeSection": {
+  "html": "<h2 class=\"home__section\">Recipes</h2>",
+  "chain": [
+   "div.home__section-row",
+   "div.home",
+   "div.list-page",
+   "main.shell__main",
+   "div.shell__body",
+   "div.shell",
+   "div"
+  ],
+  "w": 57.9,
+  "h": 15
+ },
+ "rail": {
+  "html": "<nav id=\"places\" class=\"shell__rail shell__rail--open\" aria-label=\"Places\"><a tabindex=\"0\" aria-current=\"page\" class=\"shell__place shell__place--home active\" href=\"/\" data-discover=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M4 11 12 4l8 7\"></path><path d=\"M6 10v9h12v-9\"></path></svg>Home</a><hr class=\"shell__divider\" aria-hidden=\"true\"><a tabindex=\"0\" class=\"shell__place shell__place--notebook\" href=\"/notebook\" data-discover=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"1\"></rect><line x1=\"9\" y1=\"3\" x2=\"9\" y2=\"21\"></line></svg>Notebook</a><a tabindex=\"0\" class=\"shell__place shell__place--recipe-book\" href=\"/recipe-book\" data-discover=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M12 5c-2-1.5-5-2-8-1v14c3-1 6-.5 8 1 2-1.5 5-2 8-1V4c-3-1-6-.5-8 1Z\"></path><line x1=\"12\" y1=\"5\" x2=\"12\" y2=\"19\"></line></svg>Recipe book</a><a tabindex=\"0\" class=\"shell__place shell__place--idea-log\" href=\"/idea-log\" data-discover=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M9 18h6\"></path><path d=\"M10 21h4\"></path><path d=\"M12 3a6 6 0 0 0-3 11c.6.5 1 1.2 1 2h4c0-.8.4-1.5 1-2a6 6 0 0 0-3-11Z\"></path></svg>Idea log</a><hr class=\"shell__divider\" aria-hidden=\"true\"><a tabindex=\"0\" class=\"shell__place shell__place--ingredients\" href=\"/ingredients\" data-discover=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M20 4c-8 0-14 5-14 12 0 2 1.5 3.5 3.5 3.5 7 0 12-6 12-14 0-.5 0-1-.1-1.5Z\"></path><path d=\"M6 20 17 9\"></path></svg>Ingredients</a><a tabindex=\"0\" class=\"shell__place shell__place--kitchen\" href=\"/kitchen\" data-discover=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M4 10a8 8 0 0 1 16 0Z\"></path><line x1=\"2\" y1=\"10\" x2=\"22\" y2=\"10\"></line><line x1=\"12\" y1=\"2\" x2=\"12\" y2=\"5\"></line></svg>Kitchen</a></nav>",
+  "chain": [
+   "div.shell__body",
+   "div.shell",
+   "div"
+  ],
+  "w": 224,
+  "h": 967
+ },
+ "headOpen": {
+  "html": "<header class=\"shell__head\"><div class=\"shell__lead\"><button type=\"button\" class=\"shell__menu\" aria-label=\"Places\" aria-expanded=\"true\" aria-controls=\"places\" tabindex=\"0\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><circle cx=\"5\" cy=\"12\" r=\"1.2\"></circle><circle cx=\"12\" cy=\"12\" r=\"1.2\"></circle><circle cx=\"19\" cy=\"12\" r=\"1.2\"></circle></svg></button><div><p class=\"shell__brand\"><a tabindex=\"0\" href=\"/\" data-discover=\"true\">Sprinkles</a></p><div class=\"shell__sprinkles\" aria-hidden=\"true\"><span class=\"shell__sprinkle shell__sprinkle--notebook\"></span><span class=\"shell__sprinkle shell__sprinkle--recipe-book\"></span><span class=\"shell__sprinkle shell__sprinkle--idea-log\"></span><span class=\"shell__sprinkle shell__sprinkle--ingredients\"></span><span class=\"shell__sprinkle shell__sprinkle--kitchen\"></span></div></div></div><div class=\"shell__tools\"><a tabindex=\"0\" class=\"shell__place\" href=\"/search\" data-discover=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><circle cx=\"10\" cy=\"10\" r=\"6\"></circle><line x1=\"15\" y1=\"15\" x2=\"21\" y2=\"21\"></line></svg>Search</a><button type=\"button\" class=\"shell__place\" tabindex=\"0\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M12 3v12\"></path><path d=\"M7 10l5 5 5-5\"></path><path d=\"M4 19h16\"></path></svg>Import</button><button type=\"button\" class=\"shell__place\" tabindex=\"0\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M12 15V3\"></path><path d=\"M7 8l5-5 5 5\"></path><path d=\"M4 19h16\"></path></svg>Export</button><input accept=\"application/json\" class=\"shell__file-input\" tabindex=\"-1\" aria-hidden=\"true\" type=\"file\"></div></header>",
+  "chain": [
+   "div.shell",
+   "div"
+  ],
+  "w": 1366,
+  "h": 57
+ },
+ "headSearch": {
+  "html": "<header class=\"shell__head\"><div class=\"shell__lead\"><button type=\"button\" class=\"shell__menu\" aria-label=\"Places\" aria-expanded=\"false\" aria-controls=\"places\" tabindex=\"0\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><circle cx=\"5\" cy=\"12\" r=\"1.2\"></circle><circle cx=\"12\" cy=\"12\" r=\"1.2\"></circle><circle cx=\"19\" cy=\"12\" r=\"1.2\"></circle></svg></button><div><p class=\"shell__brand\"><a tabindex=\"0\" href=\"/\" data-discover=\"true\">Sprinkles</a></p><div class=\"shell__sprinkles\" aria-hidden=\"true\"><span class=\"shell__sprinkle shell__sprinkle--notebook\"></span><span class=\"shell__sprinkle shell__sprinkle--recipe-book\"></span><span class=\"shell__sprinkle shell__sprinkle--idea-log\"></span><span class=\"shell__sprinkle shell__sprinkle--ingredients\"></span><span class=\"shell__sprinkle shell__sprinkle--kitchen\"></span></div></div></div><div class=\"shell__tools\"><a tabindex=\"0\" aria-current=\"page\" class=\"shell__place active\" href=\"/search\" data-discover=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><circle cx=\"10\" cy=\"10\" r=\"6\"></circle><line x1=\"15\" y1=\"15\" x2=\"21\" y2=\"21\"></line></svg>Search</a><button type=\"button\" class=\"shell__place\" tabindex=\"0\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M12 3v12\"></path><path d=\"M7 10l5 5 5-5\"></path><path d=\"M4 19h16\"></path></svg>Import</button><button type=\"button\" class=\"shell__place\" tabindex=\"0\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M12 15V3\"></path><path d=\"M7 8l5-5 5 5\"></path><path d=\"M4 19h16\"></path></svg>Export</button><input accept=\"application/json\" class=\"shell__file-input\" tabindex=\"-1\" aria-hidden=\"true\" type=\"file\"></div></header>",
+  "chain": [
+   "div.shell",
+   "div"
+  ],
+  "w": 1366,
+  "h": 57
+ },
+ "searchPage": {
+  "html": "<div class=\"page-status-anchor\"><p class=\"page-status\" role=\"status\" aria-live=\"polite\"></p></div>",
+  "chain": [
+   "main.shell__main",
+   "div.shell__body",
+   "div.shell",
+   "div"
+  ],
+  "w": 1366,
+  "h": 0
+ },
+ "placeholder": {
+  "html": "<div class=\"page-status-anchor\"><p class=\"page-status\" role=\"status\" aria-live=\"polite\"></p></div>",
+  "chain": [
+   "main.shell__main",
+   "div.shell__body",
+   "div.shell",
+   "div"
+  ],
+  "w": 1366,
+  "h": 0
+ },
+ "notFound": {
+  "html": "<div class=\"not-found\"><p>No recipe found for this version.</p><a tabindex=\"0\" href=\"/\" data-discover=\"true\">Back to the recipe list</a></div>",
+  "chain": [
+   "main.shell__main",
+   "div.shell__body",
+   "div.shell",
+   "div"
+  ],
+  "w": 1366,
+  "h": 106
+ },
+ "sheetFold": [
+  {
+   "html": "<h2 class=\"region-name\"><button type=\"button\" class=\"fold-row\" aria-expanded=\"true\" aria-controls=\"fold-balance\" aria-label=\"Balance, Hide\" tabindex=\"0\"><span class=\"fold-row__head\">Balance<span class=\"fold-row__control\">Hide</span></span></button></h2>",
+   "chain": [
+    "section.formulation-note-region",
+    "div.side-region",
+    "article.recipe-page",
+    "div.notebook-body__sheet",
+    "div.notebook-body",
+    "div.notebook",
+    "main.shell__main",
+    "div.shell__body",
+    "div.shell",
+    "div"
+   ],
+   "w": 264
+  },
+  {
+   "html": "<h2 class=\"region-name\"><button type=\"button\" class=\"fold-row\" aria-expanded=\"true\" aria-controls=\"fold-check\" aria-label=\"Watch for, Hide\" tabindex=\"0\"><span class=\"fold-row__head\">Watch for<span class=\"fold-row__control\">Hide</span></span></button></h2>",
+   "chain": [
+    "div.derived-advisories",
+    "div.margin-region",
+    "div.side-region",
+    "article.recipe-page",
+    "div.notebook-body__sheet",
+    "div.notebook-body",
+    "div.notebook",
+    "main.shell__main",
+    "div.shell__body",
+    "div.shell",
+    "div"
+   ],
+   "w": 264
+  }
+ ],
+ "appFold": [
+  {
+   "html": "<button type=\"button\" class=\"fold-row\" aria-expanded=\"true\" aria-controls=\"fold-version\" aria-label=\"Version, Hide details\" tabindex=\"0\"><span class=\"fold-row__head\"><span class=\"notebook-caption\">Version</span><span class=\"fold-row__control\">Hide details</span></span></button>",
+   "chain": [
+    "section.notebook-version",
+    "div.notebook-band__grid",
+    "header.notebook-band",
+    "div.notebook",
+    "main.shell__main",
+    "div.shell__body",
+    "div.shell",
+    "div"
+   ],
+   "w": 548.703125
+  },
+  {
+   "html": "<h2 id=\"batch\" class=\"region-name\"><button type=\"button\" class=\"fold-row\" aria-expanded=\"true\" aria-controls=\"fold-batch\" aria-label=\"Batch, Hide, churned 2 Aug 2026\" tabindex=\"0\"><span class=\"fold-row__head\">Batch<span class=\"fold-row__control\">Hide</span></span><span class=\"fold-row__count\">churned 2 Aug 2026</span></button></h2>",
+   "chain": [
+    "div.batch-row__head-lead",
+    "div.batch-row__head",
+    "section.batch-row",
+    "aside.notebook-log",
+    "div.notebook-body",
+    "div.notebook",
+    "main.shell__main",
+    "div.shell__body",
+    "div.shell",
+    "div"
+   ],
+   "w": 350
+  },
+  {
+   "html": "<h2 class=\"region-name\"><button type=\"button\" class=\"fold-row\" aria-expanded=\"true\" aria-controls=\"fold-tasting\" aria-label=\"Tasting, Hide, tasted date unknown\" tabindex=\"0\"><span class=\"fold-row__head\">Tasting<span class=\"fold-row__control\">Hide</span></span><span class=\"fold-row__count\">tasted date unknown</span></button></h2>",
+   "chain": [
+    "section.tasting-reading",
+    "div.batch-margin",
+    "div",
+    "section.batch-row",
+    "aside.notebook-log",
+    "div.notebook-body",
+    "div.notebook",
+    "main.shell__main",
+    "div.shell__body",
+    "div.shell",
+    "div"
+   ],
+   "w": 350
+  }
+ ],
+ "regionName": {
+  "html": "<h2 class=\"region-name\">Before you start</h2>",
+  "chain": [
+   "section.before-region",
+   "article.recipe-page",
+   "div.notebook-body__sheet",
+   "div.notebook-body",
+   "div.notebook",
+   "main.shell__main",
+   "div.shell__body",
+   "div.shell",
+   "div"
+  ],
+  "w": 528,
+  "h": 18.9
+ },
+ "sheetTitle": {
+  "html": "<h1>Olive Oil Ice Cream</h1>",
+  "chain": [
+   "header.headnote",
+   "div.recipe-band",
+   "article.recipe-page",
+   "div.notebook-body__sheet",
+   "div.notebook-body",
+   "div.notebook",
+   "main.shell__main",
+   "div.shell__body",
+   "div.shell",
+   "div"
+  ],
+  "w": 824,
+  "h": 36
+ },
+ "sheetFoldClosed": "<h2 class=\"region-name\"><button type=\"button\" class=\"fold-row\" aria-expanded=\"false\" aria-controls=\"fold-balance\" aria-label=\"Balance, Show\" tabindex=\"0\"><span class=\"fold-row__head\">Balance<span class=\"fold-row__control\">Show</span></span></button></h2>",
+ "notice": {
+  "html": "<p class=\"page-status\" role=\"status\" aria-live=\"polite\">Batch saved.</p>",
+  "words": "Batch saved.",
+  "w": 135.125,
+  "h": 50,
+  "bottom": 20,
+  "font": "16px/400",
+  "lh": "24px",
+  "pad": "12px 20px",
+  "radius": "10px",
+  "bg": "rgb(20, 20, 20)",
+  "color": "rgb(255, 255, 255)",
+  "shadow": "rgba(20, 20, 20, 0.18) 0px 4px 16px 0px"
+ },
+ "tabs": {
+  "html": "<nav class=\"shell__tabs\" aria-label=\"Places\"><a tabindex=\"0\" class=\"shell__place shell__place--home\" href=\"/\" data-discover=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M4 11 12 4l8 7\"></path><path d=\"M6 10v9h12v-9\"></path></svg>Home</a><a tabindex=\"0\" aria-current=\"page\" class=\"shell__place shell__place--notebook active\" href=\"/notebook\" data-discover=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"1\"></rect><line x1=\"9\" y1=\"3\" x2=\"9\" y2=\"21\"></line></svg>Notebook</a><a tabindex=\"0\" class=\"shell__place shell__place--recipe-book\" href=\"/recipe-book\" data-discover=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M12 5c-2-1.5-5-2-8-1v14c3-1 6-.5 8 1 2-1.5 5-2 8-1V4c-3-1-6-.5-8 1Z\"></path><line x1=\"12\" y1=\"5\" x2=\"12\" y2=\"19\"></line></svg>Recipe book</a><a tabindex=\"0\" class=\"shell__place shell__place--idea-log\" href=\"/idea-log\" data-discover=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M9 18h6\"></path><path d=\"M10 21h4\"></path><path d=\"M12 3a6 6 0 0 0-3 11c.6.5 1 1.2 1 2h4c0-.8.4-1.5 1-2a6 6 0 0 0-3-11Z\"></path></svg>Idea log</a><details class=\"shell__more\"><summary class=\"shell__place\" tabindex=\"0\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><circle cx=\"5\" cy=\"12\" r=\"1.2\"></circle><circle cx=\"12\" cy=\"12\" r=\"1.2\"></circle><circle cx=\"19\" cy=\"12\" r=\"1.2\"></circle></svg>More</summary><ul><li><a tabindex=\"0\" class=\"shell__place shell__place--ingredients\" href=\"/ingredients\" data-discover=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M20 4c-8 0-14 5-14 12 0 2 1.5 3.5 3.5 3.5 7 0 12-6 12-14 0-.5 0-1-.1-1.5Z\"></path><path d=\"M6 20 17 9\"></path></svg>Ingredients</a></li><li><a tabindex=\"0\" class=\"shell__place shell__place--kitchen\" href=\"/kitchen\" data-discover=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><path d=\"M4 10a8 8 0 0 1 16 0Z\"></path><line x1=\"2\" y1=\"10\" x2=\"22\" y2=\"10\"></line><line x1=\"12\" y1=\"2\" x2=\"12\" y2=\"5\"></line></svg>Kitchen</a></li><li class=\"shell__more-sep\" aria-hidden=\"true\"><hr class=\"shell__divider\"></li><li><a tabindex=\"0\" class=\"shell__place\" href=\"/search\" data-discover=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" aria-hidden=\"true\"><circle cx=\"10\" cy=\"10\" r=\"6\"></circle><line x1=\"15\" y1=\"15\" x2=\"21\" y2=\"21\"></line></svg>Search</a></li></ul></details></nav>",
+  "chain": [
+   "div.shell",
+   "div"
+  ],
+  "w": 393,
+  "h": 56
+ }
+}

@@ -5,11 +5,11 @@ milestone_name: Central storage and hosting on Cloudflare
 current_phase: 13
 current_phase_name: The component library
 status: planning
-stopped_at: v2.1 roadmap approved; design round 1 (the control library) is next
-last_updated: "2026-11-29T20:25:33.460Z"
+stopped_at: context exhaustion at 75% (2026-11-29)
+last_updated: "2026-11-29T21:12:54.671Z"
 last_activity: 2026-11-29
 last_activity_desc: Roadmap v2.1 revised (component library added as Phase 13; Phases 13 to 18)
-state_head: 7eb9281ee1ff3de51a91e8ceb90c3109e80dcfcc
+state_head: 23f7e8976be6bd6629323129841bfc19a48a9d6a
 progress:
   total_phases: 6
   completed_phases: 0
@@ -300,8 +300,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-29T16:40:05.641Z
-Stopped at: v2.1 roadmap approved; design round 1 (the control library) is next
+Last session: 2026-11-29T21:12:54.653Z
+Stopped at: context exhaustion at 75% (2026-11-29)
 Resume file: None
 
 ## Operator Next Steps

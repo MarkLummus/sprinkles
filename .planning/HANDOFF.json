@@ -1,0 +1,107 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-11-29T21:44:08.999Z",
+  "phase": "13",
+  "phase_name": "The component library (design round 1, before planning)",
+  "phase_dir": null,
+  "plan": null,
+  "task": 3,
+  "total_tasks": 5,
+  "status": "paused",
+  "completed_tasks": [
+    {
+      "id": 1,
+      "name": "Shape the v2.1 control library: inventory confirmed, decisions 1 to 10 answered",
+      "status": "done",
+      "commit": "85d8b2ab"
+    },
+    {
+      "id": 2,
+      "name": "Draw the four boards on the canvas page 'v2.1 control library' and settle them to Mark's nine answers",
+      "status": "done",
+      "commit": "ddba8a20"
+    },
+    {
+      "id": 3,
+      "name": "Apply the round ring rule and the Segmented and Axis mark exception; wait for Mark's look",
+      "status": "in_progress",
+      "progress": "Boards republished (canvas version 605) and committed 23f7e897; look-v21-control-library-settled and decide-v21-lib-sheet-link-and-fold-states are open on Mark's List"
+    }
+  ],
+  "remaining_tasks": [
+    {
+      "id": 4,
+      "name": "After Mark approves the look row: Sid snapshots the boards to .planning/sketches/018 and revises DESIGN.md and .impeccable/design-full.md (round ring rule, box or word text, new tokens)",
+      "status": "not_started"
+    },
+    {
+      "id": 5,
+      "name": "Plan Phase 13 (discuss, then plan); the design gate closes with the snapshot",
+      "status": "not_started"
+    }
+  ],
+  "blockers": [
+    {
+      "description": "Design round 1 waits for Mark's approval of the settled boards",
+      "type": "human_action",
+      "workaround": null
+    }
+  ],
+  "async_jobs": [],
+  "human_actions_pending": [
+    {
+      "action": "Mark's List look-v21-control-library-settled: approve the settled boards or ask for changes",
+      "context": "Releases the snapshot and the DESIGN.md revision",
+      "blocking": true
+    },
+    {
+      "action": "Mark's List decide-v21-lib-sheet-link-and-fold-states: hover and pressed on the Sheet-look link and the fold rows",
+      "context": "Still marked proposed on the boards",
+      "blocking": true
+    },
+    {
+      "action": "Mark's List check-p14-access-session-and-zone-settings: longest Access session and zone add-ons",
+      "context": "Phase 14 spikes, look-only",
+      "blocking": false
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "Paper column is all App look; the Sheet look is Link, Fold row and Heading only",
+      "rationale": "Mark, 2026-11-29; measured: no button or word on the read Sheet, no controls in print",
+      "phase": "13"
+    },
+    {
+      "decision": "Button has Filled, Outline and Word; the Word is drawn as a Standalone link and is built in v2.1 for Clear on an Entry row",
+      "rationale": "Mark accepted Sid's recommendation, then chose the Word for Clear",
+      "phase": "13"
+    },
+    {
+      "decision": "Round ring rule: every App focus ring is rounded, forced by the library; exception Segmented and Axis mark; the Sheet's ring stays square",
+      "rationale": "Mark, 2026-11-29, canvas comments and chat",
+      "phase": "13"
+    },
+    {
+      "decision": "Search, Import and Export take the library's hover and pressed in Phase 17",
+      "rationale": "Mark, named exception to COMP-04",
+      "phase": "17"
+    },
+    {
+      "decision": "Stay with Cloudflare Access; Free plan has 50 seats, payment method on file, one-time PIN proven on the App Launcher, team domain mark-fc5.cloudflareaccess.com",
+      "rationale": "Mark's dashboard checks, 2026-11-29",
+      "phase": "14"
+    }
+  ],
+  "uncommitted_files": [
+    " M .impeccable/config.json",
+    " M .planning/STATE.md",
+    " M .planning/state.json",
+    "?? .planning/milestones/v2.0-phases/08-split-the-recipe-page-along-its-jobs/.review-diagnostics/",
+    "?? .planning/milestones/v2.0-phases/09-the-library-and-the-stored-shapes-plus-the-two-places/.review-diagnostics/",
+    "?? .planning/milestones/v2.0-phases/10-the-creation-editor-without-save/.review-diagnostics/",
+    "?? .planning/milestones/v2.0-phases/11-steps-structure-save-and-print/.review-diagnostics/",
+    "?? .planning/milestones/v2.0-phases/12-showing-a-recipe-s-own-scales-and-problems-and-the-whole-loo/.review-diagnostics/"
+  ],
+  "next_action": "Run /marks-list. If look-v21-control-library-settled is approved and the fold-states decide row is answered, start Sid on the snapshot to .planning/sketches/018 and the DESIGN.md revision; otherwise route Mark's changes to Sid.",
+  "context_notes": "All answers live in .planning/notes/2026-11-29-v21-control-inventory-draft.md. Canvas auto-replies are stopped for the canvas; read the open threads by hand at each turn. Sid's proposed :where(:focus-visible) radius floor conflicts with the Segmented exception and was never drawn: settle it in Phase 13 planning. Sid left unverified: boards read as plain pages, not in the canvas; nothing on the iPad; Chrome clips the date field's calendar button at 120px."
+}

@@ -1,0 +1,59 @@
+# Sketch 018: structural contract
+
+**APPROVED 2026-11-29** by Mark (`look-v21-control-library-settled`, `decide-v21-lib-sheet-link-and-fold-states`, and the `decide-v21-lib-...` rows of the same day). `README.md` holds the decision log.
+
+Read with the files themselves. Their markup and inlined CSS are the authority; this note names what they hold so a planner, a checker and UAT cite one source.
+
+Figures are Playwright WebKit with a coarse pointer at 1366, checked in Chrome. Not device-verified.
+
+## 1. What is a target and what is not
+
+- Targets: every panel drawn with the library's own classes (`.sc-...`), in each state shown.
+- Not targets: panels tagged "as built" under "The App's three drawings today", "As built · square" style comparisons, and "For comparison only". They show the difference.
+- Drawn from the build and not changed in v2.1: the Place, the Page notice, the Sheet's Heading. The Fold row panels use the build's own markup with the library's hover, pressed and App focus ring drawn over it; the built fold rows on existing pages do not change in v2.1 (COMP-04).
+- Built in Phase 13: only the controls a v2.1 page uses (roadmap decision 17): Button (Filled, Outline, Word), Link, Heading, Bar status item, Status mark, State block, In-place choice, Entry row, State panel, Result line, Page notice, Announcer, Reading layout. The form controls on `form-controls.html`, the Fold row and the Place are designed and not built.
+
+## 2. The looks
+
+- Two looks, App and Sheet. The App look is complete. The Sheet look exists for Link, Fold row and Heading only (`sheet-looks.html`). The editors' paper column is all App look.
+- No disabled state in either look.
+- Button: Filled, Outline, Word. 44px floor, 10px radius, 12 by 20 padding, 14/600. The Word and the Standalone link are one drawing: blue companion, 14/600, underline 1px, 2px off, 44px hit area behind the word.
+- Box: 16px for the checkbox, the chip's box and the radio dot; grey border, 4px corner, blue companion tick or dot.
+
+## 3. States
+
+- Hover (fine pointer): a border goes 1 to 2px with the padding giving up the same, so no box changes size; an underline goes 1 to 1.5px; Filled takes `--app-blue-hover`; a Place and the Bar status item take the subtle surface.
+- Pressed (every pointer): Filled takes `--app-blue-pressed`; Outline and the form boxes take the subtle surface with the 2px border; a Place and the Bar status item take `--app-surface-pressed`; a word's underline goes to 2px.
+- Busy: the pressed look held, the label changed. No spinner.
+- Invalid: the control's border is 2px App ink; the message takes the hint's place, 13/600 in App ink; a checkbox's box takes the 2px ink border; a group (Radio, Segmented) says it in its message only. No red.
+- Sheet-look link: hover underline 1.5px, pressed 2px, Current bold ink with no underline.
+- Fold row, both looks: the control word's underline goes to 1.5px on hover and 2px pressed.
+
+## 4. Focus
+
+- The ring is 2px ink, 2px off, in both looks. On a link inside a sentence it is 0px off.
+- App look: every ring is rounded. A box, a field, a place or a full row carries the 10px control corner; a word, a link, a focused heading and the box-and-word row of a checkbox, radio or chip carry the 4px word corner, with 4px room each side taken back by an equal negative margin. The Fold row's ring takes the 10px corner with 12px room each side.
+- Exception: a Segmented option and an Axis mark stop keep the ring of their joined shape (end options 10px outside and square inside; a middle option square).
+- Sheet look: the ring is square.
+- Measured: 40 App rings, 4 of them the exception, none of the other 36 under 4px; 3 Sheet rings at 0px; WebKit and Chrome alike (README, "The ring sweep").
+- Open, not part of this contract: the `:where(:focus-visible)` fallback corner (README, "Open").
+
+## 5. Tokens to add in Phase 13
+
+None of these is in `tokens.css` today. Everything else on the boards reads an existing token.
+
+| Token | Value | Kind |
+|-------|-------|------|
+| `--app-blue-hover` | `#136ed0` | new name, existing value |
+| `--app-blue-pressed` | `#1163bc` | new colour |
+| `--app-surface-pressed` | `var(--app-divider)` | new name, existing value |
+| `--app-control-edge` | `var(--app-text-secondary)` | new name, existing value |
+| `--app-size-box` | `16px` | new name, existing value |
+| `--app-radius-box` | `var(--app-radius-rail)` | new name, existing value |
+| `--app-field-w-figure` | `64px` | new size |
+| `--app-radius-word` | `var(--app-radius-rail)` | new name, existing value |
+| `--app-pad-word` | `4px` | new name, existing value |
+| `--focus-outline-offset-inline` | `0px` | new value |
+| `--app-col-page` | `640px` | new name, existing value |
+
+The board's table (`actions-and-places.html`, last section) says what each is for.

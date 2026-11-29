@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Control library 2 · Form controls inside Field · 1366 (approved by Mark 2026-11-29)</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+
+:root {
+  
+  --sheet-ground: #f7f7f4;
+  --sheet-ink: #141414;
+  --sheet-pen-blue: #1f3d7a; 
+  --sheet-bookcloth: #33513b;
+
+  
+  --face-text: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+  --face-grotesk: -apple-system, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+
+  --sheet-size-running-head: 0.75rem;
+  --sheet-size-recipe-name: 2rem;
+  --sheet-size-headnote-prose: 1rem;
+  --sheet-size-table-body: 0.9375rem;
+  --sheet-size-figure-value: 1.25rem;
+  --sheet-size-deviation-words: 0.8125rem;
+  --sheet-size-small-print: 0.75rem;
+
+  
+  --sheet-type-section: 0.875rem; 
+  --sheet-leading-section: 1.35;
+  --sheet-type-label: 0.75rem; 
+  --sheet-type-control: 0.8125rem; 
+  --sheet-leading-control: 1.3; 
+  --sheet-leading-helper: 1.4; 
+  --sheet-leading-figure: 1.1; 
+  --sheet-text-control-min: 24px; 
+  --sheet-type-note: 1rem; 
+  --sheet-leading-note: 1.5;
+  --sheet-note-bullet-size: 5.5px; 
+  --sheet-note-bullet-rise: 2px; 
+  --sheet-leading-title: 1.15; 
+
+  
+  --gap-hair: 2px;
+  --gap-xs: 6px;
+  --gap-s: 12px;
+  --gap-m: 20px;
+  --gap-l: 32px;
+  --gap-xl: 48px;
+  
+  --gap-page: var(--gap-xl);
+
+  
+  --rule-baseline: 1.5px;
+  
+  --rule-hover: 2px;
+  --rule-graduation: 1px;
+  --rule-band-edge: 1px;
+  --rule-tick: 2.5px;
+  --rule-width: 320px; 
+  --measure-prose: 65ch; 
+  
+  --sheet-leading-field: 1.35;
+  --sheet-field-min-h: 26px;
+  --sheet-leading-table: 1.2; 
+  
+  --sheet-hatch-pitch: 4px;
+  --sheet-hatch-stroke: 1.2px;
+
+  
+  --focus-outline-width: var(--rule-hover);
+  --focus-outline-offset: 2px;
+
+  
+  --offset-link-underline: 2px;
+
+  
+  --sheet-size-select-chevron: 5px;
+  --sheet-inset-select-chevron-x: 14px;
+  --sheet-inset-select-chevron-y: 3px;
+  --gap-select-chevron-room: var(--gap-m);
+
+  
+  --rule-ink-field: 1px;
+  --sheet-size-ink-field: 0.9375rem;
+
+  
+  --sheet-field-w-date: 120px;
+  --sheet-field-w-figure: 56px;
+  
+  --gap-field-unit: 4px;
+  
+  --sheet-caption-two-lines: 2.4em;
+  
+  --sheet-caption-two-lines-abs: calc(2.4 * var(--sheet-type-label));
+
+  
+  --sheet-table-cell-pad-x: var(--gap-xs);
+
+  
+
+  
+  --gap-mark-stop: var(--gap-xs);
+  --sheet-size-mark-stop: 0.8125rem;
+
+  
+  --rule-strike: 1.2px;
+  --gap-strike: var(--gap-hair);
+
+  
+  --sheet-size-cross-flag: var(--sheet-size-small-print);
+
+  
+  --gap-uses-chip: var(--gap-xs);
+
+  
+  --rule-tick-hollow: 1px;
+
+  
+  --rule-foot-band: var(--rule-ink-field);
+
+  
+  --sheet-col-batch-cell-min: 96px;
+
+
+  
+  --touch-min: 44px;
+  --touch-stop-width: 44px;
+
+  
+  --sheet-pen-w: 640px;
+  --sheet-track-stop: 186px;
+  --sheet-track-stop-narrow: 216px;
+  --sheet-stop-w: 38px;
+  --sheet-stop-h: 32px;
+  
+  --sheet-control-h: var(--sheet-stop-h);
+  
+  --sheet-touch-stop-height: var(--touch-min);
+  
+  --sheet-caption-line-h: var(--sheet-text-control-min);
+  --sheet-caption-line-h-touch: var(--touch-min);
+  
+  --sheet-seg-pad-y: 5px;
+  --sheet-seg-pad-x: 8px;
+  
+  --sheet-size-lead-mark: var(--sheet-size-mark-stop);
+  
+  --gap-defect-col: var(--gap-m);
+  
+  --sheet-axes-cols-clearance: 12px;
+
+  
+  --app-notebook: #fd5b57;
+  --app-notebook-text: #ed0702;
+  --app-recipe-book: #f18a36;
+  --app-recipe-book-text: #bc5b0d;
+  --app-idea-log: #fdc632;
+  --app-idea-log-text: #976f01;
+  --app-pantry: #76bd78;
+  --app-ingredients: #388b57;
+  --app-ingredients-text: #358452;
+  --app-kitchen: #505db5;
+  --app-blue: #2081ea;
+  --app-blue-text: #1475dd;
+  --app-background: #ffffff;
+  --app-surface-subtle: #f3f4f2;
+  --app-text: #141414;
+  --app-text-secondary: #595959;
+  --app-divider: #d6dad7;
+
+  
+  --app-blue-text-on-subtle: #136ed0;
+  --app-notebook-text-on-subtle: #df0702;
+  --app-recipe-book-text-on-subtle: #b1560c;
+  --app-idea-log-text-on-subtle: #8f6901;
+  --app-ingredients-text-on-subtle: #327d4e;
+
+  
+  --face-hand: 'Caveat', var(--face-text);
+  --size-hand: 1.375rem;
+  --leading-hand: 1.25;
+  --size-hand-min: 1.25rem;
+
+  
+  --app-size-brand: 1.375rem; 
+  --app-size-brand-rule: 6px; 
+  --app-size-title: 2.125rem; 
+  --app-size-recipe-name: 1.5rem; 
+  --app-size-lead-name: 1.75rem; 
+  --app-size-meta: 0.875rem; 
+  --app-size-label: 0.75rem; 
+  --app-tracking-label: 0.08em;
+  --app-size-sprinkle-w: 18px;
+  --app-size-sprinkle-h: 6px;
+  --app-radius-sprinkle: 3px;
+  --app-size-rail-w: 8px;
+  --app-size-rail-h: 56px;
+  --app-radius-rail: 4px;
+  --app-radius-control: 10px; 
+  --app-rule-tally: 2px; 
+  --app-col-standing: 120px; 
+  --app-col-tally: 132px; 
+  --app-rule-nav-active: 3px;
+  --app-rule-row: var(--rule-graduation); 
+  --app-duration: 120ms; 
+
+  
+  --app-size-nav-w: 224px;
+  --app-frame-max: calc(var(--app-size-nav-w) + var(--app-notebook-content-max) + 2 * var(--app-notebook-gutter)); 
+  --app-size-icon: 20px;
+  --app-tilt-sprinkle: -8deg; 
+  --app-size-tab-h: 56px; 
+  --app-size-visually-hidden: 1px; 
+  --app-size-header-h: calc(var(--touch-min) + 2 * var(--gap-xs) + var(--app-rule-row)); 
+  
+  --app-z-notice: 3; 
+  --app-z-scrim: 4; 
+  --app-z-flyout: 5; 
+  --app-z-import-errors: 6; 
+  --app-z-header: 11; 
+  --app-size-import-errors-w: 480px; 
+  --app-import-errors-title-leading: 1.3; 
+  --app-import-errors-leading: 1.5; 
+  --app-scrim: rgba(20, 20, 20, 0.28); 
+  --app-shadow-flyout: 4px 0 16px rgba(20, 20, 20, 0.18); 
+  --app-shadow-notice: 0 4px 16px rgba(20, 20, 20, 0.18); 
+  --app-tilt-menu: 90deg; 
+
+  
+  --app-notebook-gutter: var(--gap-l); 
+  --app-notebook-content-max: 1482px; 
+  --app-notebook-frame-gap: 28px; 
+  --app-notebook-band-rhythm: 24px; 
+  --app-notebook-grid-gap: 40px; 
+  --app-notebook-log-w: 350px; 
+  --app-notebook-gap-tight: 8px; 
+  --app-notebook-band-pad-t-narrow: 16px; 
+  --app-notebook-frame-pad-b-phone: 40px; 
+  --app-notebook-rail-min-h: 32px; 
+  --app-notebook-recipe-rail-gap: 14px; 
+  --app-notebook-name-leading: 1.15; 
+  --app-notebook-size-body: 15px; 
+  --app-notebook-desc-leading: 1.5; 
+  --app-notebook-link-underline-offset: 3px; 
+  --app-notebook-field-pad-x: 10px; 
+  --app-notebook-gap-hairline: 4px; 
+  --app-notebook-details-gap-row: 8px; 
+  --app-notebook-checkbox-size: 16px; 
+  --app-notebook-acts-gap: 10px; 
+  --app-notebook-identity-size: 18px; 
+
+  
+  --app-notebook-log-cell-gap-row: 16px; 
+  --app-notebook-log-head-gap: 18px; 
+  --app-notebook-log-head-outer-gap: 16px; 
+  --app-notebook-log-group-gap: 18px; 
+  --app-notebook-pen-cue-line-h: 20px; 
+
+  
+  --app-notebook-history-head-gap: 10px; 
+  --app-notebook-history-track-top: 27px; 
+  --app-notebook-history-node-w: 168px; 
+  --app-notebook-history-node-gap: 24px; 
+  --app-notebook-history-row-label-h: 16px; 
+  --app-notebook-history-row-mark-h: 12px; 
+  --app-notebook-history-row-name-h: 40px; 
+  --app-notebook-history-name-line-h: 20px; 
+  --app-notebook-history-mark-size: 12px; 
+  --app-notebook-history-ring-inset: 2px; 
+  --app-notebook-history-ring-w: 3.5px; 
+  --app-notebook-history-fade-w: 96px; 
+
+  
+  --sheet-plan-grams-w: 64px; 
+  --sheet-plan-grams-gap: 18px; 
+  --sheet-flag-gap: 8px; 
+  --sheet-remove-gap: 10px; 
+  --sheet-leading-hand: 1; 
+  --sheet-grams-field-w: 52px; 
+
+  
+  --sheet-narrow-row-pad-y: 8px; 
+  --sheet-narrow-step-pad-t: 14px; 
+  --sheet-narrow-step-pad-b: 4px; 
+  --sheet-narrow-name-gap: 10px; 
+
+  
+  --sheet-step-acts-gap: 8px; 
+  --sheet-done-cancel-gap-t: 10px; 
+  --sheet-done-cancel-gap: 16px; 
+  --sheet-open-fields-offset: 4px; 
+  --sheet-changed-line-gap-t: 4px; 
+
+  --app-tracking-name: -0.02em; 
+
+  
+  --sheet-print-page-w: 816px; 
+  --sheet-print-page-h: 1056px; 
+  --sheet-print-margin-x: 72px; 
+  --sheet-print-margin-y: 48px; 
+  --sheet-print-guard: 2px; 
+  --sheet-print-foot-gap: 16px; 
+  --sheet-print-line-h: 32px; 
+  --sheet-print-figure-w: 96px; 
+  --sheet-print-box: 14px; 
+  --sheet-print-datebox-w: 168px; 
+  --sheet-print-datebox-h: 52px;
+  --sheet-print-caption-col: 150px; 
+  --sheet-print-weight-title: 700; 
+  --sheet-print-weight-head: 600; 
+  --sheet-print-weight-cue: 500; 
+  --sheet-print-tracking-caps: 0.04em; 
+  --sheet-print-tracking-foot: 0.02em; 
+  --sheet-print-tracking-title: -0.01em; 
+  --sheet-print-leading-title: 1.1; 
+  --sheet-print-leading-solid: 1; 
+  --sheet-print-leading-anchor: 1.2; 
+  --sheet-print-scale-word-col: 76px; 
+  --sheet-print-scale-num-col: 14px; 
+  --sheet-print-tick-h: 8px; 
+  --sheet-print-tick-end-h: 16px; 
+  --sheet-print-name-pad: 3px; 
+  --sheet-print-clipboard-drop: 96px; 
+  --sheet-print-clipboard-drop-webkit: 90px; 
+
+  
+  --sheet-print-content-w-webkit: 630px; 
+  --sheet-print-content-h-webkit: 900px;
+  --sheet-print-content-w: 672px; 
+  --sheet-print-content-h: 960px;
+  --sheet-print-asmade-col: 84px; 
+  --sheet-print-asmade-w: 72px; 
+  --sheet-print-asmade-h: 24px;
+
+  
+  --sheet-print-step-n-col: 32px;
+  --sheet-print-tag-underline-offset: 3px;
+}
+
+
+.lb{box-sizing:border-box;width:1366px;padding:48px 48px 72px;background:#ffffff;color:#141414;font-family:var(--face-grotesk)}
+.lb-title{margin:0;font:800 34px/40px var(--face-grotesk);letter-spacing:-0.02em}
+.lb-sub{margin:8px 0 0;max-width:1180px;font:400 15px/22px var(--face-grotesk);color:#595959}
+.lb-sec{margin-top:56px;padding-top:14px;border-top:2px solid #141414}
+.lb-sec > h3{margin:0;font:700 22px/28px var(--face-grotesk)}
+.lb-sec > p{margin:4px 0 0;max-width:1180px;font:400 14px/20px var(--face-grotesk);color:#595959}
+.lb-sub2{margin:28px 0 0;font:600 14px/20px var(--face-grotesk);color:#141414}
+.lb-sub2 small{display:block;max-width:1180px;font:400 13px/19px var(--face-grotesk);color:#595959}
+.lb-row{display:flex;flex-wrap:wrap;align-items:flex-start;gap:28px 36px;margin-top:16px}
+.lb-cell{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.lb-tag{font:600 11px/15px var(--face-grotesk);color:#7a2e8e;white-space:nowrap}
+.lb-tag b{font-weight:600;padding:0 5px;margin-left:4px;border-radius:3px;background:#7a2e8e;color:#ffffff}
+.lb-say{max-width:300px;font:400 12px/16px var(--face-grotesk);color:#7a2e8e;white-space:normal}
+.lb-stage{box-sizing:border-box;display:flex;align-items:center;min-height:60px;padding:8px 0}
+.lb-stage--sheet{padding:16px 20px;background:var(--sheet-ground)}
+.lb-stage--frame{display:block;padding:0;border:1px solid #d6dad7;overflow:hidden}
+.lb-stage--bleed{display:block;padding:0;margin-left:-48px;width:1366px}
+.lb-hit{outline:1px dashed #7a2e8e;outline-offset:0}
+.lb-box{box-sizing:border-box;margin-top:20px;padding:14px 18px;border:1px dashed #7a2e8e;border-radius:6px;max-width:1270px;font:400 13px/19px var(--face-grotesk);color:#141414}
+.lb-box h4{margin:0 0 6px;font:700 14px/20px var(--face-grotesk);color:#7a2e8e}
+.lb-box p{margin:0 0 4px}
+.lb-box ul,.lb-box ol{margin:4px 0 0;padding-left:20px}
+.lb-box li{margin:2px 0}
+.lb-box b{font-weight:600}
+.lb-box code{font:400 12px/18px ui-monospace,Menlo,monospace}
+.lb-table{border-collapse:collapse;margin-top:8px;font:400 13px/18px var(--face-grotesk)}
+.lb-table td,.lb-table th{padding:5px 14px 5px 0;border-bottom:1px solid #d6dad7;text-align:left;vertical-align:top}
+.lb-table th{font-weight:600}
+.lb-table code{font:400 12px/18px ui-monospace,Menlo,monospace}
+.asb .shell__head,.asb .shell__rail,.asb .shell__tabs,.asb393 .shell__tabs,.asb .page-status,.asb .page-status-anchor{position:static}
+.asb .shell__rail{height:auto;inset:auto;overflow:visible}
+.asb393 .shell__tabs{position:relative}
+.asb .page-status{margin:0}
+.asb .notebook{display:block;min-height:0;max-width:none;margin:0;padding:0}
+.asb .notebook-body{display:block;margin:0;padding:0}
+.asb .notebook-log{padding:0;width:auto}
+.asb .recipe-page{display:block;min-height:0}
+.sc{--app-blue-hover:#136ed0;--app-blue-pressed:#1163bc;--app-surface-pressed:var(--app-divider);--app-control-edge:var(--app-text-secondary);--app-size-box:16px;--app-radius-box:var(--app-radius-rail);--app-field-w-figure:64px;--app-radius-word:var(--app-radius-rail);--app-pad-word:4px;--focus-outline-offset-inline:0px;--app-col-page:640px;}
+.sc .sc-btn{box-sizing:border-box;appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:center;min-height:var(--touch-min);margin:0;padding:var(--gap-s) var(--gap-m);border:var(--app-rule-row) solid var(--app-blue-text);border-radius:var(--app-radius-control);background:var(--app-blue-text);color:var(--app-background);font-family:var(--face-grotesk);font-size:var(--app-size-meta);font-weight:600;line-height:normal;white-space:nowrap;text-decoration:none;cursor:pointer}
+.sc .sc-btn.is-hover{background:var(--app-blue-hover);border-color:var(--app-blue-hover)}
+.sc .sc-btn.is-pressed, .sc .sc-btn.is-busy{background:var(--app-blue-pressed);border-color:var(--app-blue-pressed)}
+.sc .sc-btn.optb.is-hover{background:var(--app-blue-text);border-color:var(--app-blue-text)}
+.sc .sc-btn.optb.is-pressed{background:var(--app-blue-text-on-subtle);border-color:var(--app-blue-text-on-subtle)}
+.sc .sc-btn.optc.is-hover{background:var(--app-blue-text);border-color:var(--app-blue-text);border-width:var(--rule-hover);padding:calc(var(--gap-s) + var(--app-rule-row) - var(--rule-hover)) calc(var(--gap-m) + var(--app-rule-row) - var(--rule-hover))}
+.sc .sc-btn.optc.is-pressed{background:var(--app-blue-text);border-color:var(--app-blue-text);border-width:var(--rule-hover);padding:calc(var(--gap-s) + var(--app-rule-row) - var(--rule-hover)) calc(var(--gap-m) + var(--app-rule-row) - var(--rule-hover))}
+.sc .sc-btn--outline{background:var(--app-background);color:var(--app-blue-text)}
+.sc .sc-btn--outline.is-hover, .sc .sc-btn--outline.is-pressed, .sc .sc-btn--outline.is-busy{border-color:var(--app-blue-text);border-width:var(--rule-hover);padding:calc(var(--gap-s) + var(--app-rule-row) - var(--rule-hover)) calc(var(--gap-m) + var(--app-rule-row) - var(--rule-hover));background:var(--app-background)}
+.sc .sc-btn--outline.is-pressed, .sc .sc-btn--outline.is-busy{background:var(--app-surface-subtle)}
+.sc .is-focus{outline:var(--focus-outline-width) solid var(--app-text);outline-offset:var(--focus-outline-offset)}
+.sc .sc-link{box-sizing:border-box;appearance:none;-webkit-appearance:none;display:inline-block;margin:0 calc(-1 * var(--app-pad-word));padding:0 var(--app-pad-word);border:none;border-radius:var(--app-radius-word);background:none;color:var(--app-blue-text);font-family:var(--face-grotesk);font-size:var(--app-size-meta);font-weight:600;line-height:var(--sheet-leading-control);text-decoration:underline;text-decoration-thickness:var(--rule-ink-field);text-underline-offset:var(--offset-link-underline);white-space:nowrap;cursor:pointer}
+.sc .sc-link.is-hover{text-decoration-thickness:var(--rule-baseline)}
+.sc .sc-link.is-pressed{text-decoration-thickness:var(--rule-hover)}
+.sc .sc-link.is-current{color:var(--app-text);font-weight:700;text-decoration:none}
+.sc .sc-link--inline{display:inline;margin:0;padding:0;font-size:inherit;font-weight:400;line-height:inherit;white-space:normal}
+.sc .sc-link--inline.is-focus{outline-offset:var(--focus-outline-offset-inline)}
+.sc .sc-link--inline.is-spaced{margin-inline:var(--app-pad-word)}
+.sc .sc-link--back{display:inline-flex;align-items:center;gap:var(--gap-hair);text-decoration:none}
+.sc .sc-link--back span{text-decoration:underline;text-decoration-thickness:var(--rule-ink-field);text-underline-offset:var(--offset-link-underline)}
+.sc .sc-link--back.is-hover span{text-decoration-thickness:var(--rule-baseline)}
+.sc .sc-link--back.is-pressed span{text-decoration-thickness:var(--rule-hover)}
+.sc .sc-link--back svg{width:var(--app-size-icon);height:var(--app-size-icon);flex:none}
+.sc .sc-link[data-look="sheet"]{margin:0;padding:0;border-radius:0;color:var(--sheet-ink);font-size:var(--sheet-size-table-body);font-weight:400;line-height:normal}
+.sc .sc-link[data-look="sheet"].is-current{font-weight:700}
+.sc .sc-h1.is-focus, .sc .sc-lead.is-focus, .sc .sc-h2.is-focus, .sc .sc-h3.is-focus{margin-inline:calc(-1 * var(--app-pad-word));padding-inline:var(--app-pad-word)}
+.sc .sc-words{display:flex;flex-wrap:wrap;align-items:center;gap:var(--gap-m)}
+.sc .sc-hit{display:inline-flex;align-items:center;min-height:var(--touch-min)}
+.sc .sc-status{box-sizing:border-box;display:inline-flex;align-items:center;gap:var(--gap-xs);min-height:var(--touch-min);padding:var(--gap-s) var(--gap-m);border-radius:var(--app-radius-control);background:none;color:var(--app-text);font-family:var(--face-grotesk);font-size:var(--app-size-meta);font-weight:400;line-height:normal;white-space:nowrap;text-decoration:none;cursor:pointer}
+.sc .sc-mark{width:var(--app-size-icon);height:var(--app-size-icon);flex:none;color:var(--app-text)}
+.sc .sc-status.is-hover{background:var(--app-surface-subtle)}
+.sc .sc-status.is-pressed{background:var(--app-surface-pressed)}
+.sc .sc-status.is-current{background:var(--app-surface-subtle);font-weight:600}
+.sc .sc-status.is-attention{border:var(--app-rule-row) solid var(--app-text);padding:calc(var(--gap-s) - var(--app-rule-row)) calc(var(--gap-m) - var(--app-rule-row))}
+.sc .shell__place.is-hover{background:var(--app-surface-subtle)}
+.sc .shell__place.is-pressed{background:var(--app-surface-pressed)}
+.sc .sc-field{box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;gap:var(--app-notebook-gap-hairline);font-family:var(--face-grotesk)}
+.sc .sc-caption{font-size:var(--app-size-label);font-weight:600;letter-spacing:var(--app-tracking-label);line-height:var(--sheet-leading-section);text-transform:uppercase;color:var(--app-text-secondary)}
+.sc .sc-helper{font-size:var(--sheet-type-control);line-height:var(--sheet-leading-helper);color:var(--app-text-secondary);margin:0}
+.sc .sc-feedback{font-size:var(--app-size-label);line-height:var(--sheet-leading-helper);color:var(--app-text-secondary);margin:0}
+.sc .sc-feedback.is-error{font-size:var(--sheet-type-control);font-weight:600;color:var(--app-text)}
+.sc .sc-input{box-sizing:border-box;appearance:none;-webkit-appearance:none;display:block;width:100%;min-height:var(--touch-min);margin:0;padding:var(--app-notebook-field-pad-x);border:var(--app-rule-row) solid var(--app-divider);border-radius:var(--app-radius-control);background-color:var(--app-background);color:var(--app-text);font-family:var(--face-grotesk);font-size:var(--sheet-type-note);font-variant-numeric:tabular-nums;line-height:var(--sheet-leading-field);resize:none;overflow:hidden;white-space:nowrap}
+.sc .sc-input.is-hover{border-width:var(--rule-hover);padding:calc(var(--app-notebook-field-pad-x) + var(--app-rule-row) - var(--rule-hover))}
+.sc .sc-input.is-invalid{border:var(--rule-hover) solid var(--app-text);padding:calc(var(--app-notebook-field-pad-x) + var(--app-rule-row) - var(--rule-hover))}
+.sc .sc-input.is-edge{border-color:var(--app-control-edge)}
+.sc .sc-input.is-blue{color:var(--sheet-pen-blue)}
+.sc .sc-input--figure{width:var(--app-field-w-figure);text-align:right}
+.sc .sc-input--date{width:var(--sheet-field-w-date);height:var(--touch-min);padding-block:0;display:inline-flex;align-items:center}
+.sc .sc-input--prose{min-height:calc(3 * var(--sheet-leading-note) * var(--sheet-type-note) + 2 * var(--app-notebook-field-pad-x) + 2 * var(--app-rule-row));line-height:var(--sheet-leading-note);white-space:pre-wrap;font-variant-numeric:normal}
+.sc .sc-input--menu{padding-right:calc(var(--app-notebook-field-pad-x) + var(--gap-select-chevron-room));background-image:linear-gradient(45deg,transparent 50%,var(--app-text) 50%),linear-gradient(135deg,var(--app-text) 50%,transparent 50%);background-position:calc(100% - var(--sheet-inset-select-chevron-x)) calc(50% - var(--sheet-inset-select-chevron-y) + var(--sheet-size-select-chevron) / 2),calc(100% - var(--sheet-inset-select-chevron-x) + var(--sheet-size-select-chevron)) calc(50% - var(--sheet-inset-select-chevron-y) + var(--sheet-size-select-chevron) / 2);background-size:var(--sheet-size-select-chevron) var(--sheet-size-select-chevron),var(--sheet-size-select-chevron) var(--sheet-size-select-chevron);background-repeat:no-repeat;cursor:pointer}
+.sc .sc-input--menu.is-hover, .sc .sc-input--menu.is-invalid{padding-right:calc(var(--app-notebook-field-pad-x) + var(--gap-select-chevron-room) + var(--app-rule-row) - var(--rule-hover))}
+.sc .sc-unitrow{display:flex;align-items:center;gap:var(--gap-xs)}
+.sc .sc-unit{font-size:var(--app-size-meta);color:var(--app-text-secondary)}
+.sc .sc-list{box-sizing:border-box;margin:var(--gap-hair) 0 0;padding:var(--gap-xs) 0;border:var(--app-rule-row) solid var(--app-divider);border-radius:var(--app-radius-control);background:var(--app-background);font-size:var(--sheet-type-note);line-height:var(--sheet-leading-field)}
+.sc .sc-list div{padding:var(--gap-xs) var(--app-notebook-field-pad-x)}
+.sc .sc-check{box-sizing:border-box;appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;gap:var(--app-notebook-gap-tight);min-height:var(--touch-min);margin:0;padding:0;border:none;border-radius:var(--app-radius-box);background:none;color:var(--app-text);font-family:var(--face-grotesk);font-size:var(--app-size-meta);font-weight:400;line-height:var(--sheet-leading-control);cursor:pointer}
+.sc .sc-box{box-sizing:border-box;flex:none;display:inline-flex;width:var(--app-size-box);height:var(--app-size-box);border:var(--rule-graduation) solid var(--app-control-edge);border-radius:var(--app-radius-box);background:var(--app-background);color:var(--app-blue-text)}
+.sc .sc-box svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:var(--rule-hover);stroke-linecap:round;stroke-linejoin:round}
+.sc .sc-dot{box-sizing:border-box;flex:none;display:inline-flex;align-items:center;justify-content:center;width:var(--app-size-box);height:var(--app-size-box);border:var(--rule-graduation) solid var(--app-control-edge);border-radius:50%;background:var(--app-background)}
+.sc .sc-dot i{display:block;width:calc(var(--app-size-box) / 2);height:calc(var(--app-size-box) / 2);border-radius:50%;background:var(--app-blue-text)}
+.sc .sc-check.is-hover .sc-box, .sc .sc-check.is-hover .sc-dot, .sc .sc-check.is-pressed .sc-box, .sc .sc-check.is-pressed .sc-dot{border-width:var(--rule-hover)}
+.sc .sc-check.is-pressed .sc-box, .sc .sc-check.is-pressed .sc-dot{background:var(--app-surface-subtle)}
+.sc .sc-check.is-invalid .sc-box{border:var(--rule-hover) solid var(--app-text)}
+.sc .sc-box.s13{width:var(--sheet-size-lead-mark);height:var(--sheet-size-lead-mark)}
+.sc .sc-box.s20{width:var(--app-size-icon);height:var(--app-size-icon)}
+.sc .sc-box.is-fill{background:var(--app-blue-text);border-color:var(--app-blue-text);color:var(--app-background)}
+.sc .sc-group{display:flex;flex-direction:column}
+.sc .sc-group--row{flex-direction:row;flex-wrap:wrap;column-gap:var(--gap-defect-col)}
+.sc .sc-head{display:flex;align-items:center;justify-content:space-between;gap:var(--gap-s);min-height:var(--sheet-caption-line-h)}
+.sc .sc-seg{display:inline-flex;isolation:isolate}
+.sc .sc-seg__opt{box-sizing:border-box;position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:var(--touch-stop-width);min-height:var(--touch-min);padding:var(--sheet-seg-pad-y) var(--sheet-seg-pad-x);margin-left:calc(-1 * var(--rule-ink-field));border:var(--rule-ink-field) solid var(--app-control-edge);background:var(--app-background);color:var(--app-text);font-family:var(--face-grotesk);font-size:var(--app-size-meta);line-height:var(--sheet-leading-control);white-space:nowrap;cursor:pointer}
+.sc .sc-seg__opt:first-child{margin-left:0;border-top-left-radius:var(--app-radius-control);border-bottom-left-radius:var(--app-radius-control)}
+.sc .sc-seg__opt:last-child{border-top-right-radius:var(--app-radius-control);border-bottom-right-radius:var(--app-radius-control)}
+.sc .sc-seg__opt.is-picked{z-index:1;background:var(--app-blue-text);border-color:var(--app-blue-text);color:var(--app-background)}
+.sc .sc-seg__opt.is-hover, .sc .sc-seg__opt.is-pressed{z-index:2;border-width:var(--rule-hover);padding:calc(var(--sheet-seg-pad-y) + var(--rule-ink-field) - var(--rule-hover)) calc(var(--sheet-seg-pad-x) + var(--rule-ink-field) - var(--rule-hover))}
+.sc .sc-seg__opt.is-pressed{background:var(--app-surface-subtle)}
+.sc .sc-seg__opt.is-focus{z-index:3}
+.sc .sc-seg--stops .sc-seg__opt{width:var(--touch-stop-width);padding:0}
+.sc .sc-anchors{display:flex;justify-content:space-between;width:var(--sheet-track-stop-narrow);margin-top:var(--gap-hair);font-size:var(--sheet-type-control);color:var(--app-text-secondary)}
+.sc .sc-axis-state{font-size:var(--app-size-label);color:var(--app-text-secondary);margin-right:auto}
+.sc .sc-h1{margin:0;font-family:var(--face-grotesk);font-size:var(--app-size-title);font-weight:800;letter-spacing:var(--app-tracking-name);line-height:var(--app-notebook-name-leading);color:var(--app-text)}
+.sc .sc-lead{margin:0;font-family:var(--face-grotesk);font-size:var(--app-size-lead-name);font-weight:700;letter-spacing:var(--app-tracking-name);line-height:var(--app-notebook-name-leading);color:var(--app-text)}
+.sc .sc-h2{margin:0;font-family:var(--face-grotesk);font-size:var(--app-notebook-identity-size);font-weight:600;line-height:var(--sheet-leading-section);color:var(--app-text)}
+.sc .sc-h3{margin:0;font-family:var(--face-grotesk);font-size:var(--app-size-meta);font-weight:600;line-height:var(--app-notebook-pen-cue-line-h);color:var(--app-text)}
+.sc .sc-h1, .sc .sc-lead, .sc .sc-h2, .sc .sc-h3{width:fit-content;max-width:100%;border-radius:var(--app-radius-word)}
+.sc .sc-body{margin:0;max-width:var(--measure-prose);font-family:var(--face-grotesk);font-size:var(--app-notebook-size-body);line-height:var(--app-notebook-desc-leading);color:var(--app-text)}
+.sc .sc-body--quiet{color:var(--app-text-secondary)}
+.sc .sc-result{margin:0;font-family:var(--face-grotesk);font-size:var(--app-size-meta);line-height:var(--sheet-leading-helper);color:var(--app-text)}
+.sc .sc-advice{max-width:var(--measure-prose)}
+.sc .sc-advice .sc-body{margin-top:var(--gap-hair)}
+.sc .sc-state{box-sizing:border-box;display:flex;align-items:center;column-gap:var(--gap-m);width:var(--app-col-page);padding:var(--gap-m);border:var(--app-rule-row) solid var(--app-text);border-radius:var(--app-radius-control);font-family:var(--face-grotesk)}
+.sc .sc-state__mark{flex:none;width:var(--app-size-lead-name);height:var(--app-size-lead-name);align-self:flex-start;margin-top:var(--gap-hair);color:var(--app-text)}
+.sc .sc-state__words{flex:1 1 auto;min-width:0}
+.sc .sc-state__words .sc-body{margin-top:var(--gap-hair)}
+.sc .sc-state__words .sc-result{margin-top:var(--gap-xs)}
+.sc .sc-choice{box-sizing:border-box;width:var(--app-col-page);margin-top:var(--gap-s);padding:var(--gap-m);border:var(--app-rule-row) solid var(--app-divider);border-radius:var(--app-radius-control);font-family:var(--face-grotesk)}
+.sc .sc-choice__warn{display:flex;align-items:flex-start;gap:var(--gap-xs);margin:var(--gap-xs) 0 0;font-size:var(--app-notebook-size-body);line-height:var(--app-notebook-desc-leading);color:var(--app-text)}
+.sc .sc-choice__warn .sc-mark{margin-top:var(--gap-hair)}
+.sc .sc-acts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--gap-s);margin-top:var(--gap-m)}
+.sc .sc-entries{width:var(--app-col-page);margin:0;padding:0;list-style:none;border-bottom:var(--app-rule-row) solid var(--app-divider)}
+.sc .sc-entry{box-sizing:border-box;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:var(--gap-m);padding:var(--gap-s) 0;border-top:var(--app-rule-row) solid var(--app-divider);font-family:var(--face-grotesk)}
+.sc .sc-entry__what{margin:0;font-size:var(--app-notebook-size-body);font-weight:600;line-height:var(--app-notebook-desc-leading);color:var(--app-text)}
+.sc .sc-entry__acts{display:flex;align-items:center;gap:var(--gap-m)}
+.sc .sc-panel{box-sizing:border-box;padding:var(--gap-page);font-family:var(--face-grotesk);background:var(--app-background)}
+.sc .sc-panel .sc-h1{margin:var(--gap-l) 0 var(--gap-s)}
+.sc .sc-panel .sc-count{margin:var(--gap-s) 0 0;font-size:var(--app-size-meta);font-weight:600;font-variant-numeric:tabular-nums;color:var(--app-text)}
+.sc .sc-panel .sc-acts{margin-top:var(--gap-m)}
+.sc .sc-section{margin-top:var(--gap-l)}
+.sc .sc-section > .sc-h2{margin-bottom:var(--gap-s)}
+.sc .sc-read{box-sizing:border-box;padding:var(--gap-page);background:var(--app-background);font-family:var(--face-grotesk)}
+.sc .sc-read .sc-h1{margin:var(--gap-s) 0 var(--gap-hair);max-width:var(--measure-prose)}
+.sc .sc-read .sc-date{margin:0 0 var(--gap-l);font-size:var(--app-size-meta);color:var(--app-text-secondary)}
+.sc .sc-read .sc-h2{margin:var(--gap-l) 0 var(--gap-xs)}
+.sc .sc-bars{max-width:var(--measure-prose)}
+.sc .sc-bars i{display:block;height:var(--gap-xs);margin:calc(var(--gap-s) + var(--gap-hair)) 0;border-radius:var(--app-radius-sprinkle);background:var(--app-surface-subtle)}
+[hidden]{display:none !important}
+</style>
+</helmet>
+<div style="width: 1366px; height: 6103px; overflow: hidden; box-sizing: border-box;">
+<div class="lb sc"><p class="lb-title">Control library · 2 of 4 · Form controls inside Field</p><p class="lb-sub">v2.1 design round 1 (COMP-02), drawn 2026-11-29 from the confirmed inventory. 1366 only. Every state is a still drawing beside the others. Purple words are notes and are not in the app. No disabled state anywhere (decision 6): a control that cannot act says so in words, or shows busy. Focus is the ink ring, 2px, 2px off, in both looks; on a link inside a sentence it sits on the link. Approved by Mark 2026-11-29, the Invalid look and the Sheet-look link and fold row states included. None of these is built in v2.1 (roadmap decision 17) and no v2.1 page uses one.</p><section class="lb-sec"><h3>Field</h3><p>The frame every form control sits in: caption, an optional helper, the control, and one feedback line. The caption is the App label role (12/600, 0.08em, uppercase, secondary text), 4px above the control. The quiet "Required" hint and an error share one place: the error replaces the hint and never adds a second line. Not interactive itself.</p><div class="lb-row"><div class="lb-cell"><span class="lb-tag">Without helper · rest</span><div class="lb-stage " style=""><div class="sc-field" style="width:280px"><span class="sc-caption">Recipe name</span><textarea rows="1" class="sc-input " tabindex="0" >Pineapple</textarea></div></div></div><div class="lb-cell"><span class="lb-tag">With helper · rest</span><div class="lb-stage " style=""><div class="sc-field" style="width:280px"><span class="sc-caption">Recipe description</span><p class="sc-helper">A line or two a reader sees first.</p><textarea rows="1" class="sc-input sc-input--prose" tabindex="0" ></textarea></div></div><span class=lb-say>Helper: 13/400, secondary text, between caption and control.</span></div><div class="lb-cell"><span class="lb-tag">Required</span><div class="lb-stage " style=""><div class="sc-field" style="width:280px"><span class="sc-caption">Recipe name</span><textarea rows="1" class="sc-input " tabindex="0" ></textarea><p class="sc-feedback">Required</p></div></div><span class=lb-say>"Required": 12/400, secondary text.</span></div><div class="lb-cell"><span class="lb-tag">Invalid</span><div class="lb-stage " style=""><div class="sc-field" style="width:280px"><span class="sc-caption">Recipe name</span><textarea rows="1" class="sc-input is-invalid" tabindex="0" ></textarea><p class="sc-feedback is-error">Enter a recipe name.</p></div></div><span class=lb-say>The message takes the hint's place: 13/600, ink. The control's border goes to 2px ink. No red: words and weight carry it.</span></div></div></section><section class="lb-sec"><h3>Text field</h3><p>One line of typed entry. One App look (decision 1): white, 1px divider border, 10px radius, 10px padding, 16px text, 44 tall. A one-line field is a one-row textarea, as built, so the iPad keeps Tab. Typed words are App ink. No disabled, no read-only.</p><div class="lb-sub2">Text</div><div class="lb-row"><div class="lb-cell"><span class="lb-tag">Rest, empty</span><div class="lb-stage " style=""><div class="sc-field" style="width:280px"><span class="sc-caption">Recipe name</span><textarea rows="1" class="sc-input " tabindex="0" ></textarea></div></div></div><div class="lb-cell"><span class="lb-tag">Hover</span><div class="lb-stage " style=""><div class="sc-field" style="width:280px"><span class="sc-caption">Recipe name</span><textarea rows="1" class="sc-input is-hover" tabindex="0" ></textarea></div></div><span class=lb-say>Border 2px, padding gives up 1: the built rule.</span></div><div class="lb-cell"><span class="lb-tag">Focus</span><div class="lb-stage " style=""><div class="sc-field" style="width:280px"><span class="sc-caption">Recipe name</span><textarea rows="1" class="sc-input is-focus" tabindex="0" ></textarea></div></div><span class=lb-say>Ink ring.</span></div><div class="lb-cell"><span class="lb-tag">Filled</span><div class="lb-stage " style=""><div class="sc-field" style="width:280px"><span class="sc-caption">Recipe name</span><textarea rows="1" class="sc-input " tabindex="0" >Olive Oil Ice Cream, circulator</textarea></div></div></div></div><div class="lb-row"><div class="lb-cell"><span class="lb-tag">Required</span><div class="lb-stage " style=""><div class="sc-field" style="width:280px"><span class="sc-caption">Version</span><textarea rows="1" class="sc-input " tabindex="0" ></textarea><p class="sc-feedback">Required</p></div></div></div><div class="lb-cell"><span class="lb-tag">Invalid</span><div class="lb-stage " style=""><div class="sc-field" style="width:280px"><span class="sc-caption">Version</span><textarea rows="1" class="sc-input is-invalid" tabindex="0" ></textarea><p class="sc-feedback is-error">Enter a version.</p></div></div></div><div class="lb-cell"><span class="lb-tag">Filled, long</span><div class="lb-stage " style=""><div class="sc-field" style="width:280px"><span class="sc-caption">Recipe name</span><textarea rows="1" class="sc-input " tabindex="0" >Mexican Chocolate with toasted milk powder and cinnamon</textarea></div></div><span class=lb-say>One line, scrolled to the caret; never wraps.</span></div></div><div class="lb-sub2">Number with unit<small>A short figure, right-aligned, tabular, with its unit word beside the box in secondary text. Measured on this board in WebKit: "−12.5" needs 37px of the box's 42px inside.</small></div><div class="lb-row"><div class="lb-cell"><span class="lb-tag">Rest, empty</span><div class="lb-stage " style=""><div class="sc-field" style="width:150px"><span class="sc-caption">Duration</span><span class="sc-unitrow"><textarea rows="1" class="sc-input sc-input--figure " tabindex="0" ></textarea><span class="sc-unit">minutes</span></span></div></div></div><div class="lb-cell"><span class="lb-tag">Filled</span><div class="lb-stage " style=""><div class="sc-field" style="width:150px"><span class="sc-caption">Duration</span><span class="sc-unitrow"><textarea rows="1" class="sc-input sc-input--figure " tabindex="0" >42</textarea><span class="sc-unit">minutes</span></span></div></div></div><div class="lb-cell"><span class="lb-tag">Filled, signed</span><div class="lb-stage " style=""><div class="sc-field" style="width:150px"><span class="sc-caption">Out of machine</span><span class="sc-unitrow"><textarea rows="1" class="sc-input sc-input--figure " tabindex="0" >−12.5</textarea><span class="sc-unit">°C</span></span></div></div></div><div class="lb-cell"><span class="lb-tag">Hover</span><div class="lb-stage " style=""><div class="sc-field" style="width:150px"><span class="sc-caption">Duration</span><span class="sc-unitrow"><textarea rows="1" class="sc-input sc-input--figure is-hover" tabindex="0" >42</textarea><span class="sc-unit">minutes</span></span></div></div></div><div class="lb-cell"><span class="lb-tag">Focus</span><div class="lb-stage " style=""><div class="sc-field" style="width:150px"><span class="sc-caption">Duration</span><span class="sc-unitrow"><textarea rows="1" class="sc-input sc-input--figure is-focus" tabindex="0" >42</textarea><span class="sc-unit">minutes</span></span></div></div></div><div class="lb-cell"><span class="lb-tag">Invalid</span><div class="lb-stage " style=""><div class="sc-field" style="width:190px"><span class="sc-caption">Out of machine</span><span class="sc-unitrow"><textarea rows="1" class="sc-input sc-input--figure is-invalid" tabindex="0" >−x</textarea><span class="sc-unit">°C</span></span><p class="sc-feedback is-error">Enter a temperature, such as −6, or leave blank.</p></div></div></div></div><div class="lb-sub2">Date<small>The browser's own date control in the field's box. Measured on this board in WebKit: a filled date needs 95.3px inside; the box gives 98. So the date keeps its 120 (--sheet-field-w-date). In Chrome the date fits too but its calendar button is cut off (the control wants 137 inside). The iPad's own date control is device-unverified.</small></div><div class="lb-row"><div class="lb-cell"><span class="lb-tag">Rest, empty</span><div class="lb-stage " style=""><div class="sc-field" style="width:150px"><span class="sc-caption">Churned</span><input type="date" class="sc-input sc-input--date " value="" tabindex="0"></div></div></div><div class="lb-cell"><span class="lb-tag">Filled</span><div class="lb-stage " style=""><div class="sc-field" style="width:150px"><span class="sc-caption">Churned</span><input type="date" class="sc-input sc-input--date " value="2026-11-12" tabindex="0"></div></div></div><div class="lb-cell"><span class="lb-tag">Hover</span><div class="lb-stage " style=""><div class="sc-field" style="width:150px"><span class="sc-caption">Churned</span><input type="date" class="sc-input sc-input--date is-hover" value="2026-11-12" tabindex="0"></div></div></div><div class="lb-cell"><span class="lb-tag">Focus</span><div class="lb-stage " style=""><div class="sc-field" style="width:150px"><span class="sc-caption">Churned</span><input type="date" class="sc-input sc-input--date is-focus" value="2026-11-12" tabindex="0"></div></div></div><div class="lb-cell"><span class="lb-tag">Required</span><div class="lb-stage " style=""><div class="sc-field" style="width:150px"><span class="sc-caption">Churned</span><input type="date" class="sc-input sc-input--date " value="" tabindex="0"><p class="sc-feedback">Required</p></div></div></div><div class="lb-cell"><span class="lb-tag">Invalid</span><div class="lb-stage " style=""><div class="sc-field" style="width:190px"><span class="sc-caption">Churned</span><input type="date" class="sc-input sc-input--date is-invalid" value="" tabindex="0"><p class="sc-feedback is-error">Enter the date you churned.</p></div></div></div></div><div class="lb-box"><h4>What one field look costs, for Mark's eye</h4><ul><li>Decision 1 gives every field 10px padding; the log's number and date fields were sized for 6px (56 and 120). Measured here: the date still fits its 120; a number box needs 64 (one token to add), since "−12.5" needs 37px and 56 leaves 34. The log's row of Churned, Out of machine and Duration then takes 120 + 120 + 64, leaving 46 of its 350 column for the two gaps, so it still stands on one line. Nothing changes in v2.1 (the log is not swapped, COMP-04).</li><li>The field's border is the divider grey as built: 1.41:1 against white. It is found by its caption, and hover, focus and invalid all add weight. Drawn as built; the darker control edge is shown under Menu for comparison only.</li></ul></div></section><section class="lb-sec"><h3>Prose field</h3><p>Several lines of the maker's words. Always boxed in the App (decision 3): the Text field's box, three lines tall when empty, growing with its content, no resize grip. Typed in the grotesk at 16px with the note leading (1.5); the saved words are shown in the hand elsewhere, never typed in it.</p><div class="lb-row"><div class="lb-cell"><span class="lb-tag">Rest, empty</span><div class="lb-stage " style=""><div class="sc-field" style="width:280px"><span class="sc-caption">At the machine</span><textarea rows="1" class="sc-input sc-input--prose" tabindex="0" ></textarea></div></div></div><div class="lb-cell"><span class="lb-tag">Hover</span><div class="lb-stage " style=""><div class="sc-field" style="width:280px"><span class="sc-caption">At the machine</span><textarea rows="1" class="sc-input sc-input--prose is-hover" tabindex="0" ></textarea></div></div></div><div class="lb-cell"><span class="lb-tag">Focus</span><div class="lb-stage " style=""><div class="sc-field" style="width:280px"><span class="sc-caption">At the machine</span><textarea rows="1" class="sc-input sc-input--prose is-focus" tabindex="0" ></textarea></div></div></div><div class="lb-cell"><span class="lb-tag">Filled</span><div class="lb-stage " style=""><div class="sc-field" style="width:280px"><span class="sc-caption">At the machine</span><textarea rows="1" class="sc-input sc-input--prose" tabindex="0" >Churned slowly today. The base was colder than usual going in, about 2 °C.</textarea></div></div></div></div><div class="lb-row"><div class="lb-cell"><span class="lb-tag">Filled, grown</span><div class="lb-stage " style=""><div class="sc-field" style="width:280px"><span class="sc-caption">How did it turn out?</span><div class="sc-input sc-input--prose" style="white-space:normal">Churned slowly today. The base was colder than usual going in, about 2 °C. Texture came out smoother than batch 2, with less ice on the second day. Sweetness is right. The olive oil is clear but not loud.</div></div></div><span class=lb-say>Five lines: the box grows; nothing scrolls inside it.</span></div><div class="lb-cell"><span class="lb-tag">Required</span><div class="lb-stage " style=""><div class="sc-field" style="width:280px"><span class="sc-caption">Why</span><textarea rows="1" class="sc-input sc-input--prose" tabindex="0" ></textarea><p class="sc-feedback">Required</p></div></div></div><div class="lb-cell"><span class="lb-tag">Invalid</span><div class="lb-stage " style=""><div class="sc-field" style="width:280px"><span class="sc-caption">Why</span><textarea rows="1" class="sc-input sc-input--prose is-invalid" tabindex="0" ></textarea><p class="sc-feedback is-error">Enter a version.</p></div></div><span class=lb-say>Sample message from the build; a prose field has no error of its own today.</span></div></div><div class="lb-box"><h4>Decided · Mark, 2026-11-29 · the colour of typed words in an App field</h4><p>App ink (--app-text) in every App field. The log's four prose fields and the version's Why type in sheet pen blue today; that is their built look until their pages are swapped (COMP-04).</p></div></section><section class="lb-sec"><h3>Menu</h3><p>Picking one from a long or changing list. The Text field's box with the built two-triangle chevron in App ink; the list itself stays the browser's. It shows the picked value. On the iPad the built Select parks focus beside the menu, and the ring is drawn on the menu.</p><div class="lb-row"><div class="lb-cell"><span class="lb-tag">Rest, a value shown</span><div class="lb-stage " style=""><div class="sc-field" style="width:180px"><span class="sc-caption">Category</span><select class="sc-input sc-input--menu " tabindex="0"><option>All</option></select></div></div></div><div class="lb-cell"><span class="lb-tag">Hover</span><div class="lb-stage " style=""><div class="sc-field" style="width:180px"><span class="sc-caption">Category</span><select class="sc-input sc-input--menu is-hover" tabindex="0"><option>All</option></select></div></div></div><div class="lb-cell"><span class="lb-tag">Focus</span><div class="lb-stage " style=""><div class="sc-field" style="width:180px"><span class="sc-caption">Category</span><select class="sc-input sc-input--menu is-focus" tabindex="0"><option>All</option></select></div></div></div><div class="lb-cell"><span class="lb-tag">Picked value</span><div class="lb-stage " style=""><div class="sc-field" style="width:180px"><span class="sc-caption">Style</span><select class="sc-input sc-input--menu " tabindex="0"><option>Philadelphia</option></select></div></div></div><div class="lb-cell"><span class="lb-tag">Invalid</span><div class="lb-stage " style=""><div class="sc-field" style="width:180px"><span class="sc-caption">Style</span><select class="sc-input sc-input--menu is-invalid" tabindex="0"><option>No style</option></select><p class="sc-feedback is-error">Required</p></div></div><span class=lb-say>Sample: no menu has an error today.</span></div></div><div class="lb-row"><div class="lb-cell"><span class="lb-tag">Open</span><div class="lb-stage " style=""><div class="sc-field" style="width:180px"><span class="sc-caption">Style</span><select class="sc-input sc-input--menu is-focus" tabindex="0"><option>Philadelphia</option></select><div class="sc-list" style="width:100%"><div>No style</div><div>Philadelphia</div><div>French</div><div>Gelato</div><div>Sorbet</div></div></div></div><span class=lb-say>The list is the browser's own and is not designed: this box only stands in for it. On the iPad it is the system picker.</span></div><div class="lb-cell"><span class="lb-tag">For comparison only: the control edge on a field</span><div class="lb-stage " style=""><div class="sc-field" style="width:180px"><span class="sc-caption">Category</span><select class="sc-input sc-input--menu is-edge" tabindex="0"><option>All</option></select></div></div><span class=lb-say>Border --app-control-edge (#595959, 7.00:1). Not proposed: fields stay as built.</span></div></div></section><section class="lb-sec"><h3>Checkbox, and the Chip toggle's box: one drawing</h3><p>One yes or no. Decision 5: grey border (--app-control-edge, 1px), 4px corner, an app-blue tick (the blue companion, 2px stroke, round ends) on white. The word is 14/400 in App ink; the row is the 44px target. The same box leads a Chip toggle.</p><div class="lb-row"><div class="lb-cell"><span class="lb-tag">Rest</span><div class="lb-stage " style=""><label class="sc-check "><span class="sc-box "></span>Skipped</label></div></div><div class="lb-cell"><span class="lb-tag">Hover</span><div class="lb-stage " style=""><label class="sc-check is-hover"><span class="sc-box "></span>Skipped</label></div><span class=lb-say>Box border 2px, as built.</span></div><div class="lb-cell"><span class="lb-tag">Pressed</span><div class="lb-stage " style=""><label class="sc-check is-pressed"><span class="sc-box "></span>Skipped</label></div><span class=lb-say>On the subtle surface.</span></div><div class="lb-cell"><span class="lb-tag">Focus</span><div class="lb-stage " style=""><label class="sc-check is-focus"><span class="sc-box "></span>Skipped</label></div><span class=lb-say>Ring round box and word.</span></div><div class="lb-cell"><span class="lb-tag">Checked</span><div class="lb-stage " style=""><label class="sc-check "><span class="sc-box "><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"></path></svg></span>Skipped</label></div></div><div class="lb-cell"><span class="lb-tag">Checked, hover</span><div class="lb-stage " style=""><label class="sc-check is-hover"><span class="sc-box "><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"></path></svg></span>Skipped</label></div></div><div class="lb-cell"><span class="lb-tag">Checked, focus</span><div class="lb-stage " style=""><label class="sc-check is-focus"><span class="sc-box "><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"></path></svg></span>Skipped</label></div></div><div class="lb-cell"><span class="lb-tag">Invalid</span><div class="lb-stage " style=""><label class="sc-check is-invalid"><span class="sc-box "></span>Skipped</label></div><span class=lb-say>Box border 2px ink, with the Field's message.</span></div></div><div class="lb-box"><h4>Decided · Mark, 2026-11-29 · the box's one size</h4><p>16px (--app-size-box) for the checkbox, the chip's box and the radio's dot.</p></div></section><section class="lb-sec"><h3>Radio</h3><p>Picking one from a short list set out as a list. A dot the box's size with the same grey border; picked is a blue companion dot half as wide inside it. No stand-alone radio exists today. Invalid is said on the group, in the Field's feedback line.</p><div class="lb-row"><div class="lb-cell"><span class="lb-tag">Rest</span><div class="lb-stage " style=""><label class="sc-check "><span class="sc-dot"></span>Right in the middle</label></div></div><div class="lb-cell"><span class="lb-tag">Hover</span><div class="lb-stage " style=""><label class="sc-check is-hover"><span class="sc-dot"></span>Right in the middle</label></div></div><div class="lb-cell"><span class="lb-tag">Pressed</span><div class="lb-stage " style=""><label class="sc-check is-pressed"><span class="sc-dot"></span>Right in the middle</label></div></div><div class="lb-cell"><span class="lb-tag">Focus</span><div class="lb-stage " style=""><label class="sc-check is-focus"><span class="sc-dot"></span>Right in the middle</label></div></div><div class="lb-cell"><span class="lb-tag">Picked</span><div class="lb-stage " style=""><label class="sc-check "><span class="sc-dot"><i></i></span>Right in the middle</label></div></div><div class="lb-cell"><span class="lb-tag">Picked, focus</span><div class="lb-stage " style=""><label class="sc-check is-focus"><span class="sc-dot"><i></i></span>Right in the middle</label></div></div></div><div class="lb-row"><div class="lb-cell"><span class="lb-tag">A group, one picked</span><div class="lb-stage " style=""><div class="sc-field"><span class="sc-caption">Kind</span><div class="sc-group"><label class="sc-check "><span class="sc-dot"><i></i></span>Right in the middle</label><label class="sc-check "><span class="sc-dot"></span>Low to high</label></div></div></div></div><div class="lb-cell"><span class="lb-tag">A group, invalid</span><div class="lb-stage " style=""><div class="sc-field"><span class="sc-caption">Kind</span><div class="sc-group"><label class="sc-check "><span class="sc-dot"></span>Right in the middle</label><label class="sc-check "><span class="sc-dot"></span>Low to high</label></div><p class="sc-feedback is-error">Required</p></div></div><span class=lb-say>The message only; the dots do not change.</span></div></div></section><section class="lb-sec"><h3>Segmented</h3><p>Picking one of two to four short words (two and three exist today). Options are joined (decision 2): one hairline between neighbours, 10px corners on the outside only, grey border (--app-control-edge), 44 tall, 14/400. Picked fills the blue companion with a white word and sits on top. As built in the record pen (measured: border 1px rgb(89, 89, 89), outer corners 10, inner 0).</p><div class="lb-sub2">Without Clear<small>The pick can be changed, not taken away.</small></div><div class="lb-row"><div class="lb-cell"><span class="lb-tag">Rest, none picked</span><div class="lb-stage " style=""><div class="sc-field" style=""><div class="sc-head" style="width:100%"><span class="sc-caption">Melt style</span></div><div class="sc-seg"><label class="sc-seg__opt  ">Watery, weeping</label><label class="sc-seg__opt  ">Creamy puddle</label><label class="sc-seg__opt  ">Stable foam</label></div></div></div></div><div class="lb-cell"><span class="lb-tag">Picked</span><div class="lb-stage " style=""><div class="sc-field" style=""><div class="sc-head" style="width:100%"><span class="sc-caption">Melt style</span></div><div class="sc-seg"><label class="sc-seg__opt  ">Watery, weeping</label><label class="sc-seg__opt is-picked ">Creamy puddle</label><label class="sc-seg__opt  ">Stable foam</label></div></div></div></div><div class="lb-cell"><span class="lb-tag">Hover on an option</span><div class="lb-stage " style=""><div class="sc-field" style=""><div class="sc-head" style="width:100%"><span class="sc-caption">Melt style</span></div><div class="sc-seg"><label class="sc-seg__opt  ">Watery, weeping</label><label class="sc-seg__opt is-picked ">Creamy puddle</label><label class="sc-seg__opt  is-hover">Stable foam</label></div></div></div><span class=lb-say>Border 2px in place, above its neighbours: as built.</span></div><div class="lb-cell"><span class="lb-tag">Pressed</span><div class="lb-stage " style=""><div class="sc-field" style=""><div class="sc-head" style="width:100%"><span class="sc-caption">Melt style</span></div><div class="sc-seg"><label class="sc-seg__opt  ">Watery, weeping</label><label class="sc-seg__opt is-picked ">Creamy puddle</label><label class="sc-seg__opt  is-pressed">Stable foam</label></div></div></div><span class=lb-say>On the subtle surface.</span></div></div><div class="lb-row"><div class="lb-cell"><span class="lb-tag">Focus on an option</span><div class="lb-stage " style=""><div class="sc-field" style=""><div class="sc-head" style="width:100%"><span class="sc-caption">Melt style</span></div><div class="sc-seg"><label class="sc-seg__opt  is-focus">Watery, weeping</label><label class="sc-seg__opt  ">Creamy puddle</label><label class="sc-seg__opt  ">Stable foam</label></div></div></div></div><div class="lb-cell"><span class="lb-tag">Focus on the picked option</span><div class="lb-stage " style=""><div class="sc-field" style=""><div class="sc-head" style="width:100%"><span class="sc-caption">Melt style</span></div><div class="sc-seg"><label class="sc-seg__opt  ">Watery, weeping</label><label class="sc-seg__opt is-picked is-focus">Creamy puddle</label><label class="sc-seg__opt  ">Stable foam</label></div></div></div></div><div class="lb-cell"><span class="lb-tag">Invalid</span><div class="lb-stage " style=""><div class="sc-field" style=""><div class="sc-head" style="width:100%"><span class="sc-caption">Kind</span></div><div class="sc-seg"><label class="sc-seg__opt  ">Right in the middle</label><label class="sc-seg__opt  ">Low to high</label></div><p class="sc-feedback is-error">Required</p></div></div><span class=lb-say>On the group, with its message. The options do not change.</span></div><div class="lb-cell"><span class="lb-tag">Two options</span><div class="lb-stage " style=""><div class="sc-field" style=""><div class="sc-head" style="width:100%"><span class="sc-caption">At draw</span></div><div class="sc-seg"><label class="sc-seg__opt is-picked ">Nothing to note</label><label class="sc-seg__opt  ">Not evaluated</label></div></div></div></div></div><div class="lb-sub2">With Clear<small>Once something is picked, Clear stands at the end of the caption line as a Word. The caption line keeps its height, so picking moves nothing.</small></div><div class="lb-row"><div class="lb-cell"><span class="lb-tag">None picked: no Clear</span><div class="lb-stage " style=""><div class="sc-field" style="width:260px"><div class="sc-head" style="width:100%"><span class="sc-caption">At draw</span></div><div class="sc-seg"><label class="sc-seg__opt  ">Nothing to note</label><label class="sc-seg__opt  ">Not evaluated</label></div></div></div></div><div class="lb-cell"><span class="lb-tag">Picked</span><div class="lb-stage " style=""><div class="sc-field" style="width:260px"><div class="sc-head" style="width:100%"><span class="sc-caption">At draw</span><button type="button" class="sc-link " data-look="app" tabindex="0">Clear</button></div><div class="sc-seg"><label class="sc-seg__opt is-picked ">Nothing to note</label><label class="sc-seg__opt  ">Not evaluated</label></div></div></div></div><div class="lb-cell"><span class="lb-tag">Picked, the longest words</span><div class="lb-stage " style=""><div class="sc-field" style=""><div class="sc-head" style="width:100%"><span class="sc-caption">Exit consistency</span><button type="button" class="sc-link " data-look="app" tabindex="0">Clear</button></div><div class="sc-seg"><label class="sc-seg__opt  ">Smooth ribbon</label><label class="sc-seg__opt  ">Wet, soupy</label><label class="sc-seg__opt is-picked ">Chunky, separated</label></div></div></div><span class=lb-say>No group of four exists today; three is the most.</span></div></div></section><section class="lb-sec"><h3>Axis mark</h3><p>A scale's five stops (the tasting battery). It follows the Segmented: five joined 44 by 44 boxes on the 216 track, picked filled. The caption line carries the picked stop in brackets and Clear; the words under the track name its ends, and its middle on a core scale.</p><div class="lb-sub2">Core scale<small>Numbered stops; ends and middle named.</small></div><div class="lb-row"><div class="lb-cell"><span class="lb-tag">Rest (cleared)</span><div class="lb-stage " style=""><div class="sc-field"><div class="sc-head" style="width:var(--sheet-track-stop-narrow)"><span class="sc-caption">Hardness</span></div><div class="sc-seg sc-seg--stops"><label class="sc-seg__opt  ">1</label><label class="sc-seg__opt  ">2</label><label class="sc-seg__opt  ">3</label><label class="sc-seg__opt  ">4</label><label class="sc-seg__opt  ">5</label></div><div class="sc-anchors"><span>soft</span><span>right</span><span>hard</span></div></div></div></div><div class="lb-cell"><span class="lb-tag">Picked</span><div class="lb-stage " style=""><div class="sc-field"><div class="sc-head" style="width:var(--sheet-track-stop-narrow)"><span class="sc-caption">Hardness</span><span class="sc-axis-state">(4)</span><button type="button" class="sc-link " data-look="app" tabindex="0">Clear</button></div><div class="sc-seg sc-seg--stops"><label class="sc-seg__opt  ">1</label><label class="sc-seg__opt  ">2</label><label class="sc-seg__opt  ">3</label><label class="sc-seg__opt is-picked ">4</label><label class="sc-seg__opt  ">5</label></div><div class="sc-anchors"><span>soft</span><span>right</span><span>hard</span></div></div></div></div><div class="lb-cell"><span class="lb-tag">Hover on a stop</span><div class="lb-stage " style=""><div class="sc-field"><div class="sc-head" style="width:var(--sheet-track-stop-narrow)"><span class="sc-caption">Hardness</span><span class="sc-axis-state">(4)</span><button type="button" class="sc-link " data-look="app" tabindex="0">Clear</button></div><div class="sc-seg sc-seg--stops"><label class="sc-seg__opt  ">1</label><label class="sc-seg__opt  is-hover">2</label><label class="sc-seg__opt  ">3</label><label class="sc-seg__opt is-picked ">4</label><label class="sc-seg__opt  ">5</label></div><div class="sc-anchors"><span>soft</span><span>right</span><span>hard</span></div></div></div></div><div class="lb-cell"><span class="lb-tag">Pressed</span><div class="lb-stage " style=""><div class="sc-field"><div class="sc-head" style="width:var(--sheet-track-stop-narrow)"><span class="sc-caption">Hardness</span><span class="sc-axis-state">(4)</span><button type="button" class="sc-link " data-look="app" tabindex="0">Clear</button></div><div class="sc-seg sc-seg--stops"><label class="sc-seg__opt  ">1</label><label class="sc-seg__opt  is-pressed">2</label><label class="sc-seg__opt  ">3</label><label class="sc-seg__opt is-picked ">4</label><label class="sc-seg__opt  ">5</label></div><div class="sc-anchors"><span>soft</span><span>right</span><span>hard</span></div></div></div></div><div class="lb-cell"><span class="lb-tag">Focus</span><div class="lb-stage " style=""><div class="sc-field"><div class="sc-head" style="width:var(--sheet-track-stop-narrow)"><span class="sc-caption">Hardness</span><span class="sc-axis-state">(4)</span><button type="button" class="sc-link " data-look="app" tabindex="0">Clear</button></div><div class="sc-seg sc-seg--stops"><label class="sc-seg__opt  ">1</label><label class="sc-seg__opt  ">2</label><label class="sc-seg__opt  ">3</label><label class="sc-seg__opt is-picked is-focus">4</label><label class="sc-seg__opt  ">5</label></div><div class="sc-anchors"><span>soft</span><span>right</span><span>hard</span></div></div></div></div></div><div class="lb-sub2">Recipe's own scale<small>A Low to high scale: no numbers on the stops, only its two ends named, as built since 2026-11-16.</small></div><div class="lb-row"><div class="lb-cell"><span class="lb-tag">Rest (cleared)</span><div class="lb-stage " style=""><div class="sc-field"><div class="sc-head" style="width:var(--sheet-track-stop-narrow)"><span class="sc-caption">Chocolate</span></div><div class="sc-seg sc-seg--stops"><label class="sc-seg__opt  "></label><label class="sc-seg__opt  "></label><label class="sc-seg__opt  "></label><label class="sc-seg__opt  "></label><label class="sc-seg__opt  "></label></div><div class="sc-anchors"><span>faint</span><span>deep</span></div></div></div></div><div class="lb-cell"><span class="lb-tag">Picked</span><div class="lb-stage " style=""><div class="sc-field"><div class="sc-head" style="width:var(--sheet-track-stop-narrow)"><span class="sc-caption">Chocolate</span><span class="sc-axis-state">(5)</span><button type="button" class="sc-link " data-look="app" tabindex="0">Clear</button></div><div class="sc-seg sc-seg--stops"><label class="sc-seg__opt  "></label><label class="sc-seg__opt  "></label><label class="sc-seg__opt  "></label><label class="sc-seg__opt  "></label><label class="sc-seg__opt is-picked "></label></div><div class="sc-anchors"><span>faint</span><span>deep</span></div></div></div></div><div class="lb-cell"><span class="lb-tag">Focus</span><div class="lb-stage " style=""><div class="sc-field"><div class="sc-head" style="width:var(--sheet-track-stop-narrow)"><span class="sc-caption">Chocolate</span></div><div class="sc-seg sc-seg--stops"><label class="sc-seg__opt  is-focus"></label><label class="sc-seg__opt  "></label><label class="sc-seg__opt  "></label><label class="sc-seg__opt  "></label><label class="sc-seg__opt  "></label></div><div class="sc-anchors"><span>faint</span><span>deep</span></div></div></div></div></div></section><section class="lb-sec"><h3>Chip toggle</h3><p>Marking one of several that may all apply (problems). A button (aria-pressed) drawn as the Checkbox's box and a word; on is the tick. The word never bolds and the button never fills.</p><div class="lb-row"><div class="lb-cell"><span class="lb-tag">Rest</span><div class="lb-stage " style=""><button type="button" class="sc-check " aria-pressed="false" tabindex="0"><span class="sc-box"></span>Coarse, icy</button></div></div><div class="lb-cell"><span class="lb-tag">Hover</span><div class="lb-stage " style=""><button type="button" class="sc-check is-hover" aria-pressed="false" tabindex="0"><span class="sc-box"></span>Coarse, icy</button></div></div><div class="lb-cell"><span class="lb-tag">Pressed</span><div class="lb-stage " style=""><button type="button" class="sc-check is-pressed" aria-pressed="false" tabindex="0"><span class="sc-box"></span>Coarse, icy</button></div></div><div class="lb-cell"><span class="lb-tag">Focus</span><div class="lb-stage " style=""><button type="button" class="sc-check is-focus" aria-pressed="false" tabindex="0"><span class="sc-box"></span>Coarse, icy</button></div></div><div class="lb-cell"><span class="lb-tag">On</span><div class="lb-stage " style=""><button type="button" class="sc-check " aria-pressed="true" tabindex="0"><span class="sc-box"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"></path></svg></span>Coarse, icy</button></div></div><div class="lb-cell"><span class="lb-tag">On, focus</span><div class="lb-stage " style=""><button type="button" class="sc-check is-focus" aria-pressed="true" tabindex="0"><span class="sc-box"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"></path></svg></span>Coarse, icy</button></div></div></div><div class="lb-row"><div class="lb-cell"><span class="lb-tag">Several, two on</span><div class="lb-stage " style=""><div class="sc-field"><span class="sc-h3">Any problems?</span><div class="sc-group sc-group--row"><button type="button" class="sc-check " aria-pressed="true" tabindex="0"><span class="sc-box"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"></path></svg></span>Coarse, icy</button><button type="button" class="sc-check " aria-pressed="false" tabindex="0"><span class="sc-box"></span>Sandy, gritty</button><button type="button" class="sc-check " aria-pressed="false" tabindex="0"><span class="sc-box"></span>Gummy, elastic</button><button type="button" class="sc-check " aria-pressed="true" tabindex="0"><span class="sc-box"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"></path></svg></span>Greasy film</button></div></div></div><span class=lb-say>The group's heading is the Block heading (14/600), not a caption, so it does not read as one more item.</span></div></div><div class="lb-box"><h4>Changed against today, for Mark's eye</h4><p>Today a marked chip fills its 13px box blue with no tick. Decision 5 makes the box and the checkbox one drawing with an app-blue tick, so a marked chip here is a white box with a blue tick. A segmented option and a scale stop still fill when picked.</p></div></section></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1366, "height": 6103}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

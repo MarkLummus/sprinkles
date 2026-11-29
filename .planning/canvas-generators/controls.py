@@ -1,5 +1,5 @@
 # Sid, 2026-11-29 (v2.1 design round 1, COMP-02: the whole control library in one pass; the brief is .planning/notes/2026-11-29-v21-control-inventory-draft.md at 85d8b2ab).
-# Four NEW boards on a new canvas page, "v2.1 control library". DRAWN, NOT APPROVED. 1366 only.
+# Four boards on the canvas page "v2.1 control library". APPROVED by Mark 2026-11-29 (look-v21-control-library-settled, decide-v21-lib-sheet-link-and-fold-states); snapshot 018. 1366 only.
 #   LIB_Actions   Button (Filled, Outline, Word), Link (Inline, Standalone, Back), the Place as built (bar, fly-out, tab row), the Bar status item with its five Status marks.
 #   LIB_Forms     Field, Text field (text, number with unit, date), Prose field, Menu, Checkbox, Radio, Segmented, Axis mark, Chip toggle.
 #   LIB_Pieces    Heading, State block, In-place choice, Entry row, State panel, Result line, Page notice, Fold row, Reading layout, Announcer.
@@ -216,9 +216,8 @@ def built_css():
 def board_css(built): return resolve_media(TOK, 1366, True) + (built_css() if built else '') + NOTE + LIB + '[hidden]{display:none !important}'
 
 # ---- layout helpers ---------------------------------------------------------------------------------------------------------------------------------------------------------------
-SETTLED = True   # hover, pressed and busy in the App are decided (Mark, 2026-11-29); the Sheet looks and the built fold rows are not part of that answer
 def cell(tag, html, say=None, stage='', style='', flag=None):
-    if flag == 'proposed' and SETTLED and re.match(r'(Hover|Pressed|Busy)', tag) and 'fold-row' not in html: flag = None
+    if flag == 'proposed': flag = None   # nothing drawn on these boards is proposed any longer: Mark approved them as drawn, 2026-11-29 (the Invalid look on look-v21-control-library-settled; the Sheet-look link and both fold rows on decide-v21-lib-sheet-link-and-fold-states)
     f = f'<b>{flag}</b>' if flag else ''
     return f'<div class="lb-cell"><span class="lb-tag">{tag}{f}</span><div class="lb-stage {stage}" style="{style}">{html}</div>{f"<span class=lb-say>{say}</span>" if say else ""}</div>'
 def row(*cells): return '<div class="lb-row">' + ''.join(cells) + '</div>'
@@ -231,7 +230,7 @@ def decide(n, title, options, rec, why):
 def decided(title, text): return box(f'Decided · Mark, 2026-11-29 · {title}', f'<p>{text}</p>')
 PROP = '<b>proposed</b>'
 def board(title, subtitle, *parts): return f'<div class="lb sc"><p class="lb-title">{title}</p><p class="lb-sub">{subtitle}</p>{"".join(parts)}</div>'
-SUBTITLE = 'v2.1 design round 1 (COMP-02), drawn 2026-11-29 from the confirmed inventory. 1366 only. Every state is a still drawing beside the others. Purple words are notes and are not in the app; a purple "proposed" marks a value Mark has not approved. No disabled state anywhere (decision 6): a control that cannot act says so in words, or shows busy. Focus is the ink ring, 2px, 2px off, in both looks; on a link inside a sentence it sits on the link. Settled to Mark\'s answers of 2026-11-29; waits for his look before the snapshot.'
+SUBTITLE = 'v2.1 design round 1 (COMP-02), drawn 2026-11-29 from the confirmed inventory. 1366 only. Every state is a still drawing beside the others. Purple words are notes and are not in the app. No disabled state anywhere (decision 6): a control that cannot act says so in words, or shows busy. Focus is the ink ring, 2px, 2px off, in both looks; on a link inside a sentence it sits on the link. Approved by Mark 2026-11-29, the Invalid look and the Sheet-look link and fold row states included.'
 
 # ---- the Status marks: the shell's own icon grammar (viewBox 24, stroke 1.5, no fill, drawn 20px) --------------------------------------------------------------------------------
 def svg(inner, cls='sc-mark'): return f'<svg class="{cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">{inner}</svg>'
@@ -305,7 +304,7 @@ def build_actions():
         row(cell('Settled · rounded 4px, 4px room each side', WORDS(word('Clear', 'is-focus') + link('Privacy and network policy', 'is-focus')), 'The word takes a 4px corner and 4px room each side (--app-pad-word, taken back by a negative margin so the word does not move); the ring, 2px off, follows. Letters to ring: 6px each side, about 6 above and below. As built it was 2px each side.'),
             cell('For scale · a 10px control', obtn('Clear', 'is-focus'), 'As built.')),
         decided('the focus ring on a word or a link', 'Rounded, with room. App words, links and focused headings take a 4px corner (--app-radius-word) and 4px room each side inside the ring (--app-pad-word), so the ring stands 6px off the letters. Words and links in a row stand 20px apart (--gap-m), which leaves 12px clear of the ring. The Fold row in the App look takes the 10px control corner (board 3): no App ring is square, save the Segmented and Axis mark exception in the rule below. A link and a fold row on Sheet ground keep the square ring (board 4).'),
-        box('Rule · The Round Ring Rule (Mark, 2026-11-29)', '<p><b>In the App look every focus ring has rounded corners. The only exceptions are two of the library\'s own, named below; a builder can reach no other.</b></p><ul><li><b>How the library forces it.</b> The ring is an outline, and an outline takes the corner of the element it is drawn on. So every App component that can take focus carries a corner of its own: the control corner (--app-radius-control, 10px) on a box, a field, a place or a full row; the word corner (--app-radius-word, 4px) on a word, a link, a heading that takes focus, and the box-and-word row of a checkbox, a radio or a chip.</li><li><b>The smallest corner allowed is 4px</b>, carried by --app-radius-word. Nothing that takes focus in the App look may compute to less on any corner.</li><li><b>The floor.</b> The library\'s one focus rule also sets that corner at no weight, <code>:where(:focus-visible) { border-radius: var(--app-radius-word) }</code> inside the App look, so a new component that forgets its corner still gets a rounded ring. A component\'s own corner always wins over the floor.</li><li><b>The exception (Mark, 2026-11-29).</b> A Segmented option and an Axis mark stop keep the ring of their own joined shape: an end option 10px on its outer corners and square on its inner ones, a middle option square (board 2).</li><li><b>What a test can check</b> (Phase 13\'s scan): render each library control in the App look, give it focus, find the box that draws the ring, and fail if any of its four computed corner radii is under 4px, or if a component sets <code>border-radius: 0</code> on a box that draws a ring. It skips Segmented and Axis mark by name, and nothing else. Measured on these boards in WebKit and Chrome: ' + SWEEP_SAYS + '</li></ul><p style="margin-top:6px">The Sheet look is outside this rule: its ring is square (Mark, 2026-11-29; board 4).</p>'))
+        box('Rule · The Round Ring Rule (Mark, 2026-11-29)', '<p><b>In the App look every focus ring has rounded corners. The only exceptions are two of the library\'s own, named below; a builder can reach no other.</b></p><ul><li><b>How the library forces it.</b> The ring is an outline, and an outline takes the corner of the element it is drawn on. So every App component that can take focus carries a corner of its own: the control corner (--app-radius-control, 10px) on a box, a field, a place or a full row; the word corner (--app-radius-word, 4px) on a word, a link, a heading that takes focus, and the box-and-word row of a checkbox, a radio or a chip.</li><li><b>The smallest corner allowed is 4px</b>, carried by --app-radius-word. Nothing that takes focus in the App look may compute to less on any corner.</li><li><b>Open, for Phase 13 planning: a fallback.</b> Not drawn, not tested and not decided: the library\'s one focus rule could also set the word corner at no weight, <code>:where(:focus-visible) { border-radius: var(--app-radius-word) }</code> inside the App look, so a new component that forgets its corner still gets a rounded ring. As written it would round a middle Segmented option and break the exception below, so either the two excepted controls opt out or the fallback goes. The rule does not depend on it.</li><li><b>The exception (Mark, 2026-11-29).</b> A Segmented option and an Axis mark stop keep the ring of their own joined shape: an end option 10px on its outer corners and square on its inner ones, a middle option square (board 2).</li><li><b>What a test can check</b> (Phase 13\'s scan): render each library control in the App look, give it focus, find the box that draws the ring, and fail if any of its four computed corner radii is under 4px, or if a component sets <code>border-radius: 0</code> on a box that draws a ring. It skips Segmented and Axis mark by name, and nothing else. Measured on these boards in WebKit and Chrome: ' + SWEEP_SAYS + '</li></ul><p style="margin-top:6px">The Sheet look is outside this rule: its ring is square (Mark, 2026-11-29; board 4).</p>'))
     linksec = sec('Link', 'Going somewhere. Visited is the same as rest, on purpose. Three variants.',
         sub('Standalone', 'A word or phrase on its own line or in a row. The one drawing above.'),
         row(*states(link, 'Privacy and network policy'), cell('Current', link('Privacy and network policy', 'is-current'), 'The page you are on: bold ink, no underline, not a link (aria-current), as the upright list\'s row in view is built.'),
@@ -515,7 +514,6 @@ def build_pieces():
 
 # ==== board 4: Sheet looks ===========================================================================================================================================================
 def build_sheet():
-    global SETTLED; SETTLED = False
     sw = MEAS['sweep']; n = len(sw); folds = sum(x.count('button.fold-row') for r in sw for x in [' '.join(r['onSheet'])]); rules = sum(' '.join(r['onSheet']).count('button.graduated-rule') for r in sw)
     other = sorted({x for r in sw for k in ('onSheet', 'showChanges') for x in r.get(k, []) if 'fold-row' not in x and 'graduated-rule' not in x})
     assert not other, other
@@ -550,10 +548,10 @@ def build_sheet():
         box('By measurement and by decision 4', '<ul><li><b>Button</b> (Filled, Outline, Word): no button stands on the read Sheet or in print. The paper column\'s Cancel, Save batch, Done and Done differently are App (decision 4).</li><li><b>Text field, Prose field, Menu, Checkbox, Radio, Segmented, Axis mark, Chip toggle, Field:</b> every one stands on the editors\' paper column or in the App; the paper column is all App look (decision 4).</li><li><b>Place, Bar status item, Status mark, State block, In-place choice, Entry row, State panel, Result line, Page notice, Reading layout:</b> App only. The Announcer has no look.</li></ul>'))
     return board('Control library · 4 of 4 · Sheet looks', SUBTITLE + ' The Sheet look is drawn only for the read Sheet and print, and only where a Sheet uses the control.', measured, linksec, foldsec, headsec, none)
 
-TITLES = {'LIB_Actions': 'Control library 1 · Actions and places · Button, Link, Place as built, Bar status item · 1366 (2026-11-29; settled to Mark\'s answers, for his look)',
-          'LIB_Forms': 'Control library 2 · Form controls inside Field · 1366 (2026-11-29; settled to Mark\'s answers, for his look)',
-          'LIB_Pieces': 'Control library 3 · Page pieces · 1366 (2026-11-29; settled to Mark\'s answers, for his look)',
-          'LIB_Sheet': 'Control library 4 · Sheet looks · 1366 (2026-11-29; settled to Mark\'s answers, for his look)'}
+TITLES = {'LIB_Actions': 'Control library 1 · Actions and places · Button, Link, Place as built, Bar status item · 1366 (approved by Mark 2026-11-29)',
+          'LIB_Forms': 'Control library 2 · Form controls inside Field · 1366 (approved by Mark 2026-11-29)',
+          'LIB_Pieces': 'Control library 3 · Page pieces · 1366 (approved by Mark 2026-11-29)',
+          'LIB_Sheet': 'Control library 4 · Sheet looks · 1366 (approved by Mark 2026-11-29)'}
 BUILD = (('LIB_Actions', build_actions, True), ('LIB_Forms', build_forms, False), ('LIB_Pieces', build_pieces, True), ('LIB_Sheet', build_sheet, True))
 PAGE_NAME = 'v2.1 control library'
 
@@ -580,6 +578,6 @@ if __name__ == '__main__':
             fn = key + '.dc.html'; w, h = sizes[key]; B[fn] = {**dict(page=page, x=x, y=0), **B.get(fn, {}), 'w': w, 'h': h, 'title': TITLES[key]}
             if fn not in c['order']: c['order'].append(fn)
             x = B[fn]['x'] + w + 240
-        N['lib-title'] = {**dict(x=0, y=-300, maxW=6000), **N.get('lib-title', {}), **dict(text='v2.1 design round 1: the whole control library in one pass (COMP-02; settled to Mark\'s answers of 2026-11-29; waits for his look)', kind='title1', page=page)}
+        N['lib-title'] = {**dict(x=0, y=-300, maxW=6000), **N.get('lib-title', {}), **dict(text='v2.1 design round 1: the whole control library in one pass (COMP-02; approved by Mark 2026-11-29)', kind='title1', page=page)}
         if 'lib-title' not in c['noteOrder']: c['noteOrder'].append('lib-title')
         json.dump(c, open(out + '/project/canvas.json', 'w'), indent=1, ensure_ascii=False); print(page, sizes)

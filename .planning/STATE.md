@@ -6,10 +6,10 @@ current_phase: 13
 current_phase_name: The component library
 status: planning
 stopped_at: context exhaustion at 75% (2026-11-29)
-last_updated: "2026-11-29T21:12:54.671Z"
+last_updated: "2026-11-29T21:56:37.376Z"
 last_activity: 2026-11-29
 last_activity_desc: Roadmap v2.1 revised (component library added as Phase 13; Phases 13 to 18)
-state_head: 23f7e8976be6bd6629323129841bfc19a48a9d6a
+state_head: ccdb1c6b8967425e11e5a816bc1015670f5b96a2
 progress:
   total_phases: 6
   completed_phases: 0
@@ -258,6 +258,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 261128-vhx | Churn date not required when correcting or tasting a saved batch that has none | 2026-11-28 | 89ce07b3 | [261128-vhx-churn-date-not-required-on-a-saved-batch](./quick/261128-vhx-churn-date-not-required-on-a-saved-batch/) |
 | 2 | Record Mark's answers to control library decisions 4, 5, 8 and 10 in the v2.1 control inventory, with Sid's corrections | 2026-11-29 | 85d8b2ab | — |
 | 3 | Record Mark's nine answers on the v2.1 control library boards in the inventory note and roadmap | 2026-11-29 | 7eb9281e | — |
+| 4 | Mark the Phase 13 design gate in ROADMAP.md as drawn, approved and snapshotted as sketch 018 | 2026-11-29 | ccdb1c6b | — |
 
 ### Roadmap Evolution
 

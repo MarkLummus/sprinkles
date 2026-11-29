@@ -6,10 +6,10 @@ current_phase: 13
 current_phase_name: The component library
 status: planning
 stopped_at: v2.1 roadmap approved; design round 1 (the control library) is next
-last_updated: "2026-11-29T16:44:20.000Z"
+last_updated: "2026-11-29T20:25:33.460Z"
 last_activity: 2026-11-29
 last_activity_desc: Roadmap v2.1 revised (component library added as Phase 13; Phases 13 to 18)
-state_head: bd96f4d393f5ff36e32107758f5da75c33fdefd8
+state_head: 7eb9281ee1ff3de51a91e8ceb90c3109e80dcfcc
 progress:
   total_phases: 6
   completed_phases: 0
@@ -256,6 +256,8 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | # | Description | Date | Commit | Directory |
 |---|-------------|------|--------|-----------|
 | 261128-vhx | Churn date not required when correcting or tasting a saved batch that has none | 2026-11-28 | 89ce07b3 | [261128-vhx-churn-date-not-required-on-a-saved-batch](./quick/261128-vhx-churn-date-not-required-on-a-saved-batch/) |
+| 2 | Record Mark's answers to control library decisions 4, 5, 8 and 10 in the v2.1 control inventory, with Sid's corrections | 2026-11-29 | 85d8b2ab | — |
+| 3 | Record Mark's nine answers on the v2.1 control library boards in the inventory note and roadmap | 2026-11-29 | 7eb9281e | — |
 
 ### Roadmap Evolution
 

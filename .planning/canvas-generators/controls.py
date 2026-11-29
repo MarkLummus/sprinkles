@@ -34,6 +34,7 @@ PROPOSED = [
     ('--app-size-box', '16px', 'the one size of the checkbox, the chip\'s box and the radio\'s dot. The value --app-notebook-checkbox-size already carries.', 'new name, existing value'),
     ('--app-radius-box', 'var(--app-radius-rail)', 'the box\'s 4px corner (Mark, decision 5). The rail mark\'s own value.', 'new name, existing value'),
     ('--app-field-w-figure', '64px', 'a number field beside its unit. 56 held "−12.5" at 6px padding; the one App field has 10px, so the box needs 8 more.', 'NEW SIZE'),
+    ('--app-radius-word', 'var(--app-radius-rail)', 'the corner of a word, a link or a heading, which shows only as the corner of its focus ring. 4px, the rail mark\'s own value. As built a word has no radius and its ring is square.', 'new name, existing value'),
     ('--app-col-page', '640px', 'the one column of a page that is read and acted on (the State block, the Entry rows, the In-place choice). The value --sheet-pen-w carries.', 'new name, existing value'),
 ]
 PROP_DECL = ''.join('%s:%s;' % (n, v) for n, v, _, _ in PROPOSED)
@@ -52,17 +53,17 @@ LIB = '''
 .sc-btn--outline.is-pressed,.sc-btn--outline.is-busy{background:var(--app-surface-subtle)}
 .is-focus{outline:var(--focus-outline-width) solid var(--app-text);outline-offset:var(--focus-outline-offset)}
 
-.sc-link{box-sizing:border-box;appearance:none;-webkit-appearance:none;display:inline-block;margin:0;padding:0;border:none;border-radius:0;background:none;color:var(--app-blue-text);font-family:var(--face-grotesk);font-size:var(--app-size-meta);font-weight:600;line-height:var(--sheet-leading-control);text-decoration:underline;text-decoration-thickness:var(--rule-ink-field);text-underline-offset:var(--offset-link-underline);white-space:nowrap;cursor:pointer}
+.sc-link{box-sizing:border-box;appearance:none;-webkit-appearance:none;display:inline-block;margin:0;padding:0;border:none;border-radius:var(--app-radius-word);background:none;color:var(--app-blue-text);font-family:var(--face-grotesk);font-size:var(--app-size-meta);font-weight:600;line-height:var(--sheet-leading-control);text-decoration:underline;text-decoration-thickness:var(--rule-ink-field);text-underline-offset:var(--offset-link-underline);white-space:nowrap;cursor:pointer}
 .sc-link.is-hover{text-decoration-thickness:var(--rule-baseline)}
 .sc-link.is-pressed{text-decoration-thickness:var(--rule-hover)}
 .sc-link.is-current{color:var(--app-text);font-weight:700;text-decoration:none}
-.sc-link--inline{font-size:inherit;font-weight:400;line-height:inherit;white-space:normal}
+.sc-link--inline{display:inline;font-size:inherit;font-weight:400;line-height:inherit;white-space:normal}
 .sc-link--back{display:inline-flex;align-items:center;gap:var(--gap-hair);text-decoration:none}
 .sc-link--back span{text-decoration:underline;text-decoration-thickness:var(--rule-ink-field);text-underline-offset:var(--offset-link-underline)}
 .sc-link--back.is-hover span{text-decoration-thickness:var(--rule-baseline)}
 .sc-link--back.is-pressed span{text-decoration-thickness:var(--rule-hover)}
 .sc-link--back svg{width:var(--app-size-icon);height:var(--app-size-icon);flex:none}
-.sc-link[data-look="sheet"]{color:var(--sheet-ink);font-size:var(--sheet-size-table-body);font-weight:400;line-height:normal}
+.sc-link[data-look="sheet"]{border-radius:0;color:var(--sheet-ink);font-size:var(--sheet-size-table-body);font-weight:400;line-height:normal}
 .sc-link[data-look="sheet"].is-current{font-weight:700}
 .sc-hit{display:inline-flex;align-items:center;min-height:var(--touch-min)}
 
@@ -126,7 +127,7 @@ LIB = '''
 .sc-lead{margin:0;font-family:var(--face-grotesk);font-size:var(--app-size-lead-name);font-weight:700;letter-spacing:var(--app-tracking-name);line-height:var(--app-notebook-name-leading);color:var(--app-text)}
 .sc-h2{margin:0;font-family:var(--face-grotesk);font-size:var(--app-notebook-identity-size);font-weight:600;line-height:var(--sheet-leading-section);color:var(--app-text)}
 .sc-h3{margin:0;font-family:var(--face-grotesk);font-size:var(--app-size-meta);font-weight:600;line-height:var(--app-notebook-pen-cue-line-h);color:var(--app-text)}
-.sc-h1,.sc-lead,.sc-h2,.sc-h3{width:fit-content;max-width:100%}
+.sc-h1,.sc-lead,.sc-h2,.sc-h3{width:fit-content;max-width:100%;border-radius:var(--app-radius-word)}
 .sc-body{margin:0;max-width:var(--measure-prose);font-family:var(--face-grotesk);font-size:var(--app-notebook-size-body);line-height:var(--app-notebook-desc-leading);color:var(--app-text)}
 .sc-body--quiet{color:var(--app-text-secondary)}
 .sc-result{margin:0;font-family:var(--face-grotesk);font-size:var(--app-size-meta);line-height:var(--sheet-leading-helper);color:var(--app-text)}
@@ -255,6 +256,8 @@ def rail_place(slug, cls='', style=''):
     return h if not style else h.replace('<a ', f'<a style="{style}" ', 1)
 FOCUS = 'outline:var(--focus-outline-width) solid var(--app-text);outline-offset:var(--focus-outline-offset)'
 
+WRAPNOTE = 'Measured on this board, WebKit and Chrome alike: one closed ring per line, every corner rounded. The two rings do not join.'
+
 def build_actions():
     P = MEAS['pointer']
     filled = sec('Button · Filled', 'The one main action on a page. Blue companion fill and border, white label 14/600, 10px radius, 44px floor, 12 by 20 padding: the Notebook\'s and Home\'s filled action as built (measured 44 tall, border 1px rgb(20, 117, 221)). One look; Record batch in the log keeps its grey border until that page is swapped (COMP-04).',
@@ -277,17 +280,24 @@ def build_actions():
         sub('The App\'s three drawings today, as built', 'The built stylesheet, the build\'s own classes.'),
         row(*[cell(t, asb(h), s) for t, h, s, c in built3]),
         sub('The one drawing', 'Today 2 with nothing left to the browser: blue companion (--app-blue-text), 14/600 (--app-size-meta), underline 1px (--rule-ink-field) 2px off (--offset-link-underline). The word is its own height; a 44px hit area stands behind it from 724 up.'),
-        row(*states(word, 'Clear', say=('', 'Underline 1.5px (--rule-baseline), as .text-control does today.', 'Underline 2px (--rule-hover).', 'Ink ring round the word.')),
+        row(*states(word, 'Clear', say=('', 'Underline 1.5px (--rule-baseline), as .text-control does today.', 'Underline 2px (--rule-hover).', 'Ink ring round the word, 4px corners (--app-radius-word, proposed).')),
             cell('Hit area', f'<span class="sc-hit lb-hit">{word("Clear")}</span>', 'The dashed box is the 44px target, not drawn in the app.'),
             cell('Real words', word('Clear') + '&nbsp;&nbsp;&nbsp;&nbsp;' + word('Correct') + '&nbsp;&nbsp;&nbsp;&nbsp;' + word('Rename') + '&nbsp;&nbsp;&nbsp;&nbsp;' + word('Record another'))),
         decide('2', 'the word\'s one drawing', [('A', 'Today 2 made exact: blue companion, 14/600, underline 1px, 2px off. Drawn above.'), ('B', 'Today 1: ink, 13/400. Quieter, and the same as a link on the Sheet, so on a white page nothing but the underline says it can be pressed.'), ('C', 'Today 3: as A with the underline 3px off and its thickness left to the browser.')], 'A',
-               'A is already the commonest App drawing, reads as pressable at arm\'s length, and states every value, so WebKit and Chrome draw the same line.'))
+               'A is already the commonest App drawing, reads as pressable at arm\'s length, and states every value, so WebKit and Chrome draw the same line.'),
+        sub('The focus ring on a word or a link', 'Measured in the built app, WebKit and Chrome: the one ring (2px ink, 2px off) follows its control\'s corner. On a 10px control it is already rounded; on a word (Rename, radius 0) it is square in both engines.'),
+        row(cell('As built · square', word('Clear', 'is-focus').replace('class="', 'style="border-radius:0" class="', 1) + '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + link('Privacy and network policy', 'is-focus').replace('class="', 'style="border-radius:0" class="', 1)),
+            cell('Rounded · 4px', word('Clear', 'is-focus') + '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + link('Privacy and network policy', 'is-focus'), 'The word takes a 4px corner; the ring, 2px off, follows it. Drawn on every Focus cell of these boards.', flag='proposed'),
+            cell('For scale · a 10px control', obtn('Clear', 'is-focus'), 'As built.')),
+        decide('7', 'the focus ring on a word or a link', [('A', 'Rounded: App words, links and focused headings take a 4px corner (--app-radius-word, the rail mark\'s value), so their ring is rounded like every other ring. Drawn on these boards.'), ('B', 'Square, as built in both engines. Nothing new.')], 'A',
+               'A adds no new value and makes one ring family. Two things stay square under A: a link on a Sheet-ground page, because the Sheet has no rounded corner anywhere, and the built fold row, until its page is swapped (COMP-04). An inline link that wraps is shown under Link, Inline.'))
     linksec = sec('Link', 'Going somewhere. Visited is the same as rest, on purpose. Three variants.',
         sub('Standalone', 'A word or phrase on its own line or in a row. The one drawing above.'),
         row(*states(link, 'Privacy and network policy'), cell('Current', link('Privacy and network policy', 'is-current'), 'The page you are on: bold ink, no underline, not a link (aria-current), as the upright list\'s row in view is built.'),
             cell('Real words', link('Open batch') + '&nbsp;&nbsp;&nbsp;&nbsp;' + link('Open version') + '&nbsp;&nbsp;&nbsp;&nbsp;' + link('Enter Sheet code'))),
         sub('Inline', 'Inside a sentence. Takes the sentence\'s size and weight 400, in the blue companion with the same underline. The sentence is a sample; the policy\'s wording is round 2\'s.'),
-        row(*[cell(n, f'<p class="sc-body" style="max-width:300px">What is sent is listed in the <a class="sc-link sc-link--inline {c}" tabindex="0">Privacy and network policy</a>.</p>', flag=f) for n, c, f in (('Rest', '', None), ('Hover', 'is-hover', 'proposed'), ('Pressed', 'is-pressed', 'proposed'), ('Focus', 'is-focus', None))]),
+        row(*[cell(n, f'<p class="sc-body" style="max-width:300px">What is sent is listed in the <a class="sc-link sc-link--inline {c}" tabindex="0">Privacy and network policy</a>.</p>', flag=f) for n, c, f in (('Rest', '', None), ('Hover', 'is-hover', 'proposed'), ('Pressed', 'is-pressed', 'proposed'), ('Focus', 'is-focus', None))],
+            cell('Focus · wrapped over two lines', '<p class="sc-body" id="wrapfocus" style="max-width:250px">What is sent is listed in the <a class="sc-link sc-link--inline is-focus" tabindex="0">Privacy and network policy</a>.</p>', WRAPNOTE)),
         sub('Back', 'The way back from a page that is read. The Standalone link with one mark before it: a chevron in the shell\'s icon grammar (20px box, 1.5 stroke). The word names where it goes. "This device" is a working name; the page\'s name is still open (surfaces brief, decision 1).'),
         row(*states(back, 'This device')))
     # the Place, as built

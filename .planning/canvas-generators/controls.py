@@ -35,6 +35,8 @@ PROPOSED = [
     ('--app-radius-box', 'var(--app-radius-rail)', 'the box\'s 4px corner (Mark, decision 5). The rail mark\'s own value.', 'new name, existing value'),
     ('--app-field-w-figure', '64px', 'a number field beside its unit. 56 held "−12.5" at 6px padding; the one App field has 10px, so the box needs 8 more.', 'NEW SIZE'),
     ('--app-radius-word', 'var(--app-radius-rail)', 'the corner of a word, a link or a heading, which shows only as the corner of its focus ring. 4px, the rail mark\'s own value. As built a word has no radius and its ring is square.', 'new name, existing value'),
+    ('--app-pad-word', '4px', 'the room a word or a link keeps on each side inside its focus ring, taken back by an equal negative margin so the word does not move. The value --gap-field-unit carries.', 'new name, existing value'),
+    ('--focus-outline-offset-inline', '0px', 'the ring\'s distance from a link inside a sentence, where the ring must stay inside the word space. Everywhere else the ring keeps --focus-outline-offset (2px).', 'NEW VALUE, only if decision 8 goes to B'),
     ('--app-col-page', '640px', 'the one column of a page that is read and acted on (the State block, the Entry rows, the In-place choice). The value --sheet-pen-w carries.', 'new name, existing value'),
 ]
 PROP_DECL = ''.join('%s:%s;' % (n, v) for n, v, _, _ in PROPOSED)
@@ -53,18 +55,22 @@ LIB = '''
 .sc-btn--outline.is-pressed,.sc-btn--outline.is-busy{background:var(--app-surface-subtle)}
 .is-focus{outline:var(--focus-outline-width) solid var(--app-text);outline-offset:var(--focus-outline-offset)}
 
-.sc-link{box-sizing:border-box;appearance:none;-webkit-appearance:none;display:inline-block;margin:0;padding:0;border:none;border-radius:var(--app-radius-word);background:none;color:var(--app-blue-text);font-family:var(--face-grotesk);font-size:var(--app-size-meta);font-weight:600;line-height:var(--sheet-leading-control);text-decoration:underline;text-decoration-thickness:var(--rule-ink-field);text-underline-offset:var(--offset-link-underline);white-space:nowrap;cursor:pointer}
+.sc-link{box-sizing:border-box;appearance:none;-webkit-appearance:none;display:inline-block;margin:0 calc(-1 * var(--app-pad-word));padding:0 var(--app-pad-word);border:none;border-radius:var(--app-radius-word);background:none;color:var(--app-blue-text);font-family:var(--face-grotesk);font-size:var(--app-size-meta);font-weight:600;line-height:var(--sheet-leading-control);text-decoration:underline;text-decoration-thickness:var(--rule-ink-field);text-underline-offset:var(--offset-link-underline);white-space:nowrap;cursor:pointer}
 .sc-link.is-hover{text-decoration-thickness:var(--rule-baseline)}
 .sc-link.is-pressed{text-decoration-thickness:var(--rule-hover)}
 .sc-link.is-current{color:var(--app-text);font-weight:700;text-decoration:none}
-.sc-link--inline{display:inline;font-size:inherit;font-weight:400;line-height:inherit;white-space:normal}
+.sc-link--inline{display:inline;margin:0;padding:0;font-size:inherit;font-weight:400;line-height:inherit;white-space:normal}
+.sc-link--inline.is-focus{outline-offset:var(--focus-outline-offset-inline)}
+.sc-link--inline.is-spaced{margin-inline:var(--app-pad-word)}
 .sc-link--back{display:inline-flex;align-items:center;gap:var(--gap-hair);text-decoration:none}
 .sc-link--back span{text-decoration:underline;text-decoration-thickness:var(--rule-ink-field);text-underline-offset:var(--offset-link-underline)}
 .sc-link--back.is-hover span{text-decoration-thickness:var(--rule-baseline)}
 .sc-link--back.is-pressed span{text-decoration-thickness:var(--rule-hover)}
 .sc-link--back svg{width:var(--app-size-icon);height:var(--app-size-icon);flex:none}
-.sc-link[data-look="sheet"]{border-radius:0;color:var(--sheet-ink);font-size:var(--sheet-size-table-body);font-weight:400;line-height:normal}
+.sc-link[data-look="sheet"]{margin:0;padding:0;border-radius:0;color:var(--sheet-ink);font-size:var(--sheet-size-table-body);font-weight:400;line-height:normal}
 .sc-link[data-look="sheet"].is-current{font-weight:700}
+.sc-h1.is-focus,.sc-lead.is-focus,.sc-h2.is-focus,.sc-h3.is-focus{margin-inline:calc(-1 * var(--app-pad-word));padding-inline:var(--app-pad-word)}
+.sc-words{display:flex;flex-wrap:wrap;align-items:center;gap:var(--gap-m)}
 .sc-hit{display:inline-flex;align-items:center;min-height:var(--touch-min)}
 
 .sc-status{box-sizing:border-box;display:inline-flex;align-items:center;gap:var(--gap-xs);min-height:var(--touch-min);padding:var(--gap-s) var(--gap-m);border-radius:var(--app-radius-control);background:none;color:var(--app-text);font-family:var(--face-grotesk);font-size:var(--app-size-meta);font-weight:400;line-height:normal;white-space:nowrap;text-decoration:none;cursor:pointer}
@@ -256,6 +262,8 @@ def rail_place(slug, cls='', style=''):
     return h if not style else h.replace('<a ', f'<a style="{style}" ', 1)
 FOCUS = 'outline:var(--focus-outline-width) solid var(--app-text);outline-offset:var(--focus-outline-offset)'
 
+WORDS = lambda h: f'<span class="sc-words">{h}</span>'
+INLINE_MEASURED = (lambda r: 'Measured on this board, ring to the nearest letter (WebKit, then Chrome; a minus is overlap): ' + '; '.join('%s before %s and %s, after %s and %s' % (k.upper(), r['webkit'][k][0], r['chromium'][k][0], r['webkit'][k][1], r['chromium'][k][1]) for k in 'abc') + '.' if r else '')(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'controls-ring-measure.json'))).get('inline') if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'controls-ring-measure.json')) else None)
 WRAPNOTE = 'Measured on this board, WebKit and Chrome alike: one closed ring per line, every corner rounded. The two rings do not join.'
 
 def build_actions():
@@ -282,22 +290,30 @@ def build_actions():
         sub('The one drawing', 'Today 2 with nothing left to the browser: blue companion (--app-blue-text), 14/600 (--app-size-meta), underline 1px (--rule-ink-field) 2px off (--offset-link-underline). The word is its own height; a 44px hit area stands behind it from 724 up.'),
         row(*states(word, 'Clear', say=('', 'Underline 1.5px (--rule-baseline), as .text-control does today.', 'Underline 2px (--rule-hover).', 'Ink ring round the word, 4px corners (--app-radius-word, proposed).')),
             cell('Hit area', f'<span class="sc-hit lb-hit">{word("Clear")}</span>', 'The dashed box is the 44px target, not drawn in the app.'),
-            cell('Real words', word('Clear') + '&nbsp;&nbsp;&nbsp;&nbsp;' + word('Correct') + '&nbsp;&nbsp;&nbsp;&nbsp;' + word('Rename') + '&nbsp;&nbsp;&nbsp;&nbsp;' + word('Record another'))),
+            cell('Real words', WORDS(word('Clear') + word('Correct', 'is-focus') + word('Rename') + word('Record another')), 'Words in a row stand 20px apart (--gap-m). The ring reaches 8px, so 12px stay clear of the next word.')),
         decide('2', 'the word\'s one drawing', [('A', 'Today 2 made exact: blue companion, 14/600, underline 1px, 2px off. Drawn above.'), ('B', 'Today 1: ink, 13/400. Quieter, and the same as a link on the Sheet, so on a white page nothing but the underline says it can be pressed.'), ('C', 'Today 3: as A with the underline 3px off and its thickness left to the browser.')], 'A',
                'A is already the commonest App drawing, reads as pressable at arm\'s length, and states every value, so WebKit and Chrome draw the same line.'),
         sub('The focus ring on a word or a link', 'Measured in the built app, WebKit and Chrome: the one ring (2px ink, 2px off) follows its control\'s corner. On a 10px control it is already rounded; on a word (Rename, radius 0) it is square in both engines.'),
-        row(cell('As built · square', word('Clear', 'is-focus').replace('class="', 'style="border-radius:0" class="', 1) + '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + link('Privacy and network policy', 'is-focus').replace('class="', 'style="border-radius:0" class="', 1)),
-            cell('Rounded · 4px', word('Clear', 'is-focus') + '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + link('Privacy and network policy', 'is-focus'), 'The word takes a 4px corner; the ring, 2px off, follows it. Drawn on every Focus cell of these boards.', flag='proposed'),
+        row(cell('As built · square', WORDS(word('Clear', 'is-focus').replace('class="', 'style="border-radius:0;margin:0;padding:0" class="', 1) + '' + link('Privacy and network policy', 'is-focus').replace('class="', 'style="border-radius:0;margin:0;padding:0" class="', 1))),
+            cell('Rounded · 4px, 4px room each side', WORDS(word('Clear', 'is-focus') + link('Privacy and network policy', 'is-focus')), 'The word takes a 4px corner and 4px room each side (--app-pad-word, taken back by a negative margin so the word does not move); the ring, 2px off, follows. Letters to ring: 6px each side, about 6 above and below. As built it was 2px each side. Drawn on every Focus cell of these boards.', flag='proposed'),
             cell('For scale · a 10px control', obtn('Clear', 'is-focus'), 'As built.')),
-        decide('7', 'the focus ring on a word or a link', [('A', 'Rounded: App words, links and focused headings take a 4px corner (--app-radius-word, the rail mark\'s value), so their ring is rounded like every other ring. Drawn on these boards.'), ('B', 'Square, as built in both engines. Nothing new.')], 'A',
+        decide('7', 'the focus ring on a word or a link', [('A', 'Rounded, with room: App words, links and focused headings take a 4px corner (--app-radius-word) and 4px room each side inside the ring (--app-pad-word), so the ring is rounded and stands 6px off the letters all round. Words in a row stand 20px apart (--gap-m), which leaves 12px clear of the ring. Drawn on these boards.'), ('B', 'Square and tight, as built in both engines: 2px off the letters each side. Nothing new.')], 'A',
                'A adds no new value and makes one ring family. Two things stay square under A: a link on a Sheet-ground page, because the Sheet has no rounded corner anywhere, and the built fold row, until its page is swapped (COMP-04). An inline link that wraps is shown under Link, Inline.'))
     linksec = sec('Link', 'Going somewhere. Visited is the same as rest, on purpose. Three variants.',
         sub('Standalone', 'A word or phrase on its own line or in a row. The one drawing above.'),
         row(*states(link, 'Privacy and network policy'), cell('Current', link('Privacy and network policy', 'is-current'), 'The page you are on: bold ink, no underline, not a link (aria-current), as the upright list\'s row in view is built.'),
-            cell('Real words', link('Open batch') + '&nbsp;&nbsp;&nbsp;&nbsp;' + link('Open version') + '&nbsp;&nbsp;&nbsp;&nbsp;' + link('Enter Sheet code'))),
+            cell('Real words', WORDS(link('Open batch') + link('Open version') + link('Enter Sheet code')))),
         sub('Inline', 'Inside a sentence. Takes the sentence\'s size and weight 400, in the blue companion with the same underline. The sentence is a sample; the policy\'s wording is round 2\'s.'),
         row(*[cell(n, f'<p class="sc-body" style="max-width:300px">What is sent is listed in the <a class="sc-link sc-link--inline {c}" tabindex="0">Privacy and network policy</a>.</p>', flag=f) for n, c, f in (('Rest', '', None), ('Hover', 'is-hover', 'proposed'), ('Pressed', 'is-pressed', 'proposed'), ('Focus', 'is-focus', None))],
             cell('Focus · wrapped over two lines', '<p class="sc-body" id="wrapfocus" style="max-width:250px">What is sent is listed in the <a class="sc-link sc-link--inline is-focus" tabindex="0">Privacy and network policy</a>.</p>', WRAPNOTE)),
+        sub('The ring on a link inside a sentence · three ways', 'A sentence has no gap to give. The word space is about 4px and the full stop touches the link, so the ring\'s 4px reach (2px off plus the 2px ring) lands on its neighbours. ' + INLINE_MEASURED),
+        row(*[cell(t, f'<p class="sc-body inl-{k}" style="max-width:420px">What is sent is listed in the <a class="sc-link sc-link--inline is-focus {c}" style="{st}" tabindex="0">Privacy and network policy</a>. It is short.</p>', n, flag=f) for k, t, c, st, n, f in (
+            ('a', 'A · the one ring, 2px off · as the engines draw it', '', 'outline-offset:var(--focus-outline-offset)', 'Reaches 4px. Touches the word before and covers the full stop.', None),
+            ('b', 'B · the ring on the link, 0px off', '', '', 'Reaches 2px: clear of the word before. The full stop still sits under the ring. Drawn on these boards.', 'recommended'),
+            ('c', 'C · 4px kept each side of every inline link', 'is-spaced', 'outline-offset:var(--focus-outline-offset)', 'Never over a letter, and it only touches the full stop. But the sentence is loose at rest too:', None))],
+            cell('C at rest', '<p class="sc-body" style="max-width:420px">What is sent is listed in the <a class="sc-link sc-link--inline is-spaced" tabindex="0">Privacy and network policy</a>. It is short.</p>', 'The full stop stands 4px off the link.')),
+        decide('8', 'the ring on a link inside a sentence', [('A', 'Keep the one ring, 2px off, as both engines draw it today. It lies over the neighbouring letters.'), ('B', 'Inline links only: the ring sits on the link, 0px off (--focus-outline-offset-inline). Clear of neighbouring words; a full stop directly after the link is still under the ring line.'), ('C', 'Every inline link keeps 4px each side, focused or not. The ring never covers a letter, and sentences read loose.')], 'B',
+               'No ring can clear a full stop that touches the link unless the link keeps space at rest, which costs every sentence for the sake of one moment. B clears the words and leaves the sentence alone. A word or a link on its own keeps the 2px ring with 4px room inside it.'),
         sub('Back', 'The way back from a page that is read. The Standalone link with one mark before it: a chevron in the shell\'s icon grammar (20px box, 1.5 stroke). The word names where it goes. "This device" is a working name; the page\'s name is still open (surfaces brief, decision 1).'),
         row(*states(back, 'This device')))
     # the Place, as built

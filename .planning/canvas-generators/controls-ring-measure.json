@@ -1,0 +1,1036 @@
+{
+ "webkit": {
+  "LIB_Actions": [
+   {
+    "text": "Send now",
+    "cls": "sc-btn",
+    "where": "Focus",
+    "font": "14px/600",
+    "box": "107.9x44",
+    "lines": 1,
+    "radius": "10px",
+    "pad": "12px 20px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 23,
+     "right": 23,
+     "top": 13.6,
+     "bottom": 23.8
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "Send now",
+    "cls": "sc-btn sc-btn--outline",
+    "where": "Focus",
+    "font": "14px/600",
+    "box": "107.9x44",
+    "lines": 1,
+    "radius": "10px",
+    "pad": "12px 20px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 23,
+     "right": 23,
+     "top": 13.6,
+     "bottom": 23.8
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "Clear",
+    "cls": "sc-link",
+    "where": "Focus",
+    "font": "14px/600",
+    "box": "43.6x18.2",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 6,
+     "right": 6,
+     "top": 6,
+     "bottom": 5.6
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "Correct",
+    "cls": "sc-link",
+    "where": "Real words",
+    "font": "14px/600",
+    "box": "59.3x18.2",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 6,
+     "right": 6,
+     "top": 6.3,
+     "bottom": 5.6
+    },
+    "clear_of_neighbour": {
+     "left": 12,
+     "right": 12
+    }
+   },
+   {
+    "text": "Clear",
+    "cls": "sc-link",
+    "where": "As built · square",
+    "font": "14px/600",
+    "box": "35.6x18.2",
+    "lines": 1,
+    "radius": "0px",
+    "pad": "0px 0px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 2,
+     "right": 2,
+     "top": 6,
+     "bottom": 5.6
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": 16
+    }
+   },
+   {
+    "text": "Privacy and network policy",
+    "cls": "sc-link",
+    "where": "As built · square",
+    "font": "14px/600",
+    "box": "181.3x18.2",
+    "lines": 1,
+    "radius": "0px",
+    "pad": "0px 0px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 2,
+     "right": 2,
+     "top": 5.6,
+     "bottom": 3.2
+    },
+    "clear_of_neighbour": {
+     "left": 16,
+     "right": null
+    }
+   },
+   {
+    "text": "Clear",
+    "cls": "sc-link",
+    "where": "Rounded · 4px, 4px room each sideproposed",
+    "font": "14px/600",
+    "box": "43.6x18.2",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 6,
+     "right": 6,
+     "top": 6,
+     "bottom": 5.6
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": 12
+    }
+   },
+   {
+    "text": "Privacy and network policy",
+    "cls": "sc-link",
+    "where": "Rounded · 4px, 4px room each sideproposed",
+    "font": "14px/600",
+    "box": "189.3x18.2",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 6,
+     "right": 6,
+     "top": 5.6,
+     "bottom": 3.2
+    },
+    "clear_of_neighbour": {
+     "left": 12,
+     "right": null
+    }
+   },
+   {
+    "text": "Clear",
+    "cls": "sc-btn sc-btn--outline",
+    "where": "For scale · a 10px control",
+    "font": "14px/600",
+    "box": "77.6x44",
+    "lines": 1,
+    "radius": "10px",
+    "pad": "12px 20px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 23,
+     "right": 23,
+     "top": 13.6,
+     "bottom": 23.8
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "Privacy and network policy",
+    "cls": "sc-link",
+    "where": "Focus",
+    "font": "14px/600",
+    "box": "189.3x18.2",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 6,
+     "right": 6,
+     "top": 5.6,
+     "bottom": 3.2
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "Privacy and network policy",
+    "cls": "sc-link sc-link--inline",
+    "where": "Focus",
+    "font": "15px/400",
+    "box": "266.5x40.2",
+    "lines": 2,
+    "radius": "4px",
+    "pad": "0px 0px",
+    "off": 0,
+    "ring": 2,
+    "ink_to_ring": null,
+    "clear_of_neighbour": {
+     "left": 1,
+     "right": -2
+    }
+   },
+   {
+    "text": "Privacy and network policy",
+    "cls": "sc-link sc-link--inline",
+    "where": "Focus · wrapped over two lines",
+    "font": "15px/400",
+    "box": "237x40.2",
+    "lines": 2,
+    "radius": "4px",
+    "pad": "0px 0px",
+    "off": 0,
+    "ring": 2,
+    "ink_to_ring": null,
+    "clear_of_neighbour": {
+     "left": 1,
+     "right": -2
+    }
+   },
+   {
+    "text": "Privacy and network policy",
+    "cls": "sc-link sc-link--inline",
+    "where": "A · the one ring, 2px off · as the engines d",
+    "font": "15px/400",
+    "box": "183.3x17.7",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 0px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 2,
+     "right": 2,
+     "top": 5.3,
+     "bottom": 2.4
+    },
+    "clear_of_neighbour": {
+     "left": -1,
+     "right": -4.3
+    }
+   },
+   {
+    "text": "Privacy and network policy",
+    "cls": "sc-link sc-link--inline",
+    "where": "B · the ring on the link, 0px offrecommended",
+    "font": "15px/400",
+    "box": "183.3x17.7",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 0px",
+    "off": 0,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 0,
+     "right": 0,
+     "top": 3.3,
+     "bottom": 0.4
+    },
+    "clear_of_neighbour": {
+     "left": 1,
+     "right": -2.3
+    }
+   },
+   {
+    "text": "Privacy and network policy",
+    "cls": "sc-link sc-link--inline  is-spaced",
+    "where": "C · 4px kept each side of every inline link",
+    "font": "15px/400",
+    "box": "183.3x17.7",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 0px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 2,
+     "right": 2,
+     "top": 5.3,
+     "bottom": 2.4
+    },
+    "clear_of_neighbour": {
+     "left": 3,
+     "right": -0.3
+    }
+   },
+   {
+    "text": "This device",
+    "cls": "sc-link sc-link--back",
+    "where": "Focus",
+    "font": "14px/600",
+    "box": "106.6x20",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 28,
+     "right": 6,
+     "top": 6.5,
+     "bottom": 6.6
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   }
+  ],
+  "LIB_Pieces": [
+   {
+    "text": "To look at",
+    "cls": "sc-h2",
+    "where": "Focused · when the app moves focus to it",
+    "font": "18px/600",
+    "box": "88.7x24.3",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 6,
+     "right": 6,
+     "top": 7.6,
+     "bottom": 7.2
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "Up to date",
+    "cls": "sc-lead",
+    "where": "Focused · Lead",
+    "font": "28px/700",
+    "box": "136.8x32.2",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 6,
+     "right": 0.4,
+     "top": 9,
+     "bottom": 2.7
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "Offline",
+    "cls": "sc-lead",
+    "where": "After a press: the Lead has focus, the Resul",
+    "font": "28px/700",
+    "box": "92.9x32.2",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 6,
+     "right": 2.1,
+     "top": 8,
+     "bottom": 7.2
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "Keep this device's copy?",
+    "cls": "sc-h3",
+    "where": "Open, without warning line",
+    "font": "14px/600",
+    "box": "174.4x20",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 6,
+     "right": 6,
+     "top": 6.5,
+     "bottom": 4.1
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "Keep this device's copy?",
+    "cls": "sc-h3",
+    "where": "Open, with warning line",
+    "font": "14px/600",
+    "box": "174.4x20",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 6,
+     "right": 6,
+     "top": 6.5,
+     "bottom": 4.1
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "Keep this device's copy?",
+    "cls": "sc-h3",
+    "where": "Open, with two lines",
+    "font": "14px/600",
+    "box": "174.4x20",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 6,
+     "right": 6,
+     "top": 6.5,
+     "bottom": 4.1
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "Open batch",
+    "cls": "sc-link",
+    "where": "Removed: the second entry was cleared, focus",
+    "font": "14px/600",
+    "box": "86.1x18.2",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 6,
+     "right": 6,
+     "top": 6,
+     "bottom": 3.3
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": 12
+    }
+   }
+  ]
+ },
+ "inline": {
+  "webkit": {
+   "a": [
+    -1,
+    -4.3
+   ],
+   "b": [
+    1,
+    -2.3
+   ],
+   "c": [
+    3,
+    -0.3
+   ]
+  },
+  "chromium": {
+   "a": [
+    0.2,
+    -4
+   ],
+   "b": [
+    2.2,
+    -2
+   ],
+   "c": [
+    4.2,
+    0
+   ]
+  }
+ },
+ "chromium": {
+  "LIB_Actions": [
+   {
+    "text": "Send now",
+    "cls": "sc-btn",
+    "where": "Focus",
+    "font": "14px/600",
+    "box": "108.1x44",
+    "lines": 1,
+    "radius": "10px",
+    "pad": "12px 20px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 23.3,
+     "right": 23.1,
+     "top": 13.8,
+     "bottom": 23.8
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "Send now",
+    "cls": "sc-btn sc-btn--outline",
+    "where": "Focus",
+    "font": "14px/600",
+    "box": "108.1x44",
+    "lines": 1,
+    "radius": "10px",
+    "pad": "12px 20px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 23.3,
+     "right": 23.1,
+     "top": 13.8,
+     "bottom": 23.8
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "Clear",
+    "cls": "sc-link",
+    "where": "Focus",
+    "font": "14px/600",
+    "box": "43.5x18.2",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 6.5,
+     "right": 6,
+     "top": 5.8,
+     "bottom": 6
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "Correct",
+    "cls": "sc-link",
+    "where": "Real words",
+    "font": "14px/600",
+    "box": "58.6x18.2",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 6.5,
+     "right": 6.2,
+     "top": 5.8,
+     "bottom": 6
+    },
+    "clear_of_neighbour": {
+     "left": 12,
+     "right": 12
+    }
+   },
+   {
+    "text": "Clear",
+    "cls": "sc-link",
+    "where": "As built · square",
+    "font": "14px/600",
+    "box": "35.5x18.2",
+    "lines": 1,
+    "radius": "0px",
+    "pad": "0px 0px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 2.5,
+     "right": 2,
+     "top": 5.8,
+     "bottom": 6
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": 16
+    }
+   },
+   {
+    "text": "Privacy and network policy",
+    "cls": "sc-link",
+    "where": "As built · square",
+    "font": "14px/600",
+    "box": "179.9x18.2",
+    "lines": 1,
+    "radius": "0px",
+    "pad": "0px 0px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 3,
+     "right": 1.9,
+     "top": 6,
+     "bottom": 3.7
+    },
+    "clear_of_neighbour": {
+     "left": 16,
+     "right": null
+    }
+   },
+   {
+    "text": "Clear",
+    "cls": "sc-link",
+    "where": "Rounded · 4px, 4px room each sideproposed",
+    "font": "14px/600",
+    "box": "43.5x18.2",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 6.5,
+     "right": 6,
+     "top": 5.8,
+     "bottom": 6
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": 12
+    }
+   },
+   {
+    "text": "Privacy and network policy",
+    "cls": "sc-link",
+    "where": "Rounded · 4px, 4px room each sideproposed",
+    "font": "14px/600",
+    "box": "187.9x18.2",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 7,
+     "right": 5.9,
+     "top": 6,
+     "bottom": 3.7
+    },
+    "clear_of_neighbour": {
+     "left": 12,
+     "right": null
+    }
+   },
+   {
+    "text": "Clear",
+    "cls": "sc-btn sc-btn--outline",
+    "where": "For scale · a 10px control",
+    "font": "14px/600",
+    "box": "77.5x44",
+    "lines": 1,
+    "radius": "10px",
+    "pad": "12px 20px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 23.5,
+     "right": 23,
+     "top": 13.8,
+     "bottom": 23.8
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "Privacy and network policy",
+    "cls": "sc-link",
+    "where": "Focus",
+    "font": "14px/600",
+    "box": "187.9x18.2",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 7,
+     "right": 5.9,
+     "top": 6,
+     "bottom": 3.7
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "Privacy and network policy",
+    "cls": "sc-link sc-link--inline",
+    "where": "Focus",
+    "font": "15px/400",
+    "box": "261.7x39.5",
+    "lines": 2,
+    "radius": "4px",
+    "pad": "0px 0px",
+    "off": 0,
+    "ring": 2,
+    "ink_to_ring": null,
+    "clear_of_neighbour": {
+     "left": 2.2,
+     "right": -2
+    }
+   },
+   {
+    "text": "Privacy and network policy",
+    "cls": "sc-link sc-link--inline",
+    "where": "Focus · wrapped over two lines",
+    "font": "15px/400",
+    "box": "232.3x39.5",
+    "lines": 2,
+    "radius": "4px",
+    "pad": "0px 0px",
+    "off": 0,
+    "ring": 2,
+    "ink_to_ring": null,
+    "clear_of_neighbour": {
+     "left": 2.2,
+     "right": -2
+    }
+   },
+   {
+    "text": "Privacy and network policy",
+    "cls": "sc-link sc-link--inline",
+    "where": "A · the one ring, 2px off · as the engines d",
+    "font": "15px/400",
+    "box": "180x17",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 0px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 3.2,
+     "right": 1.6,
+     "top": 5.3,
+     "bottom": 1.9
+    },
+    "clear_of_neighbour": {
+     "left": 0.2,
+     "right": -4
+    }
+   },
+   {
+    "text": "Privacy and network policy",
+    "cls": "sc-link sc-link--inline",
+    "where": "B · the ring on the link, 0px offrecommended",
+    "font": "15px/400",
+    "box": "180x17",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 0px",
+    "off": 0,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 1.2,
+     "right": -0.4,
+     "top": 3.3,
+     "bottom": -0.1
+    },
+    "clear_of_neighbour": {
+     "left": 2.2,
+     "right": -2
+    }
+   },
+   {
+    "text": "Privacy and network policy",
+    "cls": "sc-link sc-link--inline  is-spaced",
+    "where": "C · 4px kept each side of every inline link",
+    "font": "15px/400",
+    "box": "180.6x17",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 0px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 3.2,
+     "right": 2.1,
+     "top": 5.3,
+     "bottom": 1.9
+    },
+    "clear_of_neighbour": {
+     "left": 4.2,
+     "right": 0
+    }
+   },
+   {
+    "text": "This device",
+    "cls": "sc-link sc-link--back",
+    "where": "Focus",
+    "font": "14px/600",
+    "box": "105.4x20",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 28.2,
+     "right": 6.4,
+     "top": 6.9,
+     "bottom": 6.9
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   }
+  ],
+  "LIB_Pieces": [
+   {
+    "text": "To look at",
+    "cls": "sc-h2",
+    "where": "Focused · when the app moves focus to it",
+    "font": "18px/600",
+    "box": "91.7x24.3",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 6.2,
+     "right": 6.3,
+     "top": 8.1,
+     "bottom": 7.1
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "Up to date",
+    "cls": "sc-lead",
+    "where": "Focused · Lead",
+    "font": "28px/700",
+    "box": "141.9x32.2",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 7.8,
+     "right": 1.1,
+     "top": 8,
+     "bottom": 3.1
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "Offline",
+    "cls": "sc-lead",
+    "where": "After a press: the Lead has focus, the Resul",
+    "font": "28px/700",
+    "box": "91.1x32.2",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 7.1,
+     "right": 3.2,
+     "top": 7.5,
+     "bottom": 7.7
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "Keep this device's copy?",
+    "cls": "sc-h3",
+    "where": "Open, without warning line",
+    "font": "14px/600",
+    "box": "173.9x20",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 7,
+     "right": 6.5,
+     "top": 6.8,
+     "bottom": 4.5
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "Keep this device's copy?",
+    "cls": "sc-h3",
+    "where": "Open, with warning line",
+    "font": "14px/600",
+    "box": "173.9x20",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 7,
+     "right": 6.5,
+     "top": 6.8,
+     "bottom": 4.5
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "Keep this device's copy?",
+    "cls": "sc-h3",
+    "where": "Open, with two lines",
+    "font": "14px/600",
+    "box": "173.9x20",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 7,
+     "right": 6.5,
+     "top": 6.8,
+     "bottom": 4.5
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "Open batch",
+    "cls": "sc-link",
+    "where": "Removed: the second entry was cleared, focus",
+    "font": "14px/600",
+    "box": "85.5x18.2",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 6.5,
+     "right": 6.8,
+     "top": 5.8,
+     "bottom": 3.7
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": 12
+    }
+   }
+  ]
+ }
+}

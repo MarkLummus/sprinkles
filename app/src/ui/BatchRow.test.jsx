@@ -1140,6 +1140,16 @@ describe('BatchRow — Churned states its requirement beneath the control and ow
     expect(markup).toContain('<span class="field-requirement" aria-hidden="true">Required</span>');
   });
 
+  // decide-churn-date-on-a-saved-batch-without-one (Mark, 2026-11-29): on a batch
+  // saved with no date the field asks for nothing; churnDateRequired defaults true.
+  it('draws no Required helper and no required semantics when churnDateRequired is false', () => {
+    const markup = renderBatchRow({ openPen: 'record', mode: 'recording', draft: emptyRecordDraft, churnDateRequired: false });
+    expect(markup).not.toContain('field-requirement');
+    const dateInput = markup.match(/<input[^>]*type="date"[^>]*class="ink-field"[^>]*\/>/)[0];
+    expect(dateInput).not.toContain('required');
+    expect(dateInput).not.toContain('aria-required');
+  });
+
   it('names nothing else in the record required — aria-required appears exactly once, on the churn date, with the tasted date rendered and provably not required', () => {
     const markup = renderBatchRow({
       openPen: 'record',

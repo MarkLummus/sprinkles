@@ -485,6 +485,8 @@ export function BatchRow({
   fieldErrors = {},
   invalidFieldTarget = null,
   blockedDateMessage = null,
+  // False only on a batch saved with no date (Mark, 2026-11-29).
+  churnDateRequired = true,
   blockedDateAttempt = null,
   addTastingAttempt = null,
   amendOpener = 'correct',
@@ -861,8 +863,8 @@ export function BatchRow({
                 <input
                   type="date"
                   className="ink-field"
-                  required
-                  aria-required="true"
+                  required={churnDateRequired}
+                  aria-required={churnDateRequired ? 'true' : undefined}
                   aria-invalid={blockedDateMessage ? 'true' : undefined}
                   aria-describedby={blockedDateMessage ? CHURN_DATE_ERROR_ID : undefined}
                   autoFocus={addTastingAttempt == null}
@@ -874,11 +876,12 @@ export function BatchRow({
                   }}
                 />
                 {/* Native required semantics already announce this fact;
-                    the visible helper is for the maker reading the sheet. */}
+                    the visible helper is for the maker reading the sheet.
+                    Neither is drawn on a batch saved with no date. */}
                 <FieldFeedback
                   error={blockedDateMessage}
                   errorId={CHURN_DATE_ERROR_ID}
-                  required
+                  required={churnDateRequired}
                 />
               </label>
               {CHURN_MEASURED_FIELDS.map((field) => (

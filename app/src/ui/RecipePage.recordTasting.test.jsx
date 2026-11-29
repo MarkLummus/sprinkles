@@ -402,6 +402,31 @@ describe('decide-churn-date-on-a-saved-batch-without-one', () => {
     expect(saved.churn.outOfMachineTempC).toBe(-6);
   });
 
+  it('U5: the Churned field asks for nothing on a batch with no date, and still says Required on a dated batch and a new one', async () => {
+    installMatchMedia();
+    await mountAt(VERSION_PATH, [undated]);
+    await click(band());
+    expect(dateInput().required).toBe(false);
+    expect(dateInput().hasAttribute('aria-required')).toBe(false);
+    expect(pen().querySelector('.field-requirement')).toBeNull();
+
+    await act(async () => current.root.unmount());
+    current.container.remove();
+    current = null;
+    await mountAt(VERSION_PATH, [awaiting]);
+    await click(current.container.querySelector('.batch-row__correct'));
+    expect(dateInput().required).toBe(true);
+    expect(dateInput().getAttribute('aria-required')).toBe('true');
+    expect(pen().querySelector('.field-requirement').textContent).toBe('Required');
+
+    await act(async () => current.root.unmount());
+    current.container.remove();
+    current = null;
+    await mountAt(VERSION_PATH, [augustSecondBatch]);
+    await click(band());
+    expect(pen().querySelector('.field-requirement').textContent).toBe('Required');
+  });
+
   // Guard: a batch that has a date cannot have it cleared.
   it('U3: Correct on a dated batch, with its date emptied, writes nothing and asks for the date', async () => {
     installMatchMedia();

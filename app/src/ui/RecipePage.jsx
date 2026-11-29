@@ -5,7 +5,7 @@ import { versionsForRecipe } from '../domain/lineage.js';
 import { draftMatchesVersion, newestDraft } from '../domain/draft.js';
 import { derivePenState, isPenDraftDirty } from '../domain/penDraft.js';
 import { editStateFor } from '../domain/firstVersion.js';
-import { isDraftDirty } from '../domain/recordDraft.js';
+import { isChurnDateRequired, isDraftDirty } from '../domain/recordDraft.js';
 import { BatchRow } from './BatchRow.jsx';
 import { RecipeBand } from './RecipeBand.jsx';
 import { VersionRow } from './VersionRow.jsx';
@@ -557,6 +557,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
             fieldErrors={fieldErrors}
             invalidFieldTarget={invalidFieldTarget}
             blockedDateMessage={blockedDateMessage}
+            churnDateRequired={isChurnDateRequired(amendBaseline)}
             blockedDateAttempt={blockedDateAttempt}
             addTastingAttempt={addTastingAttempt}
             amendOpener={amendOpener}

@@ -92,50 +92,6 @@
    {
     "text": "Clear",
     "cls": "sc-link",
-    "where": "As built · square",
-    "font": "14px/600",
-    "box": "35.6x18.2",
-    "lines": 1,
-    "radius": "0px",
-    "pad": "0px 0px",
-    "off": 2,
-    "ring": 2,
-    "ink_to_ring": {
-     "left": 2,
-     "right": 2,
-     "top": 6,
-     "bottom": 5.6
-    },
-    "clear_of_neighbour": {
-     "left": null,
-     "right": 16
-    }
-   },
-   {
-    "text": "Privacy and network policy",
-    "cls": "sc-link",
-    "where": "As built · square",
-    "font": "14px/600",
-    "box": "181.3x18.2",
-    "lines": 1,
-    "radius": "0px",
-    "pad": "0px 0px",
-    "off": 2,
-    "ring": 2,
-    "ink_to_ring": {
-     "left": 2,
-     "right": 2,
-     "top": 5.6,
-     "bottom": 3.2
-    },
-    "clear_of_neighbour": {
-     "left": 16,
-     "right": null
-    }
-   },
-   {
-    "text": "Clear",
-    "cls": "sc-link",
     "where": "Settled · rounded 4px, 4px room each side",
     "font": "14px/600",
     "box": "43.6x18.2",
@@ -627,50 +583,6 @@
     "clear_of_neighbour": {
      "left": 12,
      "right": 12
-    }
-   },
-   {
-    "text": "Clear",
-    "cls": "sc-link",
-    "where": "As built · square",
-    "font": "14px/600",
-    "box": "35.5x18.2",
-    "lines": 1,
-    "radius": "0px",
-    "pad": "0px 0px",
-    "off": 2,
-    "ring": 2,
-    "ink_to_ring": {
-     "left": 2.5,
-     "right": 2,
-     "top": 5.8,
-     "bottom": 6
-    },
-    "clear_of_neighbour": {
-     "left": null,
-     "right": 16
-    }
-   },
-   {
-    "text": "Privacy and network policy",
-    "cls": "sc-link",
-    "where": "As built · square",
-    "font": "14px/600",
-    "box": "179.9x18.2",
-    "lines": 1,
-    "radius": "0px",
-    "pad": "0px 0px",
-    "off": 2,
-    "ring": 2,
-    "ink_to_ring": {
-     "left": 3,
-     "right": 1.9,
-     "top": 6,
-     "bottom": 3.7
-    },
-    "clear_of_neighbour": {
-     "left": 16,
-     "right": null
     }
    },
    {

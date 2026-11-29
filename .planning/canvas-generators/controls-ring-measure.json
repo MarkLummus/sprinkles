@@ -136,7 +136,7 @@
    {
     "text": "Clear",
     "cls": "sc-link",
-    "where": "Rounded · 4px, 4px room each sideproposed",
+    "where": "Settled · rounded 4px, 4px room each side",
     "font": "14px/600",
     "box": "43.6x18.2",
     "lines": 1,
@@ -158,7 +158,7 @@
    {
     "text": "Privacy and network policy",
     "cls": "sc-link",
-    "where": "Rounded · 4px, 4px room each sideproposed",
+    "where": "Settled · rounded 4px, 4px room each side",
     "font": "14px/600",
     "box": "189.3x18.2",
     "lines": 1,
@@ -258,7 +258,7 @@
    {
     "text": "Privacy and network policy",
     "cls": "sc-link sc-link--inline",
-    "where": "A · the one ring, 2px off · as the engines d",
+    "where": "As built · the one ring, 2px off",
     "font": "15px/400",
     "box": "183.3x17.7",
     "lines": 1,
@@ -280,7 +280,7 @@
    {
     "text": "Privacy and network policy",
     "cls": "sc-link sc-link--inline",
-    "where": "B · the ring on the link, 0px offrecommended",
+    "where": "Settled · on the link, 0px off",
     "font": "15px/400",
     "box": "183.3x17.7",
     "lines": 1,
@@ -297,28 +297,6 @@
     "clear_of_neighbour": {
      "left": 1,
      "right": -2.3
-    }
-   },
-   {
-    "text": "Privacy and network policy",
-    "cls": "sc-link sc-link--inline  is-spaced",
-    "where": "C · 4px kept each side of every inline link",
-    "font": "15px/400",
-    "box": "183.3x17.7",
-    "lines": 1,
-    "radius": "4px",
-    "pad": "0px 0px",
-    "off": 2,
-    "ring": 2,
-    "ink_to_ring": {
-     "left": 2,
-     "right": 2,
-     "top": 5.3,
-     "bottom": 2.4
-    },
-    "clear_of_neighbour": {
-     "left": 3,
-     "right": -0.3
     }
    },
    {
@@ -510,10 +488,6 @@
    "b": [
     1,
     -2.3
-   ],
-   "c": [
-    3,
-    -0.3
    ]
   },
   "chromium": {
@@ -524,12 +498,46 @@
    "b": [
     2.2,
     -2
-   ],
-   "c": [
-    4.2,
-    0
    ]
   }
+ },
+ "wrapped": {
+  "webkit": {
+   "reach": 2,
+   "line_height": 22.5,
+   "second_ring_top_to_first_line_baseline": 6,
+   "second_ring_top_to_a_descender_above": 3.2,
+   "first_ring_bottom_to_second_line_ascender": 6.3,
+   "between_the_two_rings": 0.8
+  },
+  "chromium": {
+   "reach": 2,
+   "line_height": 22.5,
+   "second_ring_top_to_first_line_baseline": 6.5,
+   "second_ring_top_to_a_descender_above": 3.4,
+   "first_ring_bottom_to_second_line_ascender": 6.8,
+   "between_the_two_rings": 1.5
+  }
+ },
+ "lead": {
+  "webkit": [
+   {
+    "lead": "Offline",
+    "below": "sc-body",
+    "reach": 4,
+    "ring_bottom_to_detail_ink_top": 3.9,
+    "ring_bottom_to_detail_line_box": -2
+   }
+  ],
+  "chromium": [
+   {
+    "lead": "Offline",
+    "below": "sc-body",
+    "reach": 4,
+    "ring_bottom_to_detail_ink_top": 3,
+    "ring_bottom_to_detail_line_box": -2
+   }
+  ]
  },
  "chromium": {
   "LIB_Actions": [
@@ -668,7 +676,7 @@
    {
     "text": "Clear",
     "cls": "sc-link",
-    "where": "Rounded · 4px, 4px room each sideproposed",
+    "where": "Settled · rounded 4px, 4px room each side",
     "font": "14px/600",
     "box": "43.5x18.2",
     "lines": 1,
@@ -690,7 +698,7 @@
    {
     "text": "Privacy and network policy",
     "cls": "sc-link",
-    "where": "Rounded · 4px, 4px room each sideproposed",
+    "where": "Settled · rounded 4px, 4px room each side",
     "font": "14px/600",
     "box": "187.9x18.2",
     "lines": 1,
@@ -790,7 +798,7 @@
    {
     "text": "Privacy and network policy",
     "cls": "sc-link sc-link--inline",
-    "where": "A · the one ring, 2px off · as the engines d",
+    "where": "As built · the one ring, 2px off",
     "font": "15px/400",
     "box": "180x17",
     "lines": 1,
@@ -812,7 +820,7 @@
    {
     "text": "Privacy and network policy",
     "cls": "sc-link sc-link--inline",
-    "where": "B · the ring on the link, 0px offrecommended",
+    "where": "Settled · on the link, 0px off",
     "font": "15px/400",
     "box": "180x17",
     "lines": 1,
@@ -829,28 +837,6 @@
     "clear_of_neighbour": {
      "left": 2.2,
      "right": -2
-    }
-   },
-   {
-    "text": "Privacy and network policy",
-    "cls": "sc-link sc-link--inline  is-spaced",
-    "where": "C · 4px kept each side of every inline link",
-    "font": "15px/400",
-    "box": "180.6x17",
-    "lines": 1,
-    "radius": "4px",
-    "pad": "0px 0px",
-    "off": 2,
-    "ring": 2,
-    "ink_to_ring": {
-     "left": 3.2,
-     "right": 2.1,
-     "top": 5.3,
-     "bottom": 1.9
-    },
-    "clear_of_neighbour": {
-     "left": 4.2,
-     "right": 0
     }
    },
    {

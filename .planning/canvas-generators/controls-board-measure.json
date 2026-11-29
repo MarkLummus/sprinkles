@@ -1,11 +1,11 @@
 {
  "engine": "webkit",
- "at": "2026-11-29T20:10:20.406Z",
+ "at": "2026-11-29T20:28:51.007Z",
  "heights": {
-  "LIB_Actions": 7990,
-  "LIB_Forms": 6460,
-  "LIB_Pieces": 9679,
-  "LIB_Sheet": 2174
+  "LIB_Actions": 7230,
+  "LIB_Forms": 6103,
+  "LIB_Pieces": 9043,
+  "LIB_Sheet": 2196
  },
  "overflow": {
   "LIB_Actions": {
@@ -256,19 +256,19 @@
    },
    {
     "t": "Send now",
-    "cls": "sc-btn ",
+    "cls": "sc-btn sc-btn--outline ",
     "w": 107.9,
     "h": 44,
-    "bg": "rgb(20, 117, 221)",
+    "bg": "rgb(255, 255, 255)",
     "border": "1px"
    },
    {
     "t": "Send now",
-    "cls": "sc-btn is-hover",
+    "cls": "sc-btn sc-btn--outline is-hover",
     "w": 107.9,
     "h": 44,
-    "bg": "rgb(19, 110, 208)",
-    "border": "1px"
+    "bg": "rgb(255, 255, 255)",
+    "border": "2px"
    }
   ]
  },
@@ -298,9 +298,7 @@
    216
   ],
   "box": [
-   16,
-   13,
-   20
+   16
   ],
   "check_h": [
    44
@@ -356,17 +354,6 @@
   "entries": [
    {
     "w": 640,
-    "h": 441,
-    "rows": [
-     92.5,
-     92.5,
-     70,
-     92.5,
-     92.5
-    ]
-   },
-   {
-    "w": 640,
     "h": 396,
     "rows": [
      70,
@@ -378,11 +365,11 @@
    },
    {
     "w": 640,
-    "h": 348.5,
+    "h": 303.5,
     "rows": [
-     92.5,
      70,
-     92.5,
+     70,
+     70,
      92.5
     ]
    },

@@ -80,6 +80,7 @@
 - The box's one size (`-box-size`): 16px for the checkbox, the chip's box and the radio dot.
 - Clear on an Entry row (`-entry-row-clear`): the Word. This changes decision 10 above in one respect: the Word is built in v2.1. Clear is read as putting a notice away, not as a discard; if Clear ever deletes a record it must become a box.
 - The focus ring on a word or a link (`-focus-ring-on-words`, `-word-ring-room`): rounded, with room. A 4px corner (`--app-radius-word`) and 4px room each side inside the ring (`--app-pad-word`), so the ring stands 6px off the letters; words and links in a row stand 20px apart (`--gap-m`). A link on Sheet ground and the built fold rows stay square.
+- **Rule (Mark, 2026-11-29, in chat: "the design should force round corners on focus rings in the App look"):** in the App look every focus ring has rounded corners, on every control, the Fold row included. The library forces it; it is not a per-control choice. The Sheet look is outside the rule as he worded it and is decided separately.
 - The ring on a link inside a sentence (`-inline-link-ring`): on the link, 0px off (`--focus-outline-offset-inline: 0px`), inline links only.
 - Measured for the boards (WebKit at 1366): no button and no underlined word stands on the read Sheet, and print has no controls, so Button and the Word have no Sheet look. The Sheet look is Link, Fold row and Heading only.
 

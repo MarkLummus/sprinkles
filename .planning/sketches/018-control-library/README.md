@@ -29,7 +29,7 @@ Every state is a still drawing beside the others (the canvas ignores real hover 
 
 ## Decisions
 
-Every decision of this round. All are Mark's, on 2026-11-29 (31 to 33 on 2026-11-30), in chat or on Mark's List; the row is named where there is one.
+Every decision of this round. All are Mark's, on 2026-11-29 (31 to 36 on 2026-11-30), in chat or on Mark's List; the row is named where there is one.
 
 | # | Decision | Decided by |
 |---|----------|------------|
@@ -66,6 +66,9 @@ Every decision of this round. All are Mark's, on 2026-11-29 (31 to 33 on 2026-11
 | 31 | The exclamation mark leads. The library's exclamation Status mark stands before every field error, the message of a Radio or Segmented group too (`decide-v21-lib-error-leading-mark`, "Exclamation mark leads"). It adds to decision 23: border, message place and weight stay; nothing is red. Drawn: every error message on `form-controls.html` carries the mark; the option panels are gone and the "no mark" drawing is not a target. | Mark, 2026-11-30 |
 | 32 | The Word gets its 44px target from a hit area behind the word: an unseen box, 44 tall and at least 44 wide, centred on the word, takes the tap (`decide-v21-lib-word-hit-area`, "Hit area behind the word"). The word's box, its focus ring, its row and any caption line stay as approved; nothing drawn changes. It settles how decision 13's "44px hit area" is made. Drawn: the rule is in the Word's own CSS (`.sc-link--word::after`) on every board; the option panels are gone. | Mark, 2026-11-30 |
 | 33 | The design record is approved, with no note (`look-v21-control-library-design-record`, "Approve"). So the "Required" hint stays as drawn: it shows only while the field is empty and takes 20.8px, and what stands under the field moves when the first letter is typed. | Mark, 2026-11-30 |
+| 34 | The Outline button's label, pressed and busy, takes the pressed blue `--app-blue-pressed` (5.38:1 on the subtle surface; it was 4.12:1). No new colour (`decide-p13-outline-pressed-label-contrast`, "darker-label"; Phase 13 UI review, finding 1). | Mark, 2026-11-30 |
+| 35 | Every App-look link except Inline gets the same 44px tap area as the Word (decision 32): the Standalone link, the Back link and the Entry row's link among them (`decide-p13-link-hit-area`, "all-app-links"; Phase 13 UI review, finding 2). | Mark, 2026-11-30 |
+| 36 | Escape closes the In-place choice as Cancel does and puts focus back on the button that opened it, as the app's own in-place choosers do (`decide-p13-in-place-choice-escape`, "escape-closes"; Phase 13 state machine audit, item 3). | Mark, 2026-11-30 |
 
 ## Open
 

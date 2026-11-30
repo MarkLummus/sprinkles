@@ -5,11 +5,11 @@ milestone_name: Central storage and hosting on Cloudflare
 current_phase: 13
 current_phase_name: The component library
 status: planning
-stopped_at: context exhaustion at 75% (2026-11-29)
-last_updated: "2026-11-30T03:32:11.430Z"
+stopped_at: Phase 13 context gathered
+last_updated: "2026-11-30T03:57:17.072Z"
 last_activity: 2026-11-29
 last_activity_desc: Roadmap v2.1 revised (component library added as Phase 13; Phases 13 to 18)
-state_head: 126fdbb0f277707daad1e72209d5a951941212f0
+state_head: fe92b3f368802f9c5ddcfa55c9e4ebdf6450fbe1
 progress:
   total_phases: 6
   completed_phases: 0
@@ -59,7 +59,6 @@ Progress: [░░░░░░░░░░] 0%
 | 03.6 | 7 | - | - |
 | 03.7 | 4 | - | - |
 | 03.7.1 | 2 | - | - |
-| 10 | 12 | - | - |
 | 11 | 14 | - | - |
 | 12 | 16 | - | - |
 
@@ -175,7 +174,6 @@ Progress: [░░░░░░░░░░] 0%
 Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–D16 live in `product-requirements/03-decision-register.md` and are accepted.
 
 - [Roadmap v2.1, 2026-11-29, revised the same day]: Six phases: 13 The component library (COMP-01 to COMP-04; Mark added it as the first phase on 2026-11-29), 14 The hosted address behind the login (HOST-01 to HOST-05, SIGN-01, POLICY-01, POLICY-02), 15 Sprinkles opens with no connection (OFFL-01 to OFFL-03), 16 The central store and each device's first copy (STORE-02, STORE-03, STORE-04, STORE-06, SIGN-02, SIGN-03, SYNC-01, SYNC-02, POLICY-03), 17 Changes travel between the devices (STORE-01, SYNC-03 to SYNC-08, CLASH-01 to CLASH-03, SIGN-04), 18 Leaving a device, and the proof on Mark's devices (SIGN-05, SIGN-06, STORE-05, DEVICE-01). Every page new in v2.1 uses only the shared components (COMP-01); existing destinations are not swapped (COMP-04). The offline shell comes before the central store (research Disagreement 1), for Mark to confirm or change: the riskiest integration (Access, the service worker, iPad Safari) is tried first, its finding on a run-out session shapes SIGN-04, and SYNC-01's "ready to use without a connection" is only true once OFFL-01 holds; Phase 16's server work can start early if the shell stalls. Decisions 1 to 11, 15 and 16 are settled in REQUIREMENTS.md; open: 17 (whether Phase 13 builds the form controls) blocks Phase 13, 13 (what the policy says about removal, and whether it names the Cloudflare account and the sign-in logs) blocks Phase 14, and 12 (Home Screen install advised or required) blocks Phase 15; 14 (a kept copy when a different person signs in) is deferred. Every phase has a design gate, in four rounds: the whole control library in one pass (before 13), the policy page (before 14), the new-build offer, storage line and Home Screen advice (before 15), and the sync state with everything it reports (before 16, for 16 to 18); rounds 2 to 4 compose from round 1's components.
-- [Phase 10, 2026-10-21]: Phase 10 verified and closed: the creation editor at /notebook/new without Save (12 plans, 3728 tests, strict walk MATCH 94, five sketch 013 boards 2660 PASS, iPad check passed after quick 261021-07s moved the page notice sticky beside Import). Open from its reviews: WR-01 to WR-03 and IN-01 to IN-08 in 10-REVIEW-DISPOSITION.md; Sid's P1 (the "Every recipe" cue face) and the P10_Scales canvas republish wait on Sid; DESIGN.md's notice placement line is stale. 33 threats closed in 10-SECURITY.md.
 - Roadmap: Milestone 1 is four vertical slices on the olive oil working case (read → record → develop → print), not technical layers.
 - Roadmap: No storage/backend phase — D16 stays open, milestone 1 uses a provisional local store behind a repository seam.
 - Roadmap: UX1-01–UX1-03 are verified end-to-end in Phase 4 but are build constraints in every phase.
@@ -305,9 +303,9 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-29T21:49:22.000Z
-Stopped at: Session resumed; design round 1 approved by Mark, Sid snapshotting the boards to sketch 018 and revising DESIGN.md
-Resume file: None
+Last session: 2026-11-30T03:57:17.056Z
+Stopped at: Phase 13 context gathered
+Resume file: .planning/phases/13-the-component-library/13-CONTEXT.md
 
 ## Operator Next Steps
 

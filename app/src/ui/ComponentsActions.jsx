@@ -4,6 +4,7 @@
 // board's (D-16). Only library components and plain elements here: the scan reads this file as a
 // new one and fails a raw control.
 import { Button } from './library/Button.jsx';
+import { Heading } from './library/Heading.jsx';
 
 const BOARD = 'actions-and-places';
 // The board's two no-break spaces between buttons in a row of real words.
@@ -57,7 +58,9 @@ export function ComponentsActions() {
   const outline = 'Button · Outline';
   return (
     <section className="cp-board" data-board={BOARD}>
+      <Heading kind="section">Actions and places</Heading>
       <section className="cp-sec" data-board-sec={filled}>
+        <Heading kind="block">{filled}</Heading>
         <StateRow section={filled} words="Send now" />
         <div className="cp-row">
           <Still section={filled} index={5} tag="Busy: the label says what is happening">
@@ -83,6 +86,7 @@ export function ComponentsActions() {
         </div>
       </section>
       <section className="cp-sec" data-board-sec={outline}>
+        <Heading kind="block">{outline}</Heading>
         <StateRow section={outline} variant="outline" words="Send now" />
         <div className="cp-row">
           <Still section={outline} index={5} tag="Busy">

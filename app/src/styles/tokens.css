@@ -590,4 +590,7 @@
   --app-size-box: 16px;
   --app-radius-box: var(--app-radius-rail);
   --app-field-w-figure: 64px;
+  /* The word's corner and its room each side (CONTRACT section 5), read by Heading.css. */
+  --app-radius-word: var(--app-radius-rail);
+  --app-pad-word: 4px;
 }

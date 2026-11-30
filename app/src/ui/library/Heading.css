@@ -1,0 +1,77 @@
+/* The library Heading and Section (Phase 13). Ported from sketch 018's page-pieces.html (the .sc .sc-h1,
+   .sc-lead, .sc-h2, .sc-h3 and .sc-section rules), the .sc ancestor dropped; every value reads a token.
+
+   The ring (flagged assumption A1) is drawn on :focus, not :focus-visible. A heading is never a Tab stop,
+   so its focus comes only from the app (on arrival, after an action) or a click on its text, and WebKit
+   draws no :focus-visible after script focus that follows a tap; the board draws the ring on exactly
+   those focuses. The cost: a click on a heading's text also shows the ring. [data-state="focus"] draws
+   the same ring as a still. The focus room is written as longhand inline properties only, so a
+   composite's vertical margin on a heading never ties with it. */
+.sc-h1 {
+  margin: 0;
+  font-family: var(--face-grotesk);
+  font-size: var(--app-size-title);
+  font-weight: 800;
+  letter-spacing: var(--app-tracking-name);
+  line-height: var(--app-notebook-name-leading);
+  color: var(--app-text);
+}
+
+.sc-lead {
+  margin: 0;
+  font-family: var(--face-grotesk);
+  font-size: var(--app-size-lead-name);
+  font-weight: 700;
+  letter-spacing: var(--app-tracking-name);
+  line-height: var(--app-notebook-name-leading);
+  color: var(--app-text);
+}
+
+.sc-h2 {
+  margin: 0;
+  font-family: var(--face-grotesk);
+  font-size: var(--app-notebook-identity-size);
+  font-weight: 600;
+  line-height: var(--sheet-leading-section);
+  color: var(--app-text);
+}
+
+.sc-h3 {
+  margin: 0;
+  font-family: var(--face-grotesk);
+  font-size: var(--app-size-meta);
+  font-weight: 600;
+  line-height: var(--app-notebook-pen-cue-line-h);
+  color: var(--app-text);
+}
+
+.sc-h1,
+.sc-lead,
+.sc-h2,
+.sc-h3 {
+  width: fit-content;
+  max-width: 100%;
+  border-radius: var(--app-radius-word);
+}
+
+.sc-h1:focus,
+.sc-lead:focus,
+.sc-h2:focus,
+.sc-h3:focus,
+.sc-h1[data-state="focus"],
+.sc-lead[data-state="focus"],
+.sc-h2[data-state="focus"],
+.sc-h3[data-state="focus"] {
+  outline: var(--focus-outline-width) solid var(--app-text);
+  outline-offset: var(--focus-outline-offset);
+  margin-inline: calc(-1 * var(--app-pad-word));
+  padding-inline: var(--app-pad-word);
+}
+
+.sc-section {
+  margin-top: var(--gap-l);
+}
+
+.sc-section > .sc-h2 {
+  margin-bottom: var(--gap-s);
+}

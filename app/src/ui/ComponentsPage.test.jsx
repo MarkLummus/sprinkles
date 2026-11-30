@@ -35,7 +35,9 @@ describe('the /components page', () => {
     const h1 = container.querySelector('h1');
     expect(h1).not.toBeNull();
     expect(h1.textContent).toBe('Components');
-    expect(container.querySelectorAll('h1')).toHaveLength(1);
+    // The board's Page title stills are h1s too, but sit in inert stages, out of the page's structure.
+    const live = [...container.querySelectorAll('h1')].filter((heading) => heading.closest('[inert]') === null);
+    expect(live).toEqual([h1]);
     expect(document.activeElement).toBe(h1);
     unmount();
   });

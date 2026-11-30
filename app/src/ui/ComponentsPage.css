@@ -43,3 +43,35 @@
   align-items: center;
   padding: var(--gap-xs) 0;
 }
+
+/* The board groups. Each opens with a section Heading; the first follows the page title. */
+.cp-board {
+  margin-top: var(--gap-xl);
+}
+
+/* A board sub-group title (the boards' .lb-sub2): a plain line over its row. */
+.cp-sub {
+  margin: var(--gap-l) 0 0;
+  font-size: var(--app-size-meta);
+  font-weight: 600;
+  color: var(--app-text);
+}
+
+/* The 420 wrapper of page-pieces.html's "A section heading over its items" and actions-and-places.html's
+   "Settled · on the link, 0px off" cells. The board sets its inline width:420px on a plain div; no token
+   holds it. Named exception A6 (Mark, 2026-11-30): declared once, here, never in the library or in
+   tokens.css, and read only by a cp- wrapper. */
+.cp-page {
+  --cp-specimen-w-420: 420px;
+}
+
+.cp-w420 {
+  width: var(--cp-specimen-w-420);
+}
+
+/* The board's inline margin-top:6px on a paragraph, as a plain block (no padding, no border, not a flex or
+   grid container) so its margin collapses with the Section heading's 12px bottom margin to 12px, as the
+   board's does. */
+.cp-gap {
+  margin-top: var(--gap-xs);
+}

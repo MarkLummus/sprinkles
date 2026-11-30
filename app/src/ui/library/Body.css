@@ -1,0 +1,14 @@
+/* The library body text role (Phase 13). Ported from sketch 018's page-pieces.html (.sc .sc-body and
+   .sc-body--quiet), the .sc ancestor dropped; every value reads a token. */
+.sc-body {
+  margin: 0;
+  max-width: var(--measure-prose);
+  font-family: var(--face-grotesk);
+  font-size: var(--app-notebook-size-body);
+  line-height: var(--app-notebook-desc-leading);
+  color: var(--app-text);
+}
+
+.sc-body--quiet {
+  color: var(--app-text-secondary);
+}

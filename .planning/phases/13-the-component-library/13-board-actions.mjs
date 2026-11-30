@@ -1,6 +1,7 @@
 // 13-03: the spec for sketch 018's actions-and-places board, read by 13-board-check.mjs.
 // A cell is held to the board cell of the same section and index; a live entry names the board
-// cell it is held to at rest. Plan 13-11 adds the live hover, pressed and focus cells.
+// cell it is held to at rest, hover, pressed and focus. A busy button under the pointer keeps the
+// Busy cell's look (port rule 3b), so its hover is held to the Busy cell too.
 export default {
   board: '.planning/sketches/018-control-library/actions-and-places.html',
   stem: 'actions-and-places',
@@ -9,16 +10,16 @@ export default {
       title: 'Button · Filled',
       cells: [0, 1, 2, 3, 4, 5, 6],
       live: [
-        { id: 'btn-filled', rest: 0 },
-        { id: 'btn-filled-busy', rest: 4 },
+        { id: 'btn-filled', rest: 0, hover: 1, pressed: 2, focus: 3 },
+        { id: 'btn-filled-busy', rest: 4, hover: 4 },
       ],
     },
     {
       title: 'Button · Outline',
       cells: [0, 1, 2, 3, 4, 5, 6, 7],
       live: [
-        { id: 'btn-outline', rest: 0 },
-        { id: 'btn-outline-busy', rest: 4 },
+        { id: 'btn-outline', rest: 0, hover: 1, pressed: 2, focus: 3 },
+        { id: 'btn-outline-busy', rest: 4, hover: 4 },
       ],
     },
   ],

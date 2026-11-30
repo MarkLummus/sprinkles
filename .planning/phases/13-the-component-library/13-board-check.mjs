@@ -8,14 +8,12 @@
 //     <spec.mjs> [<spec.mjs> ...] [--selftest] [--complete] [--evidence <dir>]
 //
 // The contract is the one written in 13-03-PLAN.md ("The engine contract") and staged across plan
-// 13-03 (this file's first part: loading, the ready barrier, the two contexts, the spec reading, the
-// stills, live rest, self-tests (a) and (b)) and plan 13-11 (live hover, pressed and focus,
-// self-test (c), --complete and --evidence). Until 13-11 lands, a live entry naming hover, pressed or
-// focus prints `NOTE live <id> <state>: not built yet` and is not a FAIL, and `--complete` or
-// `--evidence` prints `FAIL <flag> not built yet`.
+// 13-03 (loading, the ready barrier, the two contexts, the spec reading, the stills, live rest,
+// self-tests (a) and (b)) and plan 13-11 (live hover, pressed and focus, self-test (c), --complete and
+// --evidence).
 //
-// Output lines: PASS <stem> "<title>" #<i> <tag>; PASS live <id> rest; PASS selftest ...;
-// NOTE skip ...; NOTE live ...; FAIL ...; the last line is BOARD PASS <n> cells, <m> live, else
+// Output lines: PASS <stem> "<title>" #<i> <tag>; PASS live <id> <state>; PASS selftest ...;
+// NOTE skip ...; NOTE selftest live ...; FAIL ...; the last line is BOARD PASS <n> cells, <m> live, else
 // BOARD FAIL. The build is read from PROBE_DIST and never written; no Vite server is started; the
 // app is served on an ephemeral 127.0.0.1 port by 08-walk-server.mjs; every request to another
 // origin is aborted.
@@ -437,37 +435,91 @@ async function runAllStills() {
 // ---------------------------------------------------------------------------
 // Live
 // ---------------------------------------------------------------------------
+const MAX_TABS = 400;
+const LIVE_STATES = ['rest', 'hover', 'pressed', 'focus'];
+const liveSel = (live) => `[data-live="${live.id}"]`;
+const targetSel = (live) => (live.target ? `${liveSel(live)} ${live.target}` : liveSel(live));
+
+// Puts the live element into one state the way a person does and returns what that needs undone.
+// hover: the pointer rests on the element (or its target). pressed: the mouse goes down at its
+// centre, so hover and pressed hold together (port rule 3b). focus: Tab from the top of the page.
+async function enterLiveState(live, state) {
+  const target = livePage.locator(targetSel(live)).first();
+  await livePage.mouse.move(0, 0);
+  if (state === 'hover') {
+    await target.hover();
+  } else if (state === 'pressed') {
+    await target.scrollIntoViewIfNeeded();
+    const box = await target.boundingBox();
+    await livePage.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await livePage.mouse.down();
+  } else if (state === 'focus') {
+    // A throwaway element at the top of the body, focused then removed, puts the sequential focus
+    // start point at the top of the page whatever was focused before.
+    await livePage.evaluate(() => {
+      const start = document.createElement('span');
+      start.tabIndex = -1;
+      document.body.prepend(start);
+      start.focus();
+      start.remove();
+      window.scrollTo(0, 0);
+    });
+    const sel = targetSel(live);
+    for (let presses = 0; presses < MAX_TABS; presses += 1) {
+      await livePage.keyboard.press('Tab');
+      if (await livePage.evaluate((s) => document.activeElement === document.querySelector(s), sel)) {
+        await frames(livePage);
+        return { tabStop: true };
+      }
+    }
+    return { tabStop: false };
+  }
+  await frames(livePage);
+  return { tabStop: true };
+}
+
+async function leaveLiveState(state) {
+  if (state === 'pressed') {
+    // Leave the element first, so releasing lands no click on it.
+    await livePage.mouse.move(0, 0);
+    await livePage.mouse.up();
+  } else if (state === 'focus') {
+    await livePage.evaluate(() => document.activeElement?.blur());
+  }
+  await livePage.mouse.move(0, 0);
+  await frames(livePage);
+}
+
+// One live element in one state against its board cell: the lines it prints.
+async function compareLiveState(spec, section, live, state) {
+  const label = `live ${live.id} ${state}`;
+  const board = await boardCell(spec, section.title, live[state]);
+  if (board.missing) return [`FAIL ${label}: board cell missing`];
+  const entered = await enterLiveState(live, state);
+  if (!entered.tabStop) {
+    await leaveLiveState(state);
+    return [`FAIL ${label}: not a Tab stop (${MAX_TABS} presses)`];
+  }
+  const skipSels = (section.skips ?? []).map((s) => s.element);
+  const page = await livePage.evaluate(MEASURE, { kind: 'live', id: live.id, elementsSel: section.elements, skipSels, isPage: true });
+  await leaveLiveState(state);
+  if (page.count !== 1) return [`FAIL ${label}: expected exactly one [data-live="${live.id}"], found ${page.count}`];
+  const { mismatches } = compareElements(board.elems, page.elems, { section, cellIndex: live[state], tagMap: section.tagMap });
+  if (mismatches.length === 0) return [`PASS ${label}`];
+  return mismatches.map((m) => `FAIL ${label}: ${m.element} ${m.check} board=${m.board} app=${m.app}`);
+}
+
 async function runLive() {
   let count = 0;
   await livePage.mouse.move(0, 0);
   for (const spec of specs) {
     for (const section of spec.sections) {
       for (const live of section.live ?? []) {
-        for (const state of ['hover', 'pressed', 'focus']) {
-          if (live[state] !== undefined) out(`NOTE live ${live.id} ${state}: not built yet`);
-        }
-        if (live.rest === undefined) continue;
         count += 1;
-        const board = await boardCell(spec, section.title, live.rest);
-        if (board.missing) {
-          out(`FAIL live ${live.id} rest: board cell missing`);
-          continue;
+        for (const state of LIVE_STATES) {
+          if (live[state] === undefined) continue;
+          for (const line of await compareLiveState(spec, section, live, state)) out(line);
         }
-        const skipSels = (section.skips ?? []).map((s) => s.element);
-        const page = await livePage.evaluate(MEASURE, {
-          kind: 'live',
-          id: live.id,
-          elementsSel: section.elements,
-          skipSels,
-          isPage: true,
-        });
-        if (page.count !== 1) {
-          out(`FAIL live ${live.id} rest: expected exactly one [data-live="${live.id}"], found ${page.count}`);
-          continue;
-        }
-        const { mismatches } = compareElements(board.elems, page.elems, { section, cellIndex: live.rest, tagMap: section.tagMap });
-        for (const m of mismatches) out(`FAIL live ${live.id} rest: ${m.element} ${m.check} board=${m.board} app=${m.app}`);
-        if (mismatches.length === 0) out(`PASS live ${live.id} rest`);
       }
     }
   }
@@ -511,6 +563,67 @@ if (SELFTEST) {
     if (!result.hasSvg) continue;
     const failed = result.lines.some((l) => l.startsWith('FAIL'));
     out(failed ? `PASS selftest svg ${result.label}` : `FAIL ${result.label} selftest-blind svg`);
+  }
+
+  // (c) for each of hover, pressed and focus in turn, every rule whose selector names that state's
+  // pseudo-class is deleted from the CSSOM, at top level and inside @media, and that state's live
+  // comparisons must fail. A state whose board cell equals the entry's rest cell has nothing to lose
+  // and is a NOTE, not a count.
+  const STATE_PSEUDO = { hover: /:hover/, pressed: /:active/, focus: /:focus(-visible)?/ };
+  const reloadLive = async () => {
+    await livePage.reload({ waitUntil: 'load' });
+    await barrier(livePage, APP_URL, true);
+  };
+  for (const state of ['hover', 'pressed', 'focus']) {
+    const entries = [];
+    for (const spec of specs) {
+      for (const section of spec.sections) {
+        for (const live of section.live ?? []) if (live[state] !== undefined) entries.push({ spec, section, live });
+      }
+    }
+    if (entries.length === 0) continue;
+    await reloadLive();
+    const deleted = await livePage.evaluate(
+      ({ source, flags }) => {
+        const pattern = new RegExp(source, flags);
+        let removed = 0;
+        // A rule list is a stylesheet or a grouping rule; both delete by index.
+        const pruneList = (holder) => {
+          for (let i = holder.cssRules.length - 1; i >= 0; i -= 1) {
+            const rule = holder.cssRules[i];
+            if (rule.selectorText !== undefined && pattern.test(rule.selectorText)) {
+              holder.deleteRule(i);
+              removed += 1;
+            } else if (rule.cssRules) pruneList(rule);
+          }
+        };
+        for (const sheet of document.styleSheets) {
+          try {
+            pruneList(sheet);
+          } catch {
+            // a cross-origin sheet cannot be read; none is loaded here
+          }
+        }
+        return removed;
+      },
+      { source: STATE_PSEUDO[state].source, flags: '' },
+    );
+    await frames(livePage);
+    if (deleted === 0) out(`FAIL selftest live ${state}: no CSS rule names ${state}, nothing was deleted`);
+    for (const { spec, section, live } of entries) {
+      const name = `live ${live.id} ${state}`;
+      const restBoard = live.rest === undefined ? null : await boardCell(spec, section.title, live.rest);
+      const stateBoard = await boardCell(spec, section.title, live[state]);
+      const same =
+        restBoard && !restBoard.missing && !stateBoard.missing &&
+        compareElements(restBoard.elems, stateBoard.elems, { section, cellIndex: live[state], tagMap: section.tagMap }).mismatches.length === 0;
+      if (same) {
+        out(`NOTE selftest ${name}: same as rest`);
+        continue;
+      }
+      const lines = await compareLiveState(spec, section, live, state);
+      out(lines.some((l) => l.startsWith('FAIL')) ? `PASS selftest ${name}` : `FAIL selftest ${name} blind`);
+    }
   }
 }
 

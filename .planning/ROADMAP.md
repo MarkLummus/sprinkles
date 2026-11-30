@@ -72,7 +72,7 @@ These gates apply to the v2.1 phases below. `REQUIREMENTS.md` (confirmed by Mark
 
 **The component library comes first (Mark, 2026-11-29).** Phase 13 builds the shared components before any v2.1 page exists, so every page the later phases add is made from them (COMP-01) and none has to be rebuilt. Existing destinations are not swapped in v2.1 (COMP-04); swapping them is later work (see Later).
 
-**Build order: the offline shell before the central store. For Mark to confirm or change.** The research left the order open (`research/SUMMARY.md`, Disagreement 1). This roadmap puts the offline shell (Phase 15) before the central store (Phase 16), for three reasons:
+**Build order: the offline shell before the central store. Confirmed by Mark with the roadmap's approval, 2026-11-29.** The research left the order open (`research/SUMMARY.md`, Disagreement 1). This roadmap puts the offline shell (Phase 15) before the central store (Phase 16), for three reasons:
 
 1. The shell is the riskiest part of the milestone and the least documented. How Cloudflare's login, the service worker and Safari on the iPad behave together rests on community reports, not on Cloudflare's documentation. Trying it on the devices before any record depends on it means a bad finding changes one phase, not the sync built on top of it.
 2. What Phase 15 learns about a sign-in that has run out decides how the sync client tells "Sign in again" from "offline" (SIGN-04). The sync client in Phase 17 is then built and tested with the service worker already in the path, instead of having one added underneath it later.

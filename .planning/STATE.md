@@ -25,7 +25,7 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-28)
 
 **Core value:** Make something you like, understand how it turned out, and know what to keep or change next time.
-**Current focus:** Phase 13: The component library (v2.1 roadmap created and revised 2026-11-29, awaiting Mark's approval)
+**Current focus:** Phase 13: The component library (v2.1 roadmap created and revised 2026-11-29; approved by Mark the same day)
 
 ## Current Position
 
@@ -279,6 +279,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 - v2.0 roadmap revised (2026-10-16) after a Codex review and Mark's answers: MAKE-09, SCALE-01 and SCALE-02 moved from Phase 12 to Phase 10 with their design gates; Phase 12 renamed Showing a recipe's own scales and problems, and the whole loop (SCALE-04, PROOF-01, PROOF-02); decisions 1 to 15 recorded as decided, decision 17 added as open, and the Codex review's two open questions noted
 - v2.1 roadmap created (2026-11-29): Phase 13 The hosted address behind the login, Phase 14 Sprinkles opens with no connection, Phase 15 The central store and each device's first copy, Phase 16 Changes travel between the devices, Phase 17 Leaving a device, and the proof on Mark's devices. Numbering continues from v2.0's Phase 12. The offline shell is placed before the central store, for Mark to confirm or change
 - v2.1 roadmap revised (2026-11-29), before approval: Mark brought the shared component library into the milestone as a new first phase, so Phase 13 is The component library (COMP-01 to COMP-04) and the five other phases moved to 14 to 18 with their names and requirements unchanged; the design rounds became four, the first being the whole control library in one pass
+- v2.1 roadmap approved by Mark (2026-11-29), Phases 13 to 18 as revised, with the build order: the offline shell (Phase 15) before the central store (Phase 16)
 
 ## Deferred Items
 

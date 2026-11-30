@@ -16,10 +16,14 @@
 // not run the action again (T-13-25).
 import './base.css';
 import './Button.css';
+// The Word and the Standalone link are one drawing (CONTRACT section 2): the Word takes its .sc-link
+// rules from the link's stylesheet and adds its own in Button.css.
+import './TextLink.css';
 
 const VARIANT_CLASS = {
   filled: 'sc-ring sc-btn',
   outline: 'sc-ring sc-btn sc-btn--outline',
+  word: 'sc-ring sc-link sc-link--word',
 };
 
 // className, style and disabled are taken out and never applied (COMP-01, D-07, D-04).

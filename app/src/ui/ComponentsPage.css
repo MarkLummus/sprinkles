@@ -75,3 +75,11 @@
 .cp-gap {
   margin-top: var(--gap-xs);
 }
+
+/* The board's .sc-words specimen row: words and links in a row, 20px apart. It stays out of the library. */
+.cp-words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-m);
+}

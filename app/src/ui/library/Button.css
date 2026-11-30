@@ -89,3 +89,44 @@
   padding: calc(var(--gap-s) + var(--app-rule-row) - var(--rule-hover)) calc(var(--gap-m) + var(--app-rule-row) - var(--rule-hover));
   background: var(--app-surface-subtle);
 }
+
+/* The Word (Phase 13): a Button drawn as the Standalone link (TextLink.css holds the shared .sc-link
+   drawing). It is a <button>, so app.css's rules for every button reach it and are answered here.
+
+   position: relative holds the hit area. min-height: auto answers app.css's coarse-pointer floor
+   (button { min-height: var(--touch-min) }), which would grow the Word to 44 tall on the iPad, where the
+   boards keep its box at its own height and put the 44 in the hit area (README decision 32). */
+.sc-link.sc-link--word {
+  position: relative;
+  min-height: auto;
+}
+
+/* The hover and pressed rules restate padding: app.css's button:hover (0,1,1) sets it to var(--gap-xs), and
+   .sc-link's border: none already keeps the border width at 0. Only the Word's own selector carries them. */
+@media (hover: hover) {
+  .sc-link.sc-link--word:hover {
+    padding: 0 var(--app-pad-word);
+  }
+}
+
+.sc-link.sc-link--word[data-state="hover"] {
+  padding: 0 var(--app-pad-word);
+}
+
+.sc-link.sc-link.sc-link--word:active,
+.sc-link.sc-link.sc-link--word[data-state="pressed"] {
+  padding: 0 var(--app-pad-word);
+}
+
+/* The hit area: an unseen box behind the word, 44 tall and at least 44 wide, centred on it. It takes the
+   tap and draws nothing (CONTRACT section 2, README decision 32). */
+.sc-link--word::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  min-width: var(--touch-min);
+  height: var(--touch-min);
+  transform: translate(-50%, -50%);
+}

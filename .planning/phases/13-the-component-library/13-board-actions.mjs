@@ -22,6 +22,17 @@ export default {
         { id: 'btn-outline-busy', rest: 4, hover: 4 },
       ],
     },
+    {
+      title: 'Button · Word, and Link · Standalone: one drawing',
+      cells: [3, 4, 5, 6, 7, 8],
+      notTargets: [
+        { cell: 0, reason: "as built: the App's .text-control on paper today" },
+        { cell: 1, reason: 'as built: .text-control in the log today' },
+        { cell: 2, reason: 'as built: .notebook-link today' },
+        { cell: 10, reason: 'for scale, as built (the board says "As built.")' },
+      ],
+      live: [{ id: 'word-clear', rest: 3, hover: 4, pressed: 5, focus: 6 }],
+    },
   ],
   notTargets: [],
 };

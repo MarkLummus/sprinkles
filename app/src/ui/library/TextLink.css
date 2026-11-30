@@ -1,0 +1,48 @@
+/* The library link drawing (Phase 13). Ported from sketch 018's actions-and-places.html (the .sc .sc-link
+   rules), the .sc ancestor dropped; every value reads a token. The Word (a Button that does something here)
+   and the Standalone link (a TextLink that goes somewhere) are one drawing, so Button.jsx imports this file
+   too.
+
+   .sc-link is the class every link and the Word share, so a state rule here sets the underline's thickness
+   and nothing else: a padding on a .sc-link state selector would outrank the Inline and Sheet-look links'
+   zero padding and widen them under the pointer. The one padding app.css's button:hover (0,1,1) would change
+   is restated on the Word's own selector, in Button.css. Pressed outranks hover by specificity (two class
+   parts beside the pseudo-class), never by file order. */
+.sc-link {
+  box-sizing: border-box;
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-block;
+  margin: 0 calc(-1 * var(--app-pad-word));
+  padding: 0 var(--app-pad-word);
+  border: none;
+  border-radius: var(--app-radius-word);
+  background: none;
+  color: var(--app-blue-text);
+  font-family: var(--face-grotesk);
+  font-size: var(--app-size-meta);
+  font-weight: 600;
+  line-height: var(--sheet-leading-control);
+  text-decoration: underline;
+  text-decoration-thickness: var(--rule-ink-field);
+  text-underline-offset: var(--offset-link-underline);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Hover: the underline goes 1 to 1.5px, under a fine pointer only. */
+@media (hover: hover) {
+  .sc-link:hover {
+    text-decoration-thickness: var(--rule-baseline);
+  }
+}
+
+.sc-link[data-state="hover"] {
+  text-decoration-thickness: var(--rule-baseline);
+}
+
+/* Pressed, on every pointer: the underline goes to 2px. */
+.sc-link.sc-link:active,
+.sc-link.sc-link[data-state="pressed"] {
+  text-decoration-thickness: var(--rule-hover);
+}

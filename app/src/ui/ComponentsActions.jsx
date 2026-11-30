@@ -53,6 +53,49 @@ function StateRow({ section, variant, words }) {
   );
 }
 
+// The Word and the Standalone link are one drawing (CONTRACT section 2): the Word is a Button that does
+// something here. Cells 0 to 2 (the App's three drawings today) and 10 (a 10px control) are as built and
+// not drawn.
+function WordSection() {
+  const section = 'Button · Word, and Link · Standalone: one drawing';
+  return (
+    <section className="cp-sec" data-board-sec={section}>
+      <Heading kind="block">{section}</Heading>
+      <p className="cp-sub">The one drawing</p>
+      <div className="cp-row">
+        <Still section={section} index={3} tag="Rest">
+          <Button variant="word">Clear</Button>
+        </Still>
+        <Still section={section} index={4} tag="Hover">
+          <Button variant="word" data-state="hover">Clear</Button>
+        </Still>
+        <Still section={section} index={5} tag="Pressed">
+          <Button variant="word" data-state="pressed">Clear</Button>
+        </Still>
+        <Still section={section} index={6} tag="Focus">
+          <Button variant="word" data-state="focus">Clear</Button>
+        </Still>
+        <Still section={section} index={7} tag="Hit area">
+          <Button variant="word">Clear</Button>
+        </Still>
+        <Still section={section} index={8} tag="Real words">
+          <span className="cp-words">
+            <Button variant="word">Clear</Button>
+            <Button variant="word" data-state="focus">Correct</Button>
+            <Button variant="word">Rename</Button>
+            <Button variant="word">Record another</Button>
+          </span>
+        </Still>
+      </div>
+      <div className="cp-row">
+        <Live>
+          <Button variant="word" data-live="word-clear">Clear</Button>
+        </Live>
+      </div>
+    </section>
+  );
+}
+
 export function ComponentsActions() {
   const filled = 'Button · Filled';
   const outline = 'Button · Outline';
@@ -116,6 +159,7 @@ export function ComponentsActions() {
           </Live>
         </div>
       </section>
+      <WordSection />
     </section>
   );
 }

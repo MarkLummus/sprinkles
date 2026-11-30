@@ -1,0 +1,117 @@
+{
+  "startSha": "d640fb72c27c2459910b3219fbe859423d60076c",
+  "engine": "webkit",
+  "viewport": {
+    "width": 1366,
+    "height": 1024
+  },
+  "pointer": "coarse",
+  "clock": "2026-11-30T12:00:00 local",
+  "shots": [
+    {
+      "id": "home",
+      "url": "/",
+      "steps": [],
+      "sha256": "78152c264c24e029777b5d28a4af219cc0804b0525b6c025fd20a8f0dc763360",
+      "bytes": 160635,
+      "width": 1366,
+      "height": 1253
+    },
+    {
+      "id": "notebook",
+      "url": "/notebook",
+      "steps": [],
+      "sha256": "dfb7e989b7188d331f23d196b7ca4f730754e67f6da37324c0bad58fbd0cddfe",
+      "bytes": 105883,
+      "width": 1366,
+      "height": 1049
+    },
+    {
+      "id": "notebook-new",
+      "url": "/notebook",
+      "steps": [
+        "New recipe",
+        "Name: Sample recipe",
+        "Start"
+      ],
+      "sha256": "af17444f95c924bfa99d6d69c86e5a72c2d837efe5458c48dc8435ec2d74fea8",
+      "bytes": 119569,
+      "width": 1366,
+      "height": 1242
+    },
+    {
+      "id": "ingredients",
+      "url": "/ingredients",
+      "steps": [],
+      "sha256": "acb8a3014f83210159ca6da612de5b965a239500d2ea439f16ac729f544830ed",
+      "bytes": 1149772,
+      "width": 1366,
+      "height": 8112
+    },
+    {
+      "id": "search",
+      "url": "/search",
+      "steps": [],
+      "sha256": "6313fb306d7add263a9bfd2027c4e102c9309122573b07c7ed67fc3a6ab2ad38",
+      "bytes": 41792,
+      "width": 1366,
+      "height": 1024
+    },
+    {
+      "id": "recipe-book",
+      "url": "/recipe-book",
+      "steps": [],
+      "sha256": "2ea23228501e9bcb25023a98af403ce6f55035146811f6bc52fc7aa00ed129eb",
+      "bytes": 41644,
+      "width": 1366,
+      "height": 1024
+    },
+    {
+      "id": "idea-log",
+      "url": "/idea-log",
+      "steps": [],
+      "sha256": "8fc22499d94bff1cf293882adf0646d538e9bc8462fa2457902d5f5d6937c68f",
+      "bytes": 40345,
+      "width": 1366,
+      "height": 1024
+    },
+    {
+      "id": "kitchen",
+      "url": "/kitchen",
+      "steps": [],
+      "sha256": "dceb253bedc4192b89549c2a142621684c9e7c47a2eddef1a06b4f0257377263",
+      "bytes": 39903,
+      "width": 1366,
+      "height": 1024
+    },
+    {
+      "id": "recipe",
+      "url": "/notebook/olive-oil-ice-cream/olive-oil-ice-cream-v1",
+      "steps": [],
+      "sha256": "7a893c41c95194c603f0e7db5ec4e0466a39da6440181f4b6b5ee892c79f3c50",
+      "bytes": 701685,
+      "width": 1366,
+      "height": 2885
+    },
+    {
+      "id": "print",
+      "url": "/notebook/olive-oil-ice-cream/olive-oil-ice-cream-v1/print",
+      "steps": [],
+      "sha256": "e2f9d2fc8b6da83f90d04dac04cfbf8a98dfadd6ffa7fe260a06102bb2530517",
+      "bytes": 653318,
+      "width": 1366,
+      "height": 5627
+    },
+    {
+      "id": "recipe-record-pen",
+      "url": "/notebook/olive-oil-ice-cream/olive-oil-ice-cream-v1",
+      "steps": [
+        "Correct"
+      ],
+      "sha256": "1cf25375d2c5097119326645cf9600290831f81e87a3bb8ea5baeccc41d7e3db",
+      "bytes": 867079,
+      "width": 1366,
+      "height": 4267
+    }
+  ]
+}

@@ -383,7 +383,10 @@ const boardCache = new Map();
 async function boardCell(spec, title, index) {
   const key = `${spec.stem}/${title}/${index}`;
   if (!boardCache.has(key)) {
-    boardCache.set(key, await boardPages.get(spec.stem).evaluate(MEASURE, { kind: 'board', title, index }));
+    // A section's `elements` selector replaces the default library-element walk on the board as on the page,
+    // so a piece the board draws with built classes (the Page notice's .page-status) is compared on both.
+    const elementsSel = spec.sections.find((section) => section.title === title)?.elements;
+    boardCache.set(key, await boardPages.get(spec.stem).evaluate(MEASURE, { kind: 'board', title, index, elementsSel }));
   }
   return boardCache.get(key);
 }

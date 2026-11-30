@@ -3,34 +3,38 @@
 // they are not Tab stops, D-15), then the component once live. The words are the board's (D-16). Only
 // library components and plain elements here, and no store, domain, data or catalog module (T-13-07):
 // the scan reads this file as a new one and fails a raw control or heading.
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { PageNotice } from './PageNotice.jsx';
+import { useAnnouncer } from './useAnnouncer.js';
 import { Body } from './library/Body.jsx';
 import { Button } from './library/Button.jsx';
 import { EntryList, EntryRow } from './library/EntryRow.jsx';
 import { Heading, Section } from './library/Heading.jsx';
 import { InPlaceChoice } from './library/InPlaceChoice.jsx';
+import { ReadingLayout } from './library/ReadingLayout.jsx';
 import { ResultLine } from './library/ResultLine.jsx';
 import { StateBlock } from './library/StateBlock.jsx';
+import { StatePanel } from './library/StatePanel.jsx';
 import { TextLink } from './library/TextLink.jsx';
 
 const BOARD = 'page-pieces';
 
-function Still({ section, index, tag, children }) {
+function Still({ section, index, tag, cell = '', stage = '', children }) {
   return (
-    <div className="cp-cell">
+    <div className={`cp-cell ${cell}`.trim()}>
       <span className="cp-tag">{tag}</span>
-      <div className="cp-stage" inert data-board-cell={`${BOARD}/${section}/${index}`}>
+      <div className={`cp-stage ${stage}`.trim()} inert data-board-cell={`${BOARD}/${section}/${index}`}>
         {children}
       </div>
     </div>
   );
 }
 
-function Live({ tag = 'Live', children }) {
+function Live({ tag = 'Live', cell = '', stage = '', children }) {
   return (
-    <div className="cp-cell">
+    <div className={`cp-cell ${cell}`.trim()}>
       <span className="cp-tag">{tag}</span>
-      <div className="cp-stage">{children}</div>
+      <div className={`cp-stage ${stage}`.trim()}>{children}</div>
     </div>
   );
 }
@@ -413,6 +417,88 @@ function EntryRowSection() {
   );
 }
 
+// The panel's actions are sample words; its links lead to /components (A11).
+const POLICY = 'Privacy and network policy';
+
+// The board's four variants of the State panel, each in a framed stage at the page column's width (the
+// board sets an inline 600; the width the panel decides is a declared skip in the spec).
+const PANELS = [
+  {
+    tag: 'Working, with a count in words',
+    title: 'Getting your copy',
+    body: 'Recipes, versions and batches are being copied to this device.',
+    count: '120 of 340',
+    actions: <TextLink to={TO}>{POLICY}</TextLink>,
+  },
+  {
+    tag: 'Done',
+    title: 'Ready',
+    body: 'Your copy is on this device. Sprinkles now works without a connection.',
+    actions: <Button>Start</Button>,
+  },
+  {
+    tag: 'Stopped',
+    title: "Couldn't finish",
+    body: 'Nothing was changed on this device.',
+    actions: (
+      <>
+        <Button>Try again</Button>
+        <TextLink to={TO}>{POLICY}</TextLink>
+      </>
+    ),
+  },
+  {
+    tag: 'Signed out',
+    title: 'Signed out',
+    body: 'A copy is kept on this device. Sign in to open it.',
+    actions: <Button>Sign in</Button>,
+  },
+];
+
+function PanelStill({ section, index }) {
+  const { tag, title, body, count, actions } = PANELS[index];
+  return (
+    <Still section={section} index={index} tag={tag} stage="cp-stage--frame">
+      <div className="cp-w640">
+        <StatePanel title={title} body={body} count={count} actions={actions} />
+      </div>
+    </Still>
+  );
+}
+
+// Live: the Stopped panel, whose Try again and policy link are real controls. Try again sits on /components
+// and does nothing (A11).
+function LivePanel() {
+  const { title, body, actions } = PANELS[2];
+  return (
+    <div className="cp-w640" data-live="panel-live">
+      <StatePanel title={title} body={body} actions={actions} />
+    </div>
+  );
+}
+
+function StatePanelSection() {
+  const section = 'State panel';
+  return (
+    <section className="cp-sec" data-board-sec={section}>
+      <Heading kind="block">{section}</Heading>
+      <div className="cp-row">
+        <PanelStill section={section} index={0} />
+        <PanelStill section={section} index={1} />
+      </div>
+      <div className="cp-row">
+        <PanelStill section={section} index={2} />
+        <PanelStill section={section} index={3} />
+      </div>
+      <div className="cp-row">
+        <Live tag="Live, the Stopped panel" stage="cp-stage--frame">
+          <LivePanel />
+        </Live>
+      </div>
+    </section>
+  );
+}
+
 function ResultLineSection() {
   const section = 'Result line';
   return (
@@ -449,7 +535,129 @@ function ResultLineSection() {
   );
 }
 
-export function ComponentsPieces() {
+const NOTICES = [
+  { tag: 'Timed · five seconds · as built', message: 'Batch saved.' },
+  { tag: 'Timed · a v2.1 line', message: 'Updated from another device.' },
+  { tag: 'Staying · until the form closes · the longest v2.1 line', message: 'Changed on another device. Your changes are safe. You will see it after you save or cancel.' },
+];
+
+// The notice is the built PageNotice, used as it is: its card is fixed to the window's foot, so a still
+// draws it in a wrapper that makes it static, as the board's own stage does (A10).
+function PageNoticeSection({ announce }) {
+  const section = 'Page notice · as built';
+  return (
+    <section className="cp-sec" data-board-sec={section}>
+      <Heading kind="block">{section}</Heading>
+      <div className="cp-row">
+        {NOTICES.map(({ tag, message }, index) => (
+          <Still key={message} section={section} index={index} tag={tag}>
+            <div className="cp-notice-still">
+              <PageNotice message={message} />
+            </div>
+          </Still>
+        ))}
+      </div>
+      <div className="cp-row">
+        <Live tag="Live, press Show the notice: the card appears at the window's foot and goes after five seconds">
+          <Button variant="outline" data-live="notice-live" onClick={() => announce('Batch saved.')}>
+            Show the notice
+          </Button>
+        </Live>
+      </div>
+    </section>
+  );
+}
+
+// The Reading layout's grey bars stand for the policy's wording, which round 2 writes (A8). Each width is
+// its own class; the page draws them, the library does not.
+const POLICY_SECTIONS = [
+  { title: 'What is sent', bars: [100, 100, 35] },
+  { title: 'Where it is kept', bars: [100, 100, 100, 48] },
+  { title: 'Who can read it', bars: [100, 100, 61] },
+  { title: 'What stays on this device', bars: [100, 100, 100, 74] },
+  { title: 'When Sprinkles connects', bars: [100, 100, 35] },
+  { title: 'What Sprinkles never does', bars: [100, 100, 100, 48] },
+  { title: 'How to remove everything', bars: [100, 100, 61] },
+  { title: 'Lost device', bars: [100, 100, 100, 74] },
+  { title: 'Changes to this policy', bars: [100, 100, 35] },
+];
+
+function Bars({ widths }) {
+  return (
+    <div className="cp-bars">
+      {widths.map((width, index) => (
+        <i key={index} className={`cp-bar cp-bar--${width}`} />
+      ))}
+    </div>
+  );
+}
+
+function PolicyReading() {
+  return (
+    <ReadingLayout
+      back={
+        <TextLink variant="back" to={TO}>
+          This device
+        </TextLink>
+      }
+      title="Privacy and network policy"
+      date="Changed 29 Nov 2026"
+    >
+      <Bars widths={[100, 60]} />
+      {POLICY_SECTIONS.map(({ title, bars }) => (
+        <Fragment key={title}>
+          <Heading kind="section">{title}</Heading>
+          <Bars widths={bars} />
+        </Fragment>
+      ))}
+    </ReadingLayout>
+  );
+}
+
+function ReadingLayoutSection() {
+  const section = 'Reading layout';
+  return (
+    <section className="cp-sec" data-board-sec={section}>
+      <Heading kind="block">{section}</Heading>
+      <div className="cp-row">
+        <Still section={section} index={0} tag="The policy page's main area, under the bar" cell="cp-cell--bleed" stage="cp-stage--bleed">
+          <PolicyReading />
+        </Still>
+      </div>
+      <div className="cp-row">
+        <Live tag="Live, the Back link is a Tab stop" cell="cp-cell--bleed" stage="cp-stage--bleed">
+          <div data-live="reading-live">
+            <PolicyReading />
+          </div>
+        </Live>
+      </div>
+    </section>
+  );
+}
+
+// The Announcer has no look, so nothing is drawn. The live cell speaks: the button writes the form channel
+// through the existing useAnnouncer, and the region the page draws beside it is what a screen reader hears.
+function AnnouncerSection() {
+  const section = 'Announcer';
+  const { formStatus, announce } = useAnnouncer();
+  return (
+    <section className="cp-sec" data-board-sec={section}>
+      <Heading kind="block">{section}</Heading>
+      <div className="cp-row">
+        <Live tag="Live, press Say a change: the words are heard, not seen, and clear after five seconds">
+          <Button variant="outline" data-live="announcer-live" onClick={() => announce('3 changes waiting', { selfClear: true })}>
+            Say a change
+          </Button>
+          <p className="visually-hidden" role="status" aria-live="polite">
+            {formStatus}
+          </p>
+        </Live>
+      </div>
+    </section>
+  );
+}
+
+export function ComponentsPieces({ announce }) {
   return (
     <section className="cp-board" data-board={BOARD}>
       <Heading kind="section">Page pieces</Heading>
@@ -457,7 +665,11 @@ export function ComponentsPieces() {
       <StateBlockSection />
       <InPlaceChoiceSection />
       <EntryRowSection />
+      <StatePanelSection />
       <ResultLineSection />
+      <PageNoticeSection announce={announce} />
+      <ReadingLayoutSection />
+      <AnnouncerSection />
     </section>
   );
 }

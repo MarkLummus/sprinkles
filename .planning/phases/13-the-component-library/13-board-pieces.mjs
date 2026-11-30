@@ -34,10 +34,64 @@ export default {
       live: [{ id: 'entries-live', rest: 0 }],
     },
     {
+      title: 'State panel',
+      cells: [0, 1, 2, 3],
+      skips: [
+        {
+          cell: 0,
+          element: '.sc-panel, .sc-body, .sc-count, .sc-acts',
+          check: 'width',
+          reason:
+            'the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page\'s own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column',
+        },
+        {
+          cell: 1,
+          element: '.sc-panel, .sc-body, .sc-count, .sc-acts',
+          check: 'width',
+          reason:
+            'the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page\'s own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column',
+        },
+        {
+          cell: 2,
+          element: '.sc-panel, .sc-body, .sc-count, .sc-acts',
+          check: 'width',
+          reason:
+            'the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page\'s own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column',
+        },
+        {
+          cell: 3,
+          element: '.sc-panel, .sc-body, .sc-count, .sc-acts',
+          check: 'width',
+          reason:
+            'the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page\'s own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column',
+        },
+      ],
+      live: [{ id: 'panel-live', rest: 2 }],
+    },
+    {
       title: 'Result line',
       cells: [0, 1, 2, 3, 4, 5],
       tagMap: [{ cell: 4, from: 'span', to: 'p', reason: 'the board draws the line as a span inside an inline-flex span; ResultLine renders a p' }],
     },
+    {
+      title: 'Page notice · as built',
+      cells: [0, 1, 2],
+      elements: '.page-status',
+    },
+    {
+      title: 'Reading layout',
+      cells: [0],
+      live: [{ id: 'reading-live', rest: 0 }],
+    },
+    {
+      title: 'Announcer',
+      cells: [],
+    },
   ],
-  notTargets: [],
+  notTargets: [
+    {
+      title: 'Fold row · App look',
+      reason: 'the Fold row is designed and not built, roadmap decision 17; the built fold rows do not change, COMP-04',
+    },
+  ],
 };

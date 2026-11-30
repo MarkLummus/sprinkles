@@ -3,10 +3,12 @@
 // they are not Tab stops, D-15), then the component once live. The words are the board's (D-16). Only
 // library components and plain elements here, and no store, domain, data or catalog module (T-13-07):
 // the scan reads this file as a new one and fails a raw control or heading.
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Body } from './library/Body.jsx';
 import { Button } from './library/Button.jsx';
 import { Heading, Section } from './library/Heading.jsx';
+import { ResultLine } from './library/ResultLine.jsx';
+import { StateBlock } from './library/StateBlock.jsx';
 
 const BOARD = 'page-pieces';
 
@@ -88,11 +90,152 @@ function HeadingSection() {
   );
 }
 
+// The board's State block cells hold the same words in the same order; the live block is cell 0 until Send
+// now is pressed, then cell 5's answer: the offline mark and words, a Result line, and focus on its Lead.
+function LiveStateBlock() {
+  const leadRef = useRef(null);
+  const [answered, setAnswered] = useState(false);
+  useEffect(() => {
+    if (answered) leadRef.current?.focus();
+  }, [answered]);
+  return (
+    <div data-live="state-live">
+      <StateBlock
+        mark={answered ? 'offline' : 'up-to-date'}
+        lead={answered ? 'Offline' : 'Up to date'}
+        leadRef={leadRef}
+        detail={answered ? 'Changes are kept on this device and send when the connection returns.' : 'Last sent 14:02.'}
+        result={answered ? 'No connection. Changes stay on this device.' : undefined}
+        action={
+          <Button variant="outline" onClick={() => setAnswered(true)}>
+            Send now
+          </Button>
+        }
+      />
+    </div>
+  );
+}
+
+function StateBlockSection() {
+  const section = 'State block';
+  return (
+    <section className="cp-sec" data-board-sec={section}>
+      <Heading kind="block">{section}</Heading>
+      <div className="cp-row">
+        <Still section={section} index={0} tag="With button · Up to date">
+          <StateBlock mark="up-to-date" lead="Up to date" detail="Last sent 14:02." action={<Button variant="outline">Send now</Button>} />
+        </Still>
+        <Still section={section} index={1} tag="With button · changes waiting">
+          <StateBlock mark="waiting" lead="3 changes waiting" detail="Saved on this device, not yet sent." action={<Button>Send now</Button>} />
+        </Still>
+      </div>
+      <div className="cp-row">
+        <Still section={section} index={2} tag="Needs attention · the longest detail">
+          <StateBlock
+            mark="attention"
+            lead="Sign in again"
+            detail="Your sign-in ran out. Your changes are safe on this device and will send once you sign in."
+            action={<Button>Sign in again</Button>}
+          />
+        </Still>
+        <Still section={section} index={3} tag="Needs attention · the longest lead">
+          <StateBlock
+            mark="attention"
+            lead="Couldn't send 3 changes"
+            detail="Sprinkles will try again. Your changes are safe on this device."
+            action={<Button>Send now</Button>}
+          />
+        </Still>
+      </div>
+      <div className="cp-row">
+        <Still section={section} index={4} tag="Busy">
+          <StateBlock
+            mark="sending"
+            lead="Sending"
+            detail="Sending 3 changes."
+            action={
+              <Button variant="outline" busy>
+                Sending
+              </Button>
+            }
+          />
+        </Still>
+        <Still section={section} index={5} tag="After a press: the Lead has focus, the Result line answers">
+          <StateBlock
+            mark="offline"
+            lead="Offline"
+            leadState="focus"
+            detail="Changes are kept on this device and send when the connection returns."
+            result="No connection. Changes stay on this device."
+            action={<Button variant="outline">Send now</Button>}
+          />
+        </Still>
+      </div>
+      <div className="cp-row">
+        <Still section={section} index={6} tag="Without button">
+          <StateBlock mark="up-to-date" lead="Up to date" detail="Last sent 12 Nov, 14:02." />
+        </Still>
+        <Still section={section} index={7} tag="Update needed">
+          <StateBlock
+            mark="attention"
+            lead="Update needed"
+            detail="This device has an older Sprinkles. Changes will send after you update. You can still read and export."
+            action={<Button>Update now</Button>}
+          />
+        </Still>
+      </div>
+      <div className="cp-row">
+        <Live tag="Live, press Send now: the Result line answers and the Lead takes focus">
+          <LiveStateBlock />
+        </Live>
+      </div>
+    </section>
+  );
+}
+
+function ResultLineSection() {
+  const section = 'Result line';
+  return (
+    <section className="cp-sec" data-board-sec={section}>
+      <Heading kind="block">{section}</Heading>
+      <div className="cp-row">
+        <Still section={section} index={0} tag="Plain">
+          <ResultLine>Sent 14:02</ResultLine>
+        </Still>
+        <Still section={section} index={1} tag="Plain">
+          <ResultLine>Nothing to send. Checked 14:02</ResultLine>
+        </Still>
+        <Still section={section} index={2} tag="Plain">
+          <ResultLine>No connection. Changes stay on this device.</ResultLine>
+        </Still>
+        <Still section={section} index={3} tag="Plain, a standing fact">
+          <ResultLine>Browser may clear this copy if Sprinkles goes unused.</ResultLine>
+        </Still>
+      </div>
+      <div className="cp-row">
+        <Still section={section} index={4} tag="Beside its control">
+          <span className="cp-beside">
+            <Button variant="outline">Send now</Button>
+            <ResultLine>Sent 14:02</ResultLine>
+          </span>
+        </Still>
+        <Still section={section} index={5} tag="Advice">
+          <ResultLine variant="advice" title="Add Sprinkles to Home Screen">
+            Safari can clear a tab&apos;s copy after seven days without use. Home Screen copy is kept. Tap Share, then Add to Home Screen. You will sign in once there.
+          </ResultLine>
+        </Still>
+      </div>
+    </section>
+  );
+}
+
 export function ComponentsPieces() {
   return (
     <section className="cp-board" data-board={BOARD}>
       <Heading kind="section">Page pieces</Heading>
       <HeadingSection />
+      <StateBlockSection />
+      <ResultLineSection />
     </section>
   );
 }

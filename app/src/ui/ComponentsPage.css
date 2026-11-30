@@ -103,6 +103,14 @@
   gap: var(--gap-s);
 }
 
+/* The Result line board's "Beside its control" row: a control and its line, inline, 12px apart (the board's
+   inline display:inline-flex;align-items:center;gap:var(--gap-s)). It stays out of the library. */
+.cp-beside {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-s);
+}
+
 /* The sheet-looks board's stage (.lb-stage--sheet): Sheet ground under a Sheet-look link, and the plain
    paragraph the board sets round it (margin 0, the Sheet's body size, 1.4 leading, Sheet ink). */
 .cp-stage--sheet {

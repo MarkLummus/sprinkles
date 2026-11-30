@@ -18,6 +18,16 @@ export default {
       ],
       live: [{ id: 'heading-section', rest: 2 }],
     },
+    {
+      title: 'State block',
+      cells: [0, 1, 2, 3, 4, 5, 6, 7],
+      live: [{ id: 'state-live', rest: 0 }],
+    },
+    {
+      title: 'Result line',
+      cells: [0, 1, 2, 3, 4, 5],
+      tagMap: [{ cell: 4, from: 'span', to: 'p', reason: 'the board draws the line as a span inside an inline-flex span; ResultLine renders a p' }],
+    },
   ],
   notTargets: [],
 };

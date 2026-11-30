@@ -373,5 +373,80 @@ describe('the /components page', () => {
       expect(document.activeElement).toBe(heading);
       unmount();
     });
+
+    // An engine gives a click from a mouse or a finger a detail of 1 or more, and a click from Enter or
+    // Space a detail of 0. jsdom's element.click() fires detail 0, so the three tests above model keyboard
+    // presses and stay as they are. These four model the pointer (quick 261130-l60, audit N1).
+    const press = (element, detail) => {
+      act(() => {
+        element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail }));
+      });
+    };
+    const rowsOf = (container) => container.querySelectorAll('[data-live="entries-live"] li.sc-entry');
+    const whatOf = (row) => row.querySelector('.sc-entry__what').textContent;
+
+    it('a double press on Clear (detail 1, then detail 2 at once) clears one row, not two', () => {
+      vi.useFakeTimers();
+      const { container, unmount } = mountPage();
+      press(clearOf(rowsOf(container)[0]), 1);
+      press(clearOf(rowsOf(container)[0]), 2);
+      const after = rowsOf(container);
+      expect(after).toHaveLength(4);
+      expect(whatOf(after[0])).toBe('Pineapple, version 2');
+      expect(document.activeElement).toBe(linkOf(after[0]));
+      unmount();
+      vi.useRealTimers();
+    });
+
+    it('two pointer presses 150 ms apart, each with detail 1, clear one row, not two', () => {
+      vi.useFakeTimers();
+      const { container, unmount } = mountPage();
+      press(clearOf(rowsOf(container)[0]), 1);
+      act(() => {
+        vi.advanceTimersByTime(150);
+      });
+      press(clearOf(rowsOf(container)[0]), 1);
+      const after = rowsOf(container);
+      expect(after).toHaveLength(4);
+      expect(whatOf(after[0])).toBe('Pineapple, version 2');
+      expect(document.activeElement).toBe(linkOf(after[0]));
+      unmount();
+      vi.useRealTimers();
+    });
+
+    it('two pointer presses more than 500 ms apart clear one row each, and focus moves on', () => {
+      vi.useFakeTimers();
+      const { container, unmount } = mountPage();
+      const before = performance.now();
+      press(clearOf(rowsOf(container)[0]), 1);
+      act(() => {
+        vi.advanceTimersByTime(600);
+      });
+      expect(performance.now() - before).toBeGreaterThanOrEqual(600);
+      press(clearOf(rowsOf(container)[0]), 1);
+      const after = rowsOf(container);
+      expect(after).toHaveLength(3);
+      expect(whatOf(after[0])).toBe('Batch 9 Nov, Mexican Chocolate');
+      expect(document.activeElement).toBe(linkOf(after[0]));
+      unmount();
+      vi.useRealTimers();
+    });
+
+    it('keyboard presses (detail 0) are never held: two at once clear one row each', () => {
+      vi.useFakeTimers();
+      const { container, unmount } = mountPage();
+      const secondLink = linkOf(rowsOf(container)[1]);
+      press(clearOf(rowsOf(container)[0]), 0);
+      expect(document.activeElement).toBe(secondLink);
+      // The Tab between the two Enters is walked in WebKit (the probe's keyboard case and 13-tab-walk.mjs's
+      // clear step), because jsdom cannot Tab.
+      press(clearOf(rowsOf(container)[0]), 0);
+      const after = rowsOf(container);
+      expect(after).toHaveLength(3);
+      expect(document.activeElement).toBe(linkOf(after[0]));
+      expect(whatOf(after[0])).toBe('Batch 9 Nov, Mexican Chocolate');
+      unmount();
+      vi.useRealTimers();
+    });
   });
 });

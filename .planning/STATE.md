@@ -293,6 +293,8 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 5 | Revert 261129-ttm (e84e29ef): Mark rejected the Hardness landing on the iPad; Record tasting focuses the Tasted date again, to be decided later | 2026-11-29 | 067ea1a4 | — |
 | 7 | Name the per-session handoff files in the CLAUDE.md Mark's List rules (GSD 1.24.0) | 2026-11-29 | 126fdbb0 | — |
 | 8 | Retire the stale validate-phase todo for phases 08 and 10 (validation stays off) | 2026-11-29 | d5f02937 | — |
+| 261130-l60 | A fast double tap on Clear in an Entry row clears two rows | 2026-11-30 | afd08ed1 | .planning/quick/261130-l60-a-fast-double-tap-on-clear-in-an-entry-row-clears-two-rows-m |
+| 261130-l61 | Escape closes the In-place choice | 2026-11-30 | db361ff2 | .planning/quick/261130-l61-escape-closes-the-in-place-choice-mark-s-list-decide-p13-in |
 
 ### Roadmap Evolution
 

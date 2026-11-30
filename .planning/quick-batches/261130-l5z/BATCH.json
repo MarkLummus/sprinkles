@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "batch_id": "261130-l5z",
+  "created_at": "2026-11-30T20:14:23.101Z",
+  "options": {},
+  "base_revision": "d644076d443b92de6ffd02c0be681dd2feba101a",
+  "head_revision": "d6d1a8b2975715584772e40e843de237cefb2ad3",
+  "items": [
+    {
+      "quick_id": "261130-l60",
+      "client_id": null,
+      "description": "A fast double tap on Clear in an Entry row clears two rows (Mark's List bug-p13-entry-clear-double-press-clears-two, answer \"fix\"). It was measured in Playwright WebKit at 1366 with touch (see .planning/state-machines/2026-11-30-audit.md, item N1). Row a is 70px tall, with its Clear centred 35px down. When row a goes, row b moves up, and b's Clear hit area (44px, 25 to 69px into the row) covers the first press point, so the second press of a double click or double tap clears row b. On /components the bug is in LiveEntries in app/src/ui/ComponentsPieces.jsx. The cure belongs where the v2.1 page will inherit it: the Entry row, or the Word's Clear inside it. A second press that is part of the same double press must not clear the row that moved under it. Single presses on successive rows, and Enter on Clear then Tab then Enter, must still clear one row each, and focus must still move as today. Write a test that fails before the fix. jsdom cannot show the layout, so the test drives the press sequence directly; also confirm in Playwright WebKit (1366, touch) against a scratch build in a mkdtemp dir served on 127.0.0.1. Never touch app/dist or port 4173, and close every browser you launch. At the end .planning/phases/13-the-component-library/13-check.sh must still report PHASE13 PASS and the full npm --prefix app test must pass.",
+      "status": "complete",
+      "depends_on": [],
+      "planned_files": [
+        "app/src/ui/library/EntryRow.jsx",
+        "app/src/ui/ComponentsPage.test.jsx",
+        "app/src/ui/library/EntryRow.test.jsx",
+        ".planning/phases/13-the-component-library/13-tab-walk.mjs",
+        ".planning/quick/261130-l60-a-fast-double-tap-on-clear-in-an-entry-row-clears-two-rows-m/261130-l60-double-press.mjs"
+      ],
+      "directory": null,
+      "worktree": null,
+      "dispatched_worktree": null,
+      "dispatched_branch": null,
+      "dispatched_base": null,
+      "wave": 0,
+      "commit": "afd08ed1",
+      "failure_reason": null
+    },
+    {
+      "quick_id": "261130-l61",
+      "client_id": null,
+      "description": "Escape closes the In-place choice (Mark's List decide-p13-in-place-choice-escape, answer \"escape-closes\"; sketch 018 README decision 36). Escape while the choice is open closes it as Cancel does and returns focus to the button that opened it (Sign out on /components). The app's own choosers already do this: IngredientTable.jsx:272-276, CreationSteps.jsx:86, Method.jsx:226. Put it in app/src/ui/library/InPlaceChoice.jsx so every page that uses the choice gets it. Add tests for Escape from the question and from each of its buttons. At the end .planning/phases/13-the-component-library/13-check.sh must still report PHASE13 PASS and the full npm --prefix app test must pass.",
+      "status": "complete",
+      "depends_on": [
+        "261130-l60"
+      ],
+      "planned_files": [
+        "app/src/ui/library/InPlaceChoice.jsx",
+        "app/src/ui/ComponentsPieces.jsx",
+        "app/src/ui/library/pieces.test.jsx",
+        "app/src/ui/ComponentsPage.test.jsx"
+      ],
+      "directory": null,
+      "worktree": null,
+      "dispatched_worktree": null,
+      "dispatched_branch": null,
+      "dispatched_base": null,
+      "wave": 1,
+      "commit": "db361ff2",
+      "failure_reason": null
+    }
+  ]
+}

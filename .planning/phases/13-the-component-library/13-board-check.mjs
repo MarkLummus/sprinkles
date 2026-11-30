@@ -18,7 +18,7 @@
 // app is served on an ephemeral 127.0.0.1 port by 08-walk-server.mjs; every request to another
 // origin is aborted.
 import { startServers } from '../../milestones/v2.0-phases/08-split-the-recipe-page-along-its-jobs/08-walk-server.mjs';
-import { existsSync, realpathSync } from 'node:fs';
+import { existsSync, mkdirSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -69,6 +69,24 @@ if (DIST === APP_DIST || realOf(DIST) === realOf(APP_DIST)) {
 if (!existsSync(path.join(DIST, 'index.html'))) {
   console.log(`FAIL index.html missing in PROBE_DIST ${DIST}`);
   process.exit(1);
+}
+
+// --evidence writes PNGs only into the directory its caller names, never into the build it reads.
+let EVIDENCE_DIR = null;
+if (EVIDENCE) {
+  if (!argv[evidenceAt + 1] || argv[evidenceAt + 1].startsWith('--')) {
+    console.log('FAIL --evidence needs a directory');
+    process.exit(1);
+  }
+  EVIDENCE_DIR = path.resolve(argv[evidenceAt + 1]);
+  const inside = (child, parent) => child === parent || child.startsWith(`${parent}${path.sep}`);
+  for (const guarded of [DIST, APP_DIST, realOf(DIST), realOf(APP_DIST)]) {
+    if (inside(EVIDENCE_DIR, guarded) || inside(realOf(EVIDENCE_DIR), guarded)) {
+      console.log(`FAIL --evidence directory ${EVIDENCE_DIR} is inside ${guarded}: write evidence to a scratch folder`);
+      process.exit(1);
+    }
+  }
+  mkdirSync(EVIDENCE_DIR, { recursive: true });
 }
 
 const { webkit } = await import(pathToFileURL(PLAYWRIGHT_CORE).href);
@@ -350,8 +368,6 @@ if (!(await livePage.evaluate(() => matchMedia('(hover: hover)').matches))) {
   await finish(true);
 }
 
-if (COMPLETE) out('FAIL --complete not built yet');
-if (EVIDENCE) out('FAIL --evidence not built yet');
 
 // The boards open by file:// URL in the still context.
 const boardPages = new Map();
@@ -527,11 +543,96 @@ async function runLive() {
 }
 
 // ---------------------------------------------------------------------------
+// --complete: every section and cell of a board, and every page stage, is accounted for
+// ---------------------------------------------------------------------------
+async function runComplete() {
+  for (const spec of specs) {
+    const issues = [];
+    const board = await boardPages.get(spec.stem).evaluate(() => {
+      const collapse = (t) => (t ?? '').replace(/\s+/g, ' ').trim();
+      return [...document.querySelectorAll('.lb-sec')].map((sec) => ({
+        title: collapse(sec.querySelector(':scope > h3')?.textContent),
+        cells: sec.querySelectorAll('.lb-cell').length,
+      }));
+    });
+    const pageKeys = await appPage.evaluate(() => [...document.querySelectorAll('[data-board-cell]')].map((e) => e.getAttribute('data-board-cell')));
+    const mine = pageKeys.filter((key) => key.startsWith(`${spec.stem}/`));
+    let accounted = 0;
+    const seenTitles = new Set();
+    for (const sec of board) {
+      seenTitles.add(sec.title);
+      const section = spec.sections.find((s) => s.title === sec.title);
+      if (!section) {
+        if (!(spec.notTargets ?? []).some((n) => n.title === sec.title)) {
+          issues.push(`section "${sec.title}" (${sec.cells} cells) is neither a spec section nor a notTarget`);
+        }
+        continue;
+      }
+      const targets = new Set(section.cells);
+      const excused = new Set((section.notTargets ?? []).map((n) => n.cell));
+      for (let i = 0; i < sec.cells; i += 1) {
+        if (targets.has(i) || excused.has(i)) accounted += 1;
+        else issues.push(`"${sec.title}" cell #${i} is in neither cells nor notTargets`);
+      }
+      for (const i of [...targets, ...excused]) {
+        if (i >= sec.cells) issues.push(`"${sec.title}" lists cell #${i} but the board has ${sec.cells}`);
+      }
+    }
+    for (const section of spec.sections) {
+      if (!seenTitles.has(section.title)) issues.push(`spec section "${section.title}" is not on the board`);
+    }
+    for (const note of spec.notTargets ?? []) {
+      if (!seenTitles.has(note.title)) issues.push(`notTarget "${note.title}" is not on the board`);
+    }
+    const listed = new Set(spec.sections.flatMap((s) => s.cells.map((i) => `${spec.stem}/${s.title}/${i}`)));
+    for (const key of mine) if (!listed.has(key)) issues.push(`page stage "${key}" is not listed by the spec`);
+    for (const key of new Set(mine)) {
+      if (mine.filter((k) => k === key).length > 1) issues.push(`page stage "${key}" appears more than once`);
+    }
+    if (issues.length === 0) out(`PASS coverage ${spec.stem} ${accounted} cells`);
+    else for (const issue of issues) out(`FAIL coverage ${spec.stem} ${issue}`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// --evidence: a PNG of each compared board cell's stage and of its page stage
+// ---------------------------------------------------------------------------
+const slug = (title) => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+async function writeEvidence() {
+  for (const spec of specs) {
+    for (const section of spec.sections) {
+      for (const index of section.cells) {
+        const base = path.join(EVIDENCE_DIR, `${spec.stem}-${slug(section.title)}-${index}`);
+        const handle = await boardPages.get(spec.stem).evaluateHandle(
+          ({ title, i }) => {
+            const collapse = (t) => (t ?? '').replace(/\s+/g, ' ').trim();
+            const sec = [...document.querySelectorAll('.lb-sec')].find((x) => collapse(x.querySelector(':scope > h3')?.textContent) === title);
+            return sec ? [...sec.querySelectorAll('.lb-cell')][i]?.querySelector('.lb-stage') ?? null : null;
+          },
+          { title: section.title, i: index },
+        );
+        const boardStage = handle.asElement();
+        const pageStage = appPage.locator(`[data-board-cell="${spec.stem}/${section.title}/${index}"]`);
+        if (!boardStage || (await pageStage.count()) !== 1) {
+          out(`FAIL evidence ${spec.stem} "${section.title}" #${index}: stage not found on the board or the page`);
+          continue;
+        }
+        await boardStage.screenshot({ path: `${base}-board.png` });
+        await pageStage.screenshot({ path: `${base}-app.png` });
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
 // The run
 // ---------------------------------------------------------------------------
 printNotTargets();
 const stills = await runAllStills();
 for (const result of stills) for (const line of result.lines) out(line);
+if (COMPLETE) await runComplete();
+if (EVIDENCE) await writeEvidence();
 const liveCount = await runLive();
 
 if (SELFTEST) {

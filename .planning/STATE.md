@@ -5,16 +5,16 @@ milestone_name: Central storage and hosting on Cloudflare
 current_phase: 13
 current_phase_name: The component library
 status: executing
-stopped_at: Completed 13-05-PLAN.md
-last_updated: "2026-11-30T15:10:00.559Z"
+stopped_at: Completed 13-06-PLAN.md
+last_updated: "2026-11-30T15:15:28.279Z"
 last_activity: 2026-11-30
 last_activity_desc: Phase 13 execution started
-state_head: ace22d9cb1d9e55a8f6e1c4c6c446f1e4eab8a9d
+state_head: 7dc61a6d211fde3f860851c47364a1f2dee084d6
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 11
-  completed_plans: 6
+  completed_plans: 7
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 ## Current Position
 
 Phase: 13 (The component library) — EXECUTING
-Plan: 7 of 11
+Plan: 8 of 11
 Status: Ready to execute
 Last activity: 2026-11-30 — Phase 13 execution started
 
@@ -172,6 +172,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 13 P11 | 6 min | 2 tasks | 2 files |
 | Phase 13 P04 | 6 min | 2 tasks | 14 files |
 | Phase 13 P05 | 5 min | 2 tasks | 16 files |
+| Phase 13 P06 | 3 min | 1 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -218,6 +219,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 - [Phase 13]: 13-05 A11: every live link on /components leads to /components itself, so a Tab walk never leaves the page
 - [Phase 13]: 13-05 A6 (Mark, 2026-11-30): --cp-specimen-w-300 and -250 declared once each in ComponentsPage.css beside -420; the three allowed names are all declared
 - [Phase 13]: 13-05: link state rules take three class-level parts (pressed four) so a state outranks every variant by specificity; the Word's padding is restated on its own selector only
+- [Phase 13]: 13-06: BarStatusItem takes state and the caller's words as children (a count is part of the words; no count prop, hook, store read or sync logic), per D-17 as amended by Mark on 2026-11-30; a Current Bar status item stays a link with aria-current, unlike a Current TextLink span
 
 ### Pending Todos
 
@@ -322,8 +324,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-30T15:10:00.537Z
-Stopped at: Completed 13-05-PLAN.md
+Last session: 2026-11-30T15:15:28.257Z
+Stopped at: Completed 13-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

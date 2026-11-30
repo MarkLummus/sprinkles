@@ -1,0 +1,18 @@
+/* The Status marks (Phase 13). Ported from sketch 018's actions-and-places.html (the .sc .sc-mark and
+   .sc .sc-state__mark rules), the .sc ancestor dropped; every value reads a token. The lead size is the
+   same drawing at --app-size-lead-name; its stroke scales with it, to 1.75. */
+.sc-mark {
+  width: var(--app-size-icon);
+  height: var(--app-size-icon);
+  flex: none;
+  color: var(--app-text);
+}
+
+.sc-state__mark {
+  flex: none;
+  width: var(--app-size-lead-name);
+  height: var(--app-size-lead-name);
+  align-self: flex-start;
+  margin-top: var(--gap-hair);
+  color: var(--app-text);
+}

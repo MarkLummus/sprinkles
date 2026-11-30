@@ -1,0 +1,58 @@
+/* The Bar status item (Phase 13). Ported from sketch 018's actions-and-places.html (the .sc .sc-status
+   rules), the .sc ancestor dropped; every value reads a token. The item is an <a>, so app.css's button:hover
+   does not reach it, but its `a` rule (colour, underline) does: .sc-status sets both.
+
+   The board's .is-current becomes [aria-current="page"] and .is-attention becomes [data-status="attention"].
+   When states hold at once the look is fixed by specificity, never by the order the rules stand in: hover and
+   current (two class-level parts) draw the same subtle surface; pressed repeats the component class (three)
+   so a pressed item, current or not, shows the pressed surface, while current's weight 600 stays. Attention
+   sets a border and the padding that gives it back and no background, so it composes with every state, and
+   the focus ring (base.css) composes with all of them. */
+.sc-status {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-xs);
+  min-height: var(--touch-min);
+  padding: var(--gap-s) var(--gap-m);
+  border-radius: var(--app-radius-control);
+  background: none;
+  color: var(--app-text);
+  font-family: var(--face-grotesk);
+  font-size: var(--app-size-meta);
+  font-weight: 400;
+  line-height: normal;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* Hover: the subtle surface, under a fine pointer only. */
+@media (hover: hover) {
+  .sc-status:hover {
+    background: var(--app-surface-subtle);
+  }
+}
+
+.sc-status[data-state="hover"] {
+  background: var(--app-surface-subtle);
+}
+
+/* Current: on its own page, the subtle surface and 600, as a place in the rail. Still a link. */
+.sc-status[aria-current="page"] {
+  background: var(--app-surface-subtle);
+  font-weight: 600;
+}
+
+/* Pressed, on every pointer: the pressed surface. One class-level part above hover and current. */
+.sc-status.sc-status:active,
+.sc-status.sc-status[data-state="pressed"] {
+  background: var(--app-surface-pressed);
+}
+
+/* Needs attention: a 1px ink outline inside the box at the App radius, never a colour. The padding gives the
+   border back, so the item does not grow. */
+.sc-status[data-status="attention"] {
+  border: var(--app-rule-row) solid var(--app-text);
+  padding: calc(var(--gap-s) - var(--app-rule-row)) calc(var(--gap-m) - var(--app-rule-row));
+}

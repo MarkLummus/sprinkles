@@ -596,4 +596,6 @@
   /* An inline link's ring sits on the link, clear of the words beside it (CONTRACT section 4), read by
      TextLink.css. Every other ring keeps --focus-outline-offset. */
   --focus-outline-offset-inline: 0px;
+  /* The Bar status item's pressed surface (CONTRACT section 5), read by BarStatusItem.css. */
+  --app-surface-pressed: var(--app-divider);
 }

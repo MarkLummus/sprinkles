@@ -40,7 +40,7 @@ Figures are Playwright WebKit with a coarse pointer at 1366, checked in Chrome. 
 - Exception: a Segmented option and an Axis mark stop keep the ring of their joined shape (end options 10px outside and square inside; a middle option square).
 - Sheet look: the ring is square.
 - Measured: 41 App rings, the focused Page title among them, 4 of them the exception, none of the other 37 under 4px; 3 Sheet rings at 0px; WebKit and Chrome alike (README, "The ring sweep"; run 2026-11-30 at canvas version 608).
-- Open, not part of this contract: the `:where(:focus-visible)` fallback corner (README, "Open").
+- Open, not part of this contract: the `:where(:focus-visible)` fallback corner (README, "Open"). Settled for Phase 13 by 13-CONTEXT D-18: dropped; each component sets its own corner and a ring test holds the 4px floor.
 
 ## 5. Tokens to add in Phase 13
 

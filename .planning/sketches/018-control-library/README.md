@@ -69,7 +69,7 @@ Every decision of this round. All are Mark's, on 2026-11-29 (31 to 33 on 2026-11
 
 ## Open
 
-- **The fallback corner (for Phase 13 planning; not decided).** Sid proposed that the library's one focus rule also set the word corner at no weight, `:where(:focus-visible) { border-radius: var(--app-radius-word) }` in the App look, so a new component that forgets its corner still gets a rounded ring. It was never drawn or tested. As written it would round a middle Segmented option and an Axis mark stop, which breaks decision 20. Planning settles it: the two excepted controls opt out, or the fallback goes. The Round Ring Rule does not depend on it. `actions-and-places.html` names it as open in the rule's box.
+- **The fallback corner (for Phase 13 planning; not decided).** Sid proposed that the library's one focus rule also set the word corner at no weight, `:where(:focus-visible) { border-radius: var(--app-radius-word) }` in the App look, so a new component that forgets its corner still gets a rounded ring. It was never drawn or tested. As written it would round a middle Segmented option and an Axis mark stop, which breaks decision 20. Planning settles it: the two excepted controls opt out, or the fallback goes. The Round Ring Rule does not depend on it. `actions-and-places.html` names it as open in the rule's box. Settled for Phase 13 by 13-CONTEXT D-18 (Mark, 2026-11-29): the fallback is dropped; each library component sets its own ring corner, and a test fails on any App-look ring under 4px.
 - The words on `page-pieces.html` are the surfaces brief's proposed words; the board fixes the pieces, not the wording. "This device" is a working name.
 
 ## The ring sweep (measured, both engines)

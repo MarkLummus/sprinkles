@@ -69,6 +69,31 @@ describe('library Button', () => {
     unmount();
   });
 
+  it('variant "word" is one button, type "button", tabindex "0", drawn as the Standalone link (sc-link sc-link--word, no sc-btn)', () => {
+    const { node, unmount } = mount(<Button variant="word">Clear</Button>);
+    expect(node.tagName).toBe('BUTTON');
+    expect(node.getAttribute('type')).toBe('button');
+    expect(node.getAttribute('tabindex')).toBe('0');
+    expect(node.className).toBe('sc-ring sc-link sc-link--word');
+    expect(node.classList.contains('sc-btn')).toBe(false);
+    expect(node.textContent).toBe('Clear');
+    unmount();
+  });
+
+  it('the word drops className, style and disabled, and passes data-state and data-live through', () => {
+    const { node, unmount } = mount(
+      <Button variant="word" className="mine" style={{ color: 'red' }} disabled data-state="focus" data-live="word-clear">
+        Clear
+      </Button>,
+    );
+    expect(node.className).toBe('sc-ring sc-link sc-link--word');
+    expect(node.hasAttribute('style')).toBe(false);
+    expect(node.hasAttribute('disabled')).toBe(false);
+    expect(node.getAttribute('data-state')).toBe('focus');
+    expect(node.getAttribute('data-live')).toBe('word-clear');
+    unmount();
+  });
+
   it('a click on a busy Button calls no onClick; the same Button not busy calls it once', () => {
     const onClick = vi.fn();
     const busy = mount(<Button busy onClick={onClick}>Sending</Button>);

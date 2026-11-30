@@ -71,7 +71,7 @@ Requirement authority is `product-requirements/04-requirements.md` (TRUST-01, UX
 ### Components
 
 - [ ] **COMP-01**: (Mark, 2026-11-29) Every control on a page or destination that is new in v2.1 is a shared component that owns its look. Its only switch is Sheet or App. No new page styles a control by where it sits.
-- [ ] **COMP-02**: (Mark, 2026-11-29) The whole control library is listed with its states and designed in one pass, before the first screen phase is planned. The App look is complete; the Sheet look is drawn only for the controls a Sheet needs.
+- [x] **COMP-02**: (Mark, 2026-11-29) The whole control library is listed with its states and designed in one pass, before the first screen phase is planned. The App look is complete; the Sheet look is drawn only for the controls a Sheet needs.
 - [ ] **COMP-03**: (Mark, 2026-11-29) A scan test fails when a new page uses a raw control in place of a shared component.
 - [ ] **COMP-04**: (Mark, 2026-11-29) Existing destinations keep their controls and their look in this milestone; none is swapped to the new components.
 
@@ -148,7 +148,7 @@ Filled in 2026-11-29 when the roadmap was created, and revised the same day when
 | POLICY-03 | Phase 16 | Pending |
 | DEVICE-01 | Phase 18 | Pending |
 | COMP-01 | Phase 13 | Pending |
-| COMP-02 | Phase 13 | Pending |
+| COMP-02 | Phase 13 | Complete |
 | COMP-03 | Phase 13 | Pending |
 | COMP-04 | Phase 13 | Pending |
 

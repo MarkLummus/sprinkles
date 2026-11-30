@@ -5,16 +5,16 @@ milestone_name: Central storage and hosting on Cloudflare
 current_phase: 13
 current_phase_name: The component library
 status: executing
-stopped_at: Completed 13-08-PLAN.md
-last_updated: "2026-11-30T15:25:28.714Z"
+stopped_at: Completed 13-09-PLAN.md
+last_updated: "2026-11-30T15:31:01.516Z"
 last_activity: 2026-11-30
 last_activity_desc: Phase 13 execution started
-state_head: 726f7d98355d17c852fa7f29cd96029968e84e2e
+state_head: 63303d8dcd51286dcb4f0ee31aa7e3ef1995923d
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 11
-  completed_plans: 9
+  completed_plans: 10
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 ## Current Position
 
 Phase: 13 (The component library) — EXECUTING
-Plan: 10 of 11
+Plan: 11 of 11
 Status: Ready to execute
 Last activity: 2026-11-30 — Phase 13 execution started
 
@@ -175,6 +175,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 13 P06 | 3 min | 1 tasks | 10 files |
 | Phase 13 P07 | 10 min | 1 tasks | 10 files |
 | Phase 13 P08 | 8 min | 1 tasks | 11 files |
+| Phase 13 P09 | 10 min | 1 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -226,6 +227,8 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 - [Phase 13]: 13-07: the live State block is cell 0 until Send now is pressed, then cell 5's answer with focus moved to its Lead; proved in jsdom on the mounted page
 - [Phase 13]: 13-08: InPlaceChoice takes warnings as { mark, text } so each line leads with the mark its caller names; a still is drawn through questionState and never takes real focus on mount
 - [Phase 13]: 13-08: the live In-place choice returns focus to Sign out from all three Buttons and signs nothing out (A11); Actions (A7) is built here and reused by the State panel in 13-09
+- [Phase 13]: 13-09: State panel width and its filling children are a declared engine skip quoting the board's width:600px; the Reading layout needs no width skip (bleed cell spans the main area)
+- [Phase 13]: 13-09: the board engine's elements selector now applies to the board cell as well as the page (Page notice stills compare .page-status on both)
 
 ### Pending Todos
 
@@ -330,8 +333,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-30T15:25:28.691Z
-Stopped at: Completed 13-08-PLAN.md
+Last session: 2026-11-30T15:31:01.492Z
+Stopped at: Completed 13-09-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

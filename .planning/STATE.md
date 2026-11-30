@@ -6,10 +6,10 @@ current_phase: 13
 current_phase_name: The component library
 status: verifying
 stopped_at: Completed 13-10-PLAN.md
-last_updated: "2026-11-30T22:41:49.643Z"
+last_updated: "2026-11-30T23:49:42.605Z"
 last_activity: 2026-11-30
 last_activity_desc: Phase 13 execution started
-state_head: 6dfc621cee4731e66afcb1d91b480cdf5b378846
+state_head: 4959d4c3fcdee1d9e514fb465b21369ce6c272ea
 progress:
   total_phases: 6
   completed_phases: 0
@@ -297,6 +297,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 261130-l61 | Escape closes the In-place choice | 2026-11-30 | db361ff2 | .planning/quick/261130-l61-escape-closes-the-in-place-choice-mark-s-list-decide-p13-in |
 | 261130-log | A library button and the Word keep their size after a tap on the iPad | 2026-11-30 | 7cbecc88 | [261130-log-library-button-and-word-keep-their-size-](./quick/261130-log-library-button-and-word-keep-their-size-/) |
 | 261130-o42 | Build sketch 018 decisions 34 and 35: Outline pressed/busy label in the pressed blue, 44px tap area on every App link but Inline | 2026-11-30 | 6dfc621c | [261130-o42-build-sketch-018-decisions-34-and-35-int](./quick/261130-o42-build-sketch-018-decisions-34-and-35-int/) |
+| 13 | The Word is drawn in App ink, links stay blue (sketch 018 decision 37) | 2026-11-30 | 4959d4c3 | — |
 
 ### Roadmap Evolution
 

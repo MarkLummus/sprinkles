@@ -156,4 +156,123 @@ describe('the /components page', () => {
     }
     unmount();
   });
+  it('the In-place choice and Entry row stills carry the board cells 0 to 3 and 0 to 2', () => {
+    const { container, unmount } = mountPage();
+    for (let i = 0; i < 4; i += 1) {
+      expect(container.querySelector(`[data-board-cell="page-pieces/In-place choice/${i}"]`), `In-place choice cell ${i}`).not.toBeNull();
+    }
+    for (let i = 0; i < 3; i += 1) {
+      expect(container.querySelector(`[data-board-cell="page-pieces/Entry row/${i}"]`), `Entry row cell ${i}`).not.toBeNull();
+    }
+    unmount();
+  });
+
+  it('the Entry row board\'s Without action cell keeps each row\'s Open link and has no Clear', () => {
+    const { container, unmount } = mountPage();
+    const cell = container.querySelector('[data-board-cell="page-pieces/Entry row/2"]');
+    expect(cell.querySelectorAll('li.sc-entry')).toHaveLength(2);
+    expect([...cell.querySelectorAll('a.sc-link')].map((link) => link.textContent)).toEqual(['Open batch', 'Open version']);
+    expect(cell.querySelector('button')).toBeNull();
+    unmount();
+  });
+
+  it('the In-place choice cells with warnings lead each line with the caller\'s own mark (attention, then offline)', () => {
+    const { container, unmount } = mountPage();
+    const two = container.querySelector('[data-board-cell="page-pieces/In-place choice/3"]');
+    const lines = two.querySelectorAll('p.sc-choice__warn');
+    expect(lines).toHaveLength(2);
+    expect(lines[0].querySelector('circle').getAttribute('r')).toBe('1.2');
+    expect(lines[1].querySelector('line')).not.toBeNull();
+    const one = container.querySelector('[data-board-cell="page-pieces/In-place choice/2"]');
+    expect(one.querySelectorAll('p.sc-choice__warn')).toHaveLength(1);
+    const none = container.querySelector('[data-board-cell="page-pieces/In-place choice/1"]');
+    expect(none.querySelector('.sc-choice__warn')).toBeNull();
+    const closed = container.querySelector('[data-board-cell="page-pieces/In-place choice/0"]');
+    expect(closed.querySelector('.sc-choice')).toBeNull();
+    // A still never takes real focus on mount.
+    expect(document.activeElement).toBe(container.querySelector('h1'));
+    unmount();
+  });
+
+  it('the live In-place choice opens under Sign out with focus on its question, and Cancel closes it with focus back on Sign out', () => {
+    const { container, unmount } = mountPage();
+    const live = container.querySelector('[data-live="choice-live"]');
+    expect(live).not.toBeNull();
+    expect(live.closest('[inert]')).toBeNull();
+    expect(live.querySelector('.sc-choice')).toBeNull();
+    const signOut = [...live.querySelectorAll('button')].find((button) => button.textContent === 'Sign out');
+    expect(signOut).toBeDefined();
+    act(() => signOut.click());
+    const choice = live.querySelector('.sc-choice');
+    expect(choice).not.toBeNull();
+    expect(document.activeElement).toBe(choice.querySelector('.sc-h3'));
+    const buttons = [...choice.querySelectorAll('.sc-acts button')];
+    expect(buttons[0].textContent).toBe('Cancel');
+    act(() => buttons[0].click());
+    expect(live.querySelector('.sc-choice')).toBeNull();
+    expect(document.activeElement).toBe(signOut);
+    unmount();
+  });
+
+  it('the live In-place choice closes the same way from its other two Buttons, signing nothing out', () => {
+    const { container, unmount } = mountPage();
+    const live = container.querySelector('[data-live="choice-live"]');
+    const signOut = [...live.querySelectorAll('button')].find((button) => button.textContent === 'Sign out');
+    for (const index of [1, 2]) {
+      act(() => signOut.click());
+      const buttons = [...live.querySelectorAll('.sc-choice .sc-acts button')];
+      expect(buttons).toHaveLength(3);
+      act(() => buttons[index].click());
+      expect(live.querySelector('.sc-choice')).toBeNull();
+      expect(document.activeElement).toBe(signOut);
+    }
+    unmount();
+  });
+
+  describe('the live Entry rows', () => {
+    const linkOf = (row) => row.querySelector('a.sc-link');
+    const clearOf = (row) => row.querySelector('button.sc-link--word');
+
+    it('Clear on the first row leaves four rows and moves focus to the next row\'s link', () => {
+      const { container, unmount } = mountPage();
+      const live = container.querySelector('[data-live="entries-live"]');
+      expect(live.closest('[inert]')).toBeNull();
+      const rows = live.querySelectorAll('li.sc-entry');
+      expect(rows).toHaveLength(5);
+      const secondLink = linkOf(rows[1]);
+      act(() => clearOf(rows[0]).click());
+      const after = live.querySelectorAll('li.sc-entry');
+      expect(after).toHaveLength(4);
+      expect(after[0].querySelector('.sc-entry__what').textContent).toBe('Pineapple, version 2');
+      expect(document.activeElement).toBe(linkOf(after[0]));
+      expect(document.activeElement.textContent).toBe(secondLink.textContent);
+      unmount();
+    });
+
+    it('Clear on the last row moves focus to the link of the row before it', () => {
+      const { container, unmount } = mountPage();
+      const live = container.querySelector('[data-live="entries-live"]');
+      const rows = live.querySelectorAll('li.sc-entry');
+      act(() => clearOf(rows[4]).click());
+      const after = live.querySelectorAll('li.sc-entry');
+      expect(after).toHaveLength(4);
+      expect(document.activeElement).toBe(linkOf(after[3]));
+      expect(document.activeElement.closest('li').querySelector('.sc-entry__what').textContent).toBe('Batch 2 Nov, Olive Oil Ice Cream, circulator');
+      unmount();
+    });
+
+    it('clearing every row leaves focus on the Entry row section\'s block heading', () => {
+      const { container, unmount } = mountPage();
+      const live = container.querySelector('[data-live="entries-live"]');
+      for (let left = 5; left > 0; left -= 1) {
+        expect(live.querySelectorAll('li.sc-entry')).toHaveLength(left);
+        act(() => clearOf(live.querySelector('li.sc-entry')).click());
+      }
+      expect(live.querySelectorAll('li.sc-entry')).toHaveLength(0);
+      const heading = container.querySelector('[data-board-sec="Entry row"] > .sc-h3');
+      expect(heading.textContent).toBe('Entry row');
+      expect(document.activeElement).toBe(heading);
+      unmount();
+    });
+  });
 });

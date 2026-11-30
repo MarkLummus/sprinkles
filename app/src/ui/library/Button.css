@@ -29,6 +29,16 @@
   cursor: pointer;
 }
 
+/* The rest box, held on every device. app.css's button:hover is not inside a hover media query, and on
+   the iPad Safari keeps :hover on a button after a tap, while this file's hover rules apply only under
+   (hover: hover). Two class-level parts outrank that rule in every state. The Outline's hover and every
+   pressed and busy rule (three and four parts) still draw their own box above this one. This answers
+   Mark's List bug-p13-press-changes-size. */
+.sc-btn.sc-btn {
+  border-width: var(--app-rule-row);
+  padding: var(--gap-s) var(--gap-m);
+}
+
 /* Filled: hover is a darker blue, under a fine pointer only. */
 @media (hover: hover) {
   .sc-btn:hover {
@@ -96,9 +106,13 @@
    position: relative holds the hit area. min-height: auto answers app.css's coarse-pointer floor
    (button { min-height: var(--touch-min) }), which would grow the Word to 44 tall on the iPad, where the
    boards keep its box at its own height and put the 44 in the hit area (README decision 32). */
+
+/* The padding holds the Word's rest padding on every device against app.css's button:hover, for the same
+   reason as the Filled and Outline rest box above. */
 .sc-link.sc-link--word {
   position: relative;
   min-height: auto;
+  padding: 0 var(--app-pad-word);
 }
 
 /* The hover and pressed rules restate padding: app.css's button:hover (0,1,1) sets it to var(--gap-xs), and

@@ -465,9 +465,9 @@ async function enterLiveState(live, state) {
   if (state === 'hover') {
     await target.hover();
   } else if (state === 'pressed') {
-    await target.scrollIntoViewIfNeeded();
-    const box = await target.boundingBox();
-    await livePage.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    // hover() puts the pointer on a point the element's own boxes cover, as a person's finger does; the
+    // centre of a bounding box misses an inline link that wraps over two lines.
+    await target.hover();
     await livePage.mouse.down();
   } else if (state === 'focus') {
     // A throwaway element at the top of the body, focused then removed, puts the sequential focus

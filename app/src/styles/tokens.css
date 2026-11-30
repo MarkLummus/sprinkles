@@ -593,4 +593,7 @@
   /* The word's corner and its room each side (CONTRACT section 5), read by Heading.css. */
   --app-radius-word: var(--app-radius-rail);
   --app-pad-word: 4px;
+  /* An inline link's ring sits on the link, clear of the words beside it (CONTRACT section 4), read by
+     TextLink.css. Every other ring keeps --focus-outline-offset. */
+  --focus-outline-offset-inline: 0px;
 }

@@ -6,8 +6,7 @@
    .sc-link is the class every link and the Word share, so a state rule here sets the underline's thickness
    and nothing else: a padding on a .sc-link state selector would outrank the Inline and Sheet-look links'
    zero padding and widen them under the pointer. The one padding app.css's button:hover (0,1,1) would change
-   is restated on the Word's own selector, in Button.css. Pressed outranks hover by specificity (two class
-   parts beside the pseudo-class), never by file order. */
+   is restated on the Word's own selector, in Button.css. */
 .sc-link {
   box-sizing: border-box;
   appearance: none;
@@ -30,19 +29,102 @@
   cursor: pointer;
 }
 
-/* Hover: the underline goes 1 to 1.5px, under a fine pointer only. */
+/* Hover: the underline goes 1 to 1.5px, under a fine pointer only. Three class-level parts, so a state
+   outranks the variants below (the Back link's text-decoration: none among them) by specificity, never by
+   the order the rules stand in; pressed takes a fourth and outranks hover. */
 @media (hover: hover) {
-  .sc-link:hover {
+  .sc-link.sc-link:hover {
     text-decoration-thickness: var(--rule-baseline);
   }
 }
 
-.sc-link[data-state="hover"] {
+.sc-link.sc-link[data-state="hover"] {
   text-decoration-thickness: var(--rule-baseline);
 }
 
 /* Pressed, on every pointer: the underline goes to 2px. */
-.sc-link.sc-link:active,
-.sc-link.sc-link[data-state="pressed"] {
+.sc-link.sc-link.sc-link:active,
+.sc-link.sc-link.sc-link[data-state="pressed"] {
   text-decoration-thickness: var(--rule-hover);
+}
+
+/* Current: the page you are on, bold ink, no underline, not a link (aria-current). */
+.sc-link[aria-current="page"] {
+  color: var(--app-text);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: default;
+}
+
+/* Inline: inside a sentence, at the sentence's size and weight 400. Written with the base class so it
+   outranks .sc-link by specificity, never by order. */
+.sc-link.sc-link--inline {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  font-size: inherit;
+  font-weight: 400;
+  line-height: inherit;
+  white-space: normal;
+}
+
+/* An inline link's ring sits on the link, 0px off, clear of the words beside it. Three class-level parts,
+   so it outranks base.css's ring (two). */
+.sc-ring.sc-link--inline:focus-visible,
+.sc-ring.sc-link--inline[data-state="focus"] {
+  outline-offset: var(--focus-outline-offset-inline);
+}
+
+/* Back: the Standalone link with a chevron before it. The anchor draws no underline; its words do. */
+.sc-link.sc-link--back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-hair);
+  text-decoration: none;
+}
+
+.sc-link--back span {
+  text-decoration: underline;
+  text-decoration-thickness: var(--rule-ink-field);
+  text-underline-offset: var(--offset-link-underline);
+}
+
+@media (hover: hover) {
+  .sc-link--back:hover span {
+    text-decoration-thickness: var(--rule-baseline);
+  }
+}
+
+.sc-link--back[data-state="hover"] span {
+  text-decoration-thickness: var(--rule-baseline);
+}
+
+.sc-link.sc-link--back:active span,
+.sc-link.sc-link--back[data-state="pressed"] span {
+  text-decoration-thickness: var(--rule-hover);
+}
+
+.sc-link--back svg {
+  width: var(--app-size-icon);
+  height: var(--app-size-icon);
+  flex: none;
+}
+
+/* The Sheet look: ink on Sheet ground at the Sheet's size, square, no room round the words. */
+.sc-link[data-look="sheet"] {
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  color: var(--sheet-ink);
+  font-size: var(--sheet-size-table-body);
+  font-weight: 400;
+  line-height: normal;
+}
+
+/* A current Sheet-look link is bold Sheet ink with no underline, by its own selector: it outranks the App's
+   current colour by specificity, not by the order the rules stand in. */
+.sc-link[data-look="sheet"][aria-current="page"] {
+  color: var(--sheet-ink);
+  font-weight: 700;
+  text-decoration: none;
 }

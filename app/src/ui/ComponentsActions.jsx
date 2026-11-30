@@ -4,7 +4,9 @@
 // board's (D-16). Only library components and plain elements here: the scan reads this file as a
 // new one and fails a raw control.
 import { Button } from './library/Button.jsx';
+import { Body } from './library/Body.jsx';
 import { Heading } from './library/Heading.jsx';
+import { TextLink } from './library/TextLink.jsx';
 
 const BOARD = 'actions-and-places';
 // The board's two no-break spaces between buttons in a row of real words.
@@ -87,9 +89,126 @@ function WordSection() {
           </span>
         </Still>
       </div>
+      <p className="cp-sub">The focus ring on a word or a link</p>
+      <div className="cp-row">
+        <Still section={section} index={9} tag="Settled · rounded 4px, 4px room each side">
+          <span className="cp-words">
+            <Button variant="word" data-state="focus">Clear</Button>
+            <TextLink to="/components" data-state="focus">Privacy and network policy</TextLink>
+          </span>
+        </Still>
+      </div>
       <div className="cp-row">
         <Live>
           <Button variant="word" data-live="word-clear">Clear</Button>
+        </Live>
+      </div>
+    </section>
+  );
+}
+
+// The board's Link section: Standalone, Inline, the ring on a link inside a sentence, and Back. Cell 11
+// (the one ring, 2px off) is as built and not drawn. Every link leads to /components itself (A11), so a
+// Tab walk never leaves the page. The inline sentences stand in the board's own widths (A6).
+function LinkSection() {
+  const section = 'Link';
+  const to = '/components';
+  const policy = 'Privacy and network policy';
+  return (
+    <section className="cp-sec" data-board-sec={section}>
+      <Heading kind="block">{section}</Heading>
+      <p className="cp-sub">Standalone</p>
+      <div className="cp-row">
+        <Still section={section} index={0} tag="Rest">
+          <TextLink to={to}>{policy}</TextLink>
+        </Still>
+        <Still section={section} index={1} tag="Hover">
+          <TextLink to={to} data-state="hover">{policy}</TextLink>
+        </Still>
+        <Still section={section} index={2} tag="Pressed">
+          <TextLink to={to} data-state="pressed">{policy}</TextLink>
+        </Still>
+        <Still section={section} index={3} tag="Focus">
+          <TextLink to={to} data-state="focus">{policy}</TextLink>
+        </Still>
+        <Still section={section} index={4} tag="Current">
+          <TextLink to={to} current>{policy}</TextLink>
+        </Still>
+        <Still section={section} index={5} tag="Real words">
+          <span className="cp-words">
+            <TextLink to={to}>Open batch</TextLink>
+            <TextLink to={to}>Open version</TextLink>
+            <TextLink to={to}>Enter Sheet code</TextLink>
+          </span>
+        </Still>
+      </div>
+      <p className="cp-sub">Inline</p>
+      <div className="cp-row">
+        <Still section={section} index={6} tag="Rest">
+          <div className="cp-w300">
+            <Body>What is sent is listed in the <TextLink variant="inline" to={to}>{policy}</TextLink>.</Body>
+          </div>
+        </Still>
+        <Still section={section} index={7} tag="Hover">
+          <div className="cp-w300">
+            <Body>What is sent is listed in the <TextLink variant="inline" to={to} data-state="hover">{policy}</TextLink>.</Body>
+          </div>
+        </Still>
+        <Still section={section} index={8} tag="Pressed">
+          <div className="cp-w300">
+            <Body>What is sent is listed in the <TextLink variant="inline" to={to} data-state="pressed">{policy}</TextLink>.</Body>
+          </div>
+        </Still>
+        <Still section={section} index={9} tag="Focus">
+          <div className="cp-w300">
+            <Body>What is sent is listed in the <TextLink variant="inline" to={to} data-state="focus">{policy}</TextLink>.</Body>
+          </div>
+        </Still>
+        <Still section={section} index={10} tag="Focus · wrapped over two lines">
+          <div className="cp-w250">
+            <Body>What is sent is listed in the <TextLink variant="inline" to={to} data-state="focus">{policy}</TextLink>.</Body>
+          </div>
+        </Still>
+      </div>
+      <p className="cp-sub">The ring on a link inside a sentence</p>
+      <div className="cp-row">
+        <Still section={section} index={12} tag="Settled · on the link, 0px off">
+          <div className="cp-w420">
+            <Body>What is sent is listed in the <TextLink variant="inline" to={to} data-state="focus">{policy}</TextLink>. It is short.</Body>
+          </div>
+        </Still>
+      </div>
+      <p className="cp-sub">Back</p>
+      <div className="cp-row">
+        <Still section={section} index={13} tag="Rest">
+          <TextLink variant="back" to={to}>This device</TextLink>
+        </Still>
+        <Still section={section} index={14} tag="Hover">
+          <TextLink variant="back" to={to} data-state="hover">This device</TextLink>
+        </Still>
+        <Still section={section} index={15} tag="Pressed">
+          <TextLink variant="back" to={to} data-state="pressed">This device</TextLink>
+        </Still>
+        <Still section={section} index={16} tag="Focus">
+          <TextLink variant="back" to={to} data-state="focus">This device</TextLink>
+        </Still>
+      </div>
+      <div className="cp-row">
+        <Live tag="Live standalone">
+          <TextLink to={to} data-live="link-standalone">{policy}</TextLink>
+        </Live>
+        <Live tag="Live inline">
+          <div className="cp-w300">
+            <Body data-live="link-inline">What is sent is listed in the <TextLink variant="inline" to={to}>{policy}</TextLink>.</Body>
+          </div>
+        </Live>
+        <Live tag="Live inline, wrapped over two lines">
+          <div className="cp-w250">
+            <Body data-live="link-inline-wrapped">What is sent is listed in the <TextLink variant="inline" to={to}>{policy}</TextLink>.</Body>
+          </div>
+        </Live>
+        <Live tag="Live back">
+          <TextLink variant="back" to={to} data-live="link-back">This device</TextLink>
         </Live>
       </div>
     </section>
@@ -160,6 +279,7 @@ export function ComponentsActions() {
         </div>
       </section>
       <WordSection />
+      <LinkSection />
     </section>
   );
 }

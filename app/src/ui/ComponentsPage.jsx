@@ -7,6 +7,7 @@ import { useEffect, useRef } from 'react';
 import './ComponentsPage.css';
 import { ComponentsActions } from './ComponentsActions.jsx';
 import { ComponentsPieces } from './ComponentsPieces.jsx';
+import { ComponentsSheet } from './ComponentsSheet.jsx';
 import { Heading } from './library/Heading.jsx';
 
 export function ComponentsPage() {
@@ -19,6 +20,7 @@ export function ComponentsPage() {
       <Heading kind="page" ref={titleRef}>Components</Heading>
       <ComponentsActions />
       <ComponentsPieces />
+      <ComponentsSheet />
     </div>
   );
 }

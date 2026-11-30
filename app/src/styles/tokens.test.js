@@ -180,7 +180,7 @@ describe('tokens.test.js — the prefix-discipline gate (03.4-01 Task 3)', () =>
     '--rule-tick-hollow', '--rule-strike', '--rule-width', '--rule-ink-field', '--rule-foot-band',
     '--gap-strike', '--gap-mark-stop', '--gap-uses-chip', '--gap-field-unit', '--gap-defect-col',
     '--gap-select-chevron-room',
-    '--focus-outline-width', '--focus-outline-offset',
+    '--focus-outline-width', '--focus-outline-offset', '--focus-outline-offset-inline',
     '--measure-prose',
   ];
   // Claude's Discretion (CONTEXT.md): both faces are also the App's until

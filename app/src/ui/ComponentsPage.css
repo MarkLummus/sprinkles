@@ -60,13 +60,25 @@
 /* The 420 wrapper of page-pieces.html's "A section heading over its items" and actions-and-places.html's
    "Settled · on the link, 0px off" cells. The board sets its inline width:420px on a plain div; no token
    holds it. Named exception A6 (Mark, 2026-11-30): declared once, here, never in the library or in
-   tokens.css, and read only by a cp- wrapper. */
+   tokens.css, and read only by a cp- wrapper. The other two are the boards' inline max-width on the inline-link
+   sentences, which decides where each sentence wraps: 300 for actions-and-places.html's "Link" cells 6 to 9, 250
+   for its cell 10 (Focus, wrapped over two lines). No other specimen name is allowed. */
 .cp-page {
   --cp-specimen-w-420: 420px;
+  --cp-specimen-w-300: 300px;
+  --cp-specimen-w-250: 250px;
 }
 
 .cp-w420 {
   width: var(--cp-specimen-w-420);
+}
+
+.cp-w300 {
+  max-width: var(--cp-specimen-w-300);
+}
+
+.cp-w250 {
+  max-width: var(--cp-specimen-w-250);
 }
 
 /* The board's inline margin-top:6px on a paragraph, as a plain block (no padding, no border, not a flex or
@@ -82,4 +94,20 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--gap-m);
+}
+
+/* The sheet-looks board's stage (.lb-stage--sheet): Sheet ground under a Sheet-look link, and the plain
+   paragraph the board sets round it (margin 0, the Sheet's body size, 1.4 leading, Sheet ink). */
+.cp-stage--sheet {
+  padding: var(--gap-s) var(--gap-m);
+  background: var(--sheet-ground);
+}
+
+.cp-sheet-text {
+  margin: 0;
+  font-family: var(--face-grotesk);
+  font-size: var(--sheet-size-table-body);
+  font-weight: 400;
+  line-height: var(--sheet-leading-helper);
+  color: var(--sheet-ink);
 }

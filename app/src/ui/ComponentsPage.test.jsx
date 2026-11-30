@@ -80,4 +80,32 @@ describe('the /components page', () => {
     expect(document.activeElement).toBe(heading);
     unmount();
   });
+
+  it('every link on the page leads to /components itself, and the Current stills are spans with no tab stop (A11)', () => {
+    const { container, unmount } = mountPage();
+    const anchors = container.querySelectorAll('a');
+    expect(anchors.length).toBeGreaterThan(0);
+    for (const anchor of anchors) expect(anchor.getAttribute('href')).toBe('/components');
+    const current = container.querySelectorAll('[aria-current="page"]');
+    expect(current.length).toBeGreaterThan(0);
+    for (const node of current) {
+      expect(node.tagName).toBe('SPAN');
+      expect(node.hasAttribute('tabindex')).toBe(false);
+    }
+    unmount();
+  });
+
+  it('the Link and Sheet-look stills carry their board cells, and the live links sit outside any inert stage', () => {
+    const { container, unmount } = mountPage();
+    for (const i of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16]) {
+      expect(container.querySelector(`[data-board-cell="actions-and-places/Link/${i}"]`), `Link cell ${i}`).not.toBeNull();
+    }
+    for (const i of [2, 3, 4, 5, 6]) {
+      expect(container.querySelector(`[data-board-cell="sheet-looks/Link · Sheet look/${i}"]`), `Sheet cell ${i}`).not.toBeNull();
+    }
+    for (const id of ['word-clear', 'link-standalone', 'link-inline', 'link-inline-wrapped', 'link-back', 'link-sheet']) {
+      expect(container.querySelectorAll(`[data-live="${id}"]`), id).toHaveLength(1);
+    }
+    unmount();
+  });
 });

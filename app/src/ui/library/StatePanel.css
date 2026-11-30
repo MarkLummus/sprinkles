@@ -1,0 +1,27 @@
+/* The library State panel (Phase 13). Ported from sketch 018's page-pieces.html (.sc .sc-panel and its
+   .sc-h1, .sc-count and .sc-acts rules), the .sc ancestor dropped; every value reads a token. The title's
+   vertical margins are written margin-block (13-03 port rule 8): the board's shorthand sets the inline
+   margin to the 0 the heading already has, and as a shorthand it would tie with the focused heading's
+   margin-inline and make the focus room depend on rule order. */
+.sc-panel {
+  box-sizing: border-box;
+  padding: var(--gap-page);
+  font-family: var(--face-grotesk);
+  background: var(--app-background);
+}
+
+.sc-panel .sc-h1 {
+  margin-block: var(--gap-l) var(--gap-s);
+}
+
+.sc-panel .sc-count {
+  margin: var(--gap-s) 0 0;
+  font-size: var(--app-size-meta);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--app-text);
+}
+
+.sc-panel .sc-acts {
+  margin-top: var(--gap-m);
+}

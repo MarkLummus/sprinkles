@@ -5,7 +5,7 @@
 // asked, the list of things a person can open or clear, the panel that stands in for a page, and the
 // page that is read. jsdom, mounted through React's real render cycle; the import
 // check reads the source as text.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router';
@@ -49,6 +49,23 @@ const quiet = (fn) => {
     console.error = original;
   }
 };
+
+// A bubbling, cancelable keydown, dispatched inside act on the element given.
+function pressKey(element, key) {
+  act(() => {
+    element.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+  });
+}
+
+// Counts the Escape keydowns that reach document in the bubble phase; stop() removes the listener.
+function countEscapesAtDocument() {
+  let seen = 0;
+  const listener = (event) => {
+    if (event.key === 'Escape') seen += 1;
+  };
+  document.addEventListener('keydown', listener);
+  return { count: () => seen, stop: () => document.removeEventListener('keydown', listener) };
+}
 
 describe('library Actions', () => {
   it('renders div.sc-acts holding its children in the order given', () => {
@@ -177,6 +194,61 @@ describe('library InPlaceChoice', () => {
     const choice = container.querySelector('.sc-choice');
     expect(choice.className).toBe('sc-choice');
     expect(choice.getAttribute('style')).toBeNull();
+    unmount();
+  });
+
+  it('Escape on the question or on any Button calls onCancel once per press, stops there, and calls no Button\'s own onClick', () => {
+    const onCancel = vi.fn();
+    const clicks = [vi.fn(), vi.fn(), vi.fn()];
+    const { container, unmount } = mount(
+      <InPlaceChoice question="Keep this device's copy?" onCancel={onCancel}>
+        <Button variant="outline" onClick={clicks[0]}>Cancel</Button>
+        <Button onClick={clicks[1]}>Sign out and keep copy</Button>
+        <Button variant="outline" onClick={clicks[2]}>Sign out and remove copy</Button>
+      </InPlaceChoice>,
+    );
+    const escapes = countEscapesAtDocument();
+    const choice = container.querySelector('.sc-choice');
+    pressKey(choice.querySelector('.sc-h3'), 'Escape');
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    [...choice.querySelectorAll('.sc-acts button')].forEach((button, index) => {
+      act(() => button.focus());
+      pressKey(button, 'Escape');
+      expect(onCancel).toHaveBeenCalledTimes(index + 2);
+    });
+    clicks.forEach((click) => expect(click).not.toHaveBeenCalled());
+    expect(escapes.count()).toBe(0);
+    expect(choice.getAttributeNames()).toEqual(['class']);
+    escapes.stop();
+    unmount();
+  });
+
+  it('keys other than Escape never call onCancel', () => {
+    const onCancel = vi.fn();
+    const { container, unmount } = mount(
+      <InPlaceChoice question="Keep this device's copy?" onCancel={onCancel}>
+        <Button variant="outline">Cancel</Button>
+      </InPlaceChoice>,
+    );
+    pressKey(container.querySelector('.sc-choice .sc-h3'), 'Enter');
+    pressKey(container.querySelector('.sc-choice .sc-acts button'), 'Tab');
+    expect(onCancel).not.toHaveBeenCalled();
+    unmount();
+  });
+
+  it('a choice without onCancel lets Escape travel on and stays as drawn', () => {
+    const { container, unmount } = mount(
+      <InPlaceChoice question="Keep this device's copy?" questionState="focus">
+        <Button variant="outline">Cancel</Button>
+      </InPlaceChoice>,
+    );
+    const escapes = countEscapesAtDocument();
+    const choice = container.querySelector('.sc-choice');
+    pressKey(choice.querySelector('.sc-h3'), 'Escape');
+    pressKey(choice.querySelector('.sc-acts button'), 'Escape');
+    expect(escapes.count()).toBe(2);
+    expect(choice.getAttributeNames()).toEqual(['class']);
+    escapes.stop();
     unmount();
   });
 });

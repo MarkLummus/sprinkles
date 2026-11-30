@@ -29,6 +29,23 @@ function mountPage() {
   };
 }
 
+// A bubbling, cancelable Escape keydown, dispatched inside act on the element given.
+function pressEscape(element) {
+  act(() => {
+    element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  });
+}
+
+// Counts the Escape keydowns that reach document in the bubble phase; stop() removes the listener.
+function countEscapesAtDocument() {
+  let seen = 0;
+  const listener = (event) => {
+    if (event.key === 'Escape') seen += 1;
+  };
+  document.addEventListener('keydown', listener);
+  return { count: () => seen, stop: () => document.removeEventListener('keydown', listener) };
+}
+
 describe('the /components page', () => {
   it('leaves focus on the Page title, the h1 "Components", on arrival', () => {
     const { container, unmount } = mountPage();
@@ -228,6 +245,56 @@ describe('the /components page', () => {
       expect(live.querySelector('.sc-choice')).toBeNull();
       expect(document.activeElement).toBe(signOut);
     }
+    unmount();
+  });
+
+  it('Escape on the live In-place choice\'s question closes it with focus back on Sign out, and goes no further', () => {
+    const { container, unmount } = mountPage();
+    const live = container.querySelector('[data-live="choice-live"]');
+    const signOut = [...live.querySelectorAll('button')].find((button) => button.textContent === 'Sign out');
+    const escapes = countEscapesAtDocument();
+    act(() => signOut.click());
+    const question = live.querySelector('.sc-choice .sc-h3');
+    expect(document.activeElement).toBe(question);
+    pressEscape(question);
+    expect(live.querySelector('.sc-choice')).toBeNull();
+    expect(document.activeElement).toBe(signOut);
+    expect(escapes.count()).toBe(0);
+    escapes.stop();
+    unmount();
+  });
+
+  it('Escape on each of the live In-place choice\'s Buttons closes it with focus back on Sign out', () => {
+    const { container, unmount } = mountPage();
+    const live = container.querySelector('[data-live="choice-live"]');
+    const signOut = [...live.querySelectorAll('button')].find((button) => button.textContent === 'Sign out');
+    const escapes = countEscapesAtDocument();
+    for (const index of [0, 1, 2]) {
+      act(() => signOut.click());
+      const button = [...live.querySelectorAll('.sc-choice .sc-acts button')][index];
+      act(() => button.focus());
+      pressEscape(button);
+      expect(live.querySelector('.sc-choice')).toBeNull();
+      expect(document.activeElement).toBe(signOut);
+    }
+    expect(escapes.count()).toBe(0);
+    escapes.stop();
+    unmount();
+  });
+
+  it('the In-place choice stills do not react to Escape', () => {
+    const { container, unmount } = mountPage();
+    const escapes = countEscapesAtDocument();
+    const focusBefore = document.activeElement;
+    for (const i of [1, 2, 3]) {
+      const cell = container.querySelector(`[data-board-cell="page-pieces/In-place choice/${i}"]`);
+      pressEscape(cell.querySelector('.sc-choice .sc-h3'));
+      expect(container.querySelector(`[data-board-cell="page-pieces/In-place choice/${i}"] .sc-choice`)).not.toBeNull();
+    }
+    expect(escapes.count()).toBe(3);
+    expect(document.activeElement).toBe(focusBefore);
+    expect(document.activeElement).toBe(container.querySelector('h1'));
+    escapes.stop();
     unmount();
   });
 

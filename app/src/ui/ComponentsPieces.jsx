@@ -219,7 +219,7 @@ function SignOutAsker({ children }) {
 }
 
 // Live: Sign out opens the choice under it and the question takes focus; each of its three Buttons closes
-// it and returns focus to Sign out. A11: nothing is signed out here.
+// it and returns focus to Sign out, and Escape closes it the same way. A11: nothing is signed out here.
 function LiveChoice() {
   const [open, setOpen] = useState(false);
   const signOutRef = useRef(null);
@@ -236,7 +236,7 @@ function LiveChoice() {
         Sign out
       </Button>
       {open ? (
-        <InPlaceChoice question={QUESTION} warnings={[UNSENT, NO_CONNECTION]}>
+        <InPlaceChoice question={QUESTION} warnings={[UNSENT, NO_CONNECTION]} onCancel={close}>
           <Button variant="outline" onClick={close}>
             Cancel
           </Button>

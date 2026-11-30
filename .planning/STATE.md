@@ -6,10 +6,10 @@ current_phase: 13
 current_phase_name: The component library
 status: verifying
 stopped_at: Completed 13-10-PLAN.md
-last_updated: "2026-11-30T15:43:34.256Z"
+last_updated: "2026-11-30T20:57:09.003Z"
 last_activity: 2026-11-30
 last_activity_desc: Phase 13 execution started
-state_head: be9e73a286c1d91aa6d30cfa92c44c5a74538c7e
+state_head: 7cbecc88b54c15d8ecb02bffabee2fd3924aba04
 progress:
   total_phases: 6
   completed_phases: 0
@@ -32,7 +32,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 Phase: 13 (The component library) — EXECUTING
 Plan: 11 of 11
 Status: Phase complete — ready for verification
-Last activity: 2026-11-30 — Phase 13 execution started
+Last activity: 2026-11-30 - Completed quick task 261130-log: A library button and the Word keep their size after a tap on the iPad
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -295,6 +295,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 8 | Retire the stale validate-phase todo for phases 08 and 10 (validation stays off) | 2026-11-29 | d5f02937 | — |
 | 261130-l60 | A fast double tap on Clear in an Entry row clears two rows | 2026-11-30 | afd08ed1 | .planning/quick/261130-l60-a-fast-double-tap-on-clear-in-an-entry-row-clears-two-rows-m |
 | 261130-l61 | Escape closes the In-place choice | 2026-11-30 | db361ff2 | .planning/quick/261130-l61-escape-closes-the-in-place-choice-mark-s-list-decide-p13-in |
+| 261130-log | A library button and the Word keep their size after a tap on the iPad | 2026-11-30 | 7cbecc88 | [261130-log-library-button-and-word-keep-their-size-](./quick/261130-log-library-button-and-word-keep-their-size-/) |
 
 ### Roadmap Evolution
 

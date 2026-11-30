@@ -1,0 +1,81 @@
+// @vitest-environment jsdom
+//
+// /components (Phase 13, COMP-02, D-04, D-15): on arrival the Page title takes focus, every heading
+// on the page carries tabindex -1 and is never a Tab stop, every still is inert, and no live control
+// sits inside an inert stage.
+import { describe, it, expect } from 'vitest';
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { MemoryRouter } from 'react-router';
+import { ComponentsPage } from './ComponentsPage.jsx';
+
+function mountPage() {
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  act(() => {
+    root.render(
+      <MemoryRouter initialEntries={['/components']}>
+        <ComponentsPage />
+      </MemoryRouter>,
+    );
+  });
+  return {
+    container,
+    unmount() {
+      act(() => root.unmount());
+      container.remove();
+    },
+  };
+}
+
+describe('the /components page', () => {
+  it('leaves focus on the Page title, the h1 "Components", on arrival', () => {
+    const { container, unmount } = mountPage();
+    const h1 = container.querySelector('h1');
+    expect(h1).not.toBeNull();
+    expect(h1.textContent).toBe('Components');
+    expect(container.querySelectorAll('h1')).toHaveLength(1);
+    expect(document.activeElement).toBe(h1);
+    unmount();
+  });
+
+  it('every heading on the page carries tabindex "-1"', () => {
+    const { container, unmount } = mountPage();
+    const headings = container.querySelectorAll('h1, h2, h3, h4, h5, h6');
+    expect(headings.length).toBeGreaterThan(4);
+    for (const heading of headings) expect(heading.getAttribute('tabindex'), heading.textContent).toBe('-1');
+    unmount();
+  });
+
+  it('every still stage is inert, and no live element sits inside an inert ancestor', () => {
+    const { container, unmount } = mountPage();
+    const stages = container.querySelectorAll('[data-board-cell]');
+    expect(stages.length).toBeGreaterThan(0);
+    for (const stage of stages) expect(stage.hasAttribute('inert'), stage.getAttribute('data-board-cell')).toBe(true);
+    const live = container.querySelectorAll('[data-live]');
+    expect(live.length).toBeGreaterThan(0);
+    for (const element of live) expect(element.closest('[inert]'), element.getAttribute('data-live')).toBeNull();
+    unmount();
+  });
+
+  it('the Heading section stills carry the board cells page-pieces/Heading/0 to 7', () => {
+    const { container, unmount } = mountPage();
+    for (let i = 0; i < 8; i += 1) {
+      expect(container.querySelector(`[data-board-cell="page-pieces/Heading/${i}"]`), `cell ${i}`).not.toBeNull();
+    }
+    unmount();
+  });
+
+  it('the live heading takes focus from its mover button and is not a Tab stop itself', () => {
+    const { container, unmount } = mountPage();
+    const heading = container.querySelector('[data-live="heading-section"]');
+    const mover = container.querySelector('[data-live="heading-mover"]');
+    expect(heading.tagName).toBe('H2');
+    expect(heading.getAttribute('tabindex')).toBe('-1');
+    expect(mover.getAttribute('tabindex')).toBe('0');
+    act(() => mover.click());
+    expect(document.activeElement).toBe(heading);
+    unmount();
+  });
+});

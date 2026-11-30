@@ -4,6 +4,10 @@
 #   LIB_Forms     Field, Text field (text, number with unit, date), Prose field, Menu, Checkbox, Radio, Segmented, Axis mark, Chip toggle.
 #   LIB_Pieces    Heading, State block, In-place choice, Entry row, State panel, Result line, Page notice, Fold row, Reading layout, Announcer.
 #   LIB_Sheet     what step 1 measured on the read Sheet and in print, and the Sheet looks that leaves standing: Link, Fold row, Heading. No Button, no Word.
+#   Since 2026-11-30 the canvas holds LIB_Actions and LIB_Pieces in two parts each (LIB_Actions2 from the Bar status item on, LIB_Pieces2 from the State panel on), each part
+#   below the first, since the canvas keeps a board to 8000px; snapshot018.py joins them back into the four sketch files (see TITLES). Mark, 2026-11-30: the Word is ink and links
+#   stay blue (decision 37; decide-v21-lib-word-vs-link-look); controls-word-ink-measure.mjs measures it:
+#   node controls-word-ink-measure.mjs <the four sketch files before> <measure out>   -> controls-word-ink-measure.json, which the notes of boards 1 and 3 read.
 # After the critique review of 2026-11-28 (Mark, 2026-11-29, in chat): five settled fixes (the version name message, the Required hint, the visible caption, the Fold row's target markup, the Page
 # title's focus on arrival) and two questions drawn as options. Mark answered both on 2026-11-30 and they are drawn as the one look: the exclamation mark leads every field error
 # (LIB_Forms; decide-v21-lib-error-leading-mark) and the Word's 44px target is a hit area behind the word (LIB_Actions; decide-v21-lib-word-hit-area). controls-fix-measure.mjs measures both.
@@ -65,6 +69,7 @@ LIB = '''
 .is-focus{outline:var(--focus-outline-width) solid var(--app-text);outline-offset:var(--focus-outline-offset)}
 
 .sc-link{box-sizing:border-box;appearance:none;-webkit-appearance:none;display:inline-block;margin:0 calc(-1 * var(--app-pad-word));padding:0 var(--app-pad-word);border:none;border-radius:var(--app-radius-word);background:none;color:var(--app-blue-text);font-family:var(--face-grotesk);font-size:var(--app-size-meta);font-weight:600;line-height:var(--sheet-leading-control);text-decoration:underline;text-decoration-thickness:var(--rule-ink-field);text-underline-offset:var(--offset-link-underline);white-space:nowrap;cursor:pointer}
+.sc-link--word{color:var(--app-text)}
 .sc-link.is-hover{text-decoration-thickness:var(--rule-baseline)}
 .sc-link.is-pressed{text-decoration-thickness:var(--rule-hover)}
 .sc-link.is-current{color:var(--app-text);font-weight:700;text-decoration:none}
@@ -238,8 +243,14 @@ def sec(title, desc, *parts): return f'<section class="lb-sec"><h3>{title}</h3><
 def box(title, body): return f'<div class="lb-box"><h4>{title}</h4>{body}</div>'
 def decided(title, text, on='2026-11-29'): return box(f'Decided · Mark, {on} · {title}', f'<p>{text}</p>')
 PROP = '<b>proposed</b>'
-def board(title, subtitle, *parts): return f'<div class="lb sc"><p class="lb-title">{title}</p><p class="lb-sub">{subtitle}</p>{"".join(parts)}</div>'
-SUBTITLE = 'v2.1 design round 1 (COMP-02), drawn 2026-11-29 from the confirmed inventory. 1366 only. Every state is a still drawing beside the others. Purple words are notes and are not in the app. No disabled state anywhere (decision 6): a control that cannot act says so in words, or shows busy. Focus is the ink ring, 2px, 2px off, in both looks; on a link inside a sentence it sits on the link. Approved by Mark 2026-11-29, the Invalid look and the Sheet-look link and fold row states included. Two questions opened after the review of 2026-11-28 were answered by Mark on 2026-11-30 and are drawn as the one look: the exclamation mark leads every field error (board 2), and the Word\'s 44px target is a hit area behind the word (board 1).'
+def board(title, subtitle, *parts, into=None):
+    """A board. Its sections stand in one div.lb-part (no style of its own), so snapshot018.join can put a continuation board's sections back into the board it continues (the canvas keeps
+    a board to 8000px tall, Mark 2026-11-30). A continuation's lb-part names its main board and the height of the joined sketch file. An element, not a comment: the canvas's editor
+    rewrites a board's markup when Mark saves it (seen 2026-11-30 on LIB_Actions), and a parser finds an element in what it writes."""
+    j = f' data-join-into="{into}" data-join-height="{int(BM.get("heights", {}).get(into, 3000))}"' if into else ''
+    return f'<div class="lb sc"><p class="lb-title">{title}</p><p class="lb-sub">{subtitle}</p><div class="lb-part"{j}>{"".join(parts)}</div></div>'
+SUBTITLE = 'v2.1 design round 1 (COMP-02), drawn 2026-11-29 from the confirmed inventory. 1366 only. Every state is a still drawing beside the others. Purple words are notes and are not in the app. No disabled state anywhere (decision 6): a control that cannot act says so in words, or shows busy. Focus is the ink ring, 2px, 2px off, in both looks; on a link inside a sentence it sits on the link. Approved by Mark 2026-11-29, the Invalid look and the Sheet-look link and fold row states included. Two questions opened after the review of 2026-11-28 were answered by Mark on 2026-11-30 and are drawn as the one look: the exclamation mark leads every field error (board 2), and the Word\'s 44px target is a hit area behind the word (board 1). On 2026-11-30 he also decided that the Word is ink and links stay blue (decision 37; boards 1, 2 and 3).'
+SPLIT = ' On the canvas this board stands in two parts, the second below the first, since the canvas keeps a board to 8000px; the sketch file joins them.'
 
 # ---- the Status marks: the shell's own icon grammar (viewBox 24, stroke 1.5, no fill, drawn 20px) --------------------------------------------------------------------------------
 def svg(inner, cls='sc-mark'): return f'<svg class="{cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">{inner}</svg>'
@@ -306,6 +317,23 @@ def fxf(get, fmt='%s'):
 def lk(board, kind, text, key, cls=''):
     """One link's figure from controls-fix-measure.json's links (decision 35)."""
     return lambda E: next((l[key] for l in E.get('links', {}).get('all', []) if l['board'] == board and l['kind'] == kind and l['text'] == text and l['cls'] == cls), None)
+WI = json.load(open(HERE + '/controls-word-ink-measure.json')) if os.path.exists(HERE + '/controls-word-ink-measure.json') else {}
+def wif(get, fmt='%s'):
+    """As fxf, for a figure of controls-word-ink-measure.json's run after the change (decision 37)."""
+    f = lambda v: fmt % (tuple(v) if isinstance(v, list) else v)
+    w, c = (get(WI[e]['after']) if e in WI and 'after' in WI[e] else None for e in ('webkit', 'chromium'))
+    if w is None: return 'not yet measured'
+    return f(w) if w == c or c is None else '%s (%s in Chrome)' % (f(w), f(c))
+def word_ink_says():
+    S = lambda k: (lambda R: R['summary'].get(k))
+    st = lambda s: wif(lambda R: R['summary']['word_by_state'].get(s))
+    return ('Measured on the four boards (WebKit; Chrome where it differs): ' + wif(S('words')) + ' Words, every one ' + wif(lambda R: ', '.join(R['summary']['word_colors'])) + ' with an ink underline. '
+            'On what stands behind each: rest ' + st('rest') + ', hover ' + st('hover') + ', pressed ' + st('pressed') + ' (a Word\'s pressed look is the 2px underline, on no surface), focus ' + st('focus') + ', the ink ring on the same ground ' + wif(S('ring')) + '. '
+            'No Word is drawn busy: busy is a box\'s state. Were a Word ever to stand on a grey, ink reads %s on the subtle surface (#f3f4f2) and %s on the pressed surface (#d6dad7), both over 4.5:1. ' % (ratio('#141414', '#f3f4f2'), ratio('#141414', '#d6dad7')) +
+            'In blue the Word read ' + wif(lambda R: R['summary'].get('before_word_rest')) + ' on white. Every link stays ' + wif(lambda R: ', '.join(R['summary']['link_colors'])) + '. Nothing moved: ' + wif(S('moved')) + ' of ' + wif(S('compared')) + ' Words and links changed their box or their place in the cell.')
+def word_ink_entry_says():
+    e = lambda k: (lambda R: R['summary'].get('entry', {}).get(k))
+    return ('Measured on this board (WebKit; Chrome where it differs): Clear reads ' + wif(e('clear')) + ' on the row\'s white, "Open batch" ' + wif(e('link')) + '. ' + wif(e('words')) + ' Words stand on this board, all Clear on the Entry rows; the State block and the In-place choice draw none (their actions are boxes). Nothing on the row moved.')
 def outline_says():
     r = fxf(lambda E: sorted({o['ratio'] for o in E.get('outline', [])}) or None, '%s'); n = fxf(lambda E: len(E.get('outline', [])) or None)
     return 'measured on these boards: the label reads %s:1 on the subtle surface in all %s Outline pressed and busy cells' % (r.strip('[]'), n)
@@ -331,14 +359,14 @@ def build_actions():
     built3 = [('Today 1 · .text-control on paper', '<button type="button" class="text-control" tabindex="0">Clear</button>', 'Ink, 13/400, underline 1px, 2px off. 45 call sites; on the paper column.', 'asb'),
               ('Today 2 · .text-control in the log', '<div class="notebook"><aside class="notebook-log"><button type="button" class="text-control" tabindex="0">Clear</button></aside></div>', 'Blue companion, 14/600, underline 1px, 2px off (measured).', 'asb'),
               ('Today 3 · .notebook-link', '<button type="button" class="notebook-link" tabindex="0">Rename</button>', 'Blue companion, 14/600, underline at the browser\'s own thickness, 3px off (measured "auto").', 'asb')]
-    wordsec = sec('Button · Word, and Link · Standalone: one drawing', 'A quiet action set as an underlined word (Clear, Correct, Rename). Drawn the same as a Standalone link with no mark; it is a Button because it does something here, a Link when it goes somewhere (decision 10). Built in v2.1 for the Entry row\'s Clear (Mark, 2026-11-29). A word never does what cannot be taken back.',
+    wordsec = sec('Button · Word, and Link · Standalone: one drawing', 'A quiet action set as an underlined word (Clear, Correct, Rename). One drawing with the Standalone link, in two colours: the Word is App ink and the link the blue companion (Mark, 2026-11-30); size, weight, underline, states, focus ring and hit area are the same. It is a Button because it does something here, a Link when it goes somewhere (decision 10). Built in v2.1 for the Entry row\'s Clear (Mark, 2026-11-29). A word never does what cannot be taken back.',
         sub('The App\'s three drawings today, as built', 'The built stylesheet, the build\'s own classes.'),
         row(*[cell(t, asb(h), s) for t, h, s, c in built3]),
-        sub('The one drawing', 'Today 2 with nothing left to the browser: blue companion (--app-blue-text), 14/600 (--app-size-meta), underline 1px (--rule-ink-field) 2px off (--offset-link-underline). The word is its own height; a 44px hit area stands behind it from 724 up: an unseen box, 44 tall and at least 44 wide, centred on the word (a pseudo-element of the word; no new token). It takes the tap and draws nothing.'),
+        sub('The one drawing', 'Today 2 with nothing left to the browser, in App ink (--app-text) since 2026-11-30: 14/600 (--app-size-meta), underline 1px (--rule-ink-field) 2px off (--offset-link-underline). A Standalone link is the same drawing in the blue companion (--app-blue-text). The word is its own height; a 44px hit area stands behind it from 724 up: an unseen box, 44 tall and at least 44 wide, centred on the word (a pseudo-element of the word; no new token). It takes the tap and draws nothing.'),
         row(*states(word, 'Clear', say=('', 'Underline 1.5px (--rule-baseline), as .text-control does today.', 'Underline 2px (--rule-hover).', 'Ink ring round the word, 4px corners (--app-radius-word), 4px room each side.')),
             cell('Hit area', word('Clear', 'lb-hit-after'), 'The dashed box is the hit area behind the word: where the engine says a tap lands on Clear, ' + fx('hit.hit', '%s by %s') + '. It is not drawn in the app.'),
             cell('Real words', WORDS(word('Clear') + word('Correct', 'is-focus') + word('Rename') + word('Record another')), 'Words in a row stand 20px apart (--gap-m). The ring reaches 8px, so 12px stay clear of the next word.')),
-        decided("the word's one drawing", 'Blue companion, 14/600, underline 1px, 2px off, with a 44px hit area. A Standalone link is drawn the same. The three drawings as built stay above to show the difference.'),
+        decided("the word's one drawing, restated", 'Decision 13, restated (decide-v21-lib-word-vs-link-look, "Word in ink, links stay blue"): the Word is ink; links stay blue. App ink (--app-text, #141414), 14/600, underline 1px, 2px off, with a 44px hit area; a Standalone link is the same drawing in the blue companion (--app-blue-text). Size, weight, underline, states, focus ring and the 44px tap area stay as drawn. The built pages already work this way: their action words are ink and their links blue. ' + word_ink_says() + ' The three drawings as built stay above to show the difference.', on='2026-11-30'),
         decided("how the Word gets its 44px target", 'A hit area behind the word (decide-v21-lib-word-hit-area). An unseen box behind the word, 44 tall and at least 44 wide, centred on it, takes the tap. The word\'s own box, its focus ring, its row and any caption line it stands on stay as approved; nothing drawn changes. Measured on these boards by asking the engine what a tap lands on, every quarter pixel round the word (WebKit; Chrome where it differs): the word\'s box is ' + fx('hit.box', '%s by %s') + ' and a tap lands on Clear over ' + fx('hit.hit', '%s by %s') + ' whole pixels; the ring as drawn is ' + fx('hit.ring', '%s by %s') + '; a row of words is ' + fx('hit.row_h') + ' tall with the letters 20px apart; a caption line with Clear on it is ' + fx('hit.cap.head_h') + ' tall (board 2); an Entry row is ' + fx('hit.entry.row_h') + ' tall and the whole hit area lies inside it (board 3). Its one cost: the hit area reaches past a caption line, and a control that lies on top of it there takes those taps. Over an Axis mark the stop takes ' + fx('hit.axis.lost_to_option') + 'px, so Clear\'s target is ' + fx('hit.axis.hit', '%s by %s') + ' there. Not tapped with a finger; not seen on the iPad.', on='2026-11-30'),
         sub('The focus ring on a word or a link', 'Measured in the built app, WebKit and Chrome: the one ring (2px ink, 2px off) follows its control\'s corner. On a 10px control it is already rounded; on a word (Rename, radius 0) it is square in both engines.'),
         row(cell('Settled · rounded 4px, 4px room each side', WORDS(word('Clear', 'is-focus') + link('Privacy and network policy', 'is-focus')), 'The word takes a 4px corner and 4px room each side (--app-pad-word, taken back by a negative margin so the word does not move); the ring, 2px off, follows. Letters to ring: 6px each side, about 6 above and below. As built it was 2px each side.'),
@@ -346,7 +374,7 @@ def build_actions():
         decided('the focus ring on a word or a link', 'Rounded, with room. App words, links and focused headings take a 4px corner (--app-radius-word) and 4px room each side inside the ring (--app-pad-word), so the ring stands 6px off the letters. Words and links in a row stand 20px apart (--gap-m), which leaves 12px clear of the ring. The Fold row in the App look takes the 10px control corner (board 3): no App ring is square, save the Segmented and Axis mark exception in the rule below. A link and a fold row on Sheet ground keep the square ring (board 4).'),
         box('Rule · The Round Ring Rule (Mark, 2026-11-29)', '<p><b>In the App look every focus ring has rounded corners. The only exceptions are two of the library\'s own, named below; a builder can reach no other.</b></p><ul><li><b>How the library forces it.</b> The ring is an outline, and an outline takes the corner of the element it is drawn on. So every App component that can take focus carries a corner of its own: the control corner (--app-radius-control, 10px) on a box, a field, a place or a full row; the word corner (--app-radius-word, 4px) on a word, a link, a heading that takes focus, and the box-and-word row of a checkbox, a radio or a chip.</li><li><b>The smallest corner allowed is 4px</b>, carried by --app-radius-word. Nothing that takes focus in the App look may compute to less on any corner.</li><li><b>Open, for Phase 13 planning: a fallback.</b> Not drawn, not tested and not decided: the library\'s one focus rule could also set the word corner at no weight, <code>:where(:focus-visible) { border-radius: var(--app-radius-word) }</code> inside the App look, so a new component that forgets its corner still gets a rounded ring. As written it would round a middle Segmented option and break the exception below, so either the two excepted controls opt out or the fallback goes. The rule does not depend on it.</li><li><b>The exception (Mark, 2026-11-29).</b> A Segmented option and an Axis mark stop keep the ring of their own joined shape: an end option 10px on its outer corners and square on its inner ones, a middle option square (board 2).</li><li><b>What a test can check</b> (Phase 13\'s scan): render each library control in the App look, give it focus, find the box that draws the ring, and fail if any of its four computed corner radii is under 4px, or if a component sets <code>border-radius: 0</code> on a box that draws a ring. It skips Segmented and Axis mark by name, and nothing else. Measured on these boards in WebKit and Chrome: ' + SWEEP_SAYS + '</li></ul><p style="margin-top:6px">The Sheet look is outside this rule: its ring is square (Mark, 2026-11-29; board 4).</p>'))
     linksec = sec('Link', 'Going somewhere. Visited is the same as rest, on purpose. Three variants.',
-        sub('Standalone', 'A word or phrase on its own line or in a row. The one drawing above, with the Word\'s 44px hit area behind it (Mark, 2026-11-30).'),
+        sub('Standalone', 'A word or phrase on its own line or in a row. The Word\'s drawing above in the blue companion (--app-blue-text), with the Word\'s 44px hit area behind it (Mark, 2026-11-30). The colour tells a link from a Word: a link is blue, a Word is ink (decision 37).'),
         row(*states(link, 'Privacy and network policy'), cell('Current', link('Privacy and network policy', 'is-current'), 'The page you are on: bold ink, no underline, not a link (aria-current), as the upright list\'s row in view is built. Not a link, so no hit area.'),
             cell('Hit area', link('Privacy and network policy', 'lb-hit-after'), 'The dashed box is the hit area behind the link, 44 tall and as wide as the link: a tap lands on it over ' + fxf(lk('LIB_Actions', 'standalone', 'Privacy and network policy', 'hit', 'lb-hit-after'), '%s by %s') + '. It is not drawn in the app.'),
             cell('Real words', WORDS(link('Open batch') + link('Open version') + link('Enter Sheet code')), 'Letters 20px apart; the hit areas ' + fxf(lambda E: E.get('links', {}).get('row', {}).get('hit_gaps'), '%spx and %spx') + ' apart.')),
@@ -394,9 +422,14 @@ def build_actions():
         decided('hover and pressed beside the built places', "Search, Import and Export take the library's hover and pressed when the status item lands in the bar in Phase 17: a named exception to COMP-04, two CSS rules. Nothing changes at rest."),
         box('Also on this board, for Mark\'s eye', '<ul><li>On its own page the item takes weight 600 with the subtle surface (the brief). The built Search place takes the surface only, at 400. Both are drawn above; the item follows the rail, not the bar\'s tools.</li><li>The item is first in the bar\'s tools, so it is first in Tab order ahead of Search. That needs a Tab-walk on the iPad before it is called done (the brief\'s own note).</li></ul>'))
     seven = decided('hover and pressed in the App (inventory decision 7)', 'Weight where there is a line, surface where there is none. Hover (fine pointer only): a border goes 1 to 2px and an underline 1 to 1.5px, and the box never changes size; a Filled button takes a darker blue; a Place and the Bar status item take the subtle surface. Pressed shows on every pointer, so on the iPad too: Filled a darker blue again (--app-blue-pressed, #1163bc, the one new colour), Outline and the form boxes the subtle surface, a Place the divider grey, a word a 2px underline. Busy is the pressed look held, with the label changed.')
+    return (board('Control library · 1 of 4 · Actions and places', SUBTITLE + SPLIT, seven, filled, outline, wordsec, linksec, placesec),
+            board('Control library · 1 of 4, part 2 · Bar status item, and the tokens to add', 'Board 1 from the Bar status item on, below its first part, since the canvas keeps a board to 8000px. actions-and-places.html joins the two.', statussec, build_tokens(), into='LIB_Actions'))
+
+def build_tokens():
+    """Board 1's last section; it stands on the board's second part on the canvas (Mark, 2026-11-30)."""
     rows_ = ''.join(f'<tr><td><code>{n}</code></td><td><code>{v}</code></td><td>{kind}</td><td>{use}</td></tr>' for n, v, use, kind in PROPOSED)
     tokens = sec('Tokens to add in Phase 13 · the only values on the four boards that tokens.css does not carry', 'Everything else reads an existing token. No new face, shadow or motion. One new colour, one new size and one new offset; the rest are new names for values the file already holds.', f'<table class="lb-table"><tr><th>Token</th><th>Value</th><th>Kind</th><th>For</th></tr>{rows_}</table>')
-    return board('Control library · 1 of 4 · Actions and places', SUBTITLE, seven, filled, outline, wordsec, linksec, placesec, statussec, tokens)
+    return tokens
 
 # ==== board 2: form controls inside Field ============================================================================================================================================
 def errmark(feedback): return f'<p class="sc-feedback is-error has-mark">{mark("bang")}<span>{feedback}</span></p>'   # every field error, a group's too: the exclamation Status mark leads (Mark, 2026-11-30)
@@ -468,7 +501,7 @@ def build_forms():
             cell('Pressed', segfield('Melt style', MELT, 1, {2: 'is-pressed'}), 'On the subtle surface.', flag='proposed')),
         row(cell('Focus on an option', segfield('Melt style', MELT, None, {0: 'is-focus'})), cell('Focus on the picked option', segfield('Melt style', MELT, 1, {1: 'is-focus'})), cell('Invalid', segfield('Kind', ['Right in the middle', 'Low to high'], feedback='Required'), 'On the group, with its message, led by the mark. The options do not change.'),
             cell('Two options', segfield('At draw', DRAW, 0))),
-        sub('With Clear', 'Once something is picked, Clear stands at the end of the caption line as a Word. The caption line keeps its height, so picking moves nothing.'),
+        sub('With Clear', 'Once something is picked, Clear stands at the end of the caption line as a Word, in ink. The caption line keeps its height, so picking moves nothing.'),
         row(cell('None picked: no Clear', segfield('At draw', DRAW, w=260)), cell('Picked', segfield('At draw', DRAW, 0, clear=True, w=260)), cell('Picked, the longest words', segfield('Exit consistency', ['Smooth ribbon', 'Wet, soupy', 'Chunky, separated'], 2, clear=True), 'No group of four exists today; three is the most.')))
     axissec = sec('Axis mark', 'A scale\'s five stops (the tasting battery). It follows the Segmented: five joined 44 by 44 boxes on the 216 track, picked filled. The caption line carries the picked stop in brackets and Clear; the words under the track name its ends, and its middle on a core scale.',
         sub('Core scale', 'Numbered stops; ends and middle named.'),
@@ -529,10 +562,11 @@ def build_pieces():
             cell('Open, with two lines', f'<div>{SIGNED}{obtn("Sign out")}{choice(WARN + WARN2, "Remove copy and 3 unsent changes")}</div>', 'The most it says: changes waiting and no connection.')),
         decided('Escape on the In-place choice', 'Escape closes it as Cancel does and puts focus back on the Button that opened it (Sign out here), as the app\'s own in-place choosers do (decide-p13-in-place-choice-escape). Behaviour, not a drawing: nothing on these panels changes.', on='2026-11-30'))
     entrysec = sec('Entry row', 'One thing in a list: what it is (15/600), what happened in a plain sentence (15/400, secondary text), and what can be done at the right: a Standalone link and one Word. A 1px divider above each row and under the last, 12px above and below. Rest only; when a row is removed, focus moves to the next row\'s link, or to the State block\'s Lead when it was the last.',
-        sub('Five entries', 'Clear is a Word (Mark, 2026-11-29). The link and the word stand 20px apart.'), row(cell('With action · five entries', entries(ENTRIES, word('Clear')))),
+        sub('Five entries', 'Clear is a Word, in ink; the link is blue (Mark, 2026-11-29 and 2026-11-30). The link and the word stand 20px apart.'), row(cell('With action · five entries', entries(ENTRIES, word('Clear')))),
         row(cell('Removed: the second entry was cleared, focus moved to the next', entries(ENTRIES[:1] + ENTRIES[2:], word('Clear'), focus=1)), cell('Without action', entries(ENTRIES[:2], ''), 'What it is, what happened, a link.')),
         row(cell('Hit areas', entries(ENTRIES[:1], word('Clear', 'lb-hit-after'), lcls='lb-hit-after'), 'The dashed boxes are the hit areas behind the link and Clear, 44 tall, each as wide as its word or 44. They are not drawn in the app.')),
         decided('Clear on an Entry row', 'The Word. So the Word is built in v2.1. Clear puts a notice away and deletes nothing; if Clear ever deletes a record it must become a box.'),
+        decided('Clear in ink beside the blue link', 'The Word is ink; links stay blue (decision 37, decide-v21-lib-word-vs-link-look; board 1). On this row "Open batch" goes somewhere and is blue, Clear acts here and is ink; both keep the underline, the size and the hit area. ' + word_ink_entry_says(), on='2026-11-30'),
         decided("the Entry row's link takes the Word's hit area", 'As every App link but Inline does (decide-p13-link-hit-area; board 1). Measured on this board by asking the engine what a tap lands on (WebKit; Chrome where it differs): "Open batch" is ' + fxf(lambda E: E.get('links', {}).get('entry', {}).get('link_box'), '%s by %s') + ' and takes taps over ' + fxf(lambda E: E.get('links', {}).get('entry', {}).get('link_hit'), '%s by %s') + '; Clear over ' + fxf(lambda E: E.get('links', {}).get('entry', {}).get('clear_hit'), '%s by %s') + '. Their letters stand ' + fxf(lambda E: E.get('links', {}).get('entry', {}).get('letters'), '%spx') + ' apart and their hit areas ' + fxf(lambda E: E.get('links', {}).get('entry', {}).get('hit_gap'), '%spx') + ' apart: they do not meet. The row is ' + fxf(lambda E: E.get('links', {}).get('entry', {}).get('row_h')) + ' tall and both hit areas lie inside it (' + fxf(lambda E: E.get('links', {}).get('entry', {}).get('room_in_row'), '%s above and %s below') + '). Nothing drawn moved. Not tapped with a finger; not seen on the iPad.', on='2026-11-30'))
     POLICY = link('Privacy and network policy')
     def panel(title, line, count='', acts=''): return f'<div class="sc-panel" style="width:600px"><h1 class="sc-h1" tabindex="-1">{title}</h1><p class="sc-body">{line}</p>{f"<p class=sc-count>{count}</p>" if count else ""}<div class="sc-acts">{acts}</div></div>'
@@ -566,7 +600,8 @@ def build_pieces():
         row(cell('The policy page\'s main area, under the bar', read, stage='lb-stage--bleed')))
     annsec = sec('Announcer', 'Says a change to a screen reader. It has no look in either context, so nothing is drawn.',
         box('States, in words', '<ul><li><b>Silent:</b> an empty polite region in the shell, separate from the Bar status item.</li><li><b>Speaking:</b> it holds the words once, for example "3 changes waiting", "Offline", "Sign in again", "Up to date".</li><li>Polite only; no assertive announcement (decision 9).</li><li>It does not speak "Sending" or "Checking", nor "Up to date" after an ordinary save that went straight through. It does speak "Up to date" on coming back from Offline, from needs attention, or from a wait the maker could see. Needs attention is spoken once per cause.</li><li>The Page notice speaks through its own polite region, as built.</li></ul>'))
-    return board('Control library · 3 of 4 · Page pieces', SUBTITLE + ' The words are the surfaces brief\'s proposed words; this board fixes the pieces, not the wording.', headsec, statesec, choicesec, entrysec, panelsec, resultsec, noticesec, foldsec, readsec, annsec)
+    return (board('Control library · 3 of 4 · Page pieces', SUBTITLE + ' The words are the surfaces brief\'s proposed words; this board fixes the pieces, not the wording.' + SPLIT, headsec, statesec, choicesec, entrysec),
+            board('Control library · 3 of 4, part 2 · Page pieces', 'Board 3 from the State panel on, below its first part, since the canvas keeps a board to 8000px. page-pieces.html joins the two. The words are the surfaces brief\'s proposed words; this board fixes the pieces, not the wording.', panelsec, resultsec, noticesec, foldsec, readsec, annsec, into='LIB_Pieces'))
 
 # ==== board 4: Sheet looks ===========================================================================================================================================================
 def build_sheet():
@@ -605,20 +640,41 @@ def build_sheet():
         box('By measurement and by decision 4', '<ul><li><b>Button</b> (Filled, Outline, Word): no button stands on the read Sheet or in print. The paper column\'s Cancel, Save batch, Done and Done differently are App (decision 4).</li><li><b>Text field, Prose field, Menu, Checkbox, Radio, Segmented, Axis mark, Chip toggle, Field:</b> every one stands on the editors\' paper column or in the App; the paper column is all App look (decision 4).</li><li><b>Place, Bar status item, Status mark, State block, In-place choice, Entry row, State panel, Result line, Page notice, Reading layout:</b> App only. The Announcer has no look.</li></ul>'))
     return board('Control library · 4 of 4 · Sheet looks', SUBTITLE + ' The Sheet look is drawn only for the read Sheet and print, and only where a Sheet uses the control.', measured, linksec, foldsec, headsec, none)
 
-TITLES = {'LIB_Actions': 'Control library 1 · Actions and places · Button, Link, Place as built, Bar status item · 1366 (approved by Mark 2026-11-29)',
+# The canvas keeps a board to 8000px tall and a title to 120 characters, and cuts the rest without saying (seen 2026-11-30: LIB_Actions and LIB_Pieces stood at 8000 though they
+# measured 8322 and 9764). So the second half of board 1 (the Bar status item and the tokens table) and of board 3 stand on boards of their own, each below the board it continues; snapshot018.py joins each
+# back into its sketch file, whose sections and cells keep their order (Mark, 2026-11-30).
+TITLES = {'LIB_Actions': 'Control library 1 · Actions and places · Button, Link, Place · 1366 (approved by Mark 2026-11-29)',
+          'LIB_Actions2': 'Control library 1 · Actions and places, part 2 · Bar status item, tokens · 1366 (approved by Mark 2026-11-29)',
           'LIB_Forms': 'Control library 2 · Form controls inside Field · 1366 (approved by Mark 2026-11-29)',
           'LIB_Pieces': 'Control library 3 · Page pieces · 1366 (approved by Mark 2026-11-29)',
+          'LIB_Pieces2': 'Control library 3 · Page pieces, part 2 · 1366 (approved by Mark 2026-11-29)',
           'LIB_Sheet': 'Control library 4 · Sheet looks · 1366 (approved by Mark 2026-11-29)'}
-BUILD = (('LIB_Actions', build_actions, True), ('LIB_Forms', build_forms, False), ('LIB_Pieces', build_pieces, True), ('LIB_Sheet', build_sheet, True))
+assert all(len(t) < 120 for t in TITLES.values()), [len(t) for t in TITLES.values()]
+_built = {}
+def part(fn, i):
+    if fn not in _built: _built[fn] = fn()
+    return _built[fn][i]
+BUILD = (('LIB_Actions', lambda: part(build_actions, 0), True), ('LIB_Actions2', lambda: part(build_actions, 1), True), ('LIB_Forms', build_forms, False), ('LIB_Pieces', lambda: part(build_pieces, 0), True), ('LIB_Pieces2', lambda: part(build_pieces, 1), True), ('LIB_Sheet', build_sheet, True))
+SERVED = ('LIB_Actions', 'LIB_Forms', 'LIB_Pieces', 'LIB_Sheet')   # the four sketch files' boards; a continuation board joins into the one its lb-part's data-join-into names
 PAGE_NAME = 'v2.1 control library'
+CAP_H = 8000
 
 def build_boards(out, plain=False):
-    sizes = {}
+    """Canvas mode: project/<key>.dc.html for the six boards, each as tall as measured (part-<key>). Measure mode: measure-part-<key>.html for the six, and measure-<key>.html for the
+    four sketch files as joined, which the other measure scripts (controls-fix-measure.mjs, controls-ring-sweep.mjs) read as before."""
+    from snapshot018 import join
+    sizes = {}; docs = {}
     for key, fn, built in BUILD:
-        body = fn(); css = board_css(built); w = 1366; h = int(BM.get('heights', {}).get(key, 3000))
-        if plain: open(f'{out}/measure-{key}.html', 'w').write(f'<!doctype html><html><head><meta charset="utf-8"><style>body{{margin:0}}{css}</style></head><body>{body}</body></html>')
+        body = fn(); css = board_css(built); w = 1366; h = int(BM.get('heights', {}).get('part-' + key, 3000))
+        if plain: docs[key] = f'<!doctype html><html><head><meta charset="utf-8"><style>body{{margin:0}}{css}</style></head><body>{body}</body></html>'; open(f'{out}/measure-part-{key}.html', 'w').write(docs[key])
         else: open(f'{out}/project/{key}.dc.html', 'w').write(printstart.board(TITLES[key], body, w, h, css))
         sizes[key] = (w, h)
+    if plain:
+        for key in SERVED:
+            d = docs[key]
+            for c, cd in docs.items():
+                if f'data-join-into="{key}"' in cd: d = join(d, cd)
+            open(f'{out}/measure-{key}.html', 'w').write(d)
     return sizes
 
 if __name__ == '__main__':
@@ -630,11 +686,13 @@ if __name__ == '__main__':
         if page is None:
             page = 'page-%d' % (max(int(p['id'].split('-')[1]) for p in c['pages'] if re.fullmatch(r'page-\d+', p['id'])) + 1)
             c['pages'].insert(1 if c['pages'] and c['pages'][0]['id'] == 'page-home' else 0, {'id': page, 'name': PAGE_NAME})      # pages newest first, after Home
-        x = 0
+        x = 0; prev = None
         for key, _, _ in BUILD:
-            fn = key + '.dc.html'; w, h = sizes[key]; B[fn] = {**dict(page=page, x=x, y=0), **B.get(fn, {}), 'w': w, 'h': h, 'title': TITLES[key]}
+            fn = key + '.dc.html'; w, h = sizes[key]; assert h <= CAP_H, (key, h)
+            at = dict(x=B[prev]['x'], y=B[prev]['y'] + B[prev]['h'] + 240) if key not in SERVED and prev else dict(x=x, y=0)   # a continuation stands below the board it continues
+            B[fn] = {**dict(page=page, **at), **B.get(fn, {}), 'w': w, 'h': h, 'title': TITLES[key]}
             if fn not in c['order']: c['order'].append(fn)
-            x = B[fn]['x'] + w + 240
+            if key in SERVED: x = B[fn]['x'] + w + 240; prev = fn
         N['lib-title'] = {**dict(x=0, y=-300, maxW=6000), **N.get('lib-title', {}), **dict(text='v2.1 design round 1: the whole control library in one pass (COMP-02; approved by Mark 2026-11-29)', kind='title1', page=page)}
         if 'lib-title' not in c['noteOrder']: c['noteOrder'].append('lib-title')
         json.dump(c, open(out + '/project/canvas.json', 'w'), indent=1, ensure_ascii=False); print(page, sizes)

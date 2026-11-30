@@ -1,0 +1,6309 @@
+{
+ "at": "2026-11-30T22:53:48.672Z",
+ "before": "/private/tmp/claude-501/-Users-mark-Documents-projects-sprinkles/2419c4fb-64c1-4896-9577-6a32085f0efe/scratchpad/before",
+ "after": "/private/tmp/claude-501/-Users-mark-Documents-projects-sprinkles/2419c4fb-64c1-4896-9577-6a32085f0efe/scratchpad/m3",
+ "webkit": {
+  "before": {
+   "all": [
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 3,
+     "tag": "Rest",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "hover",
+     "text": "Clear",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 4,
+     "tag": "Hover",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1.5px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "pressed",
+     "text": "Clear",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 5,
+     "tag": "Pressed",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "2px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "focus",
+     "text": "Clear",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 6,
+     "tag": "Focus",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "hit",
+     "text": "Clear",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 7,
+     "tag": "Hit area",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 8,
+     "tag": "Real words",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "focus",
+     "text": "Correct",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 8,
+     "tag": "Real words",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      59.3,
+      18.2
+     ],
+     "at": [
+      51.6,
+      20.9
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "rest",
+     "text": "Rename",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 8,
+     "tag": "Real words",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      62.4,
+      18.2
+     ],
+     "at": [
+      123,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "rest",
+     "text": "Record another",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 8,
+     "tag": "Real words",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      111.9,
+      18.2
+     ],
+     "at": [
+      197.4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "focus",
+     "text": "Clear",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 9,
+     "tag": "Settled · rounded 4px, 4px room each side",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "focus",
+     "text": "Privacy and network policy",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 9,
+     "tag": "Settled · rounded 4px, 4px room each side",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      189.3,
+      18.2
+     ],
+     "at": [
+      51.6,
+      20.9
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 0,
+     "tag": "Rest",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      189.3,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "hover",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 1,
+     "tag": "Hover",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1.5px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      189.3,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "pressed",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 2,
+     "tag": "Pressed",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "2px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      189.3,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "focus",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 3,
+     "tag": "Focus",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      189.3,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "current",
+     "state": "rest",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 4,
+     "tag": "Current",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "auto",
+     "font": "14px/700",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      193.5,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "hit",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 5,
+     "tag": "Hit area",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      189.3,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open batch",
+     "section": "Link",
+     "cell": 6,
+     "tag": "Real words",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      86.1,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open version",
+     "section": "Link",
+     "cell": 6,
+     "tag": "Real words",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      96.9,
+      18.2
+     ],
+     "at": [
+      94.1,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Enter Sheet code",
+     "section": "Link",
+     "cell": 6,
+     "tag": "Real words",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      123.7,
+      18.2
+     ],
+     "at": [
+      203,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "state": "rest",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 7,
+     "tag": "Rest",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "15px/400",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      266.5,
+      40.2
+     ],
+     "at": [
+      0,
+      10.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "state": "hover",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 8,
+     "tag": "Hover",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1.5px",
+     "font": "15px/400",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      266.5,
+      40.2
+     ],
+     "at": [
+      0,
+      10.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "state": "pressed",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 9,
+     "tag": "Pressed",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "2px",
+     "font": "15px/400",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      266.5,
+      40.2
+     ],
+     "at": [
+      0,
+      10.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "state": "focus",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 10,
+     "tag": "Focus",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "15px/400",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      266.5,
+      40.2
+     ],
+     "at": [
+      0,
+      10.4
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "state": "focus",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 11,
+     "tag": "Focus · wrapped over two lines",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "15px/400",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      237,
+      40.2
+     ],
+     "at": [
+      0,
+      10.4
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "state": "focus",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 12,
+     "tag": "As built · the one ring, 2px off",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "15px/400",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      183.3,
+      17.7
+     ],
+     "at": [
+      187,
+      10.4
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "state": "focus",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 13,
+     "tag": "Settled · on the link, 0px off",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "15px/400",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      183.3,
+      17.7
+     ],
+     "at": [
+      187,
+      10.4
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "back",
+     "state": "rest",
+     "text": "This device",
+     "section": "Link",
+     "cell": 14,
+     "tag": "Rest",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      106.6,
+      20
+     ],
+     "at": [
+      -4,
+      20
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "back",
+     "state": "hover",
+     "text": "This device",
+     "section": "Link",
+     "cell": 15,
+     "tag": "Hover",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1.5px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      106.6,
+      20
+     ],
+     "at": [
+      -4,
+      20
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "back",
+     "state": "pressed",
+     "text": "This device",
+     "section": "Link",
+     "cell": 16,
+     "tag": "Pressed",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "2px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      106.6,
+      20
+     ],
+     "at": [
+      -4,
+      20
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "back",
+     "state": "focus",
+     "text": "This device",
+     "section": "Link",
+     "cell": 17,
+     "tag": "Focus",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      106.6,
+      20
+     ],
+     "at": [
+      -4,
+      20
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "back",
+     "state": "hit",
+     "text": "This device",
+     "section": "Link",
+     "cell": 18,
+     "tag": "Hit area",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      106.6,
+      20
+     ],
+     "at": [
+      -4,
+      20
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Segmented",
+     "cell": 9,
+     "tag": "Picked",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      220.4,
+      10.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Segmented",
+     "cell": 10,
+     "tag": "Picked, the longest words",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      300.5,
+      10.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Axis mark",
+     "cell": 1,
+     "tag": "Picked",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      176.4,
+      10.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Axis mark",
+     "cell": 2,
+     "tag": "Hover on a stop",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      176.4,
+      10.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Axis mark",
+     "cell": 3,
+     "tag": "Pressed",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      176.4,
+      10.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Axis mark",
+     "cell": 4,
+     "tag": "Focus",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      176.4,
+      10.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Axis mark",
+     "cell": 6,
+     "tag": "Picked",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      176.4,
+      10.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      86.1,
+      18.2
+     ],
+     "at": [
+      502.2,
+      34.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      600.4,
+      34.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open version",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      96.9,
+      18.2
+     ],
+     "at": [
+      491.5,
+      115.7
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      600.4,
+      115.7
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      86.1,
+      18.2
+     ],
+     "at": [
+      502.2,
+      196.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      600.4,
+      196.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      86.1,
+      18.2
+     ],
+     "at": [
+      502.2,
+      266.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      600.4,
+      266.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open version",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      96.9,
+      18.2
+     ],
+     "at": [
+      491.5,
+      348.2
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      600.4,
+      348.2
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      86.1,
+      18.2
+     ],
+     "at": [
+      502.2,
+      34.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      600.4,
+      34.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "focus",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      86.1,
+      18.2
+     ],
+     "at": [
+      502.2,
+      104.4
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      600.4,
+      104.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      86.1,
+      18.2
+     ],
+     "at": [
+      502.2,
+      174.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      600.4,
+      174.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open version",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      96.9,
+      18.2
+     ],
+     "at": [
+      491.5,
+      255.7
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      600.4,
+      255.7
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 2,
+     "tag": "Without action",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      86.1,
+      18.2
+     ],
+     "at": [
+      557.9,
+      34.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open version",
+     "section": "Entry row",
+     "cell": 2,
+     "tag": "Without action",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      96.9,
+      18.2
+     ],
+     "at": [
+      547.1,
+      115.7
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "hit",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 3,
+     "tag": "Hit areas",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      86.1,
+      18.2
+     ],
+     "at": [
+      502.2,
+      34.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "hit",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 3,
+     "tag": "Hit areas",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      600.4,
+      34.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Privacy and network policy",
+     "section": "State panel",
+     "cell": 0,
+     "tag": "Working, with a count in words",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      189.3,
+      18.2
+     ],
+     "at": [
+      45,
+      203.6
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Privacy and network policy",
+     "section": "State panel",
+     "cell": 2,
+     "tag": "Stopped",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      189.3,
+      18.2
+     ],
+     "at": [
+      161.1,
+      187.5
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "back",
+     "state": "rest",
+     "text": "This device",
+     "section": "Reading layout",
+     "cell": 0,
+     "tag": "The policy page's main area, under the bar",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      106.6,
+      20
+     ],
+     "at": [
+      44,
+      48
+     ],
+     "ratio": "4.55:1"
+    }
+   ]
+  },
+  "after": {
+   "all": [
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 3,
+     "tag": "Rest",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "hover",
+     "text": "Clear",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 4,
+     "tag": "Hover",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1.5px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "pressed",
+     "text": "Clear",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 5,
+     "tag": "Pressed",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "2px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "focus",
+     "text": "Clear",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 6,
+     "tag": "Focus",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "18.42:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "hit",
+     "text": "Clear",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 7,
+     "tag": "Hit area",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 8,
+     "tag": "Real words",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "focus",
+     "text": "Correct",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 8,
+     "tag": "Real words",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      59.3,
+      18.2
+     ],
+     "at": [
+      51.6,
+      20.9
+     ],
+     "ratio": "18.42:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "rest",
+     "text": "Rename",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 8,
+     "tag": "Real words",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      62.4,
+      18.2
+     ],
+     "at": [
+      123,
+      20.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "rest",
+     "text": "Record another",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 8,
+     "tag": "Real words",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      111.9,
+      18.2
+     ],
+     "at": [
+      197.4,
+      20.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "focus",
+     "text": "Clear",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 9,
+     "tag": "Settled · rounded 4px, 4px room each side",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "18.42:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "focus",
+     "text": "Privacy and network policy",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 9,
+     "tag": "Settled · rounded 4px, 4px room each side",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      189.3,
+      18.2
+     ],
+     "at": [
+      51.6,
+      20.9
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 0,
+     "tag": "Rest",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      189.3,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "hover",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 1,
+     "tag": "Hover",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1.5px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      189.3,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "pressed",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 2,
+     "tag": "Pressed",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "2px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      189.3,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "focus",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 3,
+     "tag": "Focus",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      189.3,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "current",
+     "state": "rest",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 4,
+     "tag": "Current",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "auto",
+     "font": "14px/700",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      193.5,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "hit",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 5,
+     "tag": "Hit area",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      189.3,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open batch",
+     "section": "Link",
+     "cell": 6,
+     "tag": "Real words",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      86.1,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open version",
+     "section": "Link",
+     "cell": 6,
+     "tag": "Real words",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      96.9,
+      18.2
+     ],
+     "at": [
+      94.1,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Enter Sheet code",
+     "section": "Link",
+     "cell": 6,
+     "tag": "Real words",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      123.7,
+      18.2
+     ],
+     "at": [
+      203,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "state": "rest",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 7,
+     "tag": "Rest",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "15px/400",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      266.5,
+      40.2
+     ],
+     "at": [
+      0,
+      10.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "state": "hover",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 8,
+     "tag": "Hover",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1.5px",
+     "font": "15px/400",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      266.5,
+      40.2
+     ],
+     "at": [
+      0,
+      10.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "state": "pressed",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 9,
+     "tag": "Pressed",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "2px",
+     "font": "15px/400",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      266.5,
+      40.2
+     ],
+     "at": [
+      0,
+      10.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "state": "focus",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 10,
+     "tag": "Focus",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "15px/400",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      266.5,
+      40.2
+     ],
+     "at": [
+      0,
+      10.4
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "state": "focus",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 11,
+     "tag": "Focus · wrapped over two lines",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "15px/400",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      237,
+      40.2
+     ],
+     "at": [
+      0,
+      10.4
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "state": "focus",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 12,
+     "tag": "As built · the one ring, 2px off",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "15px/400",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      183.3,
+      17.7
+     ],
+     "at": [
+      187,
+      10.4
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "state": "focus",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 13,
+     "tag": "Settled · on the link, 0px off",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "15px/400",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      183.3,
+      17.7
+     ],
+     "at": [
+      187,
+      10.4
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "back",
+     "state": "rest",
+     "text": "This device",
+     "section": "Link",
+     "cell": 14,
+     "tag": "Rest",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      106.6,
+      20
+     ],
+     "at": [
+      -4,
+      20
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "back",
+     "state": "hover",
+     "text": "This device",
+     "section": "Link",
+     "cell": 15,
+     "tag": "Hover",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1.5px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      106.6,
+      20
+     ],
+     "at": [
+      -4,
+      20
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "back",
+     "state": "pressed",
+     "text": "This device",
+     "section": "Link",
+     "cell": 16,
+     "tag": "Pressed",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "2px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      106.6,
+      20
+     ],
+     "at": [
+      -4,
+      20
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "back",
+     "state": "focus",
+     "text": "This device",
+     "section": "Link",
+     "cell": 17,
+     "tag": "Focus",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      106.6,
+      20
+     ],
+     "at": [
+      -4,
+      20
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "back",
+     "state": "hit",
+     "text": "This device",
+     "section": "Link",
+     "cell": 18,
+     "tag": "Hit area",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      106.6,
+      20
+     ],
+     "at": [
+      -4,
+      20
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Segmented",
+     "cell": 9,
+     "tag": "Picked",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      220.4,
+      10.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Segmented",
+     "cell": 10,
+     "tag": "Picked, the longest words",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      300.5,
+      10.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Axis mark",
+     "cell": 1,
+     "tag": "Picked",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      176.4,
+      10.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Axis mark",
+     "cell": 2,
+     "tag": "Hover on a stop",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      176.4,
+      10.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Axis mark",
+     "cell": 3,
+     "tag": "Pressed",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      176.4,
+      10.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Axis mark",
+     "cell": 4,
+     "tag": "Focus",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      176.4,
+      10.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Axis mark",
+     "cell": 6,
+     "tag": "Picked",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      176.4,
+      10.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      86.1,
+      18.2
+     ],
+     "at": [
+      502.2,
+      34.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      600.4,
+      34.4
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open version",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      96.9,
+      18.2
+     ],
+     "at": [
+      491.5,
+      115.7
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      600.4,
+      115.7
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      86.1,
+      18.2
+     ],
+     "at": [
+      502.2,
+      196.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      600.4,
+      196.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      86.1,
+      18.2
+     ],
+     "at": [
+      502.2,
+      266.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      600.4,
+      266.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open version",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      96.9,
+      18.2
+     ],
+     "at": [
+      491.5,
+      348.2
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      600.4,
+      348.2
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      86.1,
+      18.2
+     ],
+     "at": [
+      502.2,
+      34.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      600.4,
+      34.4
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "focus",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      86.1,
+      18.2
+     ],
+     "at": [
+      502.2,
+      104.4
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      600.4,
+      104.4
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      86.1,
+      18.2
+     ],
+     "at": [
+      502.2,
+      174.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      600.4,
+      174.4
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open version",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      96.9,
+      18.2
+     ],
+     "at": [
+      491.5,
+      255.7
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      600.4,
+      255.7
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 2,
+     "tag": "Without action",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      86.1,
+      18.2
+     ],
+     "at": [
+      557.9,
+      34.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open version",
+     "section": "Entry row",
+     "cell": 2,
+     "tag": "Without action",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      96.9,
+      18.2
+     ],
+     "at": [
+      547.1,
+      115.7
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "hit",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 3,
+     "tag": "Hit areas",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      86.1,
+      18.2
+     ],
+     "at": [
+      502.2,
+      34.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "hit",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 3,
+     "tag": "Hit areas",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.6,
+      18.2
+     ],
+     "at": [
+      600.4,
+      34.4
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Privacy and network policy",
+     "section": "State panel",
+     "cell": 0,
+     "tag": "Working, with a count in words",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      189.3,
+      18.2
+     ],
+     "at": [
+      45,
+      203.6
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Privacy and network policy",
+     "section": "State panel",
+     "cell": 2,
+     "tag": "Stopped",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      189.3,
+      18.2
+     ],
+     "at": [
+      161.1,
+      187.5
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "back",
+     "state": "rest",
+     "text": "This device",
+     "section": "Reading layout",
+     "cell": 0,
+     "tag": "The policy page's main area, under the bar",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      106.6,
+      20
+     ],
+     "at": [
+      44,
+      48
+     ],
+     "ratio": "4.55:1"
+    }
+   ],
+   "summary": {
+    "words": 27,
+    "word_colors": [
+     "#141414"
+    ],
+    "word_lines": [
+     "#141414"
+    ],
+    "word_fonts": [
+     "14px/600"
+    ],
+    "word_by_state": {
+     "rest": "18.42:1 on #ffffff",
+     "hover": "18.42:1 on #ffffff",
+     "pressed": "18.42:1 on #ffffff",
+     "focus": "18.42:1 on #ffffff",
+     "hit": "18.42:1 on #ffffff"
+    },
+    "word_grounds": [
+     "#ffffff"
+    ],
+    "ring": "18.42:1",
+    "word_where": [
+     "LIB_Actions · Button · Word, and Link · Standalone: one drawing: 10",
+     "LIB_Forms · Segmented: 2",
+     "LIB_Forms · Axis mark: 5",
+     "LIB_Pieces · Entry row: 10"
+    ],
+    "link_colors": [
+     "#1475dd"
+    ],
+    "link_ratios": [
+     "4.55:1 on #ffffff"
+    ],
+    "before_word_rest": "4.55:1",
+    "before_word_colors": [
+     "#1475dd"
+    ],
+    "compared": 64,
+    "before_count": 64,
+    "moved": 0,
+    "moved_list": [],
+    "entry": {
+     "clear": "18.42:1",
+     "link": "4.55:1",
+     "words": 10
+    }
+   }
+  }
+ },
+ "chromium": {
+  "before": {
+   "all": [
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 3,
+     "tag": "Rest",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "hover",
+     "text": "Clear",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 4,
+     "tag": "Hover",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1.5px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "pressed",
+     "text": "Clear",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 5,
+     "tag": "Pressed",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "2px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "focus",
+     "text": "Clear",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 6,
+     "tag": "Focus",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "hit",
+     "text": "Clear",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 7,
+     "tag": "Hit area",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 8,
+     "tag": "Real words",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "focus",
+     "text": "Correct",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 8,
+     "tag": "Real words",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      58.6,
+      18.2
+     ],
+     "at": [
+      51.5,
+      20.9
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "rest",
+     "text": "Rename",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 8,
+     "tag": "Real words",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      63.2,
+      18.2
+     ],
+     "at": [
+      122.1,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "rest",
+     "text": "Record another",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 8,
+     "tag": "Real words",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      112,
+      18.2
+     ],
+     "at": [
+      197.3,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "focus",
+     "text": "Clear",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 9,
+     "tag": "Settled · rounded 4px, 4px room each side",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "focus",
+     "text": "Privacy and network policy",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 9,
+     "tag": "Settled · rounded 4px, 4px room each side",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      187.9,
+      18.2
+     ],
+     "at": [
+      51.5,
+      20.9
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 0,
+     "tag": "Rest",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      187.9,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "hover",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 1,
+     "tag": "Hover",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1.5px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      187.9,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "pressed",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 2,
+     "tag": "Pressed",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "2px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      187.9,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "focus",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 3,
+     "tag": "Focus",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      187.9,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "current",
+     "state": "rest",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 4,
+     "tag": "Current",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "auto",
+     "font": "14px/700",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      187.9,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "hit",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 5,
+     "tag": "Hit area",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      187.9,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open batch",
+     "section": "Link",
+     "cell": 6,
+     "tag": "Real words",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      85.5,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open version",
+     "section": "Link",
+     "cell": 6,
+     "tag": "Real words",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      96.4,
+      18.2
+     ],
+     "at": [
+      93.5,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Enter Sheet code",
+     "section": "Link",
+     "cell": 6,
+     "tag": "Real words",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      123.1,
+      18.2
+     ],
+     "at": [
+      202,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "state": "rest",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 7,
+     "tag": "Rest",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "15px/400",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      261.7,
+      39.5
+     ],
+     "at": [
+      0,
+      10
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "state": "hover",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 8,
+     "tag": "Hover",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1.5px",
+     "font": "15px/400",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      261.7,
+      39.5
+     ],
+     "at": [
+      0,
+      10
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "state": "pressed",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 9,
+     "tag": "Pressed",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "2px",
+     "font": "15px/400",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      261.7,
+      39.5
+     ],
+     "at": [
+      0,
+      10
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "state": "focus",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 10,
+     "tag": "Focus",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "15px/400",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      261.7,
+      39.5
+     ],
+     "at": [
+      0,
+      10
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "state": "focus",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 11,
+     "tag": "Focus · wrapped over two lines",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "15px/400",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      232.3,
+      39.5
+     ],
+     "at": [
+      0,
+      10
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "state": "focus",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 12,
+     "tag": "As built · the one ring, 2px off",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "15px/400",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      180,
+      17
+     ],
+     "at": [
+      183.1,
+      10
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "state": "focus",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 13,
+     "tag": "Settled · on the link, 0px off",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "15px/400",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      180,
+      17
+     ],
+     "at": [
+      183.1,
+      10
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "back",
+     "state": "rest",
+     "text": "This device",
+     "section": "Link",
+     "cell": 14,
+     "tag": "Rest",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      105.4,
+      20
+     ],
+     "at": [
+      -4,
+      20
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "back",
+     "state": "hover",
+     "text": "This device",
+     "section": "Link",
+     "cell": 15,
+     "tag": "Hover",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1.5px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      105.4,
+      20
+     ],
+     "at": [
+      -4,
+      20
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "back",
+     "state": "pressed",
+     "text": "This device",
+     "section": "Link",
+     "cell": 16,
+     "tag": "Pressed",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "2px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      105.4,
+      20
+     ],
+     "at": [
+      -4,
+      20
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "back",
+     "state": "focus",
+     "text": "This device",
+     "section": "Link",
+     "cell": 17,
+     "tag": "Focus",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      105.4,
+      20
+     ],
+     "at": [
+      -4,
+      20
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "back",
+     "state": "hit",
+     "text": "This device",
+     "section": "Link",
+     "cell": 18,
+     "tag": "Hit area",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      105.4,
+      20
+     ],
+     "at": [
+      -4,
+      20
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Segmented",
+     "cell": 9,
+     "tag": "Picked",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      220.5,
+      10.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Segmented",
+     "cell": 10,
+     "tag": "Picked, the longest words",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      293.1,
+      10.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Axis mark",
+     "cell": 1,
+     "tag": "Picked",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      176.5,
+      10.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Axis mark",
+     "cell": 2,
+     "tag": "Hover on a stop",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      176.5,
+      10.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Axis mark",
+     "cell": 3,
+     "tag": "Pressed",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      176.5,
+      10.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Axis mark",
+     "cell": 4,
+     "tag": "Focus",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      176.5,
+      10.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Axis mark",
+     "cell": 6,
+     "tag": "Picked",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      176.5,
+      10.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      85.5,
+      18.2
+     ],
+     "at": [
+      502.9,
+      34.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      600.5,
+      34.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open version",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      96.4,
+      18.2
+     ],
+     "at": [
+      492,
+      115.7
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      600.5,
+      115.7
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      85.5,
+      18.2
+     ],
+     "at": [
+      502.9,
+      196.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      600.5,
+      196.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      85.5,
+      18.2
+     ],
+     "at": [
+      502.9,
+      266.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      600.5,
+      266.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open version",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      96.4,
+      18.2
+     ],
+     "at": [
+      492,
+      348.2
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      600.5,
+      348.2
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      85.5,
+      18.2
+     ],
+     "at": [
+      502.9,
+      34.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      600.5,
+      34.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "focus",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      85.5,
+      18.2
+     ],
+     "at": [
+      502.9,
+      104.4
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      600.5,
+      104.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      85.5,
+      18.2
+     ],
+     "at": [
+      502.9,
+      174.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      600.5,
+      174.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open version",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      96.4,
+      18.2
+     ],
+     "at": [
+      492,
+      255.7
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      600.5,
+      255.7
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 2,
+     "tag": "Without action",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      85.5,
+      18.2
+     ],
+     "at": [
+      558.5,
+      34.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open version",
+     "section": "Entry row",
+     "cell": 2,
+     "tag": "Without action",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      96.4,
+      18.2
+     ],
+     "at": [
+      547.6,
+      115.7
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "hit",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 3,
+     "tag": "Hit areas",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      85.5,
+      18.2
+     ],
+     "at": [
+      502.9,
+      34.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "hit",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 3,
+     "tag": "Hit areas",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      600.5,
+      34.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Privacy and network policy",
+     "section": "State panel",
+     "cell": 0,
+     "tag": "Working, with a count in words",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      187.9,
+      18.2
+     ],
+     "at": [
+      45,
+      203.6
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Privacy and network policy",
+     "section": "State panel",
+     "cell": 2,
+     "tag": "Stopped",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      187.9,
+      18.2
+     ],
+     "at": [
+      159.4,
+      187.5
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "back",
+     "state": "rest",
+     "text": "This device",
+     "section": "Reading layout",
+     "cell": 0,
+     "tag": "The policy page's main area, under the bar",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      105.4,
+      20
+     ],
+     "at": [
+      44,
+      48
+     ],
+     "ratio": "4.55:1"
+    }
+   ]
+  },
+  "after": {
+   "all": [
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 3,
+     "tag": "Rest",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "hover",
+     "text": "Clear",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 4,
+     "tag": "Hover",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1.5px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "pressed",
+     "text": "Clear",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 5,
+     "tag": "Pressed",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "2px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "focus",
+     "text": "Clear",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 6,
+     "tag": "Focus",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "18.42:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "hit",
+     "text": "Clear",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 7,
+     "tag": "Hit area",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 8,
+     "tag": "Real words",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "focus",
+     "text": "Correct",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 8,
+     "tag": "Real words",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      58.6,
+      18.2
+     ],
+     "at": [
+      51.5,
+      20.9
+     ],
+     "ratio": "18.42:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "rest",
+     "text": "Rename",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 8,
+     "tag": "Real words",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      63.2,
+      18.2
+     ],
+     "at": [
+      122.1,
+      20.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "rest",
+     "text": "Record another",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 8,
+     "tag": "Real words",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      112,
+      18.2
+     ],
+     "at": [
+      197.3,
+      20.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "state": "focus",
+     "text": "Clear",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 9,
+     "tag": "Settled · rounded 4px, 4px room each side",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "18.42:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "focus",
+     "text": "Privacy and network policy",
+     "section": "Button · Word, and Link · Standalone: one drawing",
+     "cell": 9,
+     "tag": "Settled · rounded 4px, 4px room each side",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      187.9,
+      18.2
+     ],
+     "at": [
+      51.5,
+      20.9
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 0,
+     "tag": "Rest",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      187.9,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "hover",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 1,
+     "tag": "Hover",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1.5px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      187.9,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "pressed",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 2,
+     "tag": "Pressed",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "2px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      187.9,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "focus",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 3,
+     "tag": "Focus",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      187.9,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "current",
+     "state": "rest",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 4,
+     "tag": "Current",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "auto",
+     "font": "14px/700",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      187.9,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "hit",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 5,
+     "tag": "Hit area",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      187.9,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open batch",
+     "section": "Link",
+     "cell": 6,
+     "tag": "Real words",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      85.5,
+      18.2
+     ],
+     "at": [
+      -4,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open version",
+     "section": "Link",
+     "cell": 6,
+     "tag": "Real words",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      96.4,
+      18.2
+     ],
+     "at": [
+      93.5,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Enter Sheet code",
+     "section": "Link",
+     "cell": 6,
+     "tag": "Real words",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      123.1,
+      18.2
+     ],
+     "at": [
+      202,
+      20.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "state": "rest",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 7,
+     "tag": "Rest",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "15px/400",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      261.7,
+      39.5
+     ],
+     "at": [
+      0,
+      10
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "state": "hover",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 8,
+     "tag": "Hover",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1.5px",
+     "font": "15px/400",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      261.7,
+      39.5
+     ],
+     "at": [
+      0,
+      10
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "state": "pressed",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 9,
+     "tag": "Pressed",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "2px",
+     "font": "15px/400",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      261.7,
+      39.5
+     ],
+     "at": [
+      0,
+      10
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "state": "focus",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 10,
+     "tag": "Focus",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "15px/400",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      261.7,
+      39.5
+     ],
+     "at": [
+      0,
+      10
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "state": "focus",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 11,
+     "tag": "Focus · wrapped over two lines",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "15px/400",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      232.3,
+      39.5
+     ],
+     "at": [
+      0,
+      10
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "state": "focus",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 12,
+     "tag": "As built · the one ring, 2px off",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "15px/400",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      180,
+      17
+     ],
+     "at": [
+      183.1,
+      10
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "state": "focus",
+     "text": "Privacy and network policy",
+     "section": "Link",
+     "cell": 13,
+     "tag": "Settled · on the link, 0px off",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "15px/400",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      180,
+      17
+     ],
+     "at": [
+      183.1,
+      10
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "back",
+     "state": "rest",
+     "text": "This device",
+     "section": "Link",
+     "cell": 14,
+     "tag": "Rest",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      105.4,
+      20
+     ],
+     "at": [
+      -4,
+      20
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "back",
+     "state": "hover",
+     "text": "This device",
+     "section": "Link",
+     "cell": 15,
+     "tag": "Hover",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1.5px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      105.4,
+      20
+     ],
+     "at": [
+      -4,
+      20
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "back",
+     "state": "pressed",
+     "text": "This device",
+     "section": "Link",
+     "cell": 16,
+     "tag": "Pressed",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "2px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      105.4,
+      20
+     ],
+     "at": [
+      -4,
+      20
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "back",
+     "state": "focus",
+     "text": "This device",
+     "section": "Link",
+     "cell": 17,
+     "tag": "Focus",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      105.4,
+      20
+     ],
+     "at": [
+      -4,
+      20
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "back",
+     "state": "hit",
+     "text": "This device",
+     "section": "Link",
+     "cell": 18,
+     "tag": "Hit area",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      105.4,
+      20
+     ],
+     "at": [
+      -4,
+      20
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Segmented",
+     "cell": 9,
+     "tag": "Picked",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      220.5,
+      10.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Segmented",
+     "cell": 10,
+     "tag": "Picked, the longest words",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      293.1,
+      10.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Axis mark",
+     "cell": 1,
+     "tag": "Picked",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      176.5,
+      10.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Axis mark",
+     "cell": 2,
+     "tag": "Hover on a stop",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      176.5,
+      10.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Axis mark",
+     "cell": 3,
+     "tag": "Pressed",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      176.5,
+      10.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Axis mark",
+     "cell": 4,
+     "tag": "Focus",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      176.5,
+      10.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Axis mark",
+     "cell": 6,
+     "tag": "Picked",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      176.5,
+      10.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      85.5,
+      18.2
+     ],
+     "at": [
+      502.9,
+      34.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      600.5,
+      34.4
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open version",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      96.4,
+      18.2
+     ],
+     "at": [
+      492,
+      115.7
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      600.5,
+      115.7
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      85.5,
+      18.2
+     ],
+     "at": [
+      502.9,
+      196.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      600.5,
+      196.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      85.5,
+      18.2
+     ],
+     "at": [
+      502.9,
+      266.9
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      600.5,
+      266.9
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open version",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      96.4,
+      18.2
+     ],
+     "at": [
+      492,
+      348.2
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 0,
+     "tag": "With action · five entries",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      600.5,
+      348.2
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      85.5,
+      18.2
+     ],
+     "at": [
+      502.9,
+      34.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      600.5,
+      34.4
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "focus",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": "#141414",
+     "box": [
+      85.5,
+      18.2
+     ],
+     "at": [
+      502.9,
+      104.4
+     ],
+     "ratio": "4.55:1",
+     "ring_ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      600.5,
+      104.4
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      85.5,
+      18.2
+     ],
+     "at": [
+      502.9,
+      174.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      600.5,
+      174.4
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open version",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      96.4,
+      18.2
+     ],
+     "at": [
+      492,
+      255.7
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "rest",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 1,
+     "tag": "Removed: the second entry was cleared, focus moved",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      600.5,
+      255.7
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 2,
+     "tag": "Without action",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      85.5,
+      18.2
+     ],
+     "at": [
+      558.5,
+      34.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Open version",
+     "section": "Entry row",
+     "cell": 2,
+     "tag": "Without action",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      96.4,
+      18.2
+     ],
+     "at": [
+      547.6,
+      115.7
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "hit",
+     "text": "Open batch",
+     "section": "Entry row",
+     "cell": 3,
+     "tag": "Hit areas",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      85.5,
+      18.2
+     ],
+     "at": [
+      502.9,
+      34.4
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "state": "hit",
+     "text": "Clear",
+     "section": "Entry row",
+     "cell": 3,
+     "tag": "Hit areas",
+     "color": "#141414",
+     "line": "#141414",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      43.5,
+      18.2
+     ],
+     "at": [
+      600.5,
+      34.4
+     ],
+     "ratio": "18.42:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Privacy and network policy",
+     "section": "State panel",
+     "cell": 0,
+     "tag": "Working, with a count in words",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      187.9,
+      18.2
+     ],
+     "at": [
+      45,
+      203.6
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "state": "rest",
+     "text": "Privacy and network policy",
+     "section": "State panel",
+     "cell": 2,
+     "tag": "Stopped",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      187.9,
+      18.2
+     ],
+     "at": [
+      159.4,
+      187.5
+     ],
+     "ratio": "4.55:1"
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "back",
+     "state": "rest",
+     "text": "This device",
+     "section": "Reading layout",
+     "cell": 0,
+     "tag": "The policy page's main area, under the bar",
+     "color": "#1475dd",
+     "line": "#1475dd",
+     "thick": "1px",
+     "font": "14px/600",
+     "bg": "#ffffff",
+     "ring": null,
+     "box": [
+      105.4,
+      20
+     ],
+     "at": [
+      44,
+      48
+     ],
+     "ratio": "4.55:1"
+    }
+   ],
+   "summary": {
+    "words": 27,
+    "word_colors": [
+     "#141414"
+    ],
+    "word_lines": [
+     "#141414"
+    ],
+    "word_fonts": [
+     "14px/600"
+    ],
+    "word_by_state": {
+     "rest": "18.42:1 on #ffffff",
+     "hover": "18.42:1 on #ffffff",
+     "pressed": "18.42:1 on #ffffff",
+     "focus": "18.42:1 on #ffffff",
+     "hit": "18.42:1 on #ffffff"
+    },
+    "word_grounds": [
+     "#ffffff"
+    ],
+    "ring": "18.42:1",
+    "word_where": [
+     "LIB_Actions · Button · Word, and Link · Standalone: one drawing: 10",
+     "LIB_Forms · Segmented: 2",
+     "LIB_Forms · Axis mark: 5",
+     "LIB_Pieces · Entry row: 10"
+    ],
+    "link_colors": [
+     "#1475dd"
+    ],
+    "link_ratios": [
+     "4.55:1 on #ffffff"
+    ],
+    "before_word_rest": "4.55:1",
+    "before_word_colors": [
+     "#1475dd"
+    ],
+    "compared": 64,
+    "before_count": 64,
+    "moved": 0,
+    "moved_list": [],
+    "entry": {
+     "clear": "18.42:1",
+     "link": "4.55:1",
+     "words": 10
+    }
+   }
+  }
+ }
+}

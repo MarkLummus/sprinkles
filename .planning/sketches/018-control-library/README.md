@@ -2,7 +2,7 @@
 sketch: 018
 name: control-library
 question: "What does every control in the v2.1 library look like in every state, in the App look and, where a Sheet uses it, in the Sheet look, drawn once so every v2.1 page is made from the same pieces?"
-winner: "Approved by Mark 2026-11-29 (look-v21-control-library-settled; decide-v21-lib-sheet-link-and-fold-states, with the decide-v21-lib-... rows of the same day): the four boards as drawn. Five fixes from the critique review were made the same day on his word (decisions 26 to 30). On 2026-11-30 he answered the two questions of that review (decisions 31 and 32: the exclamation mark leads every field error; the Word's 44px target is a hit area behind the word) and approved the design record (decision 33). One question is open: the fallback corner (see Open)."
+winner: "Approved by Mark 2026-11-29 (look-v21-control-library-settled; decide-v21-lib-sheet-link-and-fold-states, with the decide-v21-lib-... rows of the same day): the four boards as drawn. Five fixes from the critique review were made the same day on his word (decisions 26 to 30). On 2026-11-30 he answered the two questions of that review (decisions 31 and 32: the exclamation mark leads every field error; the Word's 44px target is a hit area behind the word) and approved the design record (decision 33). On 2026-11-30 he also decided that the Word is ink and links stay blue (decision 37). One question is open: the fallback corner (see Open)."
 tags: [controls, states, design-system, tokens, focus-ring, component-library, phase-13]
 ---
 
@@ -16,20 +16,22 @@ Nothing here is device-verified. The boards were measured in Playwright WebKit a
 
 ## What is here
 
-Canvas page "v2.1 control library" (https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#page-49a86ed89356; canvas version 610, 1796070504-df15, read 2026-11-30, with decisions 34 to 36 drawn; snapshotted before at version 608, 1796005553-d766, at version 607, 1795998868-116d, and first at version 606, 1795989095-1a41). Made by `canvas-generators/controls.py`; snapshot by `snapshot018.py`, taken as served. Run the generator with `SPRINKLES_STYLES` pinned to `app/src/styles` at `da2d8301`, the styles the boards were drawn against: Phase 13 adds the proposed tokens to the live `tokens.css`, so the live folder no longer gives the served boards byte for byte (the header of `controls.py` says how). The inventory and every answer: `.planning/notes/2026-11-29-v21-control-inventory-draft.md`.
+Canvas page "v2.1 control library" (https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#page-49a86ed89356; canvas version 620, 1796079271-ec75, read 2026-11-30, with decision 37 drawn and the boards split; snapshotted before at version 610, 1796070504-df15, with decisions 34 to 36 drawn, at version 608, 1796005553-d766, at version 607, 1795998868-116d, and first at version 606, 1795989095-1a41). Made by `canvas-generators/controls.py`; snapshot by `snapshot018.py`, taken as served. Run the generator with `SPRINKLES_STYLES` pinned to `app/src/styles` at `da2d8301`, the styles the boards were drawn against: Phase 13 adds the proposed tokens to the live `tokens.css`, so the live folder no longer gives the served boards byte for byte (the header of `controls.py` says how). The inventory and every answer: `.planning/notes/2026-11-29-v21-control-inventory-draft.md`.
 
 | File | Canvas board | What it draws |
 |------|--------------|---------------|
-| `actions-and-places.html` | `LIB_Actions` | Button (Filled, Outline, Word), Link (Standalone, Inline, Back), the Place as built, the Bar status item with its five Status marks, the Round Ring Rule, and the table "Tokens to add in Phase 13". |
+| `actions-and-places.html` | `LIB_Actions`, then `LIB_Actions2` from the Bar status item on | Button (Filled, Outline, Word), Link (Standalone, Inline, Back), the Place as built, the Bar status item with its five Status marks, the Round Ring Rule, and the table "Tokens to add in Phase 13". |
 | `form-controls.html` | `LIB_Forms` | Field, Text field (text, number with unit, date), Prose field, Menu, Checkbox, Radio, Segmented, Axis mark, Chip toggle. Designed, not built in v2.1 (roadmap decision 17). |
-| `page-pieces.html` | `LIB_Pieces` | Heading, State block, In-place choice, Entry row, State panel, Result line, Page notice as built, Fold row in the App look, Reading layout, Announcer. |
+| `page-pieces.html` | `LIB_Pieces`, then `LIB_Pieces2` from the State panel on | Heading, State block, In-place choice, Entry row, State panel, Result line, Page notice as built, Fold row in the App look, Reading layout, Announcer. |
 | `sheet-looks.html` | `LIB_Sheet` | What was measured on the read Sheet and in print, and the three Sheet looks that leaves: Link, Fold row, Heading. |
+
+The canvas keeps a board at most 8000px tall and a board title at most 120 characters, and cuts the rest without saying (seen 2026-11-30 in the live `project/canvas.json`: `LIB_Actions` and `LIB_Pieces` stood at 8000 though they measured 8322 and 9764, so the tokens table and the last 1764px of the pieces were cut on the canvas). So since 2026-11-30 the canvas holds six boards for the four files: the second part of board 1 and of board 3 each stands below the first. Each board keeps its sections in one `div.lb-part`; a second part's names the board it continues and the joined file's height, and `snapshot018.py` joins the two back into one file, with the sections and cells in the order they had. The sketch files are whole; only the canvas shows them in parts. `controls.py` stops if a board measures over 8000 or a title reaches 120 characters.
 
 Every state is a still drawing beside the others (the canvas ignores real hover and the `hidden` attribute; closed content is left out of the markup). Purple words are notes and are not in the app. No panel is tagged "proposed · open" any longer: the two questions that carried the tag were answered on 2026-11-30 and their option panels are gone.
 
 ## Decisions
 
-Every decision of this round. All are Mark's, on 2026-11-29 (31 to 36 on 2026-11-30), in chat or on Mark's List; the row is named where there is one.
+Every decision of this round. All are Mark's, on 2026-11-29 (31 to 37 on 2026-11-30), in chat or on Mark's List; the row is named where there is one.
 
 | # | Decision | Decided by |
 |---|----------|------------|
@@ -69,6 +71,7 @@ Every decision of this round. All are Mark's, on 2026-11-29 (31 to 36 on 2026-11
 | 34 | The Outline button's label, pressed and busy, takes the pressed blue `--app-blue-pressed` (5.38:1 on the subtle surface; it was 4.12:1). No new colour (`decide-p13-outline-pressed-label-contrast`, "darker-label"; Phase 13 UI review, finding 1). | Mark, 2026-11-30 |
 | 35 | Every App-look link except Inline gets the same 44px tap area as the Word (decision 32): the Standalone link, the Back link and the Entry row's link among them (`decide-p13-link-hit-area`, "all-app-links"; Phase 13 UI review, finding 2). | Mark, 2026-11-30 |
 | 36 | Escape closes the In-place choice as Cancel does and puts focus back on the button that opened it, as the app's own in-place choosers do (`decide-p13-in-place-choice-escape`, "escape-closes"; Phase 13 state machine audit, item 3). | Mark, 2026-11-30 |
+| 37 | The Word is ink; links stay blue. Size, weight, underline, states, focus ring and the 44px tap area stay as drawn. Decision 13 restated: the Word's one drawing is App ink (`--app-text`), 14/600, underline 1px, 2px off, 44px hit area; the Standalone link is the same drawing in the blue companion (`decide-v21-lib-word-vs-link-look`, "Word in ink, links stay blue"). Drawn: one rule, `.sc-link--word { color: var(--app-text) }`, on every board. | Mark, 2026-11-30 |
 
 ## Open
 
@@ -176,9 +179,44 @@ The board's earlier hit figures for words wider than 180 were cut at 180 by the 
 
 **Escape on the In-place choice (decision 36)** is behaviour, not a drawing. `page-pieces.html` carries it as a decision note in the In-place choice section, and the "Open, without warning line" note now reads "Cancel or Escape closes it and returns focus to Sign out." Nothing was measured; nothing on the panels changed.
 
+## Decision 37 and the split, measured
+
+`canvas-generators/controls-word-ink-measure.mjs` (`controls-word-ink-measure.json`): every Word and every App-look link on the four files, before (the files at `cf4bceb0`) and after, Playwright WebKit and Chrome, 1366, coarse pointer, as plain pages. A ground is the first painted background behind the control. WebKit and Chrome agree on every figure below. Not device-verified.
+
+| State of the Word | Colour, before | Colour, now | On | Contrast, before | Contrast, now |
+|---|---|---|---|---|---|
+| Rest | #1475dd | #141414 | #ffffff | 4.55:1 | 18.42:1 |
+| Hover (underline 1.5px) | #1475dd | #141414 | #ffffff | 4.55:1 | 18.42:1 |
+| Pressed (underline 2px) | #1475dd | #141414 | #ffffff | 4.55:1 | 18.42:1 |
+| Focus: the word | #1475dd | #141414 | #ffffff | 4.55:1 | 18.42:1 |
+| Focus: the ink ring | #141414 | #141414 | #ffffff | 18.42:1 | 18.42:1 |
+| Busy | not drawn: busy is a box's state, and no Word is drawn busy | | | | |
+
+- **The pressed surface.** A Word's pressed look is its 2px underline; it takes no surface, so every pressed Word stands on white. Were a Word ever to stand on a grey, ink reads 16.70:1 on the subtle surface (#f3f4f2) and 13.04:1 on the pressed surface (#d6dad7), both over 4.5:1 (computed from the token values).
+- **Where the Word stands.** 27 Words on the four files, every one #141414 with a #141414 underline, 14/600, on white: 10 in the Word section of `actions-and-places.html`, 2 in the Segmented and 5 in the Axis mark (Clear on a caption line) of `form-controls.html`, 10 in the Entry row of `page-pieces.html` (Clear). The State block and the In-place choice draw no Word: their actions are boxes. `sheet-looks.html` has none.
+- **The Entry row.** Clear reads 18.42:1, "Open batch" 4.55:1, on the row's white.
+- **Links stay blue.** Every App-look link (Standalone, Back, Inline) is #1475dd, 4.55:1 on white, as before.
+- **Nothing moved.** All 64 Words and App-look links have the same box and stand in the same place in their cell, before and after, in both engines.
+
+The boards' heights (`controls-board-measure.json`, WebKit; Chrome in brackets). The canvas frame of each library board equals its WebKit height, read back from `project/canvas.json` at version 620.
+
+| Canvas board | Before, measured | Before, on the canvas | Now |
+|---|---|---|---|
+| `LIB_Actions` | 8322 | 8000, cut | 6095 (6041) |
+| `LIB_Actions2` | new | | 2592 (2569) |
+| `LIB_Forms` | 6819 | 6819 | 6841 (6647) |
+| `LIB_Pieces` | 9764 | 8000, cut | 5725 (5689) |
+| `LIB_Pieces2` | new | | 4433 (4432) |
+| `LIB_Sheet` | 2454 | 2454 | 2476 (2476) |
+
+The joined files are 8497 (`actions-and-places.html`) and 9945 (`page-pieces.html`) tall; every board grew by its subtitle's new line, and boards 1 and 3 by the decision 37 notes. The board titles are 68 to 109 characters. The tokens table alone would have left board 1 at 7814, 186px under the cap, and decisions keep landing on that board, so the Bar status item went with it.
+
+The Phase 13 board check against the redrawn files and the build at `cf4bceb0`: coverage passes on all three boards (72, 38 and 7 cells), so the join kept every section and cell; it fails 164 lines, every one the Word's colour (`color`, the four `border-*-color` and `outline-color` on `button.sc-link--word`: board ink, app blue) in the Word section cells 3 to 9, the Entry row cells 0 and 1, and the live entries `word-clear` and `entries-live`. The build closes them.
+
 ## Not verified
 
-- Nothing on the iPad or any device.
+- Nothing on the iPad or any device. The Word in ink was not seen on the iPad's screen; its colours are computed, not seen.
+- The split boards were read back from `project/canvas.json`, not looked at inside the canvas page.
 - The Word's hit boxes were asked of the engine (`elementFromPoint`), not tapped with a finger; whether a finger on the iPad finds the 44px is not known. The same holds for the links' hit areas (decision 35).
 - The Outline label's new blue was measured as computed colour, not seen on the iPad's screen.
 - Escape on the In-place choice is not drawn and was not tried; it is for the build.

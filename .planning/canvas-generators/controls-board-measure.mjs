@@ -1,12 +1,15 @@
 // Sid, 2026-11-29 (v2.1 design round 1): measures the control library boards of controls.py in a real engine and takes the screenshots Sid reads.
 //   python3 controls.py measure <out> ; node controls-board-measure.mjs <out> [chromium]   -> controls-board-measure.json (WebKit; heights, the bar's fit, the field widths), <out>/shots/*.png
+// Since 2026-11-30 it measures the four sketch files as joined (measure-<key>.html, heights.<key>) and the six canvas boards they are cut into (measure-part-<key>.html, heights.part-<key>);
+// controls.py sizes each canvas board from its part height and stops if one is over 8000.
 // WebKit, 1366 wide, coarse pointer by default. With "chromium" it only takes screenshots and prints the same numbers for a cross-check; the json is WebKit's.
 import { writeFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { webkit, chromium } from '/Users/mark/.npm/_npx/e41f203b7505f1fb/node_modules/playwright-core/index.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)); const OUT = path.resolve(process.argv[2]); const useChromium = process.argv[3] === 'chromium';
-const KEYS = ['LIB_Actions', 'LIB_Forms', 'LIB_Pieces', 'LIB_Sheet']; const res = { engine: useChromium ? 'chromium' : 'webkit', at: new Date().toISOString(), heights: {} };
+const KEYS = ['LIB_Actions', 'LIB_Forms', 'LIB_Pieces', 'LIB_Sheet', ...['LIB_Actions', 'LIB_Actions2', 'LIB_Forms', 'LIB_Pieces', 'LIB_Pieces2', 'LIB_Sheet'].map((k) => 'part-' + k)];   // the four sketch files as joined, then the six canvas boards (2026-11-30: the canvas keeps a board to 8000px)
+const res = { engine: useChromium ? 'chromium' : 'webkit', at: new Date().toISOString(), heights: {} };
 const browser = useChromium ? await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true }) : await webkit.launch();
 await mkdir(OUT + '/shots', { recursive: true });
 try {

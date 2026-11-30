@@ -5,16 +5,16 @@ milestone_name: Central storage and hosting on Cloudflare
 current_phase: 13
 current_phase_name: The component library
 status: executing
-stopped_at: Completed 13-07-PLAN.md
-last_updated: "2026-11-30T15:18:59.879Z"
+stopped_at: Completed 13-08-PLAN.md
+last_updated: "2026-11-30T15:25:28.714Z"
 last_activity: 2026-11-30
 last_activity_desc: Phase 13 execution started
-state_head: 9ca04e51cd36af7de2dfc24183745120d138137d
+state_head: 726f7d98355d17c852fa7f29cd96029968e84e2e
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 11
-  completed_plans: 8
+  completed_plans: 9
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 ## Current Position
 
 Phase: 13 (The component library) — EXECUTING
-Plan: 9 of 11
+Plan: 10 of 11
 Status: Ready to execute
 Last activity: 2026-11-30 — Phase 13 execution started
 
@@ -174,6 +174,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 13 P05 | 5 min | 2 tasks | 16 files |
 | Phase 13 P06 | 3 min | 1 tasks | 10 files |
 | Phase 13 P07 | 10 min | 1 tasks | 10 files |
+| Phase 13 P08 | 8 min | 1 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -223,6 +224,8 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 - [Phase 13]: 13-06: BarStatusItem takes state and the caller's words as children (a count is part of the words; no count prop, hook, store read or sync logic), per D-17 as amended by Mark on 2026-11-30; a Current Bar status item stays a link with aria-current, unlike a Current TextLink span
 - [Phase 13]: 13-07: StateBlock throws on an array or a Fragment as its action; at most one action is held by the API
 - [Phase 13]: 13-07: the live State block is cell 0 until Send now is pressed, then cell 5's answer with focus moved to its Lead; proved in jsdom on the mounted page
+- [Phase 13]: 13-08: InPlaceChoice takes warnings as { mark, text } so each line leads with the mark its caller names; a still is drawn through questionState and never takes real focus on mount
+- [Phase 13]: 13-08: the live In-place choice returns focus to Sign out from all three Buttons and signs nothing out (A11); Actions (A7) is built here and reused by the State panel in 13-09
 
 ### Pending Todos
 
@@ -327,8 +330,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-30T15:18:59.856Z
-Stopped at: Completed 13-07-PLAN.md
+Last session: 2026-11-30T15:25:28.691Z
+Stopped at: Completed 13-08-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

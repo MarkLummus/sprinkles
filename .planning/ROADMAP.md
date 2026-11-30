@@ -133,7 +133,7 @@ Rounds 2 to 4 compose their pages from Round 1's approved components and add no 
   4. A scan test fails when a new page uses a raw control in place of a shared component: shown failing on a planted raw control and passing on the component page
   5. Every existing destination keeps its controls and its look: the built app's existing pages compare the same before and after this phase, and the existing `Button`, `Checkbox`, `Radio`, `Select` and `Segmented` render on them exactly as before
 
-**Plans:** 8/11 plans executed in 9 waves
+**Plans:** 9/11 plans executed in 9 waves
 
 Plans:
 **Wave 1**
@@ -157,7 +157,7 @@ Plans:
 - [x] 13-07-PLAN.md — the Result line and the State block; the last of CONTRACT section 5's tokens
 
 **Wave 7** *(blocked on Wave 6 completion)*
-- [ ] 13-08-PLAN.md — the button row, the In-place choice and the Entry row
+- [x] 13-08-PLAN.md — the button row, the In-place choice and the Entry row
 
 **Wave 8** *(blocked on Wave 7 completion)*
 - [ ] 13-09-PLAN.md — the State panel and the Reading layout; the Page notice and Announcer shown as built
@@ -265,7 +265,7 @@ Phases execute in numeric order: 13 → 14 → 15 → 16 → 17 → 18. Phase 14
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 13. The component library | v2.1 | 8/11 | In Progress | - |
+| 13. The component library | v2.1 | 9/11 | In Progress | - |
 | 14. The hosted address behind the login | v2.1 | 0/TBD | Not started | - |
 | 15. Sprinkles opens with no connection | v2.1 | 0/TBD | Not started | - |
 | 16. The central store and each device's first copy | v2.1 | 0/TBD | Not started | - |

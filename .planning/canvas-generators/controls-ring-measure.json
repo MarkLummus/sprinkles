@@ -92,6 +92,72 @@
    {
     "text": "Clear",
     "cls": "sc-link",
+    "where": "Focus",
+    "font": "14px/600",
+    "box": "43.6x18.2",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 6,
+     "right": 6,
+     "top": 6,
+     "bottom": 5.6
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "Clear",
+    "cls": "sc-link hit-box",
+    "where": "Focusproposed · open",
+    "font": "14px/600",
+    "box": "44x44",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 6.2,
+     "right": 6.2,
+     "top": 13.6,
+     "bottom": 23.8
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "Clear",
+    "cls": "sc-link hit-behind",
+    "where": "Focusproposed · open",
+    "font": "14px/600",
+    "box": "43.6x18.2",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 6,
+     "right": 6,
+     "top": 6,
+     "bottom": 5.6
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "Clear",
+    "cls": "sc-link",
     "where": "Settled · rounded 4px, 4px room each side",
     "font": "14px/600",
     "box": "43.6x18.2",
@@ -317,6 +383,28 @@
      "right": 0.4,
      "top": 9,
      "bottom": 2.7
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "This device",
+    "cls": "sc-h1",
+    "where": "Focused · Page title, on arrival",
+    "font": "34px/800",
+    "box": "183.9x39.1",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 6,
+     "right": -1.5,
+     "top": 8.8,
+     "bottom": 8.3
     },
     "clear_of_neighbour": {
      "left": null,
@@ -588,6 +676,72 @@
    {
     "text": "Clear",
     "cls": "sc-link",
+    "where": "Focus",
+    "font": "14px/600",
+    "box": "43.5x18.2",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 6.5,
+     "right": 6,
+     "top": 5.8,
+     "bottom": 6
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "Clear",
+    "cls": "sc-link hit-box",
+    "where": "Focusproposed · open",
+    "font": "14px/600",
+    "box": "44x44",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 6.8,
+     "right": 6.3,
+     "top": 13.8,
+     "bottom": 23.8
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "Clear",
+    "cls": "sc-link hit-behind",
+    "where": "Focusproposed · open",
+    "font": "14px/600",
+    "box": "43.5x18.2",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 6.5,
+     "right": 6,
+     "top": 5.8,
+     "bottom": 6
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "Clear",
+    "cls": "sc-link",
     "where": "Settled · rounded 4px, 4px room each side",
     "font": "14px/600",
     "box": "43.5x18.2",
@@ -813,6 +967,28 @@
      "right": 1.1,
      "top": 8,
      "bottom": 3.1
+    },
+    "clear_of_neighbour": {
+     "left": null,
+     "right": null
+    }
+   },
+   {
+    "text": "This device",
+    "cls": "sc-h1",
+    "where": "Focused · Page title, on arrival",
+    "font": "34px/800",
+    "box": "183.7x39.1",
+    "lines": 1,
+    "radius": "4px",
+    "pad": "0px 4px",
+    "off": 2,
+    "ring": 2,
+    "ink_to_ring": {
+     "left": 6.4,
+     "right": -0.6,
+     "top": 9.7,
+     "bottom": 8.7
     },
     "clear_of_neighbour": {
      "left": null,

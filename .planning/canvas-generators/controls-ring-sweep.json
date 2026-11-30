@@ -1043,7 +1043,7 @@
    },
    {
     "section": "Button · Word, and Link · Standalone: one dr",
-    "cell": "Settled · rounded 4px, 4px room each side",
+    "cell": "Focus",
     "el": "button.sc-link",
     "text": "Clear",
     "radius": "4px",
@@ -1054,6 +1054,39 @@
    },
    {
     "section": "Button · Word, and Link · Standalone: one dr",
+    "cell": "Focus",
+    "el": "button.sc-link.hit-box",
+    "text": "Clear",
+    "radius": "4px",
+    "off": "2px",
+    "box": "44x44",
+    "board": "LIB_Actions",
+    "n": 5
+   },
+   {
+    "section": "Button · Word, and Link · Standalone: one dr",
+    "cell": "Focus",
+    "el": "button.sc-link.hit-behind",
+    "text": "Clear",
+    "radius": "4px",
+    "off": "2px",
+    "box": "43.6x18.2",
+    "board": "LIB_Actions",
+    "n": 6
+   },
+   {
+    "section": "Button · Word, and Link · Standalone: one dr",
+    "cell": "Settled · rounded 4px, 4px room each side",
+    "el": "button.sc-link",
+    "text": "Clear",
+    "radius": "4px",
+    "off": "2px",
+    "box": "43.6x18.2",
+    "board": "LIB_Actions",
+    "n": 7
+   },
+   {
+    "section": "Button · Word, and Link · Standalone: one dr",
     "cell": "Settled · rounded 4px, 4px room each side",
     "el": "a.sc-link",
     "text": "Privacy and network po",
@@ -1061,7 +1094,7 @@
     "off": "2px",
     "box": "189.3x18.2",
     "board": "LIB_Actions",
-    "n": 5
+    "n": 8
    },
    {
     "section": "Button · Word, and Link · Standalone: one dr",
@@ -1072,7 +1105,7 @@
     "off": "2px",
     "box": "77.6x44",
     "board": "LIB_Actions",
-    "n": 6
+    "n": 9
    },
    {
     "section": "Link",
@@ -1083,7 +1116,7 @@
     "off": "2px",
     "box": "189.3x18.2",
     "board": "LIB_Actions",
-    "n": 7
+    "n": 10
    },
    {
     "section": "Link",
@@ -1094,7 +1127,7 @@
     "off": "0px",
     "box": "266.5x40.2",
     "board": "LIB_Actions",
-    "n": 8
+    "n": 11
    },
    {
     "section": "Link",
@@ -1105,7 +1138,7 @@
     "off": "0px",
     "box": "237x40.2",
     "board": "LIB_Actions",
-    "n": 9
+    "n": 12
    },
    {
     "section": "Link",
@@ -1116,7 +1149,7 @@
     "off": "2px",
     "box": "183.3x17.7",
     "board": "LIB_Actions",
-    "n": 10
+    "n": 13
    },
    {
     "section": "Link",
@@ -1127,7 +1160,7 @@
     "off": "0px",
     "box": "183.3x17.7",
     "board": "LIB_Actions",
-    "n": 11
+    "n": 14
    },
    {
     "section": "Link",
@@ -1138,7 +1171,7 @@
     "off": "2px",
     "box": "106.6x20",
     "board": "LIB_Actions",
-    "n": 12
+    "n": 15
    },
    {
     "section": "Place · as built",
@@ -1149,7 +1182,7 @@
     "off": "2px",
     "box": "111x44",
     "board": "LIB_Actions",
-    "n": 13
+    "n": 16
    },
    {
     "section": "Bar status item, with its five Status marks",
@@ -1160,7 +1193,7 @@
     "off": "2px",
     "box": "183x44",
     "board": "LIB_Actions",
-    "n": 14
+    "n": 17
    },
    {
     "section": "Bar status item, with its five Status marks",
@@ -1171,7 +1204,7 @@
     "off": "2px",
     "box": "165.5x44",
     "board": "LIB_Actions",
-    "n": 15
+    "n": 18
    },
    {
     "section": "Text field",
@@ -1372,6 +1405,17 @@
     "n": 1
    },
    {
+    "section": "Heading",
+    "cell": "Focused · Page title, on arrival",
+    "el": "h1.sc-h1",
+    "text": "This device",
+    "radius": "4px",
+    "off": "2px",
+    "box": "183.9x39.1",
+    "board": "LIB_Pieces",
+    "n": 2
+   },
+   {
     "section": "State block",
     "cell": "After a press: the Lead has focus, the Result li",
     "el": "h2.sc-lead",
@@ -1380,7 +1424,7 @@
     "off": "2px",
     "box": "92.9x32.2",
     "board": "LIB_Pieces",
-    "n": 2
+    "n": 3
    },
    {
     "section": "In-place choice",
@@ -1391,7 +1435,7 @@
     "off": "2px",
     "box": "174.4x20",
     "board": "LIB_Pieces",
-    "n": 3
+    "n": 4
    },
    {
     "section": "In-place choice",
@@ -1402,7 +1446,7 @@
     "off": "2px",
     "box": "174.4x20",
     "board": "LIB_Pieces",
-    "n": 4
+    "n": 5
    },
    {
     "section": "In-place choice",
@@ -1413,7 +1457,7 @@
     "off": "2px",
     "box": "174.4x20",
     "board": "LIB_Pieces",
-    "n": 5
+    "n": 6
    },
    {
     "section": "Entry row",
@@ -1424,18 +1468,18 @@
     "off": "2px",
     "box": "86.1x18.2",
     "board": "LIB_Pieces",
-    "n": 6
+    "n": 7
    },
    {
     "section": "Fold row · App look",
     "cell": "Focus",
     "el": "button.fold-row",
-    "text": "BatchHidechurned 2 Aug",
+    "text": "Batch Hide churned 2 A",
     "radius": "10px",
     "off": "2px",
     "box": "374x44",
     "board": "LIB_Pieces",
-    "n": 7
+    "n": 8
    },
    {
     "section": "Link · Sheet look",
@@ -1518,7 +1562,7 @@
    },
    {
     "section": "Button · Word, and Link · Standalone: one dr",
-    "cell": "Settled · rounded 4px, 4px room each side",
+    "cell": "Focus",
     "el": "button.sc-link",
     "text": "Clear",
     "radius": "4px",
@@ -1529,6 +1573,39 @@
    },
    {
     "section": "Button · Word, and Link · Standalone: one dr",
+    "cell": "Focus",
+    "el": "button.sc-link.hit-box",
+    "text": "Clear",
+    "radius": "4px",
+    "off": "2px",
+    "box": "44x44",
+    "board": "LIB_Actions",
+    "n": 5
+   },
+   {
+    "section": "Button · Word, and Link · Standalone: one dr",
+    "cell": "Focus",
+    "el": "button.sc-link.hit-behind",
+    "text": "Clear",
+    "radius": "4px",
+    "off": "2px",
+    "box": "43.5x18.2",
+    "board": "LIB_Actions",
+    "n": 6
+   },
+   {
+    "section": "Button · Word, and Link · Standalone: one dr",
+    "cell": "Settled · rounded 4px, 4px room each side",
+    "el": "button.sc-link",
+    "text": "Clear",
+    "radius": "4px",
+    "off": "2px",
+    "box": "43.5x18.2",
+    "board": "LIB_Actions",
+    "n": 7
+   },
+   {
+    "section": "Button · Word, and Link · Standalone: one dr",
     "cell": "Settled · rounded 4px, 4px room each side",
     "el": "a.sc-link",
     "text": "Privacy and network po",
@@ -1536,7 +1613,7 @@
     "off": "2px",
     "box": "187.9x18.2",
     "board": "LIB_Actions",
-    "n": 5
+    "n": 8
    },
    {
     "section": "Button · Word, and Link · Standalone: one dr",
@@ -1547,7 +1624,7 @@
     "off": "2px",
     "box": "77.5x44",
     "board": "LIB_Actions",
-    "n": 6
+    "n": 9
    },
    {
     "section": "Link",
@@ -1558,7 +1635,7 @@
     "off": "2px",
     "box": "187.9x18.2",
     "board": "LIB_Actions",
-    "n": 7
+    "n": 10
    },
    {
     "section": "Link",
@@ -1569,7 +1646,7 @@
     "off": "0px",
     "box": "261.7x39.5",
     "board": "LIB_Actions",
-    "n": 8
+    "n": 11
    },
    {
     "section": "Link",
@@ -1580,7 +1657,7 @@
     "off": "0px",
     "box": "232.3x39.5",
     "board": "LIB_Actions",
-    "n": 9
+    "n": 12
    },
    {
     "section": "Link",
@@ -1591,7 +1668,7 @@
     "off": "2px",
     "box": "180x17",
     "board": "LIB_Actions",
-    "n": 10
+    "n": 13
    },
    {
     "section": "Link",
@@ -1602,7 +1679,7 @@
     "off": "0px",
     "box": "180x17",
     "board": "LIB_Actions",
-    "n": 11
+    "n": 14
    },
    {
     "section": "Link",
@@ -1613,7 +1690,7 @@
     "off": "2px",
     "box": "105.4x20",
     "board": "LIB_Actions",
-    "n": 12
+    "n": 15
    },
    {
     "section": "Place · as built",
@@ -1624,7 +1701,7 @@
     "off": "2px",
     "box": "109.8x44",
     "board": "LIB_Actions",
-    "n": 13
+    "n": 16
    },
    {
     "section": "Bar status item, with its five Status marks",
@@ -1635,7 +1712,7 @@
     "off": "2px",
     "box": "179.3x44",
     "board": "LIB_Actions",
-    "n": 14
+    "n": 17
    },
    {
     "section": "Bar status item, with its five Status marks",
@@ -1646,7 +1723,7 @@
     "off": "2px",
     "box": "163x44",
     "board": "LIB_Actions",
-    "n": 15
+    "n": 18
    },
    {
     "section": "Text field",
@@ -1847,6 +1924,17 @@
     "n": 1
    },
    {
+    "section": "Heading",
+    "cell": "Focused · Page title, on arrival",
+    "el": "h1.sc-h1",
+    "text": "This device",
+    "radius": "4px",
+    "off": "2px",
+    "box": "183.7x39.1",
+    "board": "LIB_Pieces",
+    "n": 2
+   },
+   {
     "section": "State block",
     "cell": "After a press: the Lead has focus, the Result li",
     "el": "h2.sc-lead",
@@ -1855,7 +1943,7 @@
     "off": "2px",
     "box": "91.1x32.2",
     "board": "LIB_Pieces",
-    "n": 2
+    "n": 3
    },
    {
     "section": "In-place choice",
@@ -1866,7 +1954,7 @@
     "off": "2px",
     "box": "173.9x20",
     "board": "LIB_Pieces",
-    "n": 3
+    "n": 4
    },
    {
     "section": "In-place choice",
@@ -1877,7 +1965,7 @@
     "off": "2px",
     "box": "173.9x20",
     "board": "LIB_Pieces",
-    "n": 4
+    "n": 5
    },
    {
     "section": "In-place choice",
@@ -1888,7 +1976,7 @@
     "off": "2px",
     "box": "173.9x20",
     "board": "LIB_Pieces",
-    "n": 5
+    "n": 6
    },
    {
     "section": "Entry row",
@@ -1899,18 +1987,18 @@
     "off": "2px",
     "box": "85.5x18.2",
     "board": "LIB_Pieces",
-    "n": 6
+    "n": 7
    },
    {
     "section": "Fold row · App look",
     "cell": "Focus",
     "el": "button.fold-row",
-    "text": "BatchHidechurned 2 Aug",
+    "text": "Batch Hide churned 2 A",
     "radius": "10px",
     "off": "2px",
     "box": "374x44",
     "board": "LIB_Pieces",
-    "n": 7
+    "n": 8
    },
    {
     "section": "Link · Sheet look",

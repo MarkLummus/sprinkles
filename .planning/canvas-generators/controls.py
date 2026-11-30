@@ -4,6 +4,8 @@
 #   LIB_Forms     Field, Text field (text, number with unit, date), Prose field, Menu, Checkbox, Radio, Segmented, Axis mark, Chip toggle.
 #   LIB_Pieces    Heading, State block, In-place choice, Entry row, State panel, Result line, Page notice, Fold row, Reading layout, Announcer.
 #   LIB_Sheet     what step 1 measured on the read Sheet and in print, and the Sheet looks that leaves standing: Link, Fold row, Heading. No Button, no Word.
+# After the critique review of 2026-11-28 (Mark, 2026-11-29, in chat): five settled fixes (the version name message, the Required hint, the visible caption, the Fold row's target markup, the Page
+# title's focus on arrival) and two open questions drawn as options and tagged OPEN: a leading mark on a field error (LIB_Forms) and the Word's 44px target (LIB_Actions; controls-fix-measure.mjs).
 # Every state is a static variant side by side (the canvas ignores `hidden` and real hover). Every library value reads a token of app/src/styles/tokens.css; a value no token
 # carries is a PROPOSED token, declared once in LIB below (.sc) and named on the board. "As built" pieces are the build's own markup (controls-capture.mjs, WebKit, coarse, a
 # scratch build of main at 85d8b2ab) under the app's own stylesheets, scoped to .asb (1366) and .asb393 (the tab row). Purple words are notes, not in the app.
@@ -17,6 +19,7 @@ HOMEC = open(os.path.join(APP_ROOT, 'home.css')).read() + '\n'
 CAP = json.load(open(HERE + '/controls-capture.json'))
 MEAS = json.load(open(HERE + '/controls-measure.json'))
 BM = json.load(open(HERE + '/controls-board-measure.json')) if os.path.exists(HERE + '/controls-board-measure.json') else {}
+FX = json.load(open(HERE + '/controls-fix-measure.json')) if os.path.exists(HERE + '/controls-fix-measure.json') else {}
 esc = lambda s: s.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
 
 # ---- contrast, for the notes -----------------------------------------------------------------------------------------------------------------------------------------------------
@@ -72,6 +75,9 @@ LIB = '''
 .sc-h1.is-focus,.sc-lead.is-focus,.sc-h2.is-focus,.sc-h3.is-focus{margin-inline:calc(-1 * var(--app-pad-word));padding-inline:var(--app-pad-word)}
 .sc-words{display:flex;flex-wrap:wrap;align-items:center;gap:var(--gap-m)}
 .sc-hit{display:inline-flex;align-items:center;min-height:var(--touch-min)}
+.sc-link.hit-box{display:inline-flex;align-items:center;justify-content:center;min-width:var(--touch-min);min-height:var(--touch-min)}
+.sc-link.hit-behind{position:relative}
+.sc-link.hit-behind::after{content:"";position:absolute;top:50%;left:50%;width:100%;min-width:var(--touch-min);height:var(--touch-min);transform:translate(-50%,-50%)}
 
 .sc-status{box-sizing:border-box;display:inline-flex;align-items:center;gap:var(--gap-xs);min-height:var(--touch-min);padding:var(--gap-s) var(--gap-m);border-radius:var(--app-radius-control);background:none;color:var(--app-text);font-family:var(--face-grotesk);font-size:var(--app-size-meta);font-weight:400;line-height:normal;white-space:nowrap;text-decoration:none;cursor:pointer}
 .sc-mark{width:var(--app-size-icon);height:var(--app-size-icon);flex:none;color:var(--app-text)}
@@ -87,6 +93,8 @@ LIB = '''
 .sc-helper{font-size:var(--sheet-type-control);line-height:var(--sheet-leading-helper);color:var(--app-text-secondary);margin:0}
 .sc-feedback{font-size:var(--app-size-label);line-height:var(--sheet-leading-helper);color:var(--app-text-secondary);margin:0}
 .sc-feedback.is-error{font-size:var(--sheet-type-control);font-weight:600;color:var(--app-text)}
+.sc-feedback.has-mark{display:flex;align-items:flex-start;gap:var(--gap-xs)}
+.sc-feedback.has-mark .sc-mark{margin-block:calc((var(--sheet-leading-helper) * var(--sheet-type-control) - var(--app-size-icon)) / 2)}
 .sc-input{box-sizing:border-box;appearance:none;-webkit-appearance:none;display:block;width:100%;min-height:var(--touch-min);margin:0;padding:var(--app-notebook-field-pad-x);border:var(--app-rule-row) solid var(--app-divider);border-radius:var(--app-radius-control);background-color:var(--app-background);color:var(--app-text);font-family:var(--face-grotesk);font-size:var(--sheet-type-note);font-variant-numeric:tabular-nums;line-height:var(--sheet-leading-field);resize:none;overflow:hidden;white-space:nowrap}
 .sc-input.is-hover{border-width:var(--rule-hover);padding:calc(var(--app-notebook-field-pad-x) + var(--app-rule-row) - var(--rule-hover))}
 .sc-input.is-invalid{border:var(--rule-hover) solid var(--app-text);padding:calc(var(--app-notebook-field-pad-x) + var(--app-rule-row) - var(--rule-hover))}
@@ -188,6 +196,8 @@ NOTE = '''
 .lb-stage--frame{display:block;padding:0;border:1px solid #d6dad7;overflow:hidden}
 .lb-stage--bleed{display:block;padding:0;margin-left:-48px;width:1366px}
 .lb-hit{outline:1px dashed #7a2e8e;outline-offset:0}
+.lb-hit-after::after{outline:1px dashed #7a2e8e;outline-offset:0}
+.lb-tight .lb-say{max-width:250px}
 .lb-box{box-sizing:border-box;margin-top:20px;padding:14px 18px;border:1px dashed #7a2e8e;border-radius:6px;max-width:1270px;font:400 13px/19px var(--face-grotesk);color:#141414}
 .lb-box h4{margin:0 0 6px;font:700 14px/20px var(--face-grotesk);color:#7a2e8e}
 .lb-box p{margin:0 0 4px}
@@ -217,7 +227,7 @@ def board_css(built): return resolve_media(TOK, 1366, True) + (built_css() if bu
 
 # ---- layout helpers ---------------------------------------------------------------------------------------------------------------------------------------------------------------
 def cell(tag, html, say=None, stage='', style='', flag=None):
-    if flag == 'proposed': flag = None   # nothing drawn on these boards is proposed any longer: Mark approved them as drawn, 2026-11-29 (the Invalid look on look-v21-control-library-settled; the Sheet-look link and both fold rows on decide-v21-lib-sheet-link-and-fold-states)
+    if flag == 'proposed': flag = None   # nothing drawn on these boards is proposed any longer, save the two open questions of 2026-11-29, which carry OPEN: Mark approved them as drawn, 2026-11-29 (the Invalid look on look-v21-control-library-settled; the Sheet-look link and both fold rows on decide-v21-lib-sheet-link-and-fold-states)
     f = f'<b>{flag}</b>' if flag else ''
     return f'<div class="lb-cell"><span class="lb-tag">{tag}{f}</span><div class="lb-stage {stage}" style="{style}">{html}</div>{f"<span class=lb-say>{say}</span>" if say else ""}</div>'
 def row(*cells): return '<div class="lb-row">' + ''.join(cells) + '</div>'
@@ -229,8 +239,9 @@ def decide(n, title, options, rec, why):
     return box(f'For Mark to decide · {n} · {title}', f'<ul>{lis}</ul><p style="margin-top:6px">{why}</p>')
 def decided(title, text): return box(f'Decided · Mark, 2026-11-29 · {title}', f'<p>{text}</p>')
 PROP = '<b>proposed</b>'
+OPEN = 'proposed · open'   # an option drawn for a question Mark has not answered (decide-v21-lib-error-leading-mark, decide-v21-lib-word-hit-area)
 def board(title, subtitle, *parts): return f'<div class="lb sc"><p class="lb-title">{title}</p><p class="lb-sub">{subtitle}</p>{"".join(parts)}</div>'
-SUBTITLE = 'v2.1 design round 1 (COMP-02), drawn 2026-11-29 from the confirmed inventory. 1366 only. Every state is a still drawing beside the others. Purple words are notes and are not in the app. No disabled state anywhere (decision 6): a control that cannot act says so in words, or shows busy. Focus is the ink ring, 2px, 2px off, in both looks; on a link inside a sentence it sits on the link. Approved by Mark 2026-11-29, the Invalid look and the Sheet-look link and fold row states included.'
+SUBTITLE = 'v2.1 design round 1 (COMP-02), drawn 2026-11-29 from the confirmed inventory. 1366 only. Every state is a still drawing beside the others. Purple words are notes and are not in the app. No disabled state anywhere (decision 6): a control that cannot act says so in words, or shows busy. Focus is the ink ring, 2px, 2px off, in both looks; on a link inside a sentence it sits on the link. Approved by Mark 2026-11-29, the Invalid look and the Sheet-look link and fold row states included. Two questions opened after the review of 2026-11-28 are drawn as options and tagged "proposed · open": a leading mark on a field error (board 2) and how the Word gets its 44px target (board 1).'
 
 # ---- the Status marks: the shell's own icon grammar (viewBox 24, stroke 1.5, no fill, drawn 20px) --------------------------------------------------------------------------------
 def svg(inner, cls='sc-mark'): return f'<svg class="{cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">{inner}</svg>'
@@ -278,6 +289,26 @@ WORDS = lambda h: f'<span class="sc-words">{h}</span>'
 INLINE_MEASURED = (lambda r: 'Measured on this board, ring to the nearest letter (WebKit, then Chrome; a minus is overlap): ' + '; '.join('%s before %s and %s, after %s and %s' % ({'a': 'as built', 'b': 'settled'}[k], r['webkit'][k][0], r['chromium'][k][0], r['webkit'][k][1], r['chromium'][k][1]) for k in 'ab') + '.' if r else '')(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'controls-ring-measure.json'))).get('inline') if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'controls-ring-measure.json')) else None)
 WRAPNOTE = 'Measured on this board, WebKit and Chrome alike: one closed ring per line, every corner rounded. The two rings do not join.'
 
+def fx(path, fmt='%s'):
+    """A figure of controls-fix-measure.json, WebKit then Chrome, as 'a (b in Chrome)' or just 'a' when they agree."""
+    def get(e):
+        v = FX.get(e, {})
+        for k in path.split('.'): v = v.get(k, {}) if isinstance(v, dict) else {}
+        return None if v == {} else v
+    f = lambda v: fmt % (tuple(v) if isinstance(v, list) else v)
+    w, c = get('webkit'), get('chromium')
+    if w is None: return 'not yet measured'
+    return f(w) if w == c or c is None else '%s (%s in Chrome)' % (f(w), f(c))
+HITCLS = {'A': '', 'B': 'hit-box', 'C': 'hit-behind'}; HITSHOW = {'A': 'lb-hit', 'B': 'lb-hit', 'C': 'lb-hit-after'}
+def hword(words, k, cls='', show=True, part=''): return f'<button type="button" class="sc-link {HITCLS[k]} {HITSHOW[k] if show else ""} {cls}" data-hit="{k}{part}" tabindex="0">{words}</button>'
+def _tight(*cells): return row(*cells).replace('class="lb-row"', 'class="lb-row lb-tight"', 1)
+def hitrow(k, name, how, flag=None, capsay=''):
+    cap = f'<div class="sc-field" data-hitcap="{k}"><div class="sc-head" style="width:100%"><span class="sc-caption">At draw</span>{hword("Clear", k, part="-cap")}</div>{seg(["Nothing to note", "Not evaluated"], 0)}</div>'
+    return _tight(cell(f'{k} · {name}', hword('Clear', k, part='-one'), how + ' Measured, WebKit: the word\'s box is ' + fx(f'hit.{k}.box', '%s by %s') + '; a tap lands on Clear over ' + fx(f'hit.{k}.hit', '%s by %s') + ' whole pixels (the dashed box).', flag=flag),
+               cell('Focus', hword('Clear', k, 'is-focus', show=False, part='-focus'), 'The ring as drawn in the engine: ' + fx(f'hit.{k}.ring', '%s by %s') + '.', flag=flag),
+               cell('Words in a row', f'<span class="sc-words" data-hitrow="{k}">' + ''.join(hword(w, k) for w in ('Clear', 'Correct', 'Rename')) + '</span>', 'Letters to letters ' + fx(f'hit.{k}.row_letters', '%spx') + '; the row is ' + fx(f'hit.{k}.row_h') + ' tall; the hit boxes stand about ' + fx(f'hit.{k}.row_hit_gap', '%spx') + ' apart.', flag=flag),
+               cell('On a caption line, over a control', cap, 'The caption line is ' + fx(f'hit.{k}.cap_head_h') + ' tall (24 with no Clear) and the field ' + fx(f'hit.{k}.cap_field_h') + '. A tap lands on Clear over ' + fx(f'hit.{k}.cap_hit', '%s by %s') + '.' + capsay, flag=flag))
+
 def build_actions():
     P = MEAS['pointer']
     filled = sec('Button · Filled', 'The one main action on a page. Blue companion fill and border, white label 14/600, 10px radius, 44px floor, 12 by 20 padding: the Notebook\'s and Home\'s filled action as built (measured 44 tall, border 1px rgb(20, 117, 221)). One look; Record batch in the log keeps its grey border until that page is swapped (COMP-04).',
@@ -300,6 +331,12 @@ def build_actions():
             cell('Hit area', f'<span class="sc-hit lb-hit">{word("Clear")}</span>', 'The dashed box is the 44px target, not drawn in the app.'),
             cell('Real words', WORDS(word('Clear') + word('Correct', 'is-focus') + word('Rename') + word('Record another')), 'Words in a row stand 20px apart (--gap-m). The ring reaches 8px, so 12px stay clear of the next word.')),
         decided("the word's one drawing", 'Blue companion, 14/600, underline 1px, 2px off, with a 44px hit area. A Standalone link is drawn the same. The three drawings as built stay above to show the difference.'),
+        sub('Open · how the Word gets its 44px target', 'The drawing above says "44px hit area" and nothing in it makes one: the dashed box in "Hit area" is a wrapper, not the word. Three ways, each measured on this board by asking the engine what a tap lands on, every quarter pixel round the word (WebKit, Chrome where it differs). The dashed box is where a tap lands on Clear; it is not drawn in the app. The 20px rule (decision 18: words in a row stand 20px apart, the ring reaches 8, 12 stay clear) is measured in each row.'),
+        hitrow('A', 'as approved: the target is only stated', 'The word is its own box and nothing more.'),
+        hitrow('B', 'the box grows to 44', 'The word\'s own box takes a 44px floor each way (min-width and min-height --touch-min), the word centred in it. The ring and the line it stands on grow with it.', OPEN),
+        hitrow('C', 'a hit area behind the word', 'An unseen box behind the word, 44 tall and at least 44 wide, centred on it (a pseudo-element; no new token). The word, its ring and its line do not change.', OPEN, ' The hit area reaches past the caption line; the option under it lies on top there and takes ' + fx('hit.C.cap_lost') + 'px of the 44.'),
+        decide('1', "the Word's 44px target", (('A', 'As approved. The word is its own box, 43.6 by 18.2 for Clear, and a tap lands on it over 44 by 19; the 44px target stays a sentence. Keeps the 20px rule.'), ('B', 'The box grows to 44 by 44. Keeps the 20px rule across. The focus ring becomes 52 tall (26 as approved), a row of words 44 tall (18), and a caption line with Clear on it 44 tall (24), so the field under it grows by 20. The approved ring (decision 18) changes.'), ('C', 'A hit area behind the word, 44 tall and at least 44 wide. Nothing drawn changes and the 20px rule holds.')), 'C',
+               'Sid recommends C: it is the only one that gives the 44px target and leaves the approved drawing, the ring and every line where they are. Its one cost, measured above: on a caption line directly over a control, the control takes the taps where the two meet (' + fx('hit.C.cap_lost') + 'px of the 44), so Clear is ' + fx('hit.C.cap_hit', '%s by %s').split(' by ')[1] + ' tall there. On an Entry row, where v2.1 builds the Word, the row is 70 tall and the hit area lies inside it. Mark\'s List: decide-v21-lib-word-hit-area.'),
         sub('The focus ring on a word or a link', 'Measured in the built app, WebKit and Chrome: the one ring (2px ink, 2px off) follows its control\'s corner. On a 10px control it is already rounded; on a word (Rename, radius 0) it is square in both engines.'),
         row(cell('Settled · rounded 4px, 4px room each side', WORDS(word('Clear', 'is-focus') + link('Privacy and network policy', 'is-focus')), 'The word takes a 4px corner and 4px room each side (--app-pad-word, taken back by a negative margin so the word does not move); the ring, 2px off, follows. Letters to ring: 6px each side, about 6 above and below. As built it was 2px each side.'),
             cell('For scale · a 10px control', obtn('Clear', 'is-focus'), 'As built.')),
@@ -357,9 +394,10 @@ def build_actions():
     return board('Control library · 1 of 4 · Actions and places', SUBTITLE, seven, filled, outline, wordsec, linksec, placesec, statussec, tokens)
 
 # ==== board 2: form controls inside Field ============================================================================================================================================
-def field(caption, control, helper=None, feedback=None, error=False, w=280):
+def errmark(feedback, k=''): return f'<p class="sc-feedback is-error has-mark" data-err="{k}">{mark("bang")}<span>{feedback}</span></p>'
+def field(caption, control, helper=None, feedback=None, error=False, w=280, lead=False, k=''):
     h = f'<p class="sc-helper">{helper}</p>' if helper else ''
-    f = f'<p class="sc-feedback{" is-error" if error else ""}">{feedback}</p>' if feedback else ''
+    f = errmark(feedback, k) if lead else f'<p class="sc-feedback{" is-error" if error else ""}" data-err="{k}">{feedback}</p>' if feedback else ''
     return f'<div class="sc-field" style="width:{w}px"><span class="sc-caption">{caption}</span>{h}{control}{f}</div>'
 def text(value='', cls='', extra=''): return f'<textarea rows="1" class="sc-input {cls}" tabindex="0" {extra}>{value}</textarea>'
 def date(value='', cls=''): return f'<input type="date" class="sc-input sc-input--date {cls}" value="{value}" tabindex="0">'
@@ -384,10 +422,20 @@ def build_forms():
     fm = BM.get('forms', {})
     fieldsec = sec('Field', 'The frame every form control sits in: caption, an optional helper, the control, and one feedback line. The caption is the App label role (12/600, 0.08em, uppercase, secondary text), 4px above the control. The quiet "Required" hint and an error share one place: the error replaces the hint and never adds a second line. Not interactive itself.',
         row(cell('Without helper · rest', field('Recipe name', text('Pineapple'))), cell('With helper · rest', field('Recipe description', text('', 'sc-input--prose'), helper='A line or two a reader sees first.'), 'Helper: 13/400, secondary text, between caption and control.'),
-            cell('Required', field('Recipe name', text(''), feedback='Required'), '"Required": 12/400, secondary text.'), cell('Invalid', field('Recipe name', text('', 'is-invalid'), feedback='Enter a recipe name.', error=True), 'The message takes the hint\'s place: 13/600, ink. The control\'s border goes to 2px ink. No red: words and weight carry it.', flag='proposed')))
+            cell('Required', field('Recipe name', text(''), feedback='Required'), '"Required": 12/400, secondary text.'), cell('Invalid', field('Recipe name', text('', 'is-invalid'), feedback='Enter a recipe name.', error=True), 'The message takes the hint\'s place: 13/600, ink. The control\'s border goes to 2px ink. No red: words and weight carry it.', flag='proposed')),
+        decided('the "Required" hint', 'It shows only while the field is empty and goes once the field is filled. A filled field has no line under it, as every Filled drawing on this board shows, until there is an error to say. Measured on this board: the field is ' + fx('mark.hint_field') + ' tall with the hint and ' + fx('mark.filled_field') + ' filled, so what stands under it moves up by the hint\'s line and its gap when the first letter is typed.'),
+        decided('a visible caption on every field', 'No field stands without its caption in view. A placeholder or a screen-reader-only name is not a caption. A step field is a Field like any other; it has no drawing of its own.'),
+        sub('Open · a leading mark on a field error', 'As approved an error is words and weight only. The other way puts the library\'s exclamation Status mark before the message (20px, --app-size-icon, 6px before the words), as the In-place choice\'s warning line already does. The mark is hidden from screen readers; the words carry it. Measured on this board in WebKit: the message line is ' + fx('mark.line_plain') + ' tall as approved and ' + fx('mark.line_mark') + ' with the mark, so the field keeps its height (' + fx('mark.field_plain') + ' and ' + fx('mark.field_mark') + '); the mark is ' + fx('mark.mark', '%s by %s') + ' and the words start ' + fx('mark.words_x') + 'px in from the field\'s edge, so a message has 26px less to stand in. In the 190 wide field below the two-line message takes ' + fx('mark.long_lines_mark') + ' lines with the mark.'),
+        row(cell('A · as approved: no mark', field('Version', text('', 'is-invalid'), feedback='Enter a version name.', error=True, k='A-text')), cell('B · the exclamation mark leads', field('Version', text('', 'is-invalid'), feedback='Enter a version name.', lead=True, k='B-text'), flag=OPEN),
+            cell('A · a message over two lines', field('Out of machine', figure('−x', '°C', 'is-invalid'), feedback='Enter a temperature, such as −6, or leave blank.', error=True, w=190, k='A-long')), cell('B · over two lines', field('Out of machine', figure('−x', '°C', 'is-invalid'), feedback='Enter a temperature, such as −6, or leave blank.', lead=True, w=190, k='B-long'), 'The next line starts under the words, not under the mark.', flag=OPEN)),
+        row(cell('A · a group: the message is the only sign', f'<div class="sc-field"><span class="sc-caption">Kind</span><div class="sc-group">{radio("Right in the middle")}{radio("Low to high")}</div><p class="sc-feedback is-error" data-err="A-group">Required</p></div>', 'On a Radio or Segmented group no border changes, so as approved the error differs from the hint by size and weight alone: 13/600 ink against 12/400 grey.'),
+            cell('B · a group', f'<div class="sc-field"><span class="sc-caption">Kind</span><div class="sc-group">{radio("Right in the middle")}{radio("Low to high")}</div>{errmark("Required", "B-group")}</div>', flag=OPEN),
+            cell('For comparison · the hint', field('Version', text(''), feedback='Required', k='hint'))),
+        decide('2', 'a leading mark on a field error', (('A', 'No mark, as approved. Words and weight carry the error.'), ('B', 'The exclamation Status mark leads every field error, the group\'s message included. A one-line message keeps its height; the words lose 26px of width, so a long message in a narrow field can take one more line.')), 'B',
+               'Sid recommends B. On a field the 2px border already says it; on a group nothing but the message does, and there a shape that the hint never has is worth its room. It is the library\'s own mark, already used on the In-place choice\'s warning, and a one-line message costs no height. If Mark picks B every Invalid cell on this board is redrawn with it. Mark\'s List: decide-v21-lib-error-leading-mark.'))
     textsec = sec('Text field', 'One line of typed entry. One App look (decision 1): white, 1px divider border, 10px radius, 10px padding, 16px text, 44 tall. A one-line field is a one-row textarea, as built, so the iPad keeps Tab. Typed words are App ink. No disabled, no read-only.',
         sub('Text'), row(cell('Rest, empty', field('Recipe name', text(''))), cell('Hover', field('Recipe name', text('', 'is-hover')), 'Border 2px, padding gives up 1: the built rule.', flag='proposed'), cell('Focus', field('Recipe name', text('', 'is-focus')), 'Ink ring.'), cell('Filled', field('Recipe name', text('Olive Oil Ice Cream, circulator')))),
-        row(cell('Required', field('Version', text(''), feedback='Required')), cell('Invalid', field('Version', text('', 'is-invalid'), feedback='Enter a version.', error=True), flag='proposed'), cell('Filled, long', field('Recipe name', text('Mexican Chocolate with toasted milk powder and cinnamon')), 'One line, scrolled to the caret; never wraps.')),
+        row(cell('Required', field('Version', text(''), feedback='Required')), cell('Invalid', field('Version', text('', 'is-invalid'), feedback='Enter a version name.', error=True), flag='proposed'), cell('Filled, long', field('Recipe name', text('Mexican Chocolate with toasted milk powder and cinnamon')), 'One line, scrolled to the caret; never wraps.')),
         sub('Number with unit', 'A short figure, right-aligned, tabular, with its unit word beside the box in secondary text. ' + (f'Measured on this board in WebKit: "−12.5" needs {fm.get("figure_need", "?")}px of the box\'s {fm.get("figure_inner", "?")}px inside.' if fm else '')),
         row(cell('Rest, empty', field('Duration', figure('', 'minutes'), w=150)), cell('Filled', field('Duration', figure('42', 'minutes'), w=150)), cell('Filled, signed', field('Out of machine', figure('−12.5', '°C'), w=150)), cell('Hover', field('Duration', figure('42', 'minutes', 'is-hover'), w=150), flag='proposed'),
             cell('Focus', field('Duration', figure('42', 'minutes', 'is-focus'), w=150)), cell('Invalid', field('Out of machine', figure('−x', '°C', 'is-invalid'), feedback='Enter a temperature, such as −6, or leave blank.', error=True, w=190), flag='proposed')),
@@ -399,7 +447,7 @@ def build_forms():
     prosesec = sec('Prose field', 'Several lines of the maker\'s words. Always boxed in the App (decision 3): the Text field\'s box, three lines tall when empty, growing with its content, no resize grip. Typed in the grotesk at 16px with the note leading (1.5); the saved words are shown in the hand elsewhere, never typed in it.',
         row(cell('Rest, empty', field('At the machine', text('', 'sc-input--prose'))), cell('Hover', field('At the machine', text('', 'sc-input--prose is-hover')), flag='proposed'), cell('Focus', field('At the machine', text('', 'sc-input--prose is-focus'))), cell('Filled', field('At the machine', text(PROSE, 'sc-input--prose')))),
         row(cell('Filled, grown', field('How did it turn out?', f'<div class="sc-input sc-input--prose" style="white-space:normal">{PROSE} Texture came out smoother than batch 2, with less ice on the second day. Sweetness is right. The olive oil is clear but not loud.</div>'), 'Five lines: the box grows; nothing scrolls inside it.'),
-            cell('Required', field('Why', text('', 'sc-input--prose'), feedback='Required')), cell('Invalid', field('Why', text('', 'sc-input--prose is-invalid'), feedback='Enter a version.', error=True), 'Sample message from the build; a prose field has no error of its own today.', flag='proposed')),
+            cell('Required', field('Why', text('', 'sc-input--prose'), feedback='Required')), cell('Invalid', field('Why', text('', 'sc-input--prose is-invalid'), feedback='Enter a version name.', error=True), 'Sample message; a prose field has no error of its own today.', flag='proposed')),
         decided('the colour of typed words in an App field', "App ink (--app-text) in every App field. The log's four prose fields and the version's Why type in sheet pen blue today; that is their built look until their pages are swapped (COMP-04)."))
     menusec = sec('Menu', 'Picking one from a long or changing list. The Text field\'s box with the built two-triangle chevron in App ink; the list itself stays the browser\'s. It shows the picked value. On the iPad the built Select parks focus beside the menu, and the ring is drawn on the menu.',
         row(cell('Rest, a value shown', field('Category', menu('All'), w=180)), cell('Hover', field('Category', menu('All', 'is-hover'), w=180), flag='proposed'), cell('Focus', field('Category', menu('All', 'is-focus'), w=180)), cell('Picked value', field('Style', menu('Philadelphia'), w=180)),
@@ -447,6 +495,11 @@ ENTRIES = [('Batch 12 Nov, Pineapple', 'Changed on two devices. Last change was 
 def entries(items, clear, focus=None):
     lis = ''.join(f'<li class="sc-entry"><div><p class="sc-entry__what">{w}</p><p class="sc-body sc-body--quiet">{h}</p></div><span class="sc-entry__acts">{link(l, "is-focus" if i == focus else "")}{clear}</span></li>' for i, (w, h, l) in enumerate(items))
     return f'<ul class="sc-entries">{lis}</ul>'
+def target(h):
+    """The library's Fold row markup: the build's, with a space between label, control word and slot, so the heading's text does not run together. The row is a flex line, so the spaces draw nothing."""
+    return h.replace('<span class="fold-row__control"', ' <span class="fold-row__control"').replace('<span class="fold-row__count"', ' <span class="fold-row__count"')
+FOLDRULE = ('<p><b>The library\'s Fold row must not read out its heading and its button as one string.</b> In the build the label, the control word and the slot touch in the markup, so the heading\'s text is "' + fx('fold.built_text') + '". The library keeps them apart in the text: "' + fx('fold.target_text') + '". The row is a flex line, so the spaces draw nothing: measured, the label, the control word and the slot stand in the same place in both markups (largest difference ' + fx('fold.max_shift') + 'px).</p>'
+            '<p>Measured name of the heading (Chrome\'s accessibility tree; in WebKit Playwright\'s own reckoning, not the engine\'s): "' + fx('fold.built_name') + '" in the build\'s markup and "' + fx('fold.target_name') + '" in the library\'s, both from the button\'s label. So the fault is in the text, which is what a tool or reader that skips the label gets. No screen reader was run.</p>')
 def chain(html, parts):
     for p in parts:
         p, _, style = p.partition('|'); tag, _, cls = p.partition('.'); html = f'<{tag} class="{cls.replace(".", " ")}" style="{style}">{html}</{tag}>'
@@ -460,7 +513,8 @@ def build_pieces():
     headsec = sec('Heading', 'Naming a page, a section or a block. Not interactive: no hover, no pressed. Four roles, each an App type role that already exists. The inventory listed three; the State block\'s sentence and a block\'s small heading are two different sizes, so they are two roles here. A section heading (18/600) is a role the items under it (15/400) do not share, so it cannot read as one more item.',
         row(cell('Page title · 34/800 · the Title role', '<h1 class="sc-h1">This device</h1>', 'Once per page. "This device" is a working name.'), cell('Lead · 28/700 · the Lead name role', '<h2 class="sc-lead">3 changes waiting</h2>', 'The State block\'s sentence only.'),
             cell('Section heading · 18/600 · the Identity role', '<h2 class="sc-h2">To look at</h2>'), cell('Block heading · 14/600 · the Group cue role', '<h3 class="sc-h3">Keep this device\'s copy?</h3>', 'A block inside a section: the In-place choice\'s question, an Advice\'s title.')),
-        row(cell('Focused · when the app moves focus to it', '<h2 class="sc-h2 is-focus" tabindex="-1">To look at</h2>', 'The ink ring. Only when the app puts focus there (after an action); a heading is not a Tab stop.'), cell('Focused · Lead', '<h2 class="sc-lead is-focus" tabindex="-1">Up to date</h2>'),
+        row(cell('Focused · when the app moves focus to it', '<h2 class="sc-h2 is-focus" tabindex="-1">To look at</h2>', 'The ink ring. Only when the app puts focus there: on arrival at a new page (the Page title) or after an action. A heading is not a Tab stop.'), cell('Focused · Lead', '<h2 class="sc-lead is-focus" tabindex="-1">Up to date</h2>'),
+            cell('Focused · Page title, on arrival', '<h1 class="sc-h1 is-focus" tabindex="-1">This device</h1>', 'On arrival at a new page the Page title takes focus (Mark, 2026-11-29). For pages new in v2.1; built pages are tracked by bug-keyboard-focus-and-structure-holes-v2.'),
             cell('A section heading over its items', '<div style="width:420px"><h2 class="sc-h2">Sign-in</h2><p class="sc-body" style="margin-top:6px">Signed in as name@example.com</p><div class="sc-section" style="margin-top:28px"><h2 class="sc-h2">This device</h2><p class="sc-body" style="margin-top:6px">Browser will keep this copy.</p></div></div>', '32px above a section heading, 6 to 12 under it.')))
     statesec = sec('State block', 'The one place a page says what is true now and offers the one action. Kin of Home\'s lead block, as built: a 1px ink border at the App radius, 20px padding. A Status mark at the lead line\'s size, the Lead, one line of detail (body, 15/400), a Result line once a press has an answer, and at most one Button at the right. Rest only; its Lead takes focus after an action and its Button has its own states. 640 wide (--app-col-page).',
         row(cell('With button · Up to date', state('tick', 'Up to date', 'Last sent 14:02.', obtn('Send now'))), cell('With button · changes waiting', state('circle', '3 changes waiting', 'Saved on this device, not yet sent.', btn('Send now')), 'Filled when changes wait or a send failed; Outline otherwise.')),
@@ -496,12 +550,13 @@ def build_pieces():
     f_open = CAP['appFold'][1]['html']; f_plain = re.sub(r'<span class="fold-row__count">.*?</span>', '', f_open); f_closed = f_open.replace('aria-expanded="true"', 'aria-expanded="false"').replace('>Hide<', '>Show<')
     LOGCHAIN = ['div.batch-row__head-lead', 'div.batch-row__head', 'section.batch-row', 'aside.notebook-log', 'div.notebook-body', 'div.notebook']
     fold = lambda h, style='': asb(chain(h if not style else h.replace('<button ', f'<button style="{style}" ', 1), LOGCHAIN), style='width:350px')
+    f_built = f_open; f_open, f_closed, f_plain = target(f_open), target(f_closed), target(f_plain)
     HOVW = 'text-decoration-thickness:var(--rule-baseline)'
-    foldsec = sec('Fold row · App look', 'Showing or hiding a section. One full-row button, 44 tall: the label (label role, 600, uppercase, secondary text), then Show or Hide as an underlined word in ink, then an optional count or date 32px on. Drawn from the build\'s own markup (the log\'s Batch fold) under the built stylesheet. As built it has no hover and no pressed look (measured: nothing changes). Not used on a v2.1 page.',
-        row(cell('Open, with a date slot · as built', fold(f_open)), cell('Closed, with a date slot', fold(f_closed), 'The closed section is left out of the markup.'), cell('Open, without a slot', fold(f_plain))),
+    foldsec = sec('Fold row · App look', 'Showing or hiding a section. One full-row button, 44 tall: the label (label role, 600, uppercase, secondary text), then Show or Hide as an underlined word in ink, then an optional count or date 32px on. Drawn from the build\'s own markup (the log\'s Batch fold) under the built stylesheet; the first panel is that markup untouched, the others the library\'s, which differs only by spaces in the text (the rule below). As built it has no hover and no pressed look (measured: nothing changes). Not used on a v2.1 page.',
+        row(cell('Open, with a date slot · as built · the build\'s markup', fold(f_built)), cell('Open, with a date slot · the library\'s markup', fold(f_open), 'Looks the same; the words are kept apart in the text.'), cell('Closed, with a date slot', fold(f_closed), 'The closed section is left out of the markup.'), cell('Open, without a slot', fold(f_plain))),
         row(cell('Hover', fold(f_open.replace('class="fold-row__control"', f'class="fold-row__control" style="{HOVW}"')), 'The control word\'s underline goes to 1.5px, as a Word does.', flag='proposed'),
             cell('Pressed', fold(f_open.replace('class="fold-row__control"', 'class="fold-row__control" style="text-decoration-thickness:var(--rule-hover)"')), 'The control word\'s underline goes to 2px.', flag='proposed'), cell('Focus', f'<div style="padding:0 16px">{fold(f_open, FOLDRING)}</div>', 'The ring takes the whole row, so it takes the 10px control corner (--app-radius-control) and 12px room each side (--gap-s), taken back by a negative margin so the label stays on the column\'s edge. As built the ring is square and sits 2px off the label.')),
-        box('A parked bug this drawing does not fix', '<p>A screen reader hears the heading and the control as one word ("BatchHide"). The fold\'s accessible name is right ("Batch, Hide, churned 2 Aug 2026"); the fault is the heading\'s text. It stays parked with its destination (COMP-04).</p>'))
+        box('Rule · the build\'s markup is not the target (Mark, 2026-11-29)', FOLDRULE + '<p>The first panel above is the build\'s markup; every other panel in this section is the library\'s. The fold rows built on existing pages keep theirs until their page is swapped (COMP-04; bug-keyboard-focus-and-structure-holes-v2).</p>'))
     HEADS = ['What is sent', 'Where it is kept', 'Who can read it', 'What stays on this device', 'When Sprinkles connects', 'What Sprinkles never does', 'How to remove everything', 'Lost device', 'Changes to this policy']
     bars = lambda n, last: '<div class="sc-bars">' + ''.join(f'<i style="width:{100 if i < n - 1 else last}%"></i>' for i in range(n)) + '</div>'
     body = ''.join(f'<h2 class="sc-h2">{h}</h2>{bars(3 + i % 2, 35 + 13 * (i % 4))}' for i, h in enumerate(HEADS))
@@ -540,8 +595,9 @@ def build_sheet():
     ctl = lambda h, style: h.replace('class="fold-row__control"', f'class="fold-row__control" style="{style}"')
     foldsec = sec('Fold row · Sheet look, as built', 'The Sheet\'s own section folds: Balance and Watch for. The label is the region name (the section role in bookcloth, uppercase, 0.04em), then Show or Hide beside it, 44 tall, 264 wide in the side column. The build\'s own markup under the built stylesheet. No count slot stands on a Sheet today. As built it has no hover and no pressed look.',
         row(cell('Open · as built', sfold(F)), cell('Closed · as built', sfold(FC), 'The closed section is left out of the markup.'), cell('Open · Watch for', sfold(CAP['sheetFold'][1]['html'], which=1))),
-        row(cell('Hover', sfold(ctl(F, 'text-decoration-thickness:var(--rule-baseline)')), 'The control word\'s underline goes to 1.5px.', flag='proposed'), cell('Pressed', sfold(ctl(F, 'text-decoration-thickness:var(--rule-hover)')), 'The control word\'s underline goes to 2px.', flag='proposed'), cell('Focus · as built', sfold(F, 'outline:var(--focus-outline-width) solid var(--sheet-ink);outline-offset:var(--focus-outline-offset)'), 'Square.')),
-        decided('the focus ring on Sheet ground', 'The Sheet\'s focus ring is square; the App\'s is always rounded. The Link and the Fold row on Sheet ground keep the ring as built.'))
+        row(cell('Hover · the library\'s markup', sfold(ctl(target(F), 'text-decoration-thickness:var(--rule-baseline)')), 'The control word\'s underline goes to 1.5px.', flag='proposed'), cell('Pressed · the library\'s markup', sfold(ctl(target(F), 'text-decoration-thickness:var(--rule-hover)')), 'The control word\'s underline goes to 2px.', flag='proposed'), cell('Focus · as built', sfold(F, 'outline:var(--focus-outline-width) solid var(--sheet-ink);outline-offset:var(--focus-outline-offset)'), 'Square.')),
+        decided('the focus ring on Sheet ground', 'The Sheet\'s focus ring is square; the App\'s is always rounded. The Link and the Fold row on Sheet ground keep the ring as built.'),
+        box('Rule · the build\'s markup is not the target (Mark, 2026-11-29)', '<p><b>The library\'s Fold row must not read out its heading and its button as one string.</b> The panels tagged "as built" are the build\'s markup, whose heading text runs together ("' + fx('fold.sheet_built_text') + '"). The library\'s Fold row keeps the label and the control word apart in the text ("' + fx('fold.sheet_target_text') + '"), drawn in the Hover and Pressed panels; it looks the same (measured: largest difference ' + fx('fold.sheet_max_shift') + 'px). The rule and the measured names are on board 3. The Sheet\'s built fold rows keep their markup until their page is swapped (COMP-04).</p>'))
     headsec = sec('Heading · Sheet look, already drawn', 'Nothing new to design. The Sheet\'s title and region name as built, shown so the board is whole.',
         row(cell('Sheet title · as built', asb(chain(CAP['sheetTitle']['html'], sheet_chain(CAP['sheetTitle']['chain'], 520)))), cell('Region name · as built', asb(chain(CAP['regionName']['html'], sheet_chain(CAP['regionName']['chain'], 300))), 'The section role in bookcloth; the only place bookcloth appears on type.')))
     none = sec('No Sheet look', 'Drawn nowhere, because no Sheet uses them.',

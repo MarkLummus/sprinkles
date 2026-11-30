@@ -1,0 +1,616 @@
+{
+ "webkit": {
+  "hit": {
+   "A": {
+    "box": [
+     43.6,
+     18.2
+    ],
+    "hit": [
+     44,
+     19
+    ],
+    "row_letters": 20,
+    "row_letters_2": 20,
+    "row_h": 18.2,
+    "row_hit_gap": 11,
+    "row_boxes": [
+     [
+      43.6,
+      18.2
+     ],
+     [
+      59.3,
+      18.2
+     ],
+     [
+      62.4,
+      18.2
+     ]
+    ],
+    "row_hits": [
+     [
+      44,
+      19
+     ],
+     [
+      60,
+      19
+     ],
+     [
+      63,
+      19
+     ]
+    ],
+    "cap_head_h": 24,
+    "cap_field_h": 72,
+    "cap_hit": [
+     44,
+     19
+    ],
+    "cap_lost": 7,
+    "cap_over": 0,
+    "cap_takers": {
+     "lb-cell": 1.25,
+     "lb-stage": 8,
+     "sc-head": 5.5,
+     "sc-field": 3.25,
+     "option": 7
+    },
+    "cap_box": [
+     43.6,
+     18.2
+    ],
+    "ring": [
+     52,
+     26.2
+    ]
+   },
+   "B": {
+    "box": [
+     44,
+     44
+    ],
+    "hit": [
+     44,
+     44
+    ],
+    "row_letters": 20.2,
+    "row_letters_2": 20,
+    "row_h": 44,
+    "row_hit_gap": 11,
+    "row_boxes": [
+     [
+      44,
+      44
+     ],
+     [
+      59.3,
+      44
+     ],
+     [
+      62.4,
+      44
+     ]
+    ],
+    "row_hits": [
+     [
+      44,
+      44
+     ],
+     [
+      60,
+      44
+     ],
+     [
+      63,
+      44
+     ]
+    ],
+    "cap_head_h": 44,
+    "cap_field_h": 92,
+    "cap_hit": [
+     44,
+     44
+    ],
+    "cap_lost": 0,
+    "cap_over": 0,
+    "cap_takers": {
+     "sc-field": 0.25
+    },
+    "cap_box": [
+     44,
+     44
+    ],
+    "ring": [
+     52,
+     52
+    ]
+   },
+   "C": {
+    "box": [
+     43.6,
+     18.2
+    ],
+    "hit": [
+     44,
+     44
+    ],
+    "row_letters": 20,
+    "row_letters_2": 20,
+    "row_h": 18.2,
+    "row_hit_gap": 11,
+    "row_boxes": [
+     [
+      43.6,
+      18.2
+     ],
+     [
+      59.3,
+      18.2
+     ],
+     [
+      62.4,
+      18.2
+     ]
+    ],
+    "row_hits": [
+     [
+      44,
+      44
+     ],
+     [
+      60,
+      44
+     ],
+     [
+      63,
+      44
+     ]
+    ],
+    "cap_head_h": 24,
+    "cap_field_h": 72,
+    "cap_hit": [
+     44,
+     37
+    ],
+    "cap_lost": 7,
+    "cap_over": 0,
+    "cap_takers": {
+     "option": 7
+    },
+    "cap_box": [
+     43.6,
+     18.2
+    ],
+    "ring": [
+     52,
+     26.2
+    ]
+   }
+  },
+  "mark": {
+   "line_plain": 18.2,
+   "line_mark": 18.2,
+   "field_plain": 86.4,
+   "field_mark": 86.4,
+   "mark": [
+    20,
+    20
+   ],
+   "mark_top_to_line_top": -0.9,
+   "words_x": 26,
+   "mark_x": 0,
+   "long_plain": 36.4,
+   "long_mark": 54.6,
+   "long_field_plain": 104.6,
+   "long_field_mark": 122.8,
+   "long_lines_mark": 3,
+   "long_second_line_x": 26,
+   "group_plain": 18.2,
+   "group_mark": 18.2,
+   "group_field_plain": 130.4,
+   "group_field_mark": 130.4,
+   "hint": 16.8,
+   "hint_field": 85,
+   "filled_field": 64.2,
+   "font": "13px/600 rgb(20, 20, 20)",
+   "stroke": "rgb(20, 20, 20)",
+   "messages": [
+    "Enter a recipe name.",
+    "Enter a version name.",
+    "Enter a version name.",
+    "Enter a temperature, such as −6, or leave blank.",
+    "Enter a temperature, such as −6, or leave blank.",
+    "Required",
+    "Required",
+    "Enter a version name.",
+    "Enter a temperature, such as −6, or leave blank.",
+    "Enter the date you churned.",
+    "Enter a version name.",
+    "Required",
+    "Required",
+    "Required"
+   ],
+   "tags": [
+    "A · as approved: no mark | ",
+    "B · the exclamation mark leadsproposed · open | ",
+    "Invalid | ",
+    "Invalid | Sample message; a prose field has no error of its own today."
+   ]
+  },
+  "fold": {
+   "built_text": "BatchHidechurned 2 Aug 2026",
+   "target_text": "Batch Hide churned 2 Aug 2026",
+   "max_shift": 0,
+   "row": [
+    350,
+    44
+   ],
+   "all_text": [
+    "BatchHidechurned 2 Aug 2026",
+    "Batch Hide churned 2 Aug 2026",
+    "Batch Show churned 2 Aug 2026",
+    "Batch Hide",
+    "Batch Hide churned 2 Aug 2026",
+    "Batch Hide churned 2 Aug 2026",
+    "Batch Hide churned 2 Aug 2026"
+   ],
+   "playwright_names": [
+    "Batch, Hide, churned 2 Aug 2026",
+    "Batch, Hide, churned 2 Aug 2026"
+   ],
+   "built_name": "Batch, Hide, churned 2 Aug 2026",
+   "target_name": "Batch, Hide, churned 2 Aug 2026",
+   "name_source": "Playwright aria snapshot",
+   "sheet_built_text": "BalanceHide",
+   "sheet_target_text": "Balance Hide",
+   "sheet_max_shift": 0,
+   "sheet_all_text": [
+    "BalanceHide",
+    "BalanceShow",
+    "Watch forHide",
+    "Balance Hide",
+    "Balance Hide",
+    "BalanceHide"
+   ],
+   "sheet_playwright_names": [
+    "Balance, Hide",
+    "Balance, Show",
+    "Watch for, Hide",
+    "Balance, Hide",
+    "Balance, Hide",
+    "Balance, Hide"
+   ]
+  },
+  "title": {
+   "text": "This device",
+   "box": [
+    183.9,
+    39.1
+   ],
+   "radius": "4px",
+   "outline": "2px solid rgb(20, 20, 20) off 2px",
+   "tabindex": "-1",
+   "says": [
+    "The ink ring. Only when the app puts focus there: on arrival at a new page (the Page title) or after an action. A heading is not a Tab stop.",
+    "On arrival at a new page the Page title takes focus (Mark, 2026-11-29). For pages new in v2.1; built pages are tracked by bug-keyboard-focus-and-structure-holes-v2."
+   ],
+   "ring": [
+    192.3,
+    47.2
+   ]
+  }
+ },
+ "chromium": {
+  "hit": {
+   "A": {
+    "box": [
+     43.5,
+     18.2
+    ],
+    "hit": [
+     44,
+     19
+    ],
+    "row_letters": 20,
+    "row_letters_2": 20,
+    "row_h": 18.2,
+    "row_hit_gap": 11,
+    "row_boxes": [
+     [
+      43.5,
+      18.2
+     ],
+     [
+      58.6,
+      18.2
+     ],
+     [
+      63.2,
+      18.2
+     ]
+    ],
+    "row_hits": [
+     [
+      44,
+      19
+     ],
+     [
+      58,
+      19
+     ],
+     [
+      63,
+      19
+     ]
+    ],
+    "cap_head_h": 24,
+    "cap_field_h": 72,
+    "cap_hit": [
+     43,
+     19
+    ],
+    "cap_lost": 7,
+    "cap_over": 0,
+    "cap_takers": {
+     "lb-cell": 1.25,
+     "lb-stage": 8,
+     "sc-head": 5.5,
+     "sc-field": 3.25,
+     "option": 7
+    },
+    "cap_box": [
+     43.5,
+     18.2
+    ],
+    "ring": [
+     52.4,
+     26.2
+    ]
+   },
+   "B": {
+    "box": [
+     44,
+     44
+    ],
+    "hit": [
+     44,
+     44
+    ],
+    "row_letters": 20.3,
+    "row_letters_2": 20,
+    "row_h": 44,
+    "row_hit_gap": 12,
+    "row_boxes": [
+     [
+      44,
+      44
+     ],
+     [
+      58.6,
+      44
+     ],
+     [
+      63.2,
+      44
+     ]
+    ],
+    "row_hits": [
+     [
+      44,
+      44
+     ],
+     [
+      58,
+      44
+     ],
+     [
+      63,
+      44
+     ]
+    ],
+    "cap_head_h": 44,
+    "cap_field_h": 92,
+    "cap_hit": [
+     44,
+     44
+    ],
+    "cap_lost": 0,
+    "cap_over": 0,
+    "cap_takers": {
+     "sc-field": 0.25
+    },
+    "cap_box": [
+     44,
+     44
+    ],
+    "ring": [
+     52,
+     52
+    ]
+   },
+   "C": {
+    "box": [
+     43.5,
+     18.2
+    ],
+    "hit": [
+     44,
+     44
+    ],
+    "row_letters": 20,
+    "row_letters_2": 20,
+    "row_h": 18.2,
+    "row_hit_gap": 11,
+    "row_boxes": [
+     [
+      43.5,
+      18.2
+     ],
+     [
+      58.6,
+      18.2
+     ],
+     [
+      63.2,
+      18.2
+     ]
+    ],
+    "row_hits": [
+     [
+      44,
+      44
+     ],
+     [
+      59,
+      44
+     ],
+     [
+      64,
+      44
+     ]
+    ],
+    "cap_head_h": 24,
+    "cap_field_h": 72,
+    "cap_hit": [
+     44,
+     37
+    ],
+    "cap_lost": 7,
+    "cap_over": 0,
+    "cap_takers": {
+     "option": 7
+    },
+    "cap_box": [
+     43.5,
+     18.2
+    ],
+    "ring": [
+     52.4,
+     26.2
+    ]
+   }
+  },
+  "mark": {
+   "line_plain": 18.2,
+   "line_mark": 18.2,
+   "field_plain": 86.4,
+   "field_mark": 86.4,
+   "mark": [
+    20,
+    20
+   ],
+   "mark_top_to_line_top": -0.9,
+   "words_x": 26,
+   "mark_x": 0,
+   "long_plain": 36.4,
+   "long_mark": 36.4,
+   "long_field_plain": 104.6,
+   "long_field_mark": 104.6,
+   "long_lines_mark": 2,
+   "long_second_line_x": 26,
+   "group_plain": 18.2,
+   "group_mark": 18.2,
+   "group_field_plain": 130.4,
+   "group_field_mark": 130.4,
+   "hint": 16.8,
+   "hint_field": 85,
+   "filled_field": 64.2,
+   "font": "13px/600 rgb(20, 20, 20)",
+   "stroke": "rgb(20, 20, 20)",
+   "messages": [
+    "Enter a recipe name.",
+    "Enter a version name.",
+    "Enter a version name.",
+    "Enter a temperature, such as −6, or leave blank.",
+    "Enter a temperature, such as −6, or leave blank.",
+    "Required",
+    "Required",
+    "Enter a version name.",
+    "Enter a temperature, such as −6, or leave blank.",
+    "Enter the date you churned.",
+    "Enter a version name.",
+    "Required",
+    "Required",
+    "Required"
+   ],
+   "tags": [
+    "A · as approved: no mark | ",
+    "B · the exclamation mark leadsproposed · open | ",
+    "Invalid | ",
+    "Invalid | Sample message; a prose field has no error of its own today."
+   ]
+  },
+  "fold": {
+   "built_text": "BatchHidechurned 2 Aug 2026",
+   "target_text": "Batch Hide churned 2 Aug 2026",
+   "max_shift": 0,
+   "row": [
+    350,
+    44
+   ],
+   "all_text": [
+    "BatchHidechurned 2 Aug 2026",
+    "Batch Hide churned 2 Aug 2026",
+    "Batch Show churned 2 Aug 2026",
+    "Batch Hide",
+    "Batch Hide churned 2 Aug 2026",
+    "Batch Hide churned 2 Aug 2026",
+    "Batch Hide churned 2 Aug 2026"
+   ],
+   "playwright_names": [
+    "Batch, Hide, churned 2 Aug 2026",
+    "Batch, Hide, churned 2 Aug 2026"
+   ],
+   "built_name": "Batch, Hide, churned 2 Aug 2026",
+   "target_name": "Batch, Hide, churned 2 Aug 2026",
+   "name_source": "Chrome accessibility tree",
+   "sheet_built_text": "BalanceHide",
+   "sheet_target_text": "Balance Hide",
+   "sheet_max_shift": 0,
+   "sheet_all_text": [
+    "BalanceHide",
+    "BalanceShow",
+    "Watch forHide",
+    "Balance Hide",
+    "Balance Hide",
+    "BalanceHide"
+   ],
+   "sheet_playwright_names": [
+    "Balance, Hide",
+    "Balance, Show",
+    "Watch for, Hide",
+    "Balance, Hide",
+    "Balance, Hide",
+    "Balance, Hide"
+   ],
+   "sheet_ax_names": [
+    "Watch for, Hide",
+    "Balance, Hide",
+    "Balance, Show",
+    "Balance, Hide",
+    "Balance, Hide",
+    "Balance, Hide"
+   ]
+  },
+  "title": {
+   "text": "This device",
+   "box": [
+    183.7,
+    39.1
+   ],
+   "radius": "4px",
+   "outline": "2px solid rgb(20, 20, 20) off 2px",
+   "tabindex": "-1",
+   "says": [
+    "The ink ring. Only when the app puts focus there: on arrival at a new page (the Page title) or after an action. A heading is not a Tab stop.",
+    "On arrival at a new page the Page title takes focus (Mark, 2026-11-29). For pages new in v2.1; built pages are tracked by bug-keyboard-focus-and-structure-holes-v2."
+   ],
+   "ring": [
+    192.7,
+    48.2
+   ]
+  }
+ }
+}

@@ -128,4 +128,32 @@ describe('the /components page', () => {
     }
     unmount();
   });
+
+  it('the live State block shows its Result line and moves focus to its Lead when Send now is pressed', () => {
+    const { container, unmount } = mountPage();
+    const live = container.querySelector('[data-live="state-live"]');
+    expect(live).not.toBeNull();
+    expect(live.closest('[inert]')).toBeNull();
+    expect(live.querySelector('.sc-result')).toBeNull();
+    const send = live.querySelector('button');
+    expect(send.textContent).toBe('Send now');
+    act(() => send.click());
+    const result = live.querySelector('.sc-result');
+    expect(result).not.toBeNull();
+    expect(result.textContent).toBe('No connection. Changes stay on this device.');
+    expect(document.activeElement).toBe(live.querySelector('.sc-lead'));
+    expect(document.activeElement.textContent).toBe('Offline');
+    unmount();
+  });
+
+  it('the State block and Result line stills carry the board cells 0 to 7 and 0 to 5', () => {
+    const { container, unmount } = mountPage();
+    for (let i = 0; i < 8; i += 1) {
+      expect(container.querySelector(`[data-board-cell="page-pieces/State block/${i}"]`), `State block cell ${i}`).not.toBeNull();
+    }
+    for (let i = 0; i < 6; i += 1) {
+      expect(container.querySelector(`[data-board-cell="page-pieces/Result line/${i}"]`), `Result line cell ${i}`).not.toBeNull();
+    }
+    unmount();
+  });
 });

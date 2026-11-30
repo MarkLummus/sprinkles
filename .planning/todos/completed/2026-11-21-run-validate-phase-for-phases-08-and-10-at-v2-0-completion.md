@@ -27,3 +27,10 @@ phase 12. Until then the two W009 warnings are expected.
 When v2.0 completion starts (`/gsd-audit-milestone` or `/gsd-complete-milestone`), run
 `/gsd-validate-phase 08` and `/gsd-validate-phase 10` first, then re-run `/gsd-health` and confirm
 both W009 warnings are gone.
+
+## Retired, not run (2026-11-29)
+
+Not done and not to be done. `/gsd-validate-phase` is disabled in config and Mark said to leave
+validation off (2026-11-28), so neither phase was validated. The two W009 warnings from
+`/gsd-health` for Phases 08 and 10 are expected and stay. The file is moved out of pending so it
+stops being matched against new phases; "completed" here means closed, not carried out.

@@ -96,6 +96,13 @@
   gap: var(--gap-m);
 }
 
+/* The board's inline display:inline-flex;gap:12px on the five marks at the lead line's size. It stays out of
+   the library. */
+.cp-marks {
+  display: inline-flex;
+  gap: var(--gap-s);
+}
+
 /* The sheet-looks board's stage (.lb-stage--sheet): Sheet ground under a Sheet-look link, and the plain
    paragraph the board sets round it (margin 0, the Sheet's body size, 1.4 leading, Sheet ink). */
 .cp-stage--sheet {

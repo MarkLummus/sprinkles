@@ -1,6 +1,7 @@
 /* The Bar status item (Phase 13). Ported from sketch 018's actions-and-places.html (the .sc .sc-status
    rules), the .sc ancestor dropped; every value reads a token. The item is an <a>, so app.css's button:hover
-   does not reach it, but its `a` rule (colour, underline) does: .sc-status sets both.
+   does not reach it, but its `a` rule (colour, underline and the underline's offset) does: .sc-status sets
+   all three.
 
    The board's .is-current becomes [aria-current="page"] and .is-attention becomes [data-status="attention"].
    When states hold at once the look is fixed by specificity, never by the order the rules stand in: hover and
@@ -24,6 +25,7 @@
   line-height: normal;
   white-space: nowrap;
   text-decoration: none;
+  text-underline-offset: auto;
   cursor: pointer;
 }
 

@@ -7,6 +7,8 @@ import { Button } from './library/Button.jsx';
 import { Body } from './library/Body.jsx';
 import { Heading } from './library/Heading.jsx';
 import { TextLink } from './library/TextLink.jsx';
+import { StatusMark } from './library/StatusMark.jsx';
+import { BarStatusItem } from './library/BarStatusItem.jsx';
 
 const BOARD = 'actions-and-places';
 // The board's two no-break spaces between buttons in a row of real words.
@@ -215,6 +217,125 @@ function LinkSection() {
   );
 }
 
+// The board's Bar status item section, "with its five Status marks": the marks alone (cells 0 to 4) and
+// at the lead line's size (cell 5), the five meanings, the two-phrase lines, and the states. Cells 23 to
+// 26 (the item placed in the shell bar at 1366) are not drawn: placement is Phase 17 and the bar does
+// not change here. The item is pure (D-17): each is the library item with fixed props, and every word is
+// the board's (D-16). Every destination is /components itself (A11).
+function StatusSection() {
+  const section = 'Bar status item, with its five Status marks';
+  const to = '/components';
+  const marks = [
+    ['Tick', 'up-to-date'],
+    ['Open circle', 'waiting'],
+    ['Arrow up', 'sending'],
+    ['Circle with slash', 'offline'],
+    ['Exclamation mark', 'attention'],
+  ];
+  const item = (state, words, props) => (
+    <BarStatusItem to={to} state={state} {...props}>
+      {words}
+    </BarStatusItem>
+  );
+  return (
+    <section className="cp-sec" data-board-sec={section}>
+      <Heading kind="block">{section}</Heading>
+      <p className="cp-sub">Status mark · five shapes</p>
+      <div className="cp-row">
+        {marks.map(([tag, kind], index) => (
+          <Still key={kind} section={section} index={index} tag={tag}>
+            <StatusMark kind={kind} />
+          </Still>
+        ))}
+        <Still section={section} index={5} tag="In the State block, beside the lead line">
+          <span className="cp-marks">
+            {marks.map(([, kind]) => (
+              <StatusMark key={kind} kind={kind} lead />
+            ))}
+          </span>
+        </Still>
+      </div>
+      <p className="cp-sub">The five meanings</p>
+      <div className="cp-row">
+        <Still section={section} index={6} tag="Up to date">
+          {item('up-to-date', 'Up to date')}
+        </Still>
+        <Still section={section} index={7} tag="Changes waiting">
+          {item('waiting', '3 changes waiting')}
+        </Still>
+        <Still section={section} index={8} tag="Sending">
+          {item('sending', 'Sending')}
+        </Still>
+        <Still section={section} index={9} tag="Offline">
+          {item('offline', 'Offline')}
+        </Still>
+        <Still section={section} index={10} tag="Needs attention">
+          {item('attention', 'Sign in again')}
+        </Still>
+      </div>
+      <p className="cp-sub">Two phrases</p>
+      <div className="cp-row">
+        <Still section={section} index={11} tag="State and waiting count">
+          {item('offline', 'Offline · 3 waiting')}
+        </Still>
+        <Still section={section} index={12} tag="State and update">
+          {item('up-to-date', 'Up to date · Update ready')}
+        </Still>
+        <Still section={section} index={13} tag="Attention and count">
+          {item('attention', 'Sign in again · 3 waiting')}
+        </Still>
+        <Still section={section} index={14} tag="The longest">
+          {item('attention', '3 things to look at · 12 waiting')}
+        </Still>
+      </div>
+      <p className="cp-sub">States</p>
+      <div className="cp-row">
+        <Still section={section} index={15} tag="Rest">
+          {item('waiting', '3 changes waiting')}
+        </Still>
+        <Still section={section} index={16} tag="Hover">
+          {item('waiting', '3 changes waiting', { 'data-state': 'hover' })}
+        </Still>
+        <Still section={section} index={17} tag="Pressed">
+          {item('waiting', '3 changes waiting', { 'data-state': 'pressed' })}
+        </Still>
+        <Still section={section} index={18} tag="Focus">
+          {item('waiting', '3 changes waiting', { 'data-state': 'focus' })}
+        </Still>
+        <Still section={section} index={19} tag="Current">
+          {item('waiting', '3 changes waiting', { current: true })}
+        </Still>
+        <Still section={section} index={20} tag="Attention">
+          {item('attention', 'Update needed')}
+        </Still>
+        <Still section={section} index={21} tag="Attention, focus">
+          {item('attention', 'Update needed', { 'data-state': 'focus' })}
+        </Still>
+        <Still section={section} index={22} tag="Attention, current">
+          {item('attention', "Couldn't send", { current: true })}
+        </Still>
+      </div>
+      <div className="cp-row">
+        <Live tag="Live waiting">
+          <BarStatusItem data-live="status-waiting" to={to} state="waiting">
+            3 changes waiting
+          </BarStatusItem>
+        </Live>
+        <Live tag="Live attention">
+          <BarStatusItem data-live="status-attention" to={to} state="attention">
+            Update needed
+          </BarStatusItem>
+        </Live>
+        <Live tag="Live current">
+          <BarStatusItem data-live="status-current" to={to} state="waiting" current>
+            3 changes waiting
+          </BarStatusItem>
+        </Live>
+      </div>
+    </section>
+  );
+}
+
 export function ComponentsActions() {
   const filled = 'Button · Filled';
   const outline = 'Button · Outline';
@@ -280,6 +401,7 @@ export function ComponentsActions() {
       </section>
       <WordSection />
       <LinkSection />
+      <StatusSection />
     </section>
   );
 }

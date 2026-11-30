@@ -52,6 +52,29 @@ export default {
         { id: 'link-back', rest: 13, hover: 14, pressed: 15, focus: 16 },
       ],
     },
+    {
+      title: 'Bar status item, with its five Status marks',
+      cells: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22],
+      notTargets: [
+        { cell: 23, reason: 'the item placed in the shell bar at 1366: placement is Phase 17 (SYNC-05); the bar does not change in Phase 13' },
+        { cell: 24, reason: 'the item placed in the shell bar at 1366: placement is Phase 17 (SYNC-05); the bar does not change in Phase 13' },
+        { cell: 25, reason: 'the item placed in the shell bar at 1366: placement is Phase 17 (SYNC-05); the bar does not change in Phase 13' },
+        { cell: 26, reason: 'the item placed in the shell bar at 1366: placement is Phase 17 (SYNC-05); the bar does not change in Phase 13' },
+      ],
+      // A Current item under the pointer keeps cell 19's look: hover and current share the subtle surface and
+      // the weight stays 600. The board draws no "Current, pressed" cell; 13-10's box-stability test holds it.
+      live: [
+        { id: 'status-waiting', rest: 15, hover: 16, pressed: 17, focus: 18 },
+        { id: 'status-attention', rest: 20, focus: 21 },
+        { id: 'status-current', rest: 19, hover: 19 },
+      ],
+    },
   ],
-  notTargets: [],
+  notTargets: [
+    { title: 'Place · as built', reason: 'the Place is drawn from the shell as built and not built in v2.1, README decision 10' },
+    {
+      title: 'Tokens to add in Phase 13 · the only values on the four boards that tokens.css does not carry',
+      reason: 'a table of tokens, which tokens.css carries; not a control',
+    },
+  ],
 };

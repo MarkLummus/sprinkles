@@ -81,14 +81,21 @@ describe('the /components page', () => {
     unmount();
   });
 
-  it('every link on the page leads to /components itself, and the Current stills are spans with no tab stop (A11)', () => {
+  it('every link on the page leads to /components itself, and the Current text links are spans with no tab stop (A11)', () => {
     const { container, unmount } = mountPage();
     const anchors = container.querySelectorAll('a');
     expect(anchors.length).toBeGreaterThan(0);
     for (const anchor of anchors) expect(anchor.getAttribute('href')).toBe('/components');
     const current = container.querySelectorAll('[aria-current="page"]');
     expect(current.length).toBeGreaterThan(0);
+    // A Current text link is a span with no tab stop. The Bar status item is the exception: on its own page
+    // it stays a link (the board draws it so, and it leads to its page), carrying aria-current and a tab stop.
     for (const node of current) {
+      if (node.hasAttribute('data-status')) {
+        expect(node.tagName).toBe('A');
+        expect(node.getAttribute('tabindex')).toBe('0');
+        continue;
+      }
       expect(node.tagName).toBe('SPAN');
       expect(node.hasAttribute('tabindex')).toBe(false);
     }
@@ -104,6 +111,19 @@ describe('the /components page', () => {
       expect(container.querySelector(`[data-board-cell="sheet-looks/Link · Sheet look/${i}"]`), `Sheet cell ${i}`).not.toBeNull();
     }
     for (const id of ['word-clear', 'link-standalone', 'link-inline', 'link-inline-wrapped', 'link-back', 'link-sheet']) {
+      expect(container.querySelectorAll(`[data-live="${id}"]`), id).toHaveLength(1);
+    }
+    unmount();
+  });
+
+  it('the Bar status item stills carry the board cells 0 to 22, and each live item is drawn once (the cells placed in the shell bar, 23 to 26, are not)', () => {
+    const { container, unmount } = mountPage();
+    const section = 'Bar status item, with its five Status marks';
+    for (let i = 0; i <= 22; i += 1) {
+      expect(container.querySelector(`[data-board-cell="actions-and-places/${section}/${i}"]`), `Bar status cell ${i}`).not.toBeNull();
+    }
+    expect(container.querySelector(`[data-board-cell="actions-and-places/${section}/23"]`)).toBeNull();
+    for (const id of ['status-waiting', 'status-attention', 'status-current']) {
       expect(container.querySelectorAll(`[data-live="${id}"]`), id).toHaveLength(1);
     }
     unmount();

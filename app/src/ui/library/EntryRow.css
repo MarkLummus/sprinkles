@@ -1,0 +1,35 @@
+/* The library Entry list and Entry row (Phase 13). Ported from sketch 018's page-pieces.html (.sc
+   .sc-entries, .sc-entry, .sc-entry__what and .sc-entry__acts), the .sc ancestor dropped; every value
+   reads a token. */
+.sc-entries {
+  width: var(--app-col-page);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: var(--app-rule-row) solid var(--app-divider);
+}
+
+.sc-entry {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: var(--gap-m);
+  padding: var(--gap-s) 0;
+  border-top: var(--app-rule-row) solid var(--app-divider);
+  font-family: var(--face-grotesk);
+}
+
+.sc-entry__what {
+  margin: 0;
+  font-size: var(--app-notebook-size-body);
+  font-weight: 600;
+  line-height: var(--app-notebook-desc-leading);
+  color: var(--app-text);
+}
+
+.sc-entry__acts {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-m);
+}

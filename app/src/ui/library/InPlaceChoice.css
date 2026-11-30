@@ -1,0 +1,25 @@
+/* The library In-place choice (Phase 13). Ported from sketch 018's page-pieces.html (.sc .sc-choice,
+   .sc-choice__warn and .sc-choice__warn .sc-mark), the .sc ancestor dropped; every value reads a token. */
+.sc-choice {
+  box-sizing: border-box;
+  width: var(--app-col-page);
+  margin-top: var(--gap-s);
+  padding: var(--gap-m);
+  border: var(--app-rule-row) solid var(--app-divider);
+  border-radius: var(--app-radius-control);
+  font-family: var(--face-grotesk);
+}
+
+.sc-choice__warn {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gap-xs);
+  margin: var(--gap-xs) 0 0;
+  font-size: var(--app-notebook-size-body);
+  line-height: var(--app-notebook-desc-leading);
+  color: var(--app-text);
+}
+
+.sc-choice__warn .sc-mark {
+  margin-top: var(--gap-hair);
+}

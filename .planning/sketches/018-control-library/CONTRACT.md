@@ -1,6 +1,6 @@
 # Sketch 018: structural contract
 
-**APPROVED 2026-11-29** by Mark (`look-v21-control-library-settled`, `decide-v21-lib-sheet-link-and-fold-states`, and the `decide-v21-lib-...` rows of the same day). `README.md` holds the decision log.
+**APPROVED 2026-11-29** by Mark (`look-v21-control-library-settled`, `decide-v21-lib-sheet-link-and-fold-states`, and the `decide-v21-lib-...` rows of the same day). `README.md` holds the decision log. Revised the same day for the five fixes from the critique review (README decisions 26 to 30; canvas version 607).
 
 Read with the files themselves. Their markup and inlined CSS are the authority; this note names what they hold so a planner, a checker and UAT cite one source.
 
@@ -9,8 +9,9 @@ Figures are Playwright WebKit with a coarse pointer at 1366, checked in Chrome. 
 ## 1. What is a target and what is not
 
 - Targets: every panel drawn with the library's own classes (`.sc-...`), in each state shown.
-- Not targets: panels tagged "as built" under "The App's three drawings today", "As built · square" style comparisons, and "For comparison only". They show the difference.
-- Drawn from the build and not changed in v2.1: the Place, the Page notice, the Sheet's Heading. The Fold row panels use the build's own markup with the library's hover, pressed and App focus ring drawn over it; the built fold rows on existing pages do not change in v2.1 (COMP-04).
+- Not targets: panels tagged "as built" under "The App's three drawings today", "As built · square" style comparisons, and "For comparison only". They show the difference. Nor is any panel tagged "proposed · open": those are options of two questions Mark has not answered (README, "Open").
+- Drawn from the build and not changed in v2.1: the Place, the Page notice, the Sheet's Heading. The Fold row panels are drawn from the build's markup under the built stylesheet, with the library's hover, pressed and App focus ring drawn over it (the next line says what the library's markup changes); the built fold rows on existing pages do not change in v2.1 (COMP-04).
+- The Fold row's markup: the panels tagged "as built" hold the build's heading-with-button markup, and that markup is not the target. The library's Fold row must not read out its heading and its button as one string ("BatchHide"): the label, the control word and the slot are kept apart in the heading's text. Drawn in the fold panels not tagged "as built", with a space between the parts; it looks the same (measured in both engines: largest difference 0px). The heading's accessible name is "Batch, Hide, churned 2 Aug 2026" in both markups (Chrome's accessibility tree; no screen reader run).
 - Built in Phase 13: only the controls a v2.1 page uses (roadmap decision 17): Button (Filled, Outline, Word), Link, Heading, Bar status item, Status mark, State block, In-place choice, Entry row, State panel, Result line, Page notice, Announcer, Reading layout. The form controls on `form-controls.html`, the Fold row and the Place are designed and not built.
 
 ## 2. The looks
@@ -25,6 +26,8 @@ Figures are Playwright WebKit with a coarse pointer at 1366, checked in Chrome. 
 - Hover (fine pointer): a border goes 1 to 2px with the padding giving up the same, so no box changes size; an underline goes 1 to 1.5px; Filled takes `--app-blue-hover`; a Place and the Bar status item take the subtle surface.
 - Pressed (every pointer): Filled takes `--app-blue-pressed`; Outline and the form boxes take the subtle surface with the 2px border; a Place and the Bar status item take `--app-surface-pressed`; a word's underline goes to 2px.
 - Busy: the pressed look held, the label changed. No spinner.
+- Required: the "Required" hint shows only while the field is empty. It goes once the field is filled, and a filled field has no line under it.
+- Caption: no field stands without a visible caption. A step field is a Field like any other.
 - Invalid: the control's border is 2px App ink; the message takes the hint's place, 13/600 in App ink; a checkbox's box takes the 2px ink border; a group (Radio, Segmented) says it in its message only. No red.
 - Sheet-look link: hover underline 1.5px, pressed 2px, Current bold ink with no underline.
 - Fold row, both looks: the control word's underline goes to 1.5px on hover and 2px pressed.
@@ -33,9 +36,10 @@ Figures are Playwright WebKit with a coarse pointer at 1366, checked in Chrome. 
 
 - The ring is 2px ink, 2px off, in both looks. On a link inside a sentence it is 0px off.
 - App look: every ring is rounded. A box, a field, a place or a full row carries the 10px control corner; a word, a link, a focused heading and the box-and-word row of a checkbox, radio or chip carry the 4px word corner, with 4px room each side taken back by an equal negative margin. The Fold row's ring takes the 10px corner with 12px room each side.
+- On arrival at a new page the Page title takes focus. A heading takes focus only when the app puts it there (on arrival, or after an action) and is never a Tab stop. This binds pages new in v2.1; built pages are tracked by `bug-keyboard-focus-and-structure-holes-v2`.
 - Exception: a Segmented option and an Axis mark stop keep the ring of their joined shape (end options 10px outside and square inside; a middle option square).
 - Sheet look: the ring is square.
-- Measured: 40 App rings, 4 of them the exception, none of the other 36 under 4px; 3 Sheet rings at 0px; WebKit and Chrome alike (README, "The ring sweep").
+- Measured: 44 App rings (41 on targets, the focused Page title among them, and 3 on the option panels of the open Word question), 4 of them the exception, none of the other 40 under 4px; 3 Sheet rings at 0px; WebKit and Chrome alike (README, "The ring sweep").
 - Open, not part of this contract: the `:where(:focus-visible)` fallback corner (README, "Open").
 
 ## 5. Tokens to add in Phase 13

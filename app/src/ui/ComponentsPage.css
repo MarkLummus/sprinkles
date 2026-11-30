@@ -1,0 +1,42 @@
+/* The /components page frame (Phase 13). Every class carries the cp- prefix; no selector here names a
+   library (sc-) class, so the page cannot restyle a control (D-11). Every value reads a token. The
+   stage is a flex row like the board's .lb-stage, so a library element is laid out as a flex item
+   exactly as on the board. */
+.cp-page {
+  padding: var(--gap-page);
+  background: var(--app-background);
+  color: var(--app-text);
+  font-family: var(--face-grotesk);
+}
+
+.cp-sec {
+  margin-top: var(--gap-xl);
+  padding-top: var(--gap-s);
+  border-top: var(--rule-hover) solid var(--app-text);
+}
+
+.cp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--gap-l);
+  margin-top: var(--gap-m);
+}
+
+.cp-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gap-xs);
+}
+
+.cp-tag {
+  font-size: var(--app-size-label);
+  color: var(--app-text-secondary);
+}
+
+.cp-stage {
+  display: flex;
+  align-items: center;
+  padding: var(--gap-xs) 0;
+}

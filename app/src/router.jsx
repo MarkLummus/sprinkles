@@ -14,6 +14,7 @@ import { CreationRoute } from './ui/CreationRoute.jsx';
 import { EditRoute } from './ui/EditRoute.jsx';
 import { PageNoticeContext } from './ui/PageNotice.jsx';
 import { DeskOnly } from './ui/DeskOnly.jsx';
+import { ComponentsPage } from './ui/ComponentsPage.jsx';
 
 // A different version, or a different batch of the same version, must be a
 // different page instance (one-pen-rule-leaks.md Evidence 8-9). React
@@ -167,6 +168,8 @@ export const router = createBrowserRouter([
       { path: '/ingredients', Component: IngredientsPlace },
       { path: '/kitchen', element: <Placeholder name="Kitchen" /> },
       { path: '/search', Component: SheetCodeSearch },
+      // Phase 13 (D-13): the component library's page, reached by address only; no link anywhere.
+      { path: '/components', Component: ComponentsPage },
     ],
   },
 ]);

@@ -1,0 +1,24 @@
+/* The library Button (Phase 13). Ported from sketch 018's actions-and-places.html (the .sc .sc-btn
+   rules), the .sc ancestor dropped; every value reads a token. */
+.sc-btn {
+  box-sizing: border-box;
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-min);
+  margin: 0;
+  padding: var(--gap-s) var(--gap-m);
+  border: var(--app-rule-row) solid var(--app-blue-text);
+  border-radius: var(--app-radius-control);
+  background: var(--app-blue-text);
+  color: var(--app-background);
+  font-family: var(--face-grotesk);
+  font-size: var(--app-size-meta);
+  font-weight: 600;
+  line-height: normal;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}

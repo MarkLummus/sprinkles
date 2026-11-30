@@ -15,6 +15,7 @@ import { readAllRules, readCustomProperties, stripCssComments } from './css-sour
 const STYLES_DIR = path.dirname(fileURLToPath(import.meta.url));
 const UI_DIR = path.join(STYLES_DIR, '..', 'ui');
 const DOMAIN_DIR = path.join(STYLES_DIR, '..', 'domain');
+const LIBRARY_DIR = path.join(UI_DIR, 'library');
 
 const CSS_FILE_NAMES = ['tokens.css', 'app.css', 'home.css', 'shell.css', 'notebook.css', 'print.css'];
 
@@ -42,21 +43,38 @@ function stripJsComments(src) {
   return src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
 }
 
+// A test file (a name holding .test.) is not a token reader: it can carry a var() fixture or name a
+// token to prove a rule, and that must neither mark an unread token as read nor fail the resolve check
+// on a fixture string. No token is read only by a test file (checked at d640fb72).
 function jsSourceFiles(dir) {
   return readdirSync(dir)
-    .filter((name) => /\.(js|jsx)$/.test(name))
+    .filter((name) => /\.(js|jsx)$/.test(name) && !name.includes('.test.'))
     .map((name) => ({
       label: `${path.basename(dir)}/${name}`,
       src: stripJsComments(readFileSync(path.join(dir, name), 'utf8')),
     }));
 }
 
-const cssSourceFiles = CSS_FILE_NAMES.map((name) => ({
-  label: name,
-  src: readFileSync(path.join(STYLES_DIR, name), 'utf8'),
-}));
+// The component library's own stylesheets (ui/library/*.css) and the /components page frame
+// (ui/Components*.css) read tokens too, so a var() there that names no token fails the suite.
+const libraryCssSourceFiles = [
+  ...readdirSync(LIBRARY_DIR)
+    .filter((name) => name.endsWith('.css'))
+    .map((name) => ({ label: `ui/library/${name}`, src: readFileSync(path.join(LIBRARY_DIR, name), 'utf8') })),
+  ...readdirSync(UI_DIR)
+    .filter((name) => /^Components.*\.css$/.test(name))
+    .map((name) => ({ label: `ui/${name}`, src: readFileSync(path.join(UI_DIR, name), 'utf8') })),
+];
 
-const jsFiles = [...jsSourceFiles(UI_DIR), ...jsSourceFiles(DOMAIN_DIR)];
+const cssSourceFiles = [
+  ...CSS_FILE_NAMES.map((name) => ({
+    label: name,
+    src: readFileSync(path.join(STYLES_DIR, name), 'utf8'),
+  })),
+  ...libraryCssSourceFiles,
+];
+
+const jsFiles = [...jsSourceFiles(UI_DIR), ...jsSourceFiles(DOMAIN_DIR), ...jsSourceFiles(LIBRARY_DIR)];
 
 // declared: every custom property declared anywhere across the four
 // stylesheets, unioned — app.css's second --gap-page declaration inside its

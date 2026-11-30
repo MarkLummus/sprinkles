@@ -21,9 +21,16 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-// The four components that may hold a raw button, checkbox, radio or select
-// (D-19).
-const SHARED_CONTROL_FILES = ['ui/Button.jsx', 'ui/Checkbox.jsx', 'ui/Radio.jsx', 'ui/Select.jsx'];
+// The components that may hold a raw button, checkbox, radio or select (D-19):
+// the four shared ones, and the library Button (Phase 13, D-05), which holds its
+// own raw button beside them and never renders or imports ui/Button.jsx.
+const SHARED_CONTROL_FILES = [
+  'ui/Button.jsx',
+  'ui/Checkbox.jsx',
+  'ui/Radio.jsx',
+  'ui/Select.jsx',
+  'ui/library/Button.jsx',
+];
 
 // The one exemption, to both rules. A stale entry fails the real-tree test,
 // so it cannot outlive its tag.
@@ -285,7 +292,7 @@ describe('the real tree: raw controls stay inside the shared components', () => 
     .sort();
   const read = (label) => readFileSync(path.join(srcDir, label), 'utf8');
 
-  it('reads the four shared components', () => {
+  it('reads the shared components', () => {
     expect(labels).toEqual(expect.arrayContaining(SHARED_CONTROL_FILES));
   });
 

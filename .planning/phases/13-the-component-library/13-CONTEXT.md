@@ -19,7 +19,7 @@ Not built: the form controls (Field, Text field, Prose field, Menu, Checkbox, Ra
 
 ### Carried forward (locked before this discussion)
 - **D-01:** Sketch 018 is the acceptance target: the four board files, markup and inlined CSS included, with the 33 decisions in its README. Conformance is the built `/components` page and the boards side by side in WebKit at 1366, never prose or a test count.
-- **D-02:** The ten tokens in `CONTRACT.md` §5 are added to `app/src/styles/tokens.css`. Every visual value in the library reads a token; no literal.
+- **D-02:** The ten tokens in `CONTRACT.md` §5 are added to `app/src/styles/tokens.css`. Every visual value in the library reads a token; no literal. **Exception A6, 2026-11-30 (Mark, at plan review; copied here from 13-04-PLAN.md "Approved exception (Mark, 2026-11-30)" and 13-05-PLAN.md, and from commit a4867ac1, which recorded it):** outside the library, the `/components` page's own `ComponentsPage.css` declares three page-only widths for the boards' inline `max-width` values, `--cp-specimen-w-300`, `--cp-specimen-w-250` and `--cp-specimen-w-420`, each once and read only by a `cp-` wrapper; none in the library or `tokens.css`, and no fourth.
 - **D-03:** Every interactive library component carries a literal `tabIndex={0}` and passes `app/src/ui/tabindex-scan.test.js` (D-19). The `/components` page is Tab-walked on the iPad from the production build (build + `preview --host`), with steps walked in Playwright WebKit first.
 - **D-04:** No disabled state. Hover, pressed, busy, focus and the Round Ring Rule are as the contract states (§3, §4). On arrival at a new page the Page title takes focus; a heading is never a Tab stop.
 

@@ -1,0 +1,27 @@
+/* The library State block (Phase 13). Ported from sketch 018's page-pieces.html (the .sc .sc-state,
+   .sc-state__words and their .sc-body and .sc-result rules), the .sc ancestor dropped; every value reads
+   a token. The lead-size mark's own rule is in StatusMark.css, which the mark imports. */
+.sc-state {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  column-gap: var(--gap-m);
+  width: var(--app-col-page);
+  padding: var(--gap-m);
+  border: var(--app-rule-row) solid var(--app-text);
+  border-radius: var(--app-radius-control);
+  font-family: var(--face-grotesk);
+}
+
+.sc-state__words {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sc-state__words .sc-body {
+  margin-top: var(--gap-hair);
+}
+
+.sc-state__words .sc-result {
+  margin-top: var(--gap-xs);
+}

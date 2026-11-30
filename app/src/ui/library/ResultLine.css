@@ -1,0 +1,17 @@
+/* The library Result line (Phase 13). Ported from sketch 018's page-pieces.html (the .sc .sc-result,
+   .sc-advice and .sc-advice .sc-body rules), the .sc ancestor dropped; every value reads a token. */
+.sc-result {
+  margin: 0;
+  font-family: var(--face-grotesk);
+  font-size: var(--app-size-meta);
+  line-height: var(--sheet-leading-helper);
+  color: var(--app-text);
+}
+
+.sc-advice {
+  max-width: var(--measure-prose);
+}
+
+.sc-advice .sc-body {
+  margin-top: var(--gap-hair);
+}

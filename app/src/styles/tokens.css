@@ -598,4 +598,7 @@
   --focus-outline-offset-inline: 0px;
   /* The Bar status item's pressed surface (CONTRACT section 5), read by BarStatusItem.css. */
   --app-surface-pressed: var(--app-divider);
+  /* The State block's width (CONTRACT section 5), read by StateBlock.css. All eleven of the contract's
+     tokens are declared. */
+  --app-col-page: 640px;
 }

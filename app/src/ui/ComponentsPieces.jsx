@@ -6,9 +6,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Body } from './library/Body.jsx';
 import { Button } from './library/Button.jsx';
+import { EntryList, EntryRow } from './library/EntryRow.jsx';
 import { Heading, Section } from './library/Heading.jsx';
+import { InPlaceChoice } from './library/InPlaceChoice.jsx';
 import { ResultLine } from './library/ResultLine.jsx';
 import { StateBlock } from './library/StateBlock.jsx';
+import { TextLink } from './library/TextLink.jsx';
 
 const BOARD = 'page-pieces';
 
@@ -193,6 +196,223 @@ function StateBlockSection() {
   );
 }
 
+const SIGNED_IN = 'Signed in as name@example.com';
+const QUESTION = "Keep this device's copy?";
+const UNSENT = { mark: 'attention', text: '3 changes have not been sent. They stay on this device only.' };
+const NO_CONNECTION = { mark: 'offline', text: 'No connection. This device signs out fully when it next connects.' };
+
+// The board's context of every In-place choice cell: the result line, then the Sign out button that asked.
+function SignOutAsker({ children }) {
+  return (
+    <div className="cp-w640">
+      <div className="cp-above">
+        <ResultLine>{SIGNED_IN}</ResultLine>
+      </div>
+      <Button variant="outline">Sign out</Button>
+      {children}
+    </div>
+  );
+}
+
+// Live: Sign out opens the choice under it and the question takes focus; each of its three Buttons closes
+// it and returns focus to Sign out. A11: nothing is signed out here.
+function LiveChoice() {
+  const [open, setOpen] = useState(false);
+  const signOutRef = useRef(null);
+  const close = () => {
+    setOpen(false);
+    signOutRef.current?.focus();
+  };
+  return (
+    <div className="cp-w640" data-live="choice-live">
+      <div className="cp-above">
+        <ResultLine>{SIGNED_IN}</ResultLine>
+      </div>
+      <Button variant="outline" ref={signOutRef} onClick={() => setOpen(true)}>
+        Sign out
+      </Button>
+      {open ? (
+        <InPlaceChoice question={QUESTION} warnings={[UNSENT, NO_CONNECTION]}>
+          <Button variant="outline" onClick={close}>
+            Cancel
+          </Button>
+          <Button onClick={close}>Sign out and keep copy</Button>
+          <Button variant="outline" onClick={close}>
+            Remove copy and 3 unsent changes
+          </Button>
+        </InPlaceChoice>
+      ) : null}
+    </div>
+  );
+}
+
+function InPlaceChoiceSection() {
+  const section = 'In-place choice';
+  return (
+    <section className="cp-sec" data-board-sec={section}>
+      <Heading kind="block">{section}</Heading>
+      <div className="cp-row">
+        <Still section={section} index={0} tag="Closed">
+          <div className="cp-w640">
+            <div className="cp-above">
+              <ResultLine>{SIGNED_IN}</ResultLine>
+            </div>
+            <Button variant="outline">Sign out</Button>
+          </div>
+        </Still>
+        <Still section={section} index={1} tag="Open, without warning line">
+          <SignOutAsker>
+            <InPlaceChoice question={QUESTION} questionState="focus">
+              <Button variant="outline">Cancel</Button>
+              <Button>Sign out and keep copy</Button>
+              <Button variant="outline">Sign out and remove copy</Button>
+            </InPlaceChoice>
+          </SignOutAsker>
+        </Still>
+      </div>
+      <div className="cp-row">
+        <Still section={section} index={2} tag="Open, with warning line">
+          <SignOutAsker>
+            <InPlaceChoice question={QUESTION} questionState="focus" warnings={[UNSENT]}>
+              <Button variant="outline">Cancel</Button>
+              <Button>Sign out and keep copy</Button>
+              <Button variant="outline">Remove copy and 3 unsent changes</Button>
+            </InPlaceChoice>
+          </SignOutAsker>
+        </Still>
+        <Still section={section} index={3} tag="Open, with two lines">
+          <SignOutAsker>
+            <InPlaceChoice question={QUESTION} questionState="focus" warnings={[UNSENT, NO_CONNECTION]}>
+              <Button variant="outline">Cancel</Button>
+              <Button>Sign out and keep copy</Button>
+              <Button variant="outline">Remove copy and 3 unsent changes</Button>
+            </InPlaceChoice>
+          </SignOutAsker>
+        </Still>
+      </div>
+      <div className="cp-row">
+        <Live tag="Live, press Sign out: the choice opens and its question takes focus; Cancel returns focus here">
+          <LiveChoice />
+        </Live>
+      </div>
+    </section>
+  );
+}
+
+const ENTRIES = [
+  { id: 'a', what: 'Batch 12 Nov, Pineapple', happened: 'Changed on two devices. Last change was kept. Other copy is saved.', open: 'Open batch' },
+  { id: 'b', what: 'Pineapple, version 2', happened: 'Edit arrived late. Version 2 has a batch, so it stays as it was. Edit is saved as copy.', open: 'Open version' },
+  { id: 'c', what: 'Batch 9 Nov, Mexican Chocolate', happened: 'Could not be sent. Everything else went. It is still on this device.', open: 'Open batch' },
+  { id: 'd', what: 'Batch 2 Nov, Olive Oil Ice Cream, circulator', happened: 'Changed on two devices. Last change was kept. Other copy is saved.', open: 'Open batch' },
+  { id: 'e', what: 'Coconut, version 2', happened: 'Edit arrived late. Version 2 has a batch, so it stays as it was. Edit is saved as copy.', open: 'Open version' },
+];
+
+// Every link on /components leads to /components itself (A11).
+const TO = '/components';
+
+function EntryRows({ rows, focusId, clear = false }) {
+  return (
+    <EntryList>
+      {rows.map((row) => (
+        <EntryRow
+          key={row.id}
+          what={row.what}
+          happened={row.happened}
+          actions={
+            <>
+              <TextLink to={TO} data-state={row.id === focusId ? 'focus' : undefined}>
+                {row.open}
+              </TextLink>
+              {clear ? <Button variant="word">Clear</Button> : null}
+            </>
+          }
+        />
+      ))}
+    </EntryList>
+  );
+}
+
+// Live: Clear removes its row (it puts a notice away and deletes nothing; here it removes a sample row) and
+// moves focus to the next row's link, the previous row's when it was the last, and the section's block
+// heading when no row is left.
+function LiveEntries({ headingRef }) {
+  const [rows, setRows] = useState(ENTRIES);
+  const links = useRef({});
+  const next = useRef(null);
+  useEffect(() => {
+    if (next.current === null) return;
+    const target = next.current === 'heading' ? headingRef.current : links.current[next.current];
+    next.current = null;
+    target?.focus();
+  }, [rows, headingRef]);
+  const clear = (id) => {
+    const at = rows.findIndex((row) => row.id === id);
+    const after = rows[at + 1] ?? rows[at - 1];
+    next.current = after ? after.id : 'heading';
+    setRows(rows.filter((row) => row.id !== id));
+  };
+  return (
+    <div data-live="entries-live">
+      <EntryList>
+        {rows.map((row) => (
+          <EntryRow
+            key={row.id}
+            what={row.what}
+            happened={row.happened}
+            actions={
+              <>
+                <TextLink
+                  to={TO}
+                  ref={(element) => {
+                    if (element) links.current[row.id] = element;
+                    else delete links.current[row.id];
+                  }}
+                >
+                  {row.open}
+                </TextLink>
+                <Button variant="word" onClick={() => clear(row.id)}>
+                  Clear
+                </Button>
+              </>
+            }
+          />
+        ))}
+      </EntryList>
+    </div>
+  );
+}
+
+function EntryRowSection() {
+  const section = 'Entry row';
+  const headingRef = useRef(null);
+  return (
+    <section className="cp-sec" data-board-sec={section}>
+      <Heading kind="block" ref={headingRef}>
+        {section}
+      </Heading>
+      <p className="cp-sub">Five entries</p>
+      <div className="cp-row">
+        <Still section={section} index={0} tag="With action · five entries">
+          <EntryRows rows={ENTRIES} clear />
+        </Still>
+      </div>
+      <div className="cp-row">
+        <Still section={section} index={1} tag="Removed: the second entry was cleared, focus moved to the next">
+          <EntryRows rows={ENTRIES.filter((row) => row.id !== 'b')} focusId="c" clear />
+        </Still>
+        <Still section={section} index={2} tag="Without action">
+          <EntryRows rows={ENTRIES.slice(0, 2)} />
+        </Still>
+      </div>
+      <div className="cp-row">
+        <Live tag="Live, press Clear: the row goes and focus moves to the next row's link">
+          <LiveEntries headingRef={headingRef} />
+        </Live>
+      </div>
+    </section>
+  );
+}
+
 function ResultLineSection() {
   const section = 'Result line';
   return (
@@ -235,6 +455,8 @@ export function ComponentsPieces() {
       <Heading kind="section">Page pieces</Heading>
       <HeadingSection />
       <StateBlockSection />
+      <InPlaceChoiceSection />
+      <EntryRowSection />
       <ResultLineSection />
     </section>
   );

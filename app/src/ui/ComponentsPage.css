@@ -88,6 +88,16 @@
   margin-top: var(--gap-xs);
 }
 
+/* The 640 context of page-pieces.html's In-place choice cells (the board's inline width:640px), at the page
+   column's token, and the 12px the board's inline margin-bottom puts under the result line above Sign out. */
+.cp-w640 {
+  width: var(--app-col-page);
+}
+
+.cp-above {
+  margin-bottom: var(--gap-s);
+}
+
 /* The board's .sc-words specimen row: words and links in a row, 20px apart. It stays out of the library. */
 .cp-words {
   display: flex;

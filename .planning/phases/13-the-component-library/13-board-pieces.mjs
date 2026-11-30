@@ -24,6 +24,16 @@ export default {
       live: [{ id: 'state-live', rest: 0 }],
     },
     {
+      title: 'In-place choice',
+      cells: [0, 1, 2, 3],
+      live: [{ id: 'choice-live', rest: 0 }],
+    },
+    {
+      title: 'Entry row',
+      cells: [0, 1, 2],
+      live: [{ id: 'entries-live', rest: 0 }],
+    },
+    {
       title: 'Result line',
       cells: [0, 1, 2, 3, 4, 5],
       tagMap: [{ cell: 4, from: 'span', to: 'p', reason: 'the board draws the line as a span inside an inline-flex span; ResultLine renders a p' }],

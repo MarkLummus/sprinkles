@@ -154,9 +154,12 @@ Mark's List (https://claude.ai/artifact/BUn1EoVgfbMQ5dApdtBsBC, collection `item
   slug; Run rows may start `run-` instead. Put the phase in the `phase` field, not in the id. The
   lane comes from `owner` and `needs`, not from `kind`. Never rename an existing id: other rows
   refer to it.
-- Deferred human checks (HANDOFF.json `human_actions_pending`, or a SUMMARY's
+- Deferred human checks (a handoff file's `human_actions_pending`, or a SUMMARY's
   "Deferred Human Verification") go to the list as rows; those files may still mention them.
-- `/gsd-pause-work`: before writing HANDOFF.json, make each human action a row on the list.
+  Since GSD 1.24.0 the handoff file is per session: `.planning/HANDOFF.<session_id>.json`, or
+  `.planning/HANDOFF.latest.<role_id>.json` when paused with `--role`; a legacy
+  `.planning/HANDOFF.json` is still read.
+- `/gsd-pause-work`: before writing the handoff file, make each human action a row on the list.
 - When a command or task finishes the work a row asked for, close that row (`status: "done"`,
   `resolvedAt`, a one-line `reply`) and name it in the final message. Do not leave a finished
   "Run" row open.

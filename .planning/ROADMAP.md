@@ -133,7 +133,31 @@ Rounds 2 to 4 compose their pages from Round 1's approved components and add no 
   4. A scan test fails when a new page uses a raw control in place of a shared component: shown failing on a planted raw control and passing on the component page
   5. Every existing destination keeps its controls and its look: the built app's existing pages compare the same before and after this phase, and the existing `Button`, `Checkbox`, `Radio`, `Select` and `Segmented` render on them exactly as before
 
-**Plans**: TBD
+**Plans:** 8 plans in 7 waves
+
+Plans:
+**Wave 1**
+- [ ] 13-01-PLAN.md — phase-start evidence for COMP-04: the existing destinations shot in WebKit and hashed, and the D-19 file check, before any edit
+- [ ] 13-02-PLAN.md — playwright-core 1.63.0 as an exact devDependency, behind Mark's package-legitimacy checkpoint
+
+**Wave 2** *(blocked on 13-01)*
+- [ ] 13-03-PLAN.md — tracer: /components in the build with the library Button, held to the board by a new side-by-side engine; every Filled and Outline state, the shared ring, the first tokens
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 13-04-PLAN.md — the scan for new pages (COMP-03) and the library's source rules; the Heading in four roles, the Section, the body text and the page's own titles
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 13-05-PLAN.md — the Word and TextLink (Standalone, Inline, Back, the Sheet look)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 13-06-PLAN.md — the five Status marks and the pure Bar status item; the Result line and the State block
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 13-07-PLAN.md — the In-place choice, the Entry row, the State panel and the Reading layout; the Page notice and Announcer shown as built
+
+**Wave 7** *(blocked on Wave 6 completion and 13-02)*
+- [ ] 13-08-PLAN.md — the D-18 ring test in the app suite, the iPad rows walked in WebKit, one command for the phase's checks, the convention and sketch notes
+
 **Design gate**: Round 1. The whole control library with its states, in one pass (see The design gate). Drawn, approved by Mark on 2026-11-29 and snapshotted as `.planning/sketches/018-control-library/` (canvas version 608, with Mark's two answers of 2026-11-30 drawn); plans cite that snapshot. Open for planning: the focus ring fallback corner, not drawn and not decided.
 **UI hint**: yes
 **Spikes**: none expected.

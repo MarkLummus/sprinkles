@@ -6,10 +6,10 @@ current_phase: 13
 current_phase_name: The component library
 status: planning
 stopped_at: context exhaustion at 75% (2026-11-29)
-last_updated: "2026-11-29T21:56:37.376Z"
+last_updated: "2026-11-30T03:32:11.430Z"
 last_activity: 2026-11-29
 last_activity_desc: Roadmap v2.1 revised (component library added as Phase 13; Phases 13 to 18)
-state_head: ccdb1c6b8967425e11e5a816bc1015670f5b96a2
+state_head: 126fdbb0f277707daad1e72209d5a951941212f0
 progress:
   total_phases: 6
   completed_phases: 0
@@ -261,6 +261,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 4 | Mark the Phase 13 design gate in ROADMAP.md as drawn, approved and snapshotted as sketch 018 | 2026-11-29 | ccdb1c6b | — |
 | 261129-ttm | Record tasting and Add tasting land focus on the first tasting scale, not the Tasted date (iPad filled today's date) | 2026-11-29 | e84e29ef | [261129-ttm-record-tasting-lands-focus-on-the-first-](./quick/261129-ttm-record-tasting-lands-focus-on-the-first-/) |
 | 5 | Revert 261129-ttm (e84e29ef): Mark rejected the Hardness landing on the iPad; Record tasting focuses the Tasted date again, to be decided later | 2026-11-29 | 067ea1a4 | — |
+| 7 | Name the per-session handoff files in the CLAUDE.md Mark's List rules (GSD 1.24.0) | 2026-11-29 | 126fdbb0 | — |
 
 ### Roadmap Evolution
 

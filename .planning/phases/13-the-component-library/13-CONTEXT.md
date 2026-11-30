@@ -40,7 +40,7 @@ Not built: the form controls (Field, Text field, Prose field, Menu, Checkbox, Ra
 - **D-14:** The page renders inside the app shell like every other route. The State panel, drawn standing alone on the board, gets a framed cell of its own.
 - **D-15:** For each component the page shows every designed state as a still, in the board's order and grouping, and the component once live. Stills are kept out of the Tab order; the live instances are the Tab-walk's stops and show real hover, pressed and focus.
 - **D-16:** The specimens carry the same sample words as the sketch 018 boards. Components take their words from the caller; nothing on this page fixes the wording of any v2.1 page.
-- **D-17:** The Bar status item is a pure component: it takes the state and the count as props and draws them. `/components` feeds it each of the five states. No sync state source, hook or stand-in logic is written in this phase.
+- **D-17:** The Bar status item is a pure component: it takes the state and the count as props and draws them. `/components` feeds it each of the five states. No sync state source, hook or stand-in logic is written in this phase. **Amended 2026-11-30 (Mark, after the plan check):** it takes `state` and the caller's words as children; a count is part of the words the caller passes (as in "Offline · 3 waiting"), and there is no count prop.
 
 ### Fallback ring corner
 - **D-18:** The `:where(:focus-visible)` fallback corner is dropped. Each library component sets its own ring corner. A test runs the ring sweep over the `/components` page and fails on any App-look focus ring with a corner under 4px (Sheet-look rings are square and outside the rule). This closes the one item sketch 018's README lists as open.

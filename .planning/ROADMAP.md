@@ -133,7 +133,7 @@ Rounds 2 to 4 compose their pages from Round 1's approved components and add no 
   4. A scan test fails when a new page uses a raw control in place of a shared component: shown failing on a planted raw control and passing on the component page
   5. Every existing destination keeps its controls and its look: the built app's existing pages compare the same before and after this phase, and the existing `Button`, `Checkbox`, `Radio`, `Select` and `Segmented` render on them exactly as before
 
-**Plans:** 2/11 plans executed in 9 waves
+**Plans:** 3/11 plans executed in 9 waves
 
 Plans:
 **Wave 1**
@@ -141,7 +141,7 @@ Plans:
 - [x] 13-02-PLAN.md — playwright-core 1.63.0 as an exact devDependency, behind Mark's package-legitimacy checkpoint; the main checkout's node_modules gains it at a second checkpoint, by Mark's hand or on his word
 
 **Wave 2** *(blocked on 13-01)*
-- [ ] 13-03-PLAN.md — tracer: /components in the build with the library Button, held to the board by a new side-by-side engine; every Filled and Outline state, the shared ring, the first tokens
+- [x] 13-03-PLAN.md — tracer: /components in the build with the library Button, held to the board by a new side-by-side engine; every Filled and Outline state, the shared ring, the first tokens
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 13-04-PLAN.md — the scan for new pages (COMP-03) and the library's source rules; the Heading in four roles, the Section, the body text and the page's own titles
@@ -265,7 +265,7 @@ Phases execute in numeric order: 13 → 14 → 15 → 16 → 17 → 18. Phase 14
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 13. The component library | v2.1 | 2/11 | In Progress | - |
+| 13. The component library | v2.1 | 3/11 | In Progress | - |
 | 14. The hosted address behind the login | v2.1 | 0/TBD | Not started | - |
 | 15. Sprinkles opens with no connection | v2.1 | 0/TBD | Not started | - |
 | 16. The central store and each device's first copy | v2.1 | 0/TBD | Not started | - |

@@ -1,5 +1,11 @@
-/* The library Button (Phase 13). Ported from sketch 018's actions-and-places.html (the .sc .sc-btn
-   rules), the .sc ancestor dropped; every value reads a token. */
+/* The library Button (Phase 13). Ported from sketch 018's actions-and-places.html (the .sc .sc-btn rules),
+   the .sc ancestor dropped; every value reads a token.
+
+   app.css's button:hover (specificity 0,1,1) sets border-width and padding on every button, and a single
+   class (0,1,0) loses to it. Every hover, pressed and busy rule below therefore carries two class-level
+   parts and restates border-width and padding, so a button's box keeps its size from rest to hover to
+   pressed. A pressed or busy rule repeats the component class so it outranks every hover rule of its
+   variant whatever order the rules stand in (base.css). */
 .sc-btn {
   box-sizing: border-box;
   appearance: none;
@@ -21,4 +27,65 @@
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
+}
+
+/* Filled: hover is a darker blue, under a fine pointer only. */
+@media (hover: hover) {
+  .sc-btn:hover {
+    background: var(--app-blue-hover);
+    border-color: var(--app-blue-hover);
+    border-width: var(--app-rule-row);
+    padding: var(--gap-s) var(--gap-m);
+  }
+}
+
+.sc-btn[data-state="hover"] {
+  background: var(--app-blue-hover);
+  border-color: var(--app-blue-hover);
+  border-width: var(--app-rule-row);
+  padding: var(--gap-s) var(--gap-m);
+}
+
+/* Filled: pressed on every pointer, and busy, which is the pressed look held. */
+.sc-btn.sc-btn:active,
+.sc-btn.sc-btn[data-state="pressed"],
+.sc-btn.sc-btn[data-busy] {
+  background: var(--app-blue-pressed);
+  border-color: var(--app-blue-pressed);
+  border-width: var(--app-rule-row);
+  padding: var(--gap-s) var(--gap-m);
+}
+
+/* Outline: white fill, blue border and label, the same box as Filled. The variant outranks Filled by
+   its selector, never by file order. */
+.sc-btn.sc-btn--outline {
+  background: var(--app-background);
+  color: var(--app-blue-text);
+}
+
+/* Outline hover: the border goes 1 to 2px and the padding gives up the same, so the box is unchanged. */
+@media (hover: hover) {
+  .sc-btn.sc-btn--outline:hover {
+    border-color: var(--app-blue-text);
+    border-width: var(--rule-hover);
+    padding: calc(var(--gap-s) + var(--app-rule-row) - var(--rule-hover)) calc(var(--gap-m) + var(--app-rule-row) - var(--rule-hover));
+    background: var(--app-background);
+  }
+}
+
+.sc-btn.sc-btn--outline[data-state="hover"] {
+  border-color: var(--app-blue-text);
+  border-width: var(--rule-hover);
+  padding: calc(var(--gap-s) + var(--app-rule-row) - var(--rule-hover)) calc(var(--gap-m) + var(--app-rule-row) - var(--rule-hover));
+  background: var(--app-background);
+}
+
+/* Outline pressed and busy: the 2px border on the subtle surface. */
+.sc-btn.sc-btn.sc-btn--outline:active,
+.sc-btn.sc-btn.sc-btn--outline[data-state="pressed"],
+.sc-btn.sc-btn.sc-btn--outline[data-busy] {
+  border-color: var(--app-blue-text);
+  border-width: var(--rule-hover);
+  padding: calc(var(--gap-s) + var(--app-rule-row) - var(--rule-hover)) calc(var(--gap-m) + var(--app-rule-row) - var(--rule-hover));
+  background: var(--app-surface-subtle);
 }

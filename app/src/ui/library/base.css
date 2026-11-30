@@ -1,0 +1,18 @@
+/* The one thing every library component shares: the ring (Phase 13; sketch 018 CONTRACT sections 3 and 4,
+   README decision 9). A component takes it by carrying the sc-ring class and imports this file first.
+
+   The conventions every component file in this folder follows:
+   - Weight where there is a line, surface where there is none: a border goes 1 to 2px and an underline
+     1 to 1.5px on hover; a fill darkens or a subtle surface appears where there is no line.
+   - Hover shows only under a fine pointer: the rule sits inside a top-level @media (hover: hover) block
+     and a [data-state="hover"] hook draws the same look as a still. Pressed shows on every pointer
+     (:active and [data-state="pressed"]). Busy is the pressed look held, with the caller's label.
+   - Specificity, never file order, decides when two states hold at once: a pressed or busy selector
+     repeats its component class so it outranks every hover and current selector of that component.
+   - No disabled state anywhere, and no component sets a ring corner here: each component sets its own
+     border-radius, and there is no fallback corner (D-18). */
+.sc-ring:focus-visible,
+.sc-ring[data-state="focus"] {
+  outline: var(--focus-outline-width) solid var(--app-text);
+  outline-offset: var(--focus-outline-offset);
+}

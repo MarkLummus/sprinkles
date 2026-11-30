@@ -7,6 +7,9 @@
   background: var(--app-background);
   color: var(--app-text);
   font-family: var(--face-grotesk);
+  /* The boards' stage inherits the browser's default size (their body sets none), not the app's 15px, and
+     the text between buttons (the two no-break spaces) takes its width from it. A keyword, no literal. */
+  font-size: initial;
 }
 
 .cp-sec {

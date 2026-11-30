@@ -577,4 +577,17 @@
      far a typed target's value hangs its underline below the text. */
   --sheet-print-step-n-col: 32px;
   --sheet-print-tag-underline-offset: 3px;
+
+  /* The component library (Phase 13; sketch 018 CONTRACT section 5). The two blues are the
+     Filled button's hover and pressed fills; the white label clears 4.5:1 on both. The other
+     four are designed for the form controls, which roadmap decision 17 leaves unbuilt, and are
+     read by no component yet. The remaining five tokens of the contract's table land with their
+     first reader (--app-radius-word and --app-pad-word, --focus-outline-offset-inline,
+     --app-surface-pressed, --app-col-page). */
+  --app-blue-hover: #136ed0;
+  --app-blue-pressed: #1163bc;
+  --app-control-edge: var(--app-text-secondary);
+  --app-size-box: 16px;
+  --app-radius-box: var(--app-radius-rail);
+  --app-field-w-figure: 64px;
 }

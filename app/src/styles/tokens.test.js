@@ -149,6 +149,12 @@ describe('tokens.test.js — the unresolved-token gate (03.4-01)', () => {
       '--app-pantry',
       '--app-rule-nav-active',
       '--app-size-brand-rule',
+      // Designed in sketch 018 and read only by the form controls, which roadmap decision 17
+      // leaves unbuilt (Phase 13).
+      '--app-control-edge',
+      '--app-size-box',
+      '--app-radius-box',
+      '--app-field-w-figure',
     ];
     expect(unread.sort()).toEqual(expectedUnread.sort());
   });
@@ -278,6 +284,13 @@ describe('the text companions clear 4.5:1 on the app background (WCAG 2.2 AA; Ma
       expect(rule, `${file} has a top-level ${selector} rule`).toBeDefined();
       expect(rule.declarations, `${selector} fills with --app-blue-text`).toMatch(/background:\s*var\(--app-blue-text\)/);
       expect(rule.declarations, `${selector} labels with --app-background`).toMatch(/(?:^|[\s;])color:\s*var\(--app-background\)/);
+    }
+  });
+
+  test('the white label clears 4.5:1 on the library Button\'s hover and pressed blues (sketch 018: 5.04 and 5.94)', () => {
+    for (const name of ['--app-blue-hover', '--app-blue-pressed']) {
+      const measured = ratio(declaredInTokens['--app-background'], declaredInTokens[name]);
+      expect(measured >= 4.5, `label on ${name} ${declaredInTokens[name]} measures ${measured.toFixed(3)}:1`).toBe(true);
     }
   });
 

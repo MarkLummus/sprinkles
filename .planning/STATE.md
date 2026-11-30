@@ -5,16 +5,16 @@ milestone_name: Central storage and hosting on Cloudflare
 current_phase: 13
 current_phase_name: The component library
 status: executing
-stopped_at: Completed 13-02-PLAN.md
-last_updated: "2026-11-30T14:35:14.700Z"
+stopped_at: Completed 13-01-PLAN.md
+last_updated: "2026-11-30T14:38:57.724Z"
 last_activity: 2026-11-30
 last_activity_desc: Phase 13 execution started
-state_head: 03e1319d823d0e7aee6abec9d272c944de02f3ef
+state_head: e6511c5a9e764c2162b9bdab349b58bdcfefde7e
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 11
-  completed_plans: 1
+  completed_plans: 2
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 ## Current Position
 
 Phase: 13 (The component library) — EXECUTING
-Plan: 2 of 11
+Plan: 3 of 11
 Status: Ready to execute
 Last activity: 2026-11-30 — Phase 13 execution started
 
@@ -167,6 +167,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 12 P09 | 15 min | 3 tasks | 13 files |
 | Phase 12 P14 | 40min | 3 tasks | 5 files |
 | Phase 13 P02 | 2 min | 3 tasks | 2 files |
+| Phase 13 P01 | 25 min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -202,6 +203,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 - [Phase 12]: 12-09: desk-edit board panel uses a fixed address with no stored version (DeskOnly mounts nothing under it); the real saved version's edit address is walked by 12-phone-probe.mjs
 - [Phase 12]: 12-14: PROOF-02 stays pending until Mark passes the three iPad rows on Mark's List; automated GATE2 PASS is not device verification
 - [Phase 13]: 13-02: playwright-core pinned exactly at 1.63.0 (WebKit revision 2359 already installed); lockfile recorded with --package-lock-only, main checkout node_modules filled with --no-save
+- [Phase 13]: 13-01: notebook-new baseline state is reached via New recipe, a name, Start, because /notebook/new alone redirects to the Notebook when no draft is kept
 
 ### Pending Todos
 
@@ -306,8 +308,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-30T14:35:14.679Z
-Stopped at: Completed 13-02-PLAN.md
+Last session: 2026-11-30T14:38:57.703Z
+Stopped at: Completed 13-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

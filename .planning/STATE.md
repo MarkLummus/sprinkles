@@ -4,17 +4,17 @@ milestone: v2.1
 milestone_name: Central storage and hosting on Cloudflare
 current_phase: 13
 current_phase_name: The component library
-status: executing
-stopped_at: Completed 13-09-PLAN.md
-last_updated: "2026-11-30T15:31:01.516Z"
+status: verifying
+stopped_at: Completed 13-10-PLAN.md
+last_updated: "2026-11-30T15:43:34.256Z"
 last_activity: 2026-11-30
 last_activity_desc: Phase 13 execution started
-state_head: 63303d8dcd51286dcb4f0ee31aa7e3ef1995923d
+state_head: be9e73a286c1d91aa6d30cfa92c44c5a74538c7e
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 11
-  completed_plans: 10
+  completed_plans: 11
   percent: 0
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 
 Phase: 13 (The component library) — EXECUTING
 Plan: 11 of 11
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-11-30 — Phase 13 execution started
 
 Progress: [░░░░░░░░░░] 0%
@@ -176,6 +176,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 13 P07 | 10 min | 1 tasks | 10 files |
 | Phase 13 P08 | 8 min | 1 tasks | 11 files |
 | Phase 13 P09 | 10 min | 1 tasks | 11 files |
+| Phase 13 P10 | 10 min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -229,6 +230,8 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 - [Phase 13]: 13-08: the live In-place choice returns focus to Sign out from all three Buttons and signs nothing out (A11); Actions (A7) is built here and reused by the State panel in 13-09
 - [Phase 13]: 13-09: State panel width and its filling children are a declared engine skip quoting the board's width:600px; the Reading layout needs no width skip (bleed cell spans the main area)
 - [Phase 13]: 13-09: the board engine's elements selector now applies to the board cell as well as the page (Page notice stills compare .page-status on both)
+- [Phase 13]: 13-10: the expected Tab stops on /components are computed from the DOM (tabIndex 0 or more, non-empty box, no inert ancestor, closest data-live) and the ring test and Tab walk must reach exactly that set in page order (31 today)
+- [Phase 13]: 13-10: PHASE13 PASS (13-check.sh) is the automated gate only; the phase is accepted when Mark passes check-p13-components-tab-walk and check-p13-components-taps from 13-ipad-rows.md
 
 ### Pending Todos
 
@@ -333,8 +336,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-30T15:31:01.492Z
-Stopped at: Completed 13-09-PLAN.md
+Last session: 2026-11-30T15:43:34.233Z
+Stopped at: Completed 13-10-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

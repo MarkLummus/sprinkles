@@ -4,17 +4,17 @@ milestone: v2.1
 milestone_name: Central storage and hosting on Cloudflare
 current_phase: 13
 current_phase_name: The component library
-status: planning
-stopped_at: Phase 13 context gathered
-last_updated: "2026-11-30T14:16:54.627Z"
-last_activity: 2026-11-29
-last_activity_desc: Roadmap v2.1 revised (component library added as Phase 13; Phases 13 to 18)
-state_head: ac90e3c2839f756021f0547bc5c5b96463419a07
+status: executing
+stopped_at: Completed 13-02-PLAN.md
+last_updated: "2026-11-30T14:35:14.700Z"
+last_activity: 2026-11-30
+last_activity_desc: Phase 13 execution started
+state_head: 03e1319d823d0e7aee6abec9d272c944de02f3ef
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 11
-  completed_plans: 0
+  completed_plans: 1
   percent: 0
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-28)
 
 **Core value:** Make something you like, understand how it turned out, and know what to keep or change next time.
-**Current focus:** Phase 13: The component library (v2.1 roadmap created and revised 2026-11-29; approved by Mark the same day)
+**Current focus:** Phase 13 — The component library
 
 ## Current Position
 
-Phase: 13 (The component library) — READY TO EXECUTE
-Plan: —
-Status: Ready to plan once design round 1 (the whole control library, in one pass) is approved
-Last activity: 2026-11-29 - Roadmap v2.1 revised: six phases, 39/39 requirements mapped (the component library is Phase 13)
+Phase: 13 (The component library) — EXECUTING
+Plan: 2 of 11
+Status: Ready to execute
+Last activity: 2026-11-30 — Phase 13 execution started
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -166,6 +166,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 12 P08 | 43min | 3 tasks | 5 files |
 | Phase 12 P09 | 15 min | 3 tasks | 13 files |
 | Phase 12 P14 | 40min | 3 tasks | 5 files |
+| Phase 13 P02 | 2 min | 3 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -200,6 +201,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 - [Phase 12]: 12-09: below 724 the editor addresses are guarded by a DeskOnly route wrapper on the route element, so no editor effect or draft call runs; an entry form already open stays open when the window narrows
 - [Phase 12]: 12-09: desk-edit board panel uses a fixed address with no stored version (DeskOnly mounts nothing under it); the real saved version's edit address is walked by 12-phone-probe.mjs
 - [Phase 12]: 12-14: PROOF-02 stays pending until Mark passes the three iPad rows on Mark's List; automated GATE2 PASS is not device verification
+- [Phase 13]: 13-02: playwright-core pinned exactly at 1.63.0 (WebKit revision 2359 already installed); lockfile recorded with --package-lock-only, main checkout node_modules filled with --no-save
 
 ### Pending Todos
 
@@ -304,9 +306,9 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-30T03:57:17.056Z
-Stopped at: Phase 13 context gathered
-Resume file: .planning/phases/13-the-component-library/13-CONTEXT.md
+Last session: 2026-11-30T14:35:14.679Z
+Stopped at: Completed 13-02-PLAN.md
+Resume file: None
 
 ## Operator Next Steps
 

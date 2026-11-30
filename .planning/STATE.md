@@ -5,16 +5,16 @@ milestone_name: Central storage and hosting on Cloudflare
 current_phase: 13
 current_phase_name: The component library
 status: executing
-stopped_at: Completed 13-11-PLAN.md
-last_updated: "2026-11-30T14:53:07.966Z"
+stopped_at: Completed 13-04-PLAN.md
+last_updated: "2026-11-30T15:01:20.905Z"
 last_activity: 2026-11-30
 last_activity_desc: Phase 13 execution started
-state_head: 0cc6dd463bb1b79c7636f1f4cf53019757d246f9
+state_head: 7cadad36e9f46484f292933cd3fc65b46101f23d
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 11
-  completed_plans: 4
+  completed_plans: 5
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 ## Current Position
 
 Phase: 13 (The component library) — EXECUTING
-Plan: 5 of 11
+Plan: 6 of 11
 Status: Ready to execute
 Last activity: 2026-11-30 — Phase 13 execution started
 
@@ -170,6 +170,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 13 P01 | 25 min | 2 tasks | 3 files |
 | Phase 13 P03 | 7 min | 2 tasks | 13 files |
 | Phase 13 P11 | 6 min | 2 tasks | 2 files |
+| Phase 13 P04 | 6 min | 2 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -210,6 +211,8 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 - [Phase 13]: 13-03: the /components frame sets font-size: initial so a stage inherits the boards' 16px, not the app's 15px — The no-break-space gap between buttons takes its width from the inherited size; a keyword, no literal
 - [Phase 13]: 13-11: the board engine's focus walk starts from a throwaway tabindex -1 span at the top of the body, so every Tab walk starts at the top whatever was focused before
 - [Phase 13]: 13-11: BOARD PASS counts live entries (4), not live states compared (12)
+- [Phase 13]: 13-04 A1: the Heading ring is drawn on :focus, not :focus-visible, since a heading is never a Tab stop and WebKit draws no :focus-visible after script focus that follows a tap
+- [Phase 13]: 13-04 A2/A7: one Heading with a kind prop (page, lead, section, block); Body and Section are small library pieces; stylesheet scan matches /\.sc-/ without a lookbehind
 
 ### Pending Todos
 
@@ -314,8 +317,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-30T14:53:07.944Z
-Stopped at: Completed 13-11-PLAN.md
+Last session: 2026-11-30T15:01:20.883Z
+Stopped at: Completed 13-04-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

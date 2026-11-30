@@ -259,6 +259,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 2 | Record Mark's answers to control library decisions 4, 5, 8 and 10 in the v2.1 control inventory, with Sid's corrections | 2026-11-29 | 85d8b2ab | — |
 | 3 | Record Mark's nine answers on the v2.1 control library boards in the inventory note and roadmap | 2026-11-29 | 7eb9281e | — |
 | 4 | Mark the Phase 13 design gate in ROADMAP.md as drawn, approved and snapshotted as sketch 018 | 2026-11-29 | ccdb1c6b | — |
+| 261129-ttm | Record tasting and Add tasting land focus on the first tasting scale, not the Tasted date (iPad filled today's date) | 2026-11-29 | e84e29ef | [261129-ttm-record-tasting-lands-focus-on-the-first-](./quick/261129-ttm-record-tasting-lands-focus-on-the-first-/) |
 
 ### Roadmap Evolution
 

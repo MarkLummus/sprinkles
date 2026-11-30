@@ -90,10 +90,12 @@
   background: var(--app-background);
 }
 
-/* Outline pressed and busy: the 2px border on the subtle surface. */
+/* Outline pressed and busy: the 2px border on the subtle surface; the label takes the pressed blue,
+   5.38:1 on the subtle surface (README decision 34), and the border stays the blue companion. */
 .sc-btn.sc-btn.sc-btn--outline:active,
 .sc-btn.sc-btn.sc-btn--outline[data-state="pressed"],
 .sc-btn.sc-btn.sc-btn--outline[data-busy] {
+  color: var(--app-blue-pressed);
   border-color: var(--app-blue-text);
   border-width: var(--rule-hover);
   padding: calc(var(--gap-s) + var(--app-rule-row) - var(--rule-hover)) calc(var(--gap-m) + var(--app-rule-row) - var(--rule-hover));

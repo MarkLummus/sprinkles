@@ -4,6 +4,9 @@
 // preview() on 127.0.0.1, and opens /components in Playwright WebKit at 1366. Playwright WebKit is not
 // the iPad: every result here is device-unverified until Mark passes the iPad rows (13-ipad-rows.md).
 //
+// Sketch 018 decisions 34 (the Outline label's pressed blue) and 35 (the 44px hit area on links) are
+// measured here too.
+//
 // Not a second dev server: preview() optimises no dependencies, so the one-Vite-process rule's cause
 // (a dev server's dependency optimiser racing a second one) does not apply.
 //
@@ -376,6 +379,63 @@ describe('/components in WebKit at 1366 (D-18, CONTRACT sections 2 to 4)', () =>
       for (const [x, y] of points) await page.mouse.click(x, y);
       const clicks = await page.evaluate(() => window.__clearClicks);
       expect(clicks, 'a click at each corner and edge midpoint reaches the Word').toBe(8);
+    });
+  }, 60_000);
+
+  it('README decision 34: the Outline label takes the pressed blue while pressed and busy, the border and the box stay', async () => {
+    const BLUE = 'rgb(20, 117, 221)';
+    const PRESSED = 'rgb(17, 99, 188)';
+    const read = (el) => {
+      const cs = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      return { color: cs.color, border: cs.borderTopColor, borderWidth: cs.borderTopWidth, width: r.width, height: r.height };
+    };
+    await withContext({ hasTouch: false }, async (context) => {
+      const page = await openComponents(context);
+      expect(await page.evaluate(() => matchMedia('(hover: hover)').matches), 'a fine pointer context').toBe(true);
+      const target = page.locator('[data-live="btn-outline"]');
+      await target.scrollIntoViewIfNeeded();
+      await page.mouse.move(0, 0);
+      const rest = await target.evaluate(read);
+      await target.hover();
+      await frames(page);
+      const hover = await target.evaluate(read);
+      await page.mouse.down();
+      await frames(page);
+      const pressed = await target.evaluate(read);
+      await page.mouse.move(0, 0);
+      await page.mouse.up();
+      expect(rest.color, 'rest label').toBe(BLUE);
+      expect(hover.color, 'hover label').toBe(BLUE);
+      expect(pressed.color, 'pressed label (held mouse)').toBe(PRESSED);
+      expect(pressed.border, 'pressed border').toBe(BLUE);
+      expect(pressed.borderWidth, 'pressed border width').toBe('2px');
+      expect(Math.abs(pressed.width - rest.width), 'pressed width against rest').toBeLessThanOrEqual(0.5);
+      expect(Math.abs(pressed.height - rest.height), 'pressed height against rest').toBeLessThanOrEqual(0.5);
+    });
+    await withContext({ hasTouch: true }, async (context) => {
+      const page = await openComponents(context);
+      const seen = await page.evaluate((readSrc) => {
+        const readFn = new Function(`return (${readSrc})`)();
+        const out = {};
+        out.busy = readFn(document.querySelector('[data-live="btn-outline-busy"]'));
+        for (const n of [0, 1, 2, 3, 4, 5]) {
+          const el = document.querySelector(`[data-board-cell="actions-and-places/Button · Outline/${n}"] .sc-btn--outline`);
+          out[`outline${n}`] = el ? readFn(el) : null;
+        }
+        const state = document.querySelector('[data-board-cell="page-pieces/State block/4"] .sc-btn--outline');
+        out.state4 = state ? readFn(state) : null;
+        return out;
+      }, read.toString());
+      for (const key of ['busy', 'outline2', 'outline4', 'outline5', 'state4']) {
+        expect(seen[key], `${key} is drawn`).not.toBeNull();
+        expect(seen[key].color, `${key} label`).toBe(PRESSED);
+        expect(seen[key].border, `${key} border`).toBe(BLUE);
+        expect(seen[key].borderWidth, `${key} border width`).toBe('2px');
+      }
+      for (const key of ['outline0', 'outline1', 'outline3']) {
+        if (seen[key]) expect(seen[key].color, `${key} label`).toBe(BLUE);
+      }
     });
   }, 60_000);
 });

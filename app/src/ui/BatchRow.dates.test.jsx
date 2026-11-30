@@ -4,9 +4,8 @@
 // inputs in the record and amend pen on the iPhone.
 //
 // jsdom, because renderToStaticMarkup runs no focus and no event handlers:
-// the focus contract (at most one date focus per opener: none for Record
-// tasting and Add tasting, one for Correct and Record another) and the
-// value-attribute contract only show through React's real render cycle. A sibling file, not
+// the one-date-focus-per-opener contract and the value-attribute contract
+// only show through React's real render cycle. A sibling file, not
 // BatchRow.test.jsx, whose node-environment block must keep running with no
 // window (same split as BatchRow.signed.test.jsx).
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
@@ -122,13 +121,6 @@ const dateInput = (caption) =>
     .find((label) => label.querySelector('.pen-caption')?.textContent === caption)
     ?.querySelector('input[type="date"]');
 
-// 261129-ttm: the first focusable control of the first scale the Tasting
-// section renders.
-const firstScaleControl = () =>
-  current.container
-    .querySelector('section[aria-label="Tasting"] .axis-mark')
-    ?.querySelector('button, input') ?? null;
-
 const recordATasting = {
   openPen: 'amend',
   mode: 'recording',
@@ -145,17 +137,12 @@ const correct = {
   draft: { ...emptyRecordDraft, churnDate: '2026-08-02', tastingOpen: true },
 };
 
-describe('BatchRow date inputs: at most one date focus per opener (261003-by3, 261129-ttm)', () => {
-  it('F1: Record tasting focuses no date; focus lands on the first scale\'s first stop', () => {
+describe('BatchRow date inputs: one date focus per opener (261003-by3)', () => {
+  it('F1: Record tasting focuses only the Tasted date', () => {
     const { rerender } = renderRow();
     rerender(recordATasting);
-    expect(dateFocuses).toEqual([]);
-    const first = firstScaleControl();
-    expect(first).not.toBeNull();
-    expect(document.activeElement).toBe(first);
-    expect(first.name).toBe('axis-hardness');
-    expect(first.value).toBe('1');
-    expect(dateInput('Tasted').value).toBe('');
+    expect(dateFocuses).toEqual(['Tasted']);
+    expect(document.activeElement).toBe(dateInput('Tasted'));
   });
 
   it('F2: Correct focuses only the Churned date', () => {
@@ -166,18 +153,13 @@ describe('BatchRow date inputs: at most one date focus per opener (261003-by3, 2
     expect(dateInput('Tasted')).not.toBeNull();
   });
 
-  it('F3: Add tasting inside an open Correct pen focuses no date; focus lands on the first scale\'s first stop', () => {
+  it('F3: Add tasting inside an open Correct pen focuses only the Tasted date', () => {
     const { rerender } = renderRow();
     rerender({ ...correct, draft: { ...correct.draft, tastingOpen: false } });
     dateFocuses.length = 0;
     rerender({ ...correct, addTastingAttempt: 1 });
-    expect(dateFocuses).toEqual([]);
-    const first = firstScaleControl();
-    expect(first).not.toBeNull();
-    expect(document.activeElement).toBe(first);
-    expect(first.name).toBe('axis-hardness');
-    expect(first.value).toBe('1');
-    expect(dateInput('Tasted').value).toBe('');
+    expect(dateFocuses).toEqual(['Tasted']);
+    expect(document.activeElement).toBe(dateInput('Tasted'));
   });
 
   it('F4: Record another focuses only the Churned date', () => {

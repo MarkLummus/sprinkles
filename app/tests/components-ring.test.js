@@ -140,6 +140,65 @@ async function sweepStills(page) {
   );
 }
 
+
+// Decision 35's sweeps. Each runs inside the page. A live control is an a or button inside .cp-page, not
+// inside an inert stage, with a box. Its hit rect is its box for a control with no hit area, and for a link
+// or the Word a rect centred on the box, max(width, 44) wide and 44 tall (README decision 35).
+const SWEEP_SOURCE = () => {
+  const isLive = (el) => {
+    const r = el.getBoundingClientRect();
+    return !el.closest('[inert]') && r.width > 0 && r.height > 0;
+  };
+  const hasHitArea = (el) => el.classList.contains('sc-link') && !el.classList.contains('sc-link--inline') && el.getAttribute('data-look') !== 'sheet' && el.getAttribute('aria-current') !== 'page';
+  const hitRect = (el) => {
+    const r = el.getBoundingClientRect();
+    if (!hasHitArea(el)) return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+    const w = Math.max(r.width, 44);
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    return { left: cx - w / 2, right: cx + w / 2, top: cy - 22, bottom: cy + 22 };
+  };
+  const controlAt = (x, y) => document.elementFromPoint(x, y)?.closest('a, button') ?? null;
+  const name = (el) => `${el.tagName.toLowerCase()}[${el.closest('[data-live]')?.getAttribute('data-live') ?? ''}] "${el.textContent.trim().slice(0, 24)}"`;
+  // Pixel centres of a rect: x = left + 0.5, left + 1.5 ... while inside it.
+  const points = (rect) => {
+    const out = [];
+    for (let x = Math.ceil(rect.left - 0.5) + 0.5; x < rect.right; x += 1) {
+      for (let y = Math.ceil(rect.top - 0.5) + 0.5; y < rect.bottom; y += 1) out.push([x, y]);
+    }
+    return out;
+  };
+  const center = (el) => {
+    el.scrollIntoView({ block: 'center', behavior: 'instant' });
+  };
+  return { isLive, hasHitArea, hitRect, controlAt, name, points, center };
+};
+
+// Every live control's own box, and every live link's and Word's hit rect, reach no different control.
+async function sweepMeetings(page) {
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  return page.evaluate((src) => {
+    const { isLive, hasHitArea, hitRect, controlAt, name, points, center } = new Function(`return (${src})()`)();
+    const meetings = [];
+    for (const el of document.querySelectorAll('.cp-page a, .cp-page button')) {
+      if (!isLive(el)) continue;
+      center(el);
+      const own = el.getBoundingClientRect();
+      const rects = [['own box', { left: own.left, right: own.right, top: own.top, bottom: own.bottom }]];
+      if (hasHitArea(el)) rects.push(['hit rect', hitRect(el)]);
+      for (const [kind, rect] of rects) {
+        const other = new Map();
+        for (const [x, y] of points(rect)) {
+          const hit = controlAt(x, y);
+          if (hit && hit !== el) other.set(name(hit), (other.get(name(hit)) ?? 0) + 1);
+        }
+        for (const [who, n] of other) meetings.push(`${name(el)} ${kind} reaches ${who} at ${n} points`);
+      }
+    }
+    return meetings;
+  }, SWEEP_SOURCE.toString());
+}
+
 describe('/components in WebKit at 1366 (D-18, CONTRACT sections 2 to 4)', () => {
   it('every App-look ring on the stills has corners of at least 4px, the live titles keep their focus room', async () => {
     await withContext({ hasTouch: true }, async (context) => {
@@ -438,4 +497,231 @@ describe('/components in WebKit at 1366 (D-18, CONTRACT sections 2 to 4)', () =>
       }
     });
   }, 60_000);
+
+  it('README decision 35: every App-look link except Inline carries the Word\'s unseen 44px ::after, and Inline, Sheet-look and Current carry none', async () => {
+    await withContext({ hasTouch: true }, async (context) => {
+      const page = await openComponents(context);
+      const seen = await page.evaluate(() => {
+        const rows = [];
+        for (const el of document.querySelectorAll('.cp-page .sc-link')) {
+          const cs = getComputedStyle(el);
+          const after = getComputedStyle(el, '::after');
+          const kind = el.classList.contains('sc-link--inline')
+            ? 'inline'
+            : el.getAttribute('data-look') === 'sheet'
+              ? 'sheet'
+              : el.getAttribute('aria-current') === 'page'
+                ? 'current'
+                : el.classList.contains('sc-link--word')
+                  ? 'word'
+                  : el.classList.contains('sc-link--back')
+                    ? 'back'
+                    : el.closest('.sc-entry')
+                      ? 'entry'
+                      : el.closest('.sc-panel')
+                        ? 'panel'
+                        : 'standalone';
+          rows.push({
+            kind,
+            name: `${el.tagName.toLowerCase()}[${el.closest('[data-live]')?.getAttribute('data-live') ?? el.closest('[data-board-cell]')?.getAttribute('data-board-cell') ?? ''}] "${el.textContent.trim().slice(0, 24)}"`,
+            position: cs.position,
+            content: after.content,
+            height: after.height,
+            width: parseFloat(after.width),
+            box: el.getBoundingClientRect().width,
+          });
+        }
+        return rows;
+      });
+      const kinds = new Set(seen.map((row) => row.kind));
+      for (const kind of ['standalone', 'back', 'entry', 'panel', 'word', 'inline', 'sheet', 'current']) {
+        expect(kinds.has(kind), `the page holds a ${kind} link`).toBe(true);
+      }
+      const problems = [];
+      for (const row of seen) {
+        if (['inline', 'sheet', 'current'].includes(row.kind)) {
+          if (row.content !== 'none') problems.push(`${row.kind} ${row.name}: ::after content ${row.content}, expected none`);
+        } else {
+          if (row.position !== 'relative') problems.push(`${row.kind} ${row.name}: position ${row.position}, expected relative`);
+          if (row.content !== '""') problems.push(`${row.kind} ${row.name}: ::after content ${row.content}`);
+          if (row.height !== '44px') problems.push(`${row.kind} ${row.name}: ::after height ${row.height}`);
+          if (Math.abs(row.width - Math.max(row.box, 44)) > 0.5) problems.push(`${row.kind} ${row.name}: ::after width ${row.width}, box ${row.box}`);
+        }
+      }
+      expect(problems, `${problems.length} problems: ${problems.slice(0, 6).join('; ')}`).toEqual([]);
+    });
+  }, 90_000);
+
+  it('README decision 35: a tap lands on the live Standalone, Back, Reading layout Back and Entry row links over every pixel of a 44 tall hit rect', async () => {
+    await withContext({ hasTouch: true }, async (context) => {
+      const page = await openComponents(context);
+      expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), 'a coarse pointer context').toBe(true);
+      const targets = {
+        standalone: '[data-live="link-standalone"]',
+        back: '[data-live="link-back"]',
+        readingBack: '[data-live="reading-live"] a.sc-link--back',
+        entryLink: '[data-live="entries-live"] .sc-entry a.sc-link',
+      };
+      for (const [label, selector] of Object.entries(targets)) {
+        await page.evaluate((sel) => document.querySelector(sel)?.scrollIntoView({ block: 'center', behavior: 'instant' }), selector);
+        await frames(page);
+        const seen = await page.evaluate(
+          ({ sel, src }) => {
+            const { points, hitRect } = new Function(`return (${src})()`)();
+            const link = document.querySelector(sel);
+            if (!link) return { missing: true };
+            const r = link.getBoundingClientRect();
+            const rect = hitRect(link);
+            const misses = [];
+            let total = 0;
+            for (const [x, y] of points(rect)) {
+              total += 1;
+              const hit = document.elementFromPoint(x, y);
+              if (!hit || !(hit === link || link.contains(hit))) misses.push(`(${x}, ${y}) -> ${hit ? `${hit.tagName.toLowerCase()}.${hit.className}` : 'nothing'}`);
+            }
+            return { box: { width: r.width, height: r.height }, rect, total, misses: misses.length, first: misses.slice(0, 5) };
+          },
+          { sel: selector, src: SWEEP_SOURCE.toString() },
+        );
+        expect(seen.missing, `${label} is on the page`).toBeUndefined();
+        expect(seen.rect.bottom - seen.rect.top, `${label}: the hit rect is 44 tall`).toBe(44);
+        expect(seen.misses, `${label}: points off the link in its hit rect (${seen.total} sampled, box ${seen.box.width}x${seen.box.height}): ${seen.first.join('; ')}`).toBe(0);
+      }
+    });
+  }, 90_000);
+
+  it('README decision 35: no hit area meets another control, and Open batch and Clear keep their space', async () => {
+    await withContext({ hasTouch: true }, async (context) => {
+      const page = await openComponents(context);
+      const meetings = await sweepMeetings(page);
+      expect(meetings, meetings.join('; ')).toEqual([]);
+
+      const row = await page.evaluate((src) => {
+        const { controlAt, points } = new Function(`return (${src})()`)();
+        const entry = document.querySelector('[data-live="entries-live"] .sc-entry');
+        entry.scrollIntoView({ block: 'center', behavior: 'instant' });
+        const link = entry.querySelector('a.sc-link');
+        const clear = entry.querySelector('button');
+        const e = entry.getBoundingClientRect();
+        const l = link.getBoundingClientRect();
+        const c = clear.getBoundingClientRect();
+        const cy = l.top + l.height / 2;
+        let lastLink = -Infinity;
+        let firstClear = Infinity;
+        for (let x = Math.ceil(e.left - 0.5) + 0.5; x < e.right; x += 1) {
+          const hit = controlAt(x, cy);
+          if (hit === link) lastLink = Math.max(lastLink, x);
+          if (hit === clear) firstClear = Math.min(firstClear, x);
+        }
+        // The rows each hit area reaches, down the control's own centre column.
+        const span = (control, rect) => {
+          const x = Math.round(rect.left + rect.width / 2 - 0.5) + 0.5;
+          let top = Infinity;
+          let bottom = -Infinity;
+          for (let y = Math.floor(e.top) - 30 + 0.5; y < e.bottom + 30; y += 1) {
+            if (controlAt(x, y) === control) {
+              top = Math.min(top, y);
+              bottom = Math.max(bottom, y);
+            }
+          }
+          return { top, bottom };
+        };
+        return { entry: { top: e.top, bottom: e.bottom }, lastLink, firstClear, link: span(link, l), clear: span(clear, c), sampled: points({ left: 0, right: 1, top: 0, bottom: 1 }).length };
+      }, SWEEP_SOURCE.toString());
+      const gap = row.firstClear - row.lastLink - 1;
+      expect(row.lastLink, 'Open batch is reached on the row\'s middle line').toBeGreaterThan(-Infinity);
+      expect(row.firstClear, 'Clear is reached on the row\'s middle line').toBeLessThan(Infinity);
+      expect(row.lastLink, 'Open batch lies before Clear').toBeLessThan(row.firstClear);
+      expect(gap, `whole-pixel columns between Open batch's hit area and Clear's: ${gap} (README measured 10)`).toBeGreaterThanOrEqual(9);
+      for (const key of ['link', 'clear']) {
+        expect(row[key].top, `${key}'s hit area reaches up to the row's top, no further`).toBeGreaterThanOrEqual(row.entry.top);
+        expect(row[key].bottom, `${key}'s hit area reaches down to the row's bottom, no further`).toBeLessThanOrEqual(row.entry.bottom);
+      }
+    });
+  }, 90_000);
+
+  it('the meeting sweep can fail: widen the Word\'s hit area and it reports a control reached', async () => {
+    await withContext({ hasTouch: true }, async (context) => {
+      const page = await openComponents(context);
+      expect(await sweepMeetings(page)).toEqual([]);
+      await page.addStyleTag({ content: '.cp-page .sc-link--word::after { min-width: 160px !important; }' });
+      await frames(page);
+      expect((await sweepMeetings(page)).length, 'a hit area over a neighbour is reported').toBeGreaterThan(0);
+    });
+  }, 90_000);
+
+  it('README decision 35: Inline and Sheet-look links keep their own box as the hit area', async () => {
+    await withContext({ hasTouch: true }, async (context) => {
+      const page = await openComponents(context);
+      for (const [label, selector] of [
+        ['inline', '[data-live="link-inline"] .sc-link'],
+        ['sheet', '[data-live="link-sheet"]'],
+      ]) {
+        await page.evaluate((sel) => document.querySelector(sel)?.scrollIntoView({ block: 'center', behavior: 'instant' }), selector);
+        await frames(page);
+        const seen = await page.evaluate((sel) => {
+          const link = document.querySelector(sel);
+          if (!link) return { missing: true };
+          const r = link.getClientRects()[0];
+          const x = r.left + r.width / 2;
+          const above = document.elementFromPoint(x, r.top - 6);
+          const inside = document.elementFromPoint(x, r.top + r.height / 2);
+          return {
+            above: above === link || link.contains(above),
+            inside: inside === link || link.contains(inside),
+            content: getComputedStyle(link, '::after').content,
+          };
+        }, selector);
+        expect(seen.missing, `${label} link is on the page`).toBeUndefined();
+        expect(seen.inside, `${label}: its own box takes the tap`).toBe(true);
+        expect(seen.above, `${label}: 6px above its box is not the link`).toBe(false);
+        expect(seen.content, `${label}: no ::after`).toBe('none');
+      }
+    });
+  }, 90_000);
+
+  it('README decision 35 draws nothing: with the hit areas stripped, every box, the page height and every stage screenshot are the same', async () => {
+    await withContext({ hasTouch: true }, async (context) => {
+      const page = await openComponents(context);
+      const SECTIONS = ['Link', 'Button · Word, and Link · Standalone: one drawing', 'Entry row', 'State panel', 'Reading layout'];
+      const measure = () =>
+        page.evaluate(() => {
+          const boxes = [];
+          for (const el of document.querySelectorAll('.cp-page .sc-link, .cp-page .sc-entry, .cp-page [data-board-cell], .cp-page [data-live]')) {
+            const r = el.getBoundingClientRect();
+            boxes.push([r.left + scrollX, r.top + scrollY, r.width, r.height]);
+          }
+          return { boxes, scrollHeight: document.scrollingElement.scrollHeight };
+        });
+      const shoot = async () => {
+        const stages = page.locator('.cp-page [data-board-sec]').filter({ has: page.locator('[data-board-cell]') });
+        const out = [];
+        const count = await stages.count();
+        for (let i = 0; i < count; i += 1) {
+          const section = stages.nth(i);
+          const title = await section.getAttribute('data-board-sec');
+          if (!SECTIONS.includes(title)) continue;
+          const cells = section.locator('[data-board-cell]');
+          for (let j = 0; j < (await cells.count()); j += 1) out.push(await cells.nth(j).screenshot({ animations: 'disabled' }));
+        }
+        return out;
+      };
+      const before = await measure();
+      const shotsBefore = await shoot();
+      expect(shotsBefore.length, 'the five sections hold stages').toBeGreaterThan(20);
+      await page.addStyleTag({ content: '.cp-page .sc-link::after { content: none !important; } .cp-page .sc-link { position: static !important; }' });
+      await frames(page);
+      const after = await measure();
+      const shotsAfter = await shoot();
+      expect(after.scrollHeight, 'the page height').toBe(before.scrollHeight);
+      expect(after.boxes.length, 'the same elements are measured').toBe(before.boxes.length);
+      const moved = [];
+      before.boxes.forEach((box, i) => {
+        if (box.some((v, k) => Math.abs(v - after.boxes[i][k]) > 0.01)) moved.push(`#${i} ${box.join(',')} -> ${after.boxes[i].join(',')}`);
+      });
+      expect(moved, moved.slice(0, 5).join('; ')).toEqual([]);
+      const different = shotsBefore.map((buf, i) => (buf.equals(shotsAfter[i]) ? null : i)).filter((i) => i !== null);
+      expect(different, `stage screenshots that differ: ${different.join(', ')}`).toEqual([]);
+    });
+  }, 120_000);
 });

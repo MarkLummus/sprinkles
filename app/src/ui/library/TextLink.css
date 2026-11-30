@@ -128,3 +128,21 @@
   font-weight: 700;
   text-decoration: none;
 }
+
+/* The hit area: an unseen box behind the word, 44 tall and at least 44 wide, centred on it, drawing nothing
+   (CONTRACT section 2, README decisions 32 and 35). One rule for the Word and every App-look link except
+   Inline, as the board draws it: Inline, Sheet-look and Current have none. */
+.sc-link:not(.sc-link--inline):not([data-look="sheet"]) {
+  position: relative;
+}
+
+.sc-link:not(.sc-link--inline):not([data-look="sheet"]):not([aria-current="page"])::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  min-width: var(--touch-min);
+  height: var(--touch-min);
+  transform: translate(-50%, -50%);
+}

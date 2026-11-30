@@ -111,8 +111,10 @@
    area. */
 
 /* The padding holds the Word's rest padding on every device against app.css's button:hover, for the same
-   reason as the Filled and Outline rest box above. */
+   reason as the Filled and Outline rest box above. The colour is App ink: the Word acts, a link goes
+   somewhere and stays blue (README decision 37, Mark 2026-11-30). Its underline and ring follow it. */
 .sc-link.sc-link--word {
+  color: var(--app-text);
   min-height: auto;
   padding: 0 var(--app-pad-word);
 }

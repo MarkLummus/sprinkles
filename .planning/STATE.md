@@ -5,16 +5,16 @@ milestone_name: Central storage and hosting on Cloudflare
 current_phase: 13
 current_phase_name: The component library
 status: executing
-stopped_at: Completed 13-03-PLAN.md
-last_updated: "2026-11-30T14:48:15.318Z"
+stopped_at: Completed 13-11-PLAN.md
+last_updated: "2026-11-30T14:53:07.966Z"
 last_activity: 2026-11-30
 last_activity_desc: Phase 13 execution started
-state_head: 44322064ac567bca097ea7dcf2ebed01fef172d5
+state_head: 0cc6dd463bb1b79c7636f1f4cf53019757d246f9
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 11
-  completed_plans: 3
+  completed_plans: 4
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-28)
 ## Current Position
 
 Phase: 13 (The component library) — EXECUTING
-Plan: 4 of 11
+Plan: 5 of 11
 Status: Ready to execute
 Last activity: 2026-11-30 — Phase 13 execution started
 
@@ -169,6 +169,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 13 P02 | 2 min | 3 tasks | 2 files |
 | Phase 13 P01 | 25 min | 2 tasks | 3 files |
 | Phase 13 P03 | 7 min | 2 tasks | 13 files |
+| Phase 13 P11 | 6 min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -207,6 +208,8 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 - [Phase 13]: 13-01: notebook-new baseline state is reached via New recipe, a name, Start, because /notebook/new alone redirects to the Notebook when no draft is kept
 - [Phase 13]: 13-03: the library Button drops the caller's onClick while busy (no disabled state), and never applies a caller's className, style or disabled — COMP-01, D-04, D-07, T-13-25
 - [Phase 13]: 13-03: the /components frame sets font-size: initial so a stage inherits the boards' 16px, not the app's 15px — The no-break-space gap between buttons takes its width from the inherited size; a keyword, no literal
+- [Phase 13]: 13-11: the board engine's focus walk starts from a throwaway tabindex -1 span at the top of the body, so every Tab walk starts at the top whatever was focused before
+- [Phase 13]: 13-11: BOARD PASS counts live entries (4), not live states compared (12)
 
 ### Pending Todos
 
@@ -311,8 +314,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-30T14:48:15.296Z
-Stopped at: Completed 13-03-PLAN.md
+Last session: 2026-11-30T14:53:07.944Z
+Stopped at: Completed 13-11-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

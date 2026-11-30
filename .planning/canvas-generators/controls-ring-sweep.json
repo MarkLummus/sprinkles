@@ -1022,7 +1022,7 @@
    {
     "section": "Button · Word, and Link · Standalone: one dr",
     "cell": "Focus",
-    "el": "button.sc-link",
+    "el": "button.sc-link.sc-link--word",
     "text": "Clear",
     "radius": "4px",
     "off": "2px",
@@ -1033,7 +1033,7 @@
    {
     "section": "Button · Word, and Link · Standalone: one dr",
     "cell": "Real words",
-    "el": "button.sc-link",
+    "el": "button.sc-link.sc-link--word",
     "text": "Correct",
     "radius": "4px",
     "off": "2px",
@@ -1043,47 +1043,14 @@
    },
    {
     "section": "Button · Word, and Link · Standalone: one dr",
-    "cell": "Focus",
-    "el": "button.sc-link",
+    "cell": "Settled · rounded 4px, 4px room each side",
+    "el": "button.sc-link.sc-link--word",
     "text": "Clear",
     "radius": "4px",
     "off": "2px",
     "box": "43.6x18.2",
     "board": "LIB_Actions",
     "n": 4
-   },
-   {
-    "section": "Button · Word, and Link · Standalone: one dr",
-    "cell": "Focus",
-    "el": "button.sc-link.hit-box",
-    "text": "Clear",
-    "radius": "4px",
-    "off": "2px",
-    "box": "44x44",
-    "board": "LIB_Actions",
-    "n": 5
-   },
-   {
-    "section": "Button · Word, and Link · Standalone: one dr",
-    "cell": "Focus",
-    "el": "button.sc-link.hit-behind",
-    "text": "Clear",
-    "radius": "4px",
-    "off": "2px",
-    "box": "43.6x18.2",
-    "board": "LIB_Actions",
-    "n": 6
-   },
-   {
-    "section": "Button · Word, and Link · Standalone: one dr",
-    "cell": "Settled · rounded 4px, 4px room each side",
-    "el": "button.sc-link",
-    "text": "Clear",
-    "radius": "4px",
-    "off": "2px",
-    "box": "43.6x18.2",
-    "board": "LIB_Actions",
-    "n": 7
    },
    {
     "section": "Button · Word, and Link · Standalone: one dr",
@@ -1094,7 +1061,7 @@
     "off": "2px",
     "box": "189.3x18.2",
     "board": "LIB_Actions",
-    "n": 8
+    "n": 5
    },
    {
     "section": "Button · Word, and Link · Standalone: one dr",
@@ -1105,7 +1072,7 @@
     "off": "2px",
     "box": "77.6x44",
     "board": "LIB_Actions",
-    "n": 9
+    "n": 6
    },
    {
     "section": "Link",
@@ -1116,7 +1083,7 @@
     "off": "2px",
     "box": "189.3x18.2",
     "board": "LIB_Actions",
-    "n": 10
+    "n": 7
    },
    {
     "section": "Link",
@@ -1127,7 +1094,7 @@
     "off": "0px",
     "box": "266.5x40.2",
     "board": "LIB_Actions",
-    "n": 11
+    "n": 8
    },
    {
     "section": "Link",
@@ -1138,7 +1105,7 @@
     "off": "0px",
     "box": "237x40.2",
     "board": "LIB_Actions",
-    "n": 12
+    "n": 9
    },
    {
     "section": "Link",
@@ -1149,7 +1116,7 @@
     "off": "2px",
     "box": "183.3x17.7",
     "board": "LIB_Actions",
-    "n": 13
+    "n": 10
    },
    {
     "section": "Link",
@@ -1160,7 +1127,7 @@
     "off": "0px",
     "box": "183.3x17.7",
     "board": "LIB_Actions",
-    "n": 14
+    "n": 11
    },
    {
     "section": "Link",
@@ -1171,7 +1138,7 @@
     "off": "2px",
     "box": "106.6x20",
     "board": "LIB_Actions",
-    "n": 15
+    "n": 12
    },
    {
     "section": "Place · as built",
@@ -1182,7 +1149,7 @@
     "off": "2px",
     "box": "111x44",
     "board": "LIB_Actions",
-    "n": 16
+    "n": 13
    },
    {
     "section": "Bar status item, with its five Status marks",
@@ -1193,7 +1160,7 @@
     "off": "2px",
     "box": "183x44",
     "board": "LIB_Actions",
-    "n": 17
+    "n": 14
    },
    {
     "section": "Bar status item, with its five Status marks",
@@ -1204,7 +1171,7 @@
     "off": "2px",
     "box": "165.5x44",
     "board": "LIB_Actions",
-    "n": 18
+    "n": 15
    },
    {
     "section": "Text field",
@@ -1541,7 +1508,7 @@
    {
     "section": "Button · Word, and Link · Standalone: one dr",
     "cell": "Focus",
-    "el": "button.sc-link",
+    "el": "button.sc-link.sc-link--word",
     "text": "Clear",
     "radius": "4px",
     "off": "2px",
@@ -1552,7 +1519,7 @@
    {
     "section": "Button · Word, and Link · Standalone: one dr",
     "cell": "Real words",
-    "el": "button.sc-link",
+    "el": "button.sc-link.sc-link--word",
     "text": "Correct",
     "radius": "4px",
     "off": "2px",
@@ -1562,47 +1529,14 @@
    },
    {
     "section": "Button · Word, and Link · Standalone: one dr",
-    "cell": "Focus",
-    "el": "button.sc-link",
+    "cell": "Settled · rounded 4px, 4px room each side",
+    "el": "button.sc-link.sc-link--word",
     "text": "Clear",
     "radius": "4px",
     "off": "2px",
     "box": "43.5x18.2",
     "board": "LIB_Actions",
     "n": 4
-   },
-   {
-    "section": "Button · Word, and Link · Standalone: one dr",
-    "cell": "Focus",
-    "el": "button.sc-link.hit-box",
-    "text": "Clear",
-    "radius": "4px",
-    "off": "2px",
-    "box": "44x44",
-    "board": "LIB_Actions",
-    "n": 5
-   },
-   {
-    "section": "Button · Word, and Link · Standalone: one dr",
-    "cell": "Focus",
-    "el": "button.sc-link.hit-behind",
-    "text": "Clear",
-    "radius": "4px",
-    "off": "2px",
-    "box": "43.5x18.2",
-    "board": "LIB_Actions",
-    "n": 6
-   },
-   {
-    "section": "Button · Word, and Link · Standalone: one dr",
-    "cell": "Settled · rounded 4px, 4px room each side",
-    "el": "button.sc-link",
-    "text": "Clear",
-    "radius": "4px",
-    "off": "2px",
-    "box": "43.5x18.2",
-    "board": "LIB_Actions",
-    "n": 7
    },
    {
     "section": "Button · Word, and Link · Standalone: one dr",
@@ -1613,7 +1547,7 @@
     "off": "2px",
     "box": "187.9x18.2",
     "board": "LIB_Actions",
-    "n": 8
+    "n": 5
    },
    {
     "section": "Button · Word, and Link · Standalone: one dr",
@@ -1624,7 +1558,7 @@
     "off": "2px",
     "box": "77.5x44",
     "board": "LIB_Actions",
-    "n": 9
+    "n": 6
    },
    {
     "section": "Link",
@@ -1635,7 +1569,7 @@
     "off": "2px",
     "box": "187.9x18.2",
     "board": "LIB_Actions",
-    "n": 10
+    "n": 7
    },
    {
     "section": "Link",
@@ -1646,7 +1580,7 @@
     "off": "0px",
     "box": "261.7x39.5",
     "board": "LIB_Actions",
-    "n": 11
+    "n": 8
    },
    {
     "section": "Link",
@@ -1657,7 +1591,7 @@
     "off": "0px",
     "box": "232.3x39.5",
     "board": "LIB_Actions",
-    "n": 12
+    "n": 9
    },
    {
     "section": "Link",
@@ -1668,7 +1602,7 @@
     "off": "2px",
     "box": "180x17",
     "board": "LIB_Actions",
-    "n": 13
+    "n": 10
    },
    {
     "section": "Link",
@@ -1679,7 +1613,7 @@
     "off": "0px",
     "box": "180x17",
     "board": "LIB_Actions",
-    "n": 14
+    "n": 11
    },
    {
     "section": "Link",
@@ -1690,7 +1624,7 @@
     "off": "2px",
     "box": "105.4x20",
     "board": "LIB_Actions",
-    "n": 15
+    "n": 12
    },
    {
     "section": "Place · as built",
@@ -1701,7 +1635,7 @@
     "off": "2px",
     "box": "109.8x44",
     "board": "LIB_Actions",
-    "n": 16
+    "n": 13
    },
    {
     "section": "Bar status item, with its five Status marks",
@@ -1712,7 +1646,7 @@
     "off": "2px",
     "box": "179.3x44",
     "board": "LIB_Actions",
-    "n": 17
+    "n": 14
    },
    {
     "section": "Bar status item, with its five Status marks",
@@ -1723,7 +1657,7 @@
     "off": "2px",
     "box": "163x44",
     "board": "LIB_Actions",
-    "n": 18
+    "n": 15
    },
    {
     "section": "Text field",

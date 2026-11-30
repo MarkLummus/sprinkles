@@ -1,9 +1,11 @@
 // Sid, 2026-11-29: measures the cells changed after the critique review of 2026-11-28 on the control library boards. WebKit and Chrome, 1366, coarse pointer, as plain pages.
 //   python3 controls.py measure <out> ; node controls-fix-measure.mjs <out>   -> controls-fix-measure.json (keyed by engine), which controls.py reads for the boards' notes
-//   hit:  the Word's three target options (LIB_Actions). The hit box is found by asking the engine what a tap lands on, every quarter pixel round the word (elementFromPoint);
-//         both engines answer per whole pixel, so the hit box is given in whole pixels and a 43.6 wide box takes taps over 44.
-//         the ring is read off a screenshot (ink pixels), not off the computed style.
-//   mark: the field error with and without the leading mark (LIB_Forms), and every error message's words.
+//   hit:  the Word's 44px target, a hit area behind the word (Mark, 2026-11-30; decide-v21-lib-word-hit-area): the Word on its own, focused and in a row (LIB_Actions), on a caption
+//         line over a control (LIB_Forms) and on an Entry row (LIB_Pieces), and every Word on those boards. The hit box is found by asking the engine what a tap lands on, every
+//         quarter pixel round the word (elementFromPoint); both engines answer per whole pixel, so the hit box is given in whole pixels.
+//         the ring is read off a screenshot (ink pixels), not off the computed style. Until 2026-11-30 this measured three option panels, A, B and C (git history).
+//   mark: every Invalid cell (LIB_Forms): the error message with its leading mark (Mark, 2026-11-30; decide-v21-lib-error-leading-mark), its height and lines, and its field.
+//   an optional third argument names another file to write, for a before and after: node controls-fix-measure.mjs <out> <file.json>
 //   fold: the Fold row in the build's markup and in the library's (LIB_Pieces, LIB_Sheet): the heading's text, where the parts stand, and the heading's accessible name
 //         (Chrome: the engine's accessibility tree over CDP; WebKit: Playwright's own aria snapshot, which is not the engine's tree).
 import { writeFile } from 'node:fs/promises'; import { fileURLToPath } from 'node:url'; import path from 'node:path'; import { createRequire } from 'node:module';
@@ -11,12 +13,16 @@ import { webkit, chromium } from '/Users/mark/.npm/_npx/e41f203b7505f1fb/node_mo
 const { PNG } = createRequire(import.meta.url)('/Users/mark/.npm/_npx/e41f203b7505f1fb/node_modules/playwright-core/lib/utilsBundle.js');
 const HERE = path.dirname(fileURLToPath(import.meta.url)); const OUT = path.resolve(process.argv[2]); const res = {};
 const r1 = (n) => Math.round(n * 10) / 10;
+// every Word (a button drawn as an underlined word) on a board, outside the option panels of the question as it stood before 2026-11-30
+const allWords = (board) => [...document.querySelectorAll('button.sc-link:not([data-hit])')].map((e) => { const h = hitOf(e); return { board, cell: e.closest('.lb-cell').querySelector('.lb-tag').childNodes[0].textContent.trim().slice(0, 40), text: e.textContent, box: h.box, hit: h.hit, lost: h.lost }; });
 const inPage = () => { window.r1 = (n) => Math.round(n * 10) / 10;
   // the extent, through the element's middle, over which a tap lands on it
   window.hitOf = (el) => { el.scrollIntoView({ block: 'center' }); const b = el.getBoundingClientRect(); const cx = b.left + b.width / 2, cy = b.top + b.height / 2; const on = (x, y) => { const e = document.elementFromPoint(x, y); return e === el || el.contains(e); };
     const run = (f) => { let lo = 0, hi = 0; while (lo > -90 && f(lo - 0.25)) lo -= 0.25; while (hi < 90 && f(hi + 0.25)) hi += 0.25; return [lo, hi]; };
     const [l, r] = run((d) => on(cx + d, cy)); const [t, bt] = run((d) => on(cx, cy + d)); const taker = {}; let over = 0; const opts = [...document.querySelectorAll('.sc-seg__opt')].map((o) => o.getBoundingClientRect()); for (let d = -22; d <= 22; d += 0.25) { const e = document.elementFromPoint(cx, cy + d); const mine = e === el || el.contains(e); if (mine && opts.some((o) => cx >= o.left && cx <= o.right && cy + d >= o.top && cy + d <= o.bottom)) over += 0.25; if (!mine) { const k = e.classList.contains('sc-seg__opt') ? 'option' : e.className.split(' ')[0] || e.tagName; taker[k] = (taker[k] || 0) + 0.25; } }
     return { box: [r1(b.width), r1(b.height)], hit: [Math.floor(r - l + 0.01), Math.floor(bt - t + 0.01)], over: Math.round(over), left: b.left + b.width / 2 + l - 0.125, right: b.left + b.width / 2 + r + 0.125, lost: taker }; };
+  window.secOf = (t) => [...document.querySelectorAll('.lb-sec')].find((s) => s.querySelector('h3').textContent === t || s.querySelector('h3').textContent.startsWith(t + ' ') || s.querySelector('h3').textContent.startsWith(t + ','));
+  window.cellOf = (sec, tag) => [...sec.querySelectorAll('.lb-cell')].find((c) => c.querySelector('.lb-tag').childNodes[0].textContent.trim() === tag);
   window.rel = (e, to) => { const a = e.getBoundingClientRect(), b = to.getBoundingClientRect(); return [a.left - b.left, a.top - b.top, a.width, a.height]; };
   window.letters = (e) => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); w.nextNode(); const r = document.createRange(); r.selectNodeContents(w.currentNode); return r.getBoundingClientRect(); }; };
 async function ring(page, sel) { const el = page.locator(sel); await el.scrollIntoViewIfNeeded(); const b = await el.boundingBox(); const clip = { x: b.x - 12, y: b.y - 12, width: b.width + 24, height: b.height + 24 };
@@ -24,26 +30,33 @@ async function ring(page, sel) { const el = page.locator(sel); await el.scrollIn
   for (let y = 0; y < png.height; y++) for (let x = 0; x < png.width; x++) { const i = (y * png.width + x) * 4; if (png.data[i] < 70 && png.data[i + 1] < 70 && png.data[i + 2] < 70) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } }
   const s = png.width / clip.width; return x1 < 0 ? null : [r1((x1 - x0 + 1) / s), r1((y1 - y0 + 1) / s)]; }
 for (const [name, b] of [['webkit', await webkit.launch()], ['chromium', await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true })]]) {
-  const ctx = await b.newContext({ viewport: { width: 1366, height: 1024 }, hasTouch: true, deviceScaleFactor: 2 }); const R = res[name] = { hit: {} }; await ctx.addInitScript(inPage);
+  const ctx = await b.newContext({ viewport: { width: 1366, height: 1024 }, hasTouch: true, deviceScaleFactor: 2 }); const R = res[name] = {}; await ctx.addInitScript(inPage);
   const open = async (key) => { const p = await ctx.newPage(); await p.goto('file://' + OUT + `/measure-${key}.html`); await p.waitForTimeout(400); return p; };
-  // ---- the Word's target
+  // ---- the Word's target: the Word on its own, focused, in a row (LIB_Actions), on a caption line over a control (LIB_Forms) and on an Entry row (LIB_Pieces)
   let page = await open('LIB_Actions');
-  for (const k of 'ABC') { const m = await page.evaluate((k) => { const q = (s) => document.querySelector(s); const one = hitOf(q(`[data-hit="${k}-one"]`));
-      const row = q(`[data-hitrow="${k}"]`); const ws = [...row.children]; const hs = ws.map(hitOf); const L = ws.map(letters);
-      const capEl = q(`[data-hit="${k}-cap"]`); const cap = hitOf(capEl); const f = q(`[data-hitcap="${k}"]`);
-      return { box: one.box, hit: one.hit, row_letters: r1(L[1].left - L[0].right), row_letters_2: r1(L[2].left - L[1].right), row_h: r1(row.getBoundingClientRect().height), row_hit_gap: Math.round(hs[1].left - hs[0].right), row_boxes: ws.map((e) => [r1(e.getBoundingClientRect().width), r1(e.getBoundingClientRect().height)]), row_hits: hs.map((h) => h.hit),
-        cap_head_h: r1(f.querySelector('.sc-head').getBoundingClientRect().height), cap_field_h: r1(f.getBoundingClientRect().height), cap_hit: cap.hit, cap_lost: r1(cap.lost.option || 0), cap_over: cap.over, cap_takers: cap.lost, cap_box: cap.box }; }, k);
-    m.ring = await ring(page, `[data-hit="${k}-focus"]`); R.hit[k] = m; }
-  await page.close();
-  // ---- the field error, with and without the mark
+  R.hit = await page.evaluate(() => { const W = secOf('Button · Word'); const one = cellOf(W, 'Rest').querySelector('button.sc-link'); const foc = cellOf(W, 'Focus').querySelector('button.sc-link'); foc.setAttribute('data-m', 'focus');
+    const row = cellOf(W, 'Real words').querySelector('.sc-words'); const ws = [...row.children]; const hs = ws.map(hitOf); const L = ws.map(letters); const o = hitOf(one); const drawn = [...document.querySelectorAll('.lb-hit, .lb-hit-after')].filter((e) => W.contains(e)).map((e) => { const b = e.classList.contains('lb-hit-after') ? getComputedStyle(e, '::after') : null; return b ? [r1(parseFloat(b.width)), r1(parseFloat(b.height))] : [r1(e.getBoundingClientRect().width), r1(e.getBoundingClientRect().height)]; });
+    return { box: o.box, hit: o.hit, lost: o.lost, focus_box: [r1(foc.getBoundingClientRect().width), r1(foc.getBoundingClientRect().height)], row_letters: L.slice(1).map((l, i) => r1(l.left - L[i].right)), row_h: r1(row.getBoundingClientRect().height), row_boxes: ws.map((e) => [r1(e.getBoundingClientRect().width), r1(e.getBoundingClientRect().height)]), row_hits: hs.map((h) => h.hit), row_hit_gaps: hs.slice(1).map((h, i) => Math.round(h.left - hs[i].right)), dashed: drawn }; });
+  R.hit.ring = await ring(page, '[data-m="focus"]'); R.hit.words = await page.evaluate(allWords, 'LIB_Actions'); await page.close();
   page = await open('LIB_Forms');
-  R.mark = await page.evaluate(() => { const q = (k) => document.querySelector(`[data-err="${k}"]`); const h = (e) => r1(e.getBoundingClientRect().height); const fh = (k) => h(q(k).closest('.sc-field')); const b = q('B-text'); const svg = b.querySelector('svg').getBoundingClientRect(); const sp = b.querySelector('span').getBoundingClientRect(); const fl = b.closest('.sc-field').getBoundingClientRect();
-    const sL = q('B-long').querySelector('span'); const lr = [...sL.getClientRects()];
-    return { line_plain: h(q('A-text')), line_mark: h(b), field_plain: fh('A-text'), field_mark: fh('B-text'), mark: [r1(svg.width), r1(svg.height)], mark_top_to_line_top: r1(svg.top - b.getBoundingClientRect().top), words_x: r1(sp.left - fl.left), mark_x: r1(svg.left - fl.left),
-      long_plain: h(q('A-long')), long_mark: h(q('B-long')), long_field_plain: fh('A-long'), long_field_mark: fh('B-long'), long_lines_mark: Math.round(h(sL) / 18.2), long_second_line_x: r1(sL.getBoundingClientRect().left - q('B-long').closest('.sc-field').getBoundingClientRect().left),
-      group_plain: h(q('A-group')), group_mark: h(q('B-group')), group_field_plain: fh('A-group'), group_field_mark: fh('B-group'), hint: h(q('hint')), hint_field: fh('hint'), filled_field: h([...document.querySelectorAll('.sc-field')].find((f) => !f.querySelector('.sc-feedback') && f.querySelector('textarea:not(.sc-input--prose)') && !f.querySelector('.sc-helper'))),
-      font: (() => { const s = getComputedStyle(q('B-text')); return `${s.fontSize}/${s.fontWeight} ${s.color}`; })(), stroke: getComputedStyle(b.querySelector('svg')).color,
-      messages: [...document.querySelectorAll('.sc-feedback.is-error')].map((e) => e.textContent), tags: [...document.querySelectorAll('.lb-cell')].filter((c) => /version name/.test(c.textContent)).map((c) => c.querySelector('.lb-tag').textContent + ' | ' + (c.querySelector('.lb-say')?.textContent || '')) }; });
+  Object.assign(R.hit, await page.evaluate(() => { const cap = (sec, n) => { const c = [...secOf(sec).querySelectorAll('.lb-cell')].filter((x) => x.querySelector('.sc-head button.sc-link'))[n]; const f = c.querySelector('.sc-field'); const h = hitOf(f.querySelector('button.sc-link')); return { cell: c.querySelector('.lb-tag').textContent, head_h: r1(f.querySelector('.sc-head').getBoundingClientRect().height), field_h: r1(f.getBoundingClientRect().height), box: h.box, hit: h.hit, lost: h.lost, lost_to_option: r1(h.lost.option || 0) }; };
+    return { cap: cap('Segmented', 0), axis: cap('Axis mark', 0) }; }));
+  R.hit.words = R.hit.words.concat(await page.evaluate(allWords, 'LIB_Forms')); await page.close();
+  page = await open('LIB_Pieces');
+  R.hit.entry = await page.evaluate(() => { const li = document.querySelector('.sc-entry'); const a = li.querySelector('a.sc-link'), w = li.querySelector('button.sc-link'); const h = hitOf(w), ha = hitOf(a); return { row_h: r1(li.getBoundingClientRect().height), rows: [...li.parentNode.children].map((x) => r1(x.getBoundingClientRect().height)), box: h.box, hit: h.hit, lost: h.lost, link_box: ha.box, link_hit: ha.hit, letters: r1(letters(w).left - letters(a).right), hit_gap: Math.round(h.left - ha.right) }; });
+  R.hit.words = R.hit.words.concat(await page.evaluate(allWords, 'LIB_Pieces')); await page.close();
+  R.hit.words_count = R.hit.words.length; R.hit.words_hit_h = [...new Set(R.hit.words.map((w) => w.hit[1]))].sort((a, b) => a - b); R.hit.words_hit_w_min = Math.min(...R.hit.words.map((w) => w.hit[0])); R.hit.words_box_h = [...new Set(R.hit.words.map((w) => w.box[1]))];
+  // ---- the field error: every Invalid cell (LIB_Forms), its message, its lines and its field
+  page = await open('LIB_Forms');
+  R.mark = await page.evaluate(() => { const h = (e) => r1(e.getBoundingClientRect().height); const KEYS = ['field', 'text', 'figure', 'date', 'prose', 'menu', 'check', 'radio', 'seg'];
+    const cells = [...document.querySelectorAll('.lb-cell')].filter((c) => { const t = c.querySelector('.lb-tag').childNodes[0].textContent.trim(); return t === 'Invalid' || t === 'A group, invalid'; }); if (cells.length !== KEYS.length) throw new Error('Invalid cells: ' + cells.length);
+    const out = { cells: {} }; cells.forEach((c, i) => { const f = c.querySelector('.sc-field'); const m = c.querySelector('.sc-feedback.is-error'); const svg = m && m.querySelector('svg'); const sp = m && m.querySelector('span'); const ctl = c.querySelector('.sc-input, .sc-group, .sc-seg, .sc-check'); const fl = f && f.getBoundingClientRect();
+      out.cells[KEYS[i]] = { section: c.closest('.lb-sec').querySelector('h3').textContent.slice(0, 30), words: m ? m.textContent : null, msg_h: m ? h(m) : null, lines: m ? Math.round(h(sp || m) / 18.2) : null, field_w: f ? r1(fl.width) : null, field_h: f ? h(f) : null, control_h: h(ctl), mark: svg ? [r1(svg.getBoundingClientRect().width), r1(svg.getBoundingClientRect().height)] : null, mark_x: svg ? r1(svg.getBoundingClientRect().left - fl.left) : null, mark_top: svg ? r1(svg.getBoundingClientRect().top - m.getBoundingClientRect().top) : null, words_x: sp ? r1(sp.getBoundingClientRect().left - fl.left) : m ? r1(m.getBoundingClientRect().left - fl.left) : null,
+        font: m ? (() => { const s = getComputedStyle(m); return `${s.fontSize}/${s.fontWeight} ${s.color}`; })() : null, stroke: svg ? getComputedStyle(svg).color : null, hidden: svg ? svg.getAttribute('aria-hidden') : null }; });
+    const withMsg = Object.values(out.cells).filter((c) => c.words); out.marked = withMsg.filter((c) => c.mark).length; out.messages_drawn = withMsg.length; out.one_line_h = [...new Set(withMsg.filter((c) => c.lines === 1).map((c) => c.msg_h))];
+    const F = secOf('Field'); out.hint_field = h(cellOf(F, 'Required').querySelector('.sc-field')); out.hint = h(cellOf(F, 'Required').querySelector('.sc-feedback'));
+    out.filled_field = h([...document.querySelectorAll('.sc-field')].find((f) => !f.querySelector('.sc-feedback') && f.querySelector('textarea:not(.sc-input--prose)') && !f.querySelector('.sc-helper')));
+    out.messages = [...document.querySelectorAll('.sc-feedback.is-error')].map((e) => e.textContent); out.errors_total = out.messages.length; out.errors_with_mark = document.querySelectorAll('.sc-feedback.is-error svg').length; out.open_tags = [...document.querySelectorAll('.lb-tag b')].map((b) => b.textContent); return out; });
   await page.close();
   // ---- the Fold row's markup
   const names = async (p, sel, n) => { const out = []; for (let i = 0; i < n; i++) { const s = await p.locator(sel).nth(i).ariaSnapshot(); out.push((s.match(/heading "([^"]*)"/) || [])[1] ?? s.split('\n')[0]); } return out; };
@@ -60,4 +73,4 @@ for (const [name, b] of [['webkit', await webkit.launch()], ['chromium', await c
   const sh = await page.evaluate(`(() => { const g = (${foldGeo})(); const t = g.rows.find((f) => / <span class="fold-row__control"/.test(f.innerHTML)); return { sheet_built_text: g.text(g.rows[0]), sheet_target_text: g.text(t), sheet_max_shift: r1(g.diff(g.rows[0], t)), sheet_all_text: g.rows.map(g.text) }; })()`);
   Object.assign(R.fold, sh); R.fold.sheet_playwright_names = await names(page, '.asb h2.region-name', 6).catch((e) => String(e).slice(0, 80)); if (name === 'chromium') R.fold.sheet_ax_names = await axNames(page, /Balance|Watch/);
   await page.close(); await b.close(); }
-await writeFile(path.join(HERE, 'controls-fix-measure.json'), JSON.stringify(res, null, 1)); console.log(JSON.stringify(res, null, 1));
+await writeFile(process.argv[3] ? path.resolve(process.argv[3]) : path.join(HERE, 'controls-fix-measure.json'), JSON.stringify(res, null, 1)); console.log(JSON.stringify(res, null, 1));

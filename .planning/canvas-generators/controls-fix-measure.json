@@ -1,229 +1,752 @@
 {
  "webkit": {
   "hit": {
-   "A": {
-    "box": [
-     43.6,
-     18.2
-    ],
-    "hit": [
-     44,
-     19
-    ],
-    "row_letters": 20,
-    "row_letters_2": 20,
-    "row_h": 18.2,
-    "row_hit_gap": 11,
-    "row_boxes": [
-     [
-      43.6,
-      18.2
-     ],
-     [
-      59.3,
-      18.2
-     ],
-     [
-      62.4,
-      18.2
-     ]
-    ],
-    "row_hits": [
-     [
-      44,
-      19
-     ],
-     [
-      60,
-      19
-     ],
-     [
-      63,
-      19
-     ]
-    ],
-    "cap_head_h": 24,
-    "cap_field_h": 72,
-    "cap_hit": [
-     44,
-     19
-    ],
-    "cap_lost": 7,
-    "cap_over": 0,
-    "cap_takers": {
-     "lb-cell": 1.25,
-     "lb-stage": 8,
-     "sc-head": 5.5,
-     "sc-field": 3.25,
-     "option": 7
-    },
-    "cap_box": [
-     43.6,
-     18.2
-    ],
-    "ring": [
-     52,
-     26.2
-    ]
+   "box": [
+    43.6,
+    18.2
+   ],
+   "hit": [
+    44,
+    44
+   ],
+   "lost": {
+    "lb-stage": 0.25
    },
-   "B": {
-    "box": [
-     44,
-     44
-    ],
-    "hit": [
-     44,
-     44
-    ],
-    "row_letters": 20.2,
-    "row_letters_2": 20,
-    "row_h": 44,
-    "row_hit_gap": 11,
-    "row_boxes": [
-     [
-      44,
-      44
-     ],
-     [
-      59.3,
-      44
-     ],
-     [
-      62.4,
-      44
-     ]
-    ],
-    "row_hits": [
-     [
-      44,
-      44
-     ],
-     [
-      60,
-      44
-     ],
-     [
-      63,
-      44
-     ]
-    ],
-    "cap_head_h": 44,
-    "cap_field_h": 92,
-    "cap_hit": [
-     44,
-     44
-    ],
-    "cap_lost": 0,
-    "cap_over": 0,
-    "cap_takers": {
-     "sc-field": 0.25
-    },
-    "cap_box": [
-     44,
-     44
-    ],
-    "ring": [
-     52,
-     52
-    ]
-   },
-   "C": {
-    "box": [
-     43.6,
-     18.2
-    ],
-    "hit": [
-     44,
-     44
-    ],
-    "row_letters": 20,
-    "row_letters_2": 20,
-    "row_h": 18.2,
-    "row_hit_gap": 11,
-    "row_boxes": [
-     [
-      43.6,
-      18.2
-     ],
-     [
-      59.3,
-      18.2
-     ],
-     [
-      62.4,
-      18.2
-     ]
-    ],
-    "row_hits": [
-     [
-      44,
-      44
-     ],
-     [
-      60,
-      44
-     ],
-     [
-      63,
-      44
-     ]
-    ],
-    "cap_head_h": 24,
-    "cap_field_h": 72,
-    "cap_hit": [
-     44,
-     37
-    ],
-    "cap_lost": 7,
-    "cap_over": 0,
-    "cap_takers": {
-     "option": 7
-    },
-    "cap_box": [
-     43.6,
-     18.2
-    ],
-    "ring": [
-     52,
-     26.2
-    ]
-   }
-  },
-  "mark": {
-   "line_plain": 18.2,
-   "line_mark": 18.2,
-   "field_plain": 86.4,
-   "field_mark": 86.4,
-   "mark": [
+   "focus_box": [
+    43.6,
+    18.2
+   ],
+   "row_letters": [
+    20,
     20,
     20
    ],
-   "mark_top_to_line_top": -0.9,
-   "words_x": 26,
-   "mark_x": 0,
-   "long_plain": 36.4,
-   "long_mark": 54.6,
-   "long_field_plain": 104.6,
-   "long_field_mark": 122.8,
-   "long_lines_mark": 3,
-   "long_second_line_x": 26,
-   "group_plain": 18.2,
-   "group_mark": 18.2,
-   "group_field_plain": 130.4,
-   "group_field_mark": 130.4,
-   "hint": 16.8,
+   "row_h": 18.2,
+   "row_boxes": [
+    [
+     43.6,
+     18.2
+    ],
+    [
+     59.3,
+     18.2
+    ],
+    [
+     62.4,
+     18.2
+    ],
+    [
+     111.9,
+     18.2
+    ]
+   ],
+   "row_hits": [
+    [
+     44,
+     44
+    ],
+    [
+     60,
+     44
+    ],
+    [
+     63,
+     44
+    ],
+    [
+     112,
+     44
+    ]
+   ],
+   "row_hit_gaps": [
+    11,
+    11,
+    11
+   ],
+   "dashed": [
+    [
+     44,
+     44
+    ]
+   ],
+   "ring": [
+    52,
+    26.2
+   ],
+   "words": [
+    {
+     "board": "LIB_Actions",
+     "cell": "Rest",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Hover",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Pressed",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Focus",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Hit area",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Real words",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Real words",
+     "text": "Correct",
+     "box": [
+      59.3,
+      18.2
+     ],
+     "hit": [
+      60,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Real words",
+     "text": "Rename",
+     "box": [
+      62.4,
+      18.2
+     ],
+     "hit": [
+      63,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Real words",
+     "text": "Record another",
+     "box": [
+      111.9,
+      18.2
+     ],
+     "hit": [
+      112,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Settled · rounded 4px, 4px room each sid",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell": "Picked",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-field": 0.25
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell": "Picked, the longest words",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "lost": {
+      "option": 7
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell": "Picked",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "lost": {
+      "option": 7
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell": "Hover on a stop",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "lost": {
+      "option": 7
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell": "Pressed",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "lost": {
+      "option": 7
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell": "Focus",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "lost": {
+      "option": 7
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell": "Picked",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "lost": {
+      "option": 7
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "Removed: the second entry was cleared, f",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "Removed: the second entry was cleared, f",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "Removed: the second entry was cleared, f",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "Removed: the second entry was cleared, f",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    }
+   ],
+   "cap": {
+    "cell": "Picked",
+    "head_h": 24,
+    "field_h": 72,
+    "box": [
+     43.6,
+     18.2
+    ],
+    "hit": [
+     44,
+     44
+    ],
+    "lost": {
+     "sc-field": 0.25
+    },
+    "lost_to_option": 0
+   },
+   "axis": {
+    "cell": "Picked",
+    "head_h": 24,
+    "field_h": 94,
+    "box": [
+     43.6,
+     18.2
+    ],
+    "hit": [
+     44,
+     37
+    ],
+    "lost": {
+     "option": 7
+    },
+    "lost_to_option": 7
+   },
+   "entry": {
+    "row_h": 70,
+    "rows": [
+     70,
+     92.5,
+     70,
+     70,
+     92.5
+    ],
+    "box": [
+     43.6,
+     18.2
+    ],
+    "hit": [
+     44,
+     44
+    ],
+    "lost": {
+     "sc-entry": 0.25
+    },
+    "link_box": [
+     86.1,
+     18.2
+    ],
+    "link_hit": [
+     87,
+     19
+    ],
+    "letters": 20,
+    "hit_gap": 11
+   },
+   "words_count": 26,
+   "words_hit_h": [
+    37,
+    44
+   ],
+   "words_hit_w_min": 44,
+   "words_box_h": [
+    18.2
+   ]
+  },
+  "mark": {
+   "cells": {
+    "field": {
+     "section": "Field",
+     "words": "Enter a recipe name.",
+     "msg_h": 18.2,
+     "lines": 1,
+     "field_w": 280,
+     "field_h": 86.4,
+     "control_h": 44,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    },
+    "text": {
+     "section": "Text field",
+     "words": "Enter a version name.",
+     "msg_h": 18.2,
+     "lines": 1,
+     "field_w": 280,
+     "field_h": 86.4,
+     "control_h": 44,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    },
+    "figure": {
+     "section": "Text field",
+     "words": "Enter a temperature, such as −6, or leave blank.",
+     "msg_h": 54.6,
+     "lines": 3,
+     "field_w": 190,
+     "field_h": 122.8,
+     "control_h": 44,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    },
+    "date": {
+     "section": "Text field",
+     "words": "Enter the date you churned.",
+     "msg_h": 36.4,
+     "lines": 2,
+     "field_w": 190,
+     "field_h": 104.6,
+     "control_h": 44,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    },
+    "prose": {
+     "section": "Prose field",
+     "words": "Enter a version name.",
+     "msg_h": 18.2,
+     "lines": 1,
+     "field_w": 280,
+     "field_h": 136.4,
+     "control_h": 94,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    },
+    "menu": {
+     "section": "Menu",
+     "words": "Required",
+     "msg_h": 18.2,
+     "lines": 1,
+     "field_w": 180,
+     "field_h": 86.4,
+     "control_h": 44,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    },
+    "check": {
+     "section": "Checkbox, and the Chip toggle'",
+     "words": null,
+     "msg_h": null,
+     "lines": null,
+     "field_w": null,
+     "field_h": null,
+     "control_h": 44,
+     "mark": null,
+     "mark_x": null,
+     "mark_top": null,
+     "words_x": null,
+     "font": null,
+     "stroke": null,
+     "hidden": null
+    },
+    "radio": {
+     "section": "Radio",
+     "words": "Required",
+     "msg_h": 18.2,
+     "lines": 1,
+     "field_w": 144.8,
+     "field_h": 130.4,
+     "control_h": 88,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    },
+    "seg": {
+     "section": "Segmented",
+     "words": "Required",
+     "msg_h": 18.2,
+     "lines": 1,
+     "field_w": 230.1,
+     "field_h": 94.2,
+     "control_h": 44,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    }
+   },
+   "marked": 8,
+   "messages_drawn": 8,
+   "one_line_h": [
+    18.2
+   ],
    "hint_field": 85,
+   "hint": 16.8,
    "filled_field": 64.2,
-   "font": "13px/600 rgb(20, 20, 20)",
-   "stroke": "rgb(20, 20, 20)",
    "messages": [
     "Enter a recipe name.",
-    "Enter a version name.",
-    "Enter a version name.",
-    "Enter a temperature, such as −6, or leave blank.",
-    "Enter a temperature, such as −6, or leave blank.",
-    "Required",
-    "Required",
     "Enter a version name.",
     "Enter a temperature, such as −6, or leave blank.",
     "Enter the date you churned.",
@@ -232,12 +755,9 @@
     "Required",
     "Required"
    ],
-   "tags": [
-    "A · as approved: no mark | ",
-    "B · the exclamation mark leadsproposed · open | ",
-    "Invalid | ",
-    "Invalid | Sample message; a prose field has no error of its own today."
-   ]
+   "errors_total": 8,
+   "errors_with_mark": 8,
+   "open_tags": []
   },
   "fold": {
    "built_text": "BatchHidechurned 2 Aug 2026",
@@ -304,229 +824,752 @@
  },
  "chromium": {
   "hit": {
-   "A": {
-    "box": [
-     43.5,
-     18.2
-    ],
-    "hit": [
-     44,
-     19
-    ],
-    "row_letters": 20,
-    "row_letters_2": 20,
-    "row_h": 18.2,
-    "row_hit_gap": 11,
-    "row_boxes": [
-     [
-      43.5,
-      18.2
-     ],
-     [
-      58.6,
-      18.2
-     ],
-     [
-      63.2,
-      18.2
-     ]
-    ],
-    "row_hits": [
-     [
-      44,
-      19
-     ],
-     [
-      58,
-      19
-     ],
-     [
-      63,
-      19
-     ]
-    ],
-    "cap_head_h": 24,
-    "cap_field_h": 72,
-    "cap_hit": [
-     43,
-     19
-    ],
-    "cap_lost": 7,
-    "cap_over": 0,
-    "cap_takers": {
-     "lb-cell": 1.25,
-     "lb-stage": 8,
-     "sc-head": 5.5,
-     "sc-field": 3.25,
-     "option": 7
-    },
-    "cap_box": [
-     43.5,
-     18.2
-    ],
-    "ring": [
-     52.4,
-     26.2
-    ]
+   "box": [
+    43.5,
+    18.2
+   ],
+   "hit": [
+    44,
+    44
+   ],
+   "lost": {
+    "lb-stage": 0.25
    },
-   "B": {
-    "box": [
-     44,
-     44
-    ],
-    "hit": [
-     44,
-     44
-    ],
-    "row_letters": 20.3,
-    "row_letters_2": 20,
-    "row_h": 44,
-    "row_hit_gap": 12,
-    "row_boxes": [
-     [
-      44,
-      44
-     ],
-     [
-      58.6,
-      44
-     ],
-     [
-      63.2,
-      44
-     ]
-    ],
-    "row_hits": [
-     [
-      44,
-      44
-     ],
-     [
-      58,
-      44
-     ],
-     [
-      63,
-      44
-     ]
-    ],
-    "cap_head_h": 44,
-    "cap_field_h": 92,
-    "cap_hit": [
-     44,
-     44
-    ],
-    "cap_lost": 0,
-    "cap_over": 0,
-    "cap_takers": {
-     "sc-field": 0.25
-    },
-    "cap_box": [
-     44,
-     44
-    ],
-    "ring": [
-     52,
-     52
-    ]
-   },
-   "C": {
-    "box": [
-     43.5,
-     18.2
-    ],
-    "hit": [
-     44,
-     44
-    ],
-    "row_letters": 20,
-    "row_letters_2": 20,
-    "row_h": 18.2,
-    "row_hit_gap": 11,
-    "row_boxes": [
-     [
-      43.5,
-      18.2
-     ],
-     [
-      58.6,
-      18.2
-     ],
-     [
-      63.2,
-      18.2
-     ]
-    ],
-    "row_hits": [
-     [
-      44,
-      44
-     ],
-     [
-      59,
-      44
-     ],
-     [
-      64,
-      44
-     ]
-    ],
-    "cap_head_h": 24,
-    "cap_field_h": 72,
-    "cap_hit": [
-     44,
-     37
-    ],
-    "cap_lost": 7,
-    "cap_over": 0,
-    "cap_takers": {
-     "option": 7
-    },
-    "cap_box": [
-     43.5,
-     18.2
-    ],
-    "ring": [
-     52.4,
-     26.2
-    ]
-   }
-  },
-  "mark": {
-   "line_plain": 18.2,
-   "line_mark": 18.2,
-   "field_plain": 86.4,
-   "field_mark": 86.4,
-   "mark": [
+   "focus_box": [
+    43.5,
+    18.2
+   ],
+   "row_letters": [
+    20,
     20,
     20
    ],
-   "mark_top_to_line_top": -0.9,
-   "words_x": 26,
-   "mark_x": 0,
-   "long_plain": 36.4,
-   "long_mark": 36.4,
-   "long_field_plain": 104.6,
-   "long_field_mark": 104.6,
-   "long_lines_mark": 2,
-   "long_second_line_x": 26,
-   "group_plain": 18.2,
-   "group_mark": 18.2,
-   "group_field_plain": 130.4,
-   "group_field_mark": 130.4,
-   "hint": 16.8,
+   "row_h": 18.2,
+   "row_boxes": [
+    [
+     43.5,
+     18.2
+    ],
+    [
+     58.6,
+     18.2
+    ],
+    [
+     63.2,
+     18.2
+    ],
+    [
+     112,
+     18.2
+    ]
+   ],
+   "row_hits": [
+    [
+     44,
+     44
+    ],
+    [
+     59,
+     44
+    ],
+    [
+     64,
+     44
+    ],
+    [
+     112,
+     44
+    ]
+   ],
+   "row_hit_gaps": [
+    11,
+    11,
+    11
+   ],
+   "dashed": [
+    [
+     44,
+     44
+    ]
+   ],
+   "ring": [
+    51.4,
+    26.2
+   ],
+   "words": [
+    {
+     "board": "LIB_Actions",
+     "cell": "Rest",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Hover",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Pressed",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Focus",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Hit area",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Real words",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Real words",
+     "text": "Correct",
+     "box": [
+      58.6,
+      18.2
+     ],
+     "hit": [
+      59,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Real words",
+     "text": "Rename",
+     "box": [
+      63.2,
+      18.2
+     ],
+     "hit": [
+      64,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Real words",
+     "text": "Record another",
+     "box": [
+      112,
+      18.2
+     ],
+     "hit": [
+      112,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Settled · rounded 4px, 4px room each sid",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell": "Picked",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-field": 0.25
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell": "Picked, the longest words",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "lost": {
+      "option": 7
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell": "Picked",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "lost": {
+      "option": 7
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell": "Hover on a stop",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "lost": {
+      "option": 7
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell": "Pressed",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "lost": {
+      "option": 7
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell": "Focus",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "lost": {
+      "option": 7
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell": "Picked",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "lost": {
+      "option": 7
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "Removed: the second entry was cleared, f",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "Removed: the second entry was cleared, f",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "Removed: the second entry was cleared, f",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "Removed: the second entry was cleared, f",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    }
+   ],
+   "cap": {
+    "cell": "Picked",
+    "head_h": 24,
+    "field_h": 72,
+    "box": [
+     43.5,
+     18.2
+    ],
+    "hit": [
+     44,
+     44
+    ],
+    "lost": {
+     "sc-field": 0.25
+    },
+    "lost_to_option": 0
+   },
+   "axis": {
+    "cell": "Picked",
+    "head_h": 24,
+    "field_h": 93,
+    "box": [
+     43.5,
+     18.2
+    ],
+    "hit": [
+     44,
+     37
+    ],
+    "lost": {
+     "option": 7
+    },
+    "lost_to_option": 7
+   },
+   "entry": {
+    "row_h": 70,
+    "rows": [
+     70,
+     92.5,
+     70,
+     70,
+     92.5
+    ],
+    "box": [
+     43.5,
+     18.2
+    ],
+    "hit": [
+     44,
+     44
+    ],
+    "lost": {
+     "sc-entry": 0.25
+    },
+    "link_box": [
+     85.5,
+     18.2
+    ],
+    "link_hit": [
+     85,
+     19
+    ],
+    "letters": 20,
+    "hit_gap": 11
+   },
+   "words_count": 26,
+   "words_hit_h": [
+    37,
+    44
+   ],
+   "words_hit_w_min": 44,
+   "words_box_h": [
+    18.2
+   ]
+  },
+  "mark": {
+   "cells": {
+    "field": {
+     "section": "Field",
+     "words": "Enter a recipe name.",
+     "msg_h": 18.2,
+     "lines": 1,
+     "field_w": 280,
+     "field_h": 86.4,
+     "control_h": 44,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    },
+    "text": {
+     "section": "Text field",
+     "words": "Enter a version name.",
+     "msg_h": 18.2,
+     "lines": 1,
+     "field_w": 280,
+     "field_h": 86.4,
+     "control_h": 44,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    },
+    "figure": {
+     "section": "Text field",
+     "words": "Enter a temperature, such as −6, or leave blank.",
+     "msg_h": 36.4,
+     "lines": 2,
+     "field_w": 190,
+     "field_h": 104.6,
+     "control_h": 44,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    },
+    "date": {
+     "section": "Text field",
+     "words": "Enter the date you churned.",
+     "msg_h": 36.4,
+     "lines": 2,
+     "field_w": 190,
+     "field_h": 104.6,
+     "control_h": 44,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    },
+    "prose": {
+     "section": "Prose field",
+     "words": "Enter a version name.",
+     "msg_h": 18.2,
+     "lines": 1,
+     "field_w": 280,
+     "field_h": 136.4,
+     "control_h": 94,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    },
+    "menu": {
+     "section": "Menu",
+     "words": "Required",
+     "msg_h": 18.2,
+     "lines": 1,
+     "field_w": 180,
+     "field_h": 86.4,
+     "control_h": 44,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    },
+    "check": {
+     "section": "Checkbox, and the Chip toggle'",
+     "words": null,
+     "msg_h": null,
+     "lines": null,
+     "field_w": null,
+     "field_h": null,
+     "control_h": 44,
+     "mark": null,
+     "mark_x": null,
+     "mark_top": null,
+     "words_x": null,
+     "font": null,
+     "stroke": null,
+     "hidden": null
+    },
+    "radio": {
+     "section": "Radio",
+     "words": "Required",
+     "msg_h": 18.2,
+     "lines": 1,
+     "field_w": 141.5,
+     "field_h": 130.4,
+     "control_h": 88,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    },
+    "seg": {
+     "section": "Segmented",
+     "words": "Required",
+     "msg_h": 18.2,
+     "lines": 1,
+     "field_w": 225.9,
+     "field_h": 94.2,
+     "control_h": 44,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    }
+   },
+   "marked": 8,
+   "messages_drawn": 8,
+   "one_line_h": [
+    18.2
+   ],
    "hint_field": 85,
+   "hint": 16.8,
    "filled_field": 64.2,
-   "font": "13px/600 rgb(20, 20, 20)",
-   "stroke": "rgb(20, 20, 20)",
    "messages": [
     "Enter a recipe name.",
-    "Enter a version name.",
-    "Enter a version name.",
-    "Enter a temperature, such as −6, or leave blank.",
-    "Enter a temperature, such as −6, or leave blank.",
-    "Required",
-    "Required",
     "Enter a version name.",
     "Enter a temperature, such as −6, or leave blank.",
     "Enter the date you churned.",
@@ -535,12 +1578,9 @@
     "Required",
     "Required"
    ],
-   "tags": [
-    "A · as approved: no mark | ",
-    "B · the exclamation mark leadsproposed · open | ",
-    "Invalid | ",
-    "Invalid | Sample message; a prose field has no error of its own today."
-   ]
+   "errors_total": 8,
+   "errors_with_mark": 8,
+   "open_tags": []
   },
   "fold": {
    "built_text": "BatchHidechurned 2 Aug 2026",

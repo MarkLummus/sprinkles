@@ -123,8 +123,12 @@ describe('the /components page', () => {
 
   it('the Link and Sheet-look stills carry their board cells, and the live links sit outside any inert stage', () => {
     const { container, unmount } = mountPage();
-    for (const i of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16]) {
+    for (const i of [0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17]) {
       expect(container.querySelector(`[data-board-cell="actions-and-places/Link/${i}"]`), `Link cell ${i}`).not.toBeNull();
+    }
+    // Cells 5 and 18 are the board's Hit area notes and cell 12 is the as-built ring: none is drawn.
+    for (const i of [5, 12, 18]) {
+      expect(container.querySelector(`[data-board-cell="actions-and-places/Link/${i}"]`), `Link cell ${i}`).toBeNull();
     }
     for (const i of [2, 3, 4, 5, 6]) {
       expect(container.querySelector(`[data-board-cell="sheet-looks/Link · Sheet look/${i}"]`), `Sheet cell ${i}`).not.toBeNull();
@@ -183,6 +187,8 @@ describe('the /components page', () => {
     for (let i = 0; i < 3; i += 1) {
       expect(container.querySelector(`[data-board-cell="page-pieces/Entry row/${i}"]`), `Entry row cell ${i}`).not.toBeNull();
     }
+    // Cell 3 is the board's Hit areas note: not drawn.
+    expect(container.querySelector('[data-board-cell="page-pieces/Entry row/3"]'), 'Entry row cell 3').toBeNull();
     unmount();
   });
 

@@ -35,8 +35,12 @@ export default {
     },
     {
       title: 'Link',
-      cells: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16],
-      notTargets: [{ cell: 11, reason: 'as built: the one ring, 2px off' }],
+      cells: [0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17],
+      notTargets: [
+        { cell: 5, reason: "Hit area: a board note that draws the Standalone link's hit area dashed (README decision 35); not drawn in the app" },
+        { cell: 12, reason: 'as built: the one ring, 2px off' },
+        { cell: 18, reason: "Hit area: a board note that draws the Back link's hit area dashed (README decision 35); not drawn in the app" },
+      ],
       tagMap: [
         {
           cell: 4,
@@ -47,9 +51,9 @@ export default {
       ],
       live: [
         { id: 'link-standalone', rest: 0, hover: 1, pressed: 2, focus: 3 },
-        { id: 'link-inline', target: '.sc-link', rest: 6, hover: 7, pressed: 8, focus: 9 },
-        { id: 'link-inline-wrapped', target: '.sc-link', focus: 10 },
-        { id: 'link-back', rest: 13, hover: 14, pressed: 15, focus: 16 },
+        { id: 'link-inline', target: '.sc-link', rest: 7, hover: 8, pressed: 9, focus: 10 },
+        { id: 'link-inline-wrapped', target: '.sc-link', focus: 11 },
+        { id: 'link-back', rest: 14, hover: 15, pressed: 16, focus: 17 },
       ],
     },
     {

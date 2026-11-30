@@ -92,7 +92,7 @@ if (EVIDENCE) {
 const { webkit } = await import(pathToFileURL(PLAYWRIGHT_CORE).href);
 
 const VIEWPORT = { width: 1366, height: 1024 };
-const GEOMETRY_TOLERANCE = 1; // boxes, offsets, the Word's ::after
+const GEOMETRY_TOLERANCE = 1; // boxes, offsets, a link's or the Word's ::after
 const LENGTH_TOLERANCE = 0.01; // every other computed length
 const SKIP_CHECKS = ['width', 'height', 'offset'];
 
@@ -166,7 +166,7 @@ const MEASURE = (arg) => {
       svg: null,
       skipHits: (arg.skipSels ?? []).map((sel) => el.matches(sel)),
     };
-    if (el.classList.contains('sc-link--word')) {
+    if (el.classList.contains('sc-link')) {
       const a = getComputedStyle(el, '::after');
       d.after = {
         width: a.getPropertyValue('width'),

@@ -109,8 +109,9 @@ function WordSection() {
   );
 }
 
-// The board's Link section: Standalone, Inline, the ring on a link inside a sentence, and Back. Cell 11
-// (the one ring, 2px off) is as built and not drawn. Every link leads to /components itself (A11), so a
+// The board's Link section: Standalone, Inline, the ring on a link inside a sentence, and Back. Cell 12
+// (the one ring, 2px off) is as built, and cells 5 and 18 (Hit area) are the board's notes on the hit
+// area; none of the three is drawn. Every link leads to /components itself (A11), so a
 // Tab walk never leaves the page. The inline sentences stand in the board's own widths (A6).
 function LinkSection() {
   const section = 'Link';
@@ -136,7 +137,7 @@ function LinkSection() {
         <Still section={section} index={4} tag="Current">
           <TextLink to={to} current>{policy}</TextLink>
         </Still>
-        <Still section={section} index={5} tag="Real words">
+        <Still section={section} index={6} tag="Real words">
           <span className="cp-words">
             <TextLink to={to}>Open batch</TextLink>
             <TextLink to={to}>Open version</TextLink>
@@ -146,27 +147,27 @@ function LinkSection() {
       </div>
       <p className="cp-sub">Inline</p>
       <div className="cp-row">
-        <Still section={section} index={6} tag="Rest">
+        <Still section={section} index={7} tag="Rest">
           <div className="cp-w300">
             <Body>What is sent is listed in the <TextLink variant="inline" to={to}>{policy}</TextLink>.</Body>
           </div>
         </Still>
-        <Still section={section} index={7} tag="Hover">
+        <Still section={section} index={8} tag="Hover">
           <div className="cp-w300">
             <Body>What is sent is listed in the <TextLink variant="inline" to={to} data-state="hover">{policy}</TextLink>.</Body>
           </div>
         </Still>
-        <Still section={section} index={8} tag="Pressed">
+        <Still section={section} index={9} tag="Pressed">
           <div className="cp-w300">
             <Body>What is sent is listed in the <TextLink variant="inline" to={to} data-state="pressed">{policy}</TextLink>.</Body>
           </div>
         </Still>
-        <Still section={section} index={9} tag="Focus">
+        <Still section={section} index={10} tag="Focus">
           <div className="cp-w300">
             <Body>What is sent is listed in the <TextLink variant="inline" to={to} data-state="focus">{policy}</TextLink>.</Body>
           </div>
         </Still>
-        <Still section={section} index={10} tag="Focus · wrapped over two lines">
+        <Still section={section} index={11} tag="Focus · wrapped over two lines">
           <div className="cp-w250">
             <Body>What is sent is listed in the <TextLink variant="inline" to={to} data-state="focus">{policy}</TextLink>.</Body>
           </div>
@@ -174,7 +175,7 @@ function LinkSection() {
       </div>
       <p className="cp-sub">The ring on a link inside a sentence</p>
       <div className="cp-row">
-        <Still section={section} index={12} tag="Settled · on the link, 0px off">
+        <Still section={section} index={13} tag="Settled · on the link, 0px off">
           <div className="cp-w420">
             <Body>What is sent is listed in the <TextLink variant="inline" to={to} data-state="focus">{policy}</TextLink>. It is short.</Body>
           </div>
@@ -182,16 +183,16 @@ function LinkSection() {
       </div>
       <p className="cp-sub">Back</p>
       <div className="cp-row">
-        <Still section={section} index={13} tag="Rest">
+        <Still section={section} index={14} tag="Rest">
           <TextLink variant="back" to={to}>This device</TextLink>
         </Still>
-        <Still section={section} index={14} tag="Hover">
+        <Still section={section} index={15} tag="Hover">
           <TextLink variant="back" to={to} data-state="hover">This device</TextLink>
         </Still>
-        <Still section={section} index={15} tag="Pressed">
+        <Still section={section} index={16} tag="Pressed">
           <TextLink variant="back" to={to} data-state="pressed">This device</TextLink>
         </Still>
-        <Still section={section} index={16} tag="Focus">
+        <Still section={section} index={17} tag="Focus">
           <TextLink variant="back" to={to} data-state="focus">This device</TextLink>
         </Still>
       </div>

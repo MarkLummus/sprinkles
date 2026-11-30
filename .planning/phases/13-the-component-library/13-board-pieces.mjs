@@ -31,6 +31,9 @@ export default {
     {
       title: 'Entry row',
       cells: [0, 1, 2],
+      notTargets: [
+        { cell: 3, reason: "Hit areas: a board note that draws the link's and Clear's hit areas dashed (README decisions 32 and 35); not drawn in the app" },
+      ],
       live: [{ id: 'entries-live', rest: 0 }],
     },
     {

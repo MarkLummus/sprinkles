@@ -3,8 +3,8 @@
 #   python3 snapshot018.py <dir holding project/*.dc.html as read from the artifact root> <dest>
 #   (read them with the Artifact tool: action read, paths ["project/LIB_Actions.dc.html", "project/LIB_Forms.dc.html", "project/LIB_Pieces.dc.html", "project/LIB_Sheet.dc.html"],
 #   out_dir <dir>; never hand-edit a board or a snapshot)
-# The boards are taken AS SERVED by the canvas (canvas version 607, 1795998868-116d, read 2026-11-29, after the review fixes and the two open questions were drawn; first taken
-# at version 606, 1795989095-1a41), as snapshot017.py does; controls.py regenerates all four byte for byte
+# The boards are taken AS SERVED by the canvas (canvas version 608, 1796005553-d766, read 2026-11-30, after Mark's two answers of that day were drawn as the one look; taken before
+# at version 607, 1795998868-116d, and first at version 606, 1795989095-1a41), as snapshot017.py does; controls.py regenerates all four byte for byte
 # (boards/LIB_*.dc.html, cmp checked against the served files). Each is made to open on its own: the canvas's support.js line is dropped. These boards name no upload. Nothing
 # else in the markup or the inlined CSS changes. The canvas wins. A board not in <dir> is skipped.
 import sys, os

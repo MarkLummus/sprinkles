@@ -16,6 +16,16 @@
 // this file pins presence everywhere, by reading every non-test .jsx under
 // app/src as text. Known blind spots: an input whose type is computed and a
 // tag built at runtime, neither of which a text scan sees.
+//
+// Phase 13 (COMP-03, D-09 to D-12) adds the guard for new pages: a file that is not on
+// FROZEN_EXISTING_JSX and not under ui/library/ may hold no raw control, no raw heading, no
+// react-router Link and no import of an old shared control, and a stylesheet outside the library
+// may name no sc- class and, when it is new, may select only by its own classes. Known blind
+// spots of a text scan, not closed here: a tag or component name computed at runtime, a control
+// reached through a re-export or an alias of a library file, a namespace import used as
+// <R.Link>, a library class name borrowed on a plain div in a new page, and an inherited
+// property (colour, font) a new page's class sets on an ancestor of a library element. The scan
+// reads .jsx files and stylesheets only.
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -43,6 +53,88 @@ const ALLOWLIST = [
       'FormulationNote passes -1 while the sheet is recording or developing, keeping the six figure rules off the Tab path there (they stay clickable); the default is 0 in every other state. FormulationNote.test.jsx pins both on rendered markup.',
   },
 ];
+
+// The existing destinations at the phase-13 start (D-09), commit d640fb72: the non-test .jsx files
+// under app/src. A file that is not on this list and not under ui/library/ is new, and the new-file
+// rules below bind it. An entry is never added after the start. Regenerate with
+//   git ls-tree -r --name-only d640fb72 -- app/src | grep '\.jsx$' | grep -v '\.test\.' | sed 's#^app/src/##'
+// sorted by JavaScript's default order. The provenance check (this list equals d640fb72's tree)
+// runs outside the app suite, in plan 13-04's verify and in 13-check.sh, so this suite reads no git
+// object and runs on a shallow checkout or a source archive.
+const PHASE_START = 'd640fb72';
+const FROZEN_COUNT = 50;
+const FROZEN_EXISTING_JSX = [
+  'main.jsx',
+  'router.jsx',
+  'ui/Authored.jsx',
+  'ui/AxisMark.jsx',
+  'ui/BasisNote.jsx',
+  'ui/BatchRow.jsx',
+  'ui/Button.jsx',
+  'ui/CatalogContext.jsx',
+  'ui/Checkbox.jsx',
+  'ui/CreationPage.jsx',
+  'ui/CreationRoute.jsx',
+  'ui/CreationSetup.jsx',
+  'ui/CreationSteps.jsx',
+  'ui/DerivedAdvisories.jsx',
+  'ui/DeskOnly.jsx',
+  'ui/EditRoute.jsx',
+  'ui/FieldFeedback.jsx',
+  'ui/FoldRow.jsx',
+  'ui/FormulationNote.jsx',
+  'ui/GoToBatch.jsx',
+  'ui/GraduatedRule.jsx',
+  'ui/Headnote.jsx',
+  'ui/IngredientPicker.jsx',
+  'ui/IngredientTable.jsx',
+  'ui/IngredientsPlace.jsx',
+  'ui/MarkOneField.jsx',
+  'ui/Method.jsx',
+  'ui/NotebookPlace.jsx',
+  'ui/NotebookRedirects.jsx',
+  'ui/PageNotice.jsx',
+  'ui/PenFoot.jsx',
+  'ui/Placeholder.jsx',
+  'ui/PrintLogPages.jsx',
+  'ui/PrintSheet.jsx',
+  'ui/PrintSheetPages.jsx',
+  'ui/Radio.jsx',
+  'ui/RecipeBand.jsx',
+  'ui/RecipeHistory.jsx',
+  'ui/RecipeList.jsx',
+  'ui/RecipePage.jsx',
+  'ui/RecipeSheet.jsx',
+  'ui/Segmented.jsx',
+  'ui/Select.jsx',
+  'ui/SheetCodeSearch.jsx',
+  'ui/Shell.jsx',
+  'ui/StepMoves.jsx',
+  'ui/StepReading.jsx',
+  'ui/UprightRail.jsx',
+  'ui/VersionRow.jsx',
+  'ui/catalog.fixtures.jsx',
+];
+
+// The seven stylesheets under app/src at the phase start (D-11, COMP-04): they keep their element
+// rules. Every other stylesheet outside ui/library/ is new in this milestone.
+const EXISTING_STYLESHEETS = [
+  'styles/app.css',
+  'styles/fonts.css',
+  'styles/home.css',
+  'styles/notebook.css',
+  'styles/print.css',
+  'styles/shell.css',
+  'styles/tokens.css',
+];
+
+const LIBRARY_PREFIX = 'ui/library/';
+
+const isNewFile = (label) => !FROZEN_EXISTING_JSX.includes(label) && !label.startsWith(LIBRARY_PREFIX);
+
+// The five old shared controls a new file may not import (D-10); the library holds their
+// replacements.
+const OLD_SHARED_CONTROLS = ['ui/Button.jsx', 'ui/Checkbox.jsx', 'ui/Radio.jsx', 'ui/Select.jsx', 'ui/Segmented.jsx'];
 
 // Blank every comment with spaces, keeping each newline and the string
 // length, so a match index maps back to the raw line. One pass, so a comment
@@ -107,6 +199,120 @@ function applyAllowlist(found, allowlist) {
     return !entry;
   });
   return { violations, stale: allowlist.filter((e) => !used.has(e)) };
+}
+
+const lineOf = (text, index) => text.slice(0, index).split('\n').length;
+
+// Every import specifier of a source: `import x from '...'`, side-effect `import '...'` and
+// `export ... from '...'`. Each hit is { spec, clause, index }.
+function importSpecs(clean) {
+  const found = [];
+  const imports = /\bimport\s*(?:([^'";]*?)\bfrom\s*)?(['"])([^'"]+)\2/g;
+  for (const m of clean.matchAll(imports)) found.push({ spec: m[3], clause: m[1] ?? '', index: m.index });
+  const exports = /\bexport\s+(?:\*(?:\s+as\s+\w+)?|\{[^}]*\})\s*from\s*(['"])([^'"]+)\1/g;
+  for (const m of clean.matchAll(exports)) found.push({ spec: m[2], clause: '', index: m.index });
+  return found;
+}
+
+// The new-file rules (D-10): over a file that is neither on the frozen list nor under ui/library/.
+// Each hit is { file, line, name, rule }.
+function newFileViolations(label, source) {
+  const clean = stripComments(source);
+  const hits = [];
+  for (const m of clean.matchAll(/<(a|button|input|select|textarea|h[1-6])(?=[\s/>])/g)) {
+    hits.push({ file: label, line: lineOf(clean, m.index), name: m[1], rule: 'raw control or heading' });
+  }
+  for (const m of clean.matchAll(/<(Link|NavLink)(?=[\s/>])/g)) {
+    hits.push({ file: label, line: lineOf(clean, m.index), name: m[1], rule: 'react-router Link used directly' });
+  }
+  for (const { spec, clause, index } of importSpecs(clean)) {
+    if ((spec === 'react-router' || spec === 'react-router/dom') && /\b(Link|NavLink)\b/.test(clause)) {
+      hits.push({ file: label, line: lineOf(clean, index), name: clause.match(/\b(Link|NavLink)\b/)[1], rule: 'react-router Link imported' });
+    }
+    if (spec.startsWith('.')) {
+      let resolved = path.posix.normalize(path.posix.join(path.posix.dirname(label), spec));
+      if (path.posix.extname(resolved) === '') resolved += '.jsx';
+      if (OLD_SHARED_CONTROLS.includes(resolved)) {
+        hits.push({ file: label, line: lineOf(clean, index), name: resolved, rule: 'old shared control import' });
+      }
+    }
+  }
+  return hits.sort((a, b) => a.line - b.line);
+}
+
+// Blank every CSS comment with spaces, keeping each newline, so a match index maps back to the
+// raw line (css-source.js's stripCssComments drops the newlines inside a comment).
+const blankCssComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
+
+// Every selector prelude: the text before a `{` that does not start with `@`, with its line. Used
+// instead of readAllRules because fonts.css holds an @font-face block that readAllRules refuses.
+function selectorPreludes(css) {
+  const clean = blankCssComments(css);
+  const out = [];
+  for (const m of clean.matchAll(/([^{}]+)\{/g)) {
+    const text = m[1];
+    const lead = text.length - text.trimStart().length;
+    const prelude = text.trim();
+    if (!prelude || prelude.startsWith('@')) continue;
+    out.push({ prelude, line: lineOf(clean, m.index + lead) });
+  }
+  return out;
+}
+
+// Split a string at depth 0 (outside parentheses and brackets) wherever `isSep(char)` holds.
+function splitOutside(text, isSep) {
+  const parts = [];
+  let depth = 0;
+  let cur = '';
+  for (const ch of text) {
+    if (ch === '(' || ch === '[') depth += 1;
+    else if (ch === ')' || ch === ']') depth -= 1;
+    if (depth === 0 && isSep(ch)) {
+      if (cur) parts.push(cur);
+      cur = '';
+    } else cur += ch;
+  }
+  if (cur) parts.push(cur);
+  return parts;
+}
+
+// D-11: no stylesheet outside ui/library/ has a selector naming an sc- class. The prelude is read,
+// never a declaration, so var(--app-notebook-desc-leading) cannot be mistaken for one.
+function stylesheetPrefixViolations(label, css) {
+  if (label.startsWith(LIBRARY_PREFIX)) return [];
+  return selectorPreludes(css)
+    .filter(({ prelude }) => /\.sc-/.test(prelude))
+    .map(({ prelude, line }) => ({ file: label, line, selector: prelude }));
+}
+
+// COMP-01: a new stylesheet selects only by its own classes. Every compound of every selector part
+// must hold a class and must not start with an element type or the universal selector, so
+// `.new-page button` cannot restyle a library control by where it sits.
+function pageStylesheetViolations(label, css) {
+  if (label.startsWith(LIBRARY_PREFIX) || EXISTING_STYLESHEETS.includes(label)) return [];
+  const hits = [];
+  for (const { prelude, line } of selectorPreludes(css)) {
+    for (const part of splitOutside(prelude, (ch) => ch === ',')) {
+      for (const compound of splitOutside(part.trim(), (ch) => /[\s>+~]/.test(ch))) {
+        const withoutAttributes = compound.replace(/\[[^\]]*\]/g, '');
+        if (/^[A-Za-z*]/.test(compound) || !/\.[\w-]/.test(withoutAttributes)) {
+          hits.push({ file: label, line, selector: prelude, compound, rule: 'page stylesheet selects by element or without a class' });
+        }
+      }
+    }
+  }
+  return hits;
+}
+
+// The frozen list's own checks, with no git object read: the count, the order, a duplicate, and a
+// stale entry (one whose file is gone).
+function frozenListProblems(list, existingLabels, count = FROZEN_COUNT) {
+  const problems = [];
+  if (list.length !== count) problems.push(`the list has ${list.length} entries, not ${count}`);
+  if (list.some((entry, i) => i > 0 && list[i - 1] === entry)) problems.push('the list has a duplicate entry');
+  if (list.join('\n') !== [...list].sort().join('\n')) problems.push('the list is not sorted');
+  for (const entry of list) if (!existingLabels.includes(entry)) problems.push(`stale entry: ${entry} has no file`);
+  return problems;
 }
 
 describe('the scan can fail: in-memory fixtures, no component read', () => {
@@ -304,5 +510,192 @@ describe('the real tree: raw controls stay inside the shared components', () => 
     const lines = outcome.violations.map((v) => `${v.file}:${v.line} raw <${v.name}> outside the shared controls`);
     expect(lines).toEqual([]);
     expect(outcome.stale.map((e) => `${e.file} <${e.name}> ${e.contains}`)).toEqual([]);
+  });
+});
+
+describe('the new-file scan can fail: in-memory fixtures (D-10, D-12)', () => {
+  const flagged = (source, label = 'ui/NewPage.jsx') => newFileViolations(label, source);
+
+  it.each([
+    ['button', '<button type="button">Go</button>'],
+    ['a', '<a href="/x">Go</a>'],
+    ['input', '<input type="text" />'],
+    ['select', '<select><option>a</option></select>'],
+    ['textarea', '<textarea />'],
+    ['h2', '<h2>Words</h2>'],
+  ])('a raw %s in a new file is reported with file, line and tag', (name, markup) => {
+    const found = flagged(`const a = 1;\nconst b = (\n  ${markup}\n);\n`);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ file: 'ui/NewPage.jsx', line: 3, name, rule: 'raw control or heading' });
+  });
+
+  it('a raw control carrying tabIndex={0} is still reported', () => {
+    expect(flagged('<button type="button" tabIndex={0}>Go</button>')).toHaveLength(1);
+  });
+
+  it.each([
+    ['Link', '<Link to="/x">Go</Link>'],
+    ['NavLink', '<NavLink to="/x">Go</NavLink>'],
+  ])('a %s tag in a new file is reported', (name, markup) => {
+    const found = flagged(markup);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ name, rule: 'react-router Link used directly' });
+  });
+
+  it.each([
+    ["import { Link } from 'react-router';", 'Link'],
+    ["import { NavLink } from 'react-router';", 'NavLink'],
+    ["import { Outlet, Link as RouterLink } from 'react-router/dom';", 'Link'],
+  ])('%s is reported', (source, name) => {
+    const found = flagged(source);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ name, rule: 'react-router Link imported' });
+  });
+
+  it('importing other names from react-router is not reported', () => {
+    expect(flagged("import { Outlet, useNavigate } from 'react-router';")).toEqual([]);
+  });
+
+  it.each([
+    ['ui/NewPage.jsx', "import { Button } from './Button.jsx';", 'ui/Button.jsx'],
+    ['ui/NewPage.jsx', "import { Button } from './Button';", 'ui/Button.jsx'],
+    ['ui/NewPage.jsx', "import Checkbox from './Checkbox.jsx';", 'ui/Checkbox.jsx'],
+    ['ui/NewPage.jsx', "export { Radio } from './Radio.jsx';", 'ui/Radio.jsx'],
+    ['ui/NewPage.jsx', "import { Select } from './Select.jsx';", 'ui/Select.jsx'],
+    ['ui/sub/Page.jsx', "import { Segmented } from '../Segmented.jsx';", 'ui/Segmented.jsx'],
+  ])('%s: %s resolves to an old shared control and is reported', (label, source, resolved) => {
+    const found = flagged(source, label);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ name: resolved, rule: 'old shared control import' });
+  });
+
+  it('the library Button, a library import by relative path and other imports are not reported', () => {
+    const source = [
+      "import { Button } from './library/Button.jsx';",
+      "import { Button as B2 } from '../library/Button.jsx';",
+      "import './NewPage.css';",
+      "import { useState } from 'react';",
+    ].join('\n');
+    expect(flagged(source, 'ui/NewPage.jsx')).toEqual([]);
+    expect(flagged("import { Button } from './Button.jsx';", 'ui/sub/Page.jsx')).toEqual([]);
+  });
+
+  it('tags inside comments are ignored, look-alike names are not reported', () => {
+    const source = ['/* <button>old</button> */', '// <h2>old</h2>', '<Heading kind="section">x</Heading>', '<abbr>x</abbr>', '<article>x</article>'].join('\n');
+    expect(flagged(source)).toEqual([]);
+  });
+
+  it('isNewFile: a frozen file and a library file are not new; any other file is', () => {
+    expect(isNewFile('ui/RecipePage.jsx')).toBe(false);
+    expect(isNewFile('ui/library/Heading.jsx')).toBe(false);
+    expect(isNewFile('ui/ComponentsPage.jsx')).toBe(true);
+    expect(isNewFile('ui/NewPage.jsx')).toBe(true);
+  });
+});
+
+describe('the stylesheet scan can fail: in-memory fixtures (D-11, COMP-01)', () => {
+  it.each([
+    '.x .sc-btn { color: var(--app-text); }',
+    '.x.sc-btn { color: var(--app-text); }',
+    '@media (hover: hover) {\n  .x .sc-btn:hover { color: var(--app-text); }\n}',
+    '.a, .sc-btn { color: var(--app-text); }',
+  ])('an sc- selector outside the library is reported: %s', (css) => {
+    const found = stylesheetPrefixViolations('ui/planted.css', css);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ file: 'ui/planted.css' });
+  });
+
+  it('a declaration that holds sc- inside a longer word is not mistaken for a selector', () => {
+    expect(stylesheetPrefixViolations('ui/planted.css', '.x { line-height: var(--app-notebook-desc-leading); }')).toEqual([]);
+  });
+
+  it('an @font-face block does not trip the prelude reader, and the line is right after a multi-line comment', () => {
+    const css = '/* one\ntwo */\n@font-face { font-family: X; src: url(x.woff2); }\n.y .sc-btn { color: red; }\n';
+    const found = stylesheetPrefixViolations('styles/fonts.css', css);
+    expect(found).toHaveLength(1);
+    expect(found[0].line).toBe(4);
+  });
+
+  it.each([
+    '.new-page button { color: var(--app-text); }',
+    '.new-page > * { color: var(--app-text); }',
+    '[data-look="sheet"] { color: var(--app-text); }',
+    '.new-page :hover { color: var(--app-text); }',
+    'button { color: var(--app-text); }',
+    '.a, input { color: var(--app-text); }',
+    '.new-page + a { color: var(--app-text); }',
+  ])('a new page stylesheet is reported for %s', (css) => {
+    const found = pageStylesheetViolations('ui/NewPage.css', css);
+    expect(found.length).toBeGreaterThan(0);
+    expect(found[0]).toMatchObject({ file: 'ui/NewPage.css', line: 1, rule: 'page stylesheet selects by element or without a class' });
+  });
+
+  it('a page stylesheet selecting by its own classes is not reported, hover and media included', () => {
+    const css = [
+      '.new-page { color: var(--app-text); }',
+      '.new-page .new-page__row:hover { color: var(--app-text); }',
+      '.new-page > .new-page__row[data-x="y"] { color: var(--app-text); }',
+      '.new-page:not(.is-off) .new-page__row { color: var(--app-text); }',
+      '@media (hover: hover) {\n  .new-page__row:hover { color: var(--app-text); }\n}',
+    ].join('\n');
+    expect(pageStylesheetViolations('ui/NewPage.css', css)).toEqual([]);
+  });
+
+  it('the same element selector in an existing stylesheet, or any selector in a library one, is outside these rules', () => {
+    expect(pageStylesheetViolations('styles/app.css', 'button { color: red; }')).toEqual([]);
+    expect(pageStylesheetViolations('ui/library/Button.css', 'button { color: red; }')).toEqual([]);
+    expect(stylesheetPrefixViolations('ui/library/Button.css', '.sc-btn { color: red; }')).toEqual([]);
+    expect(pageStylesheetViolations('ui/NewPage.css', 'button { color: red; }')).toHaveLength(1);
+  });
+});
+
+describe(`the frozen list holds the ${FROZEN_COUNT} existing destinations at ${PHASE_START}, checked without git`, () => {
+  const labels = ['a.jsx', 'b.jsx', 'c.jsx'];
+
+  it('a matching, sorted list of the right count has no problem', () => {
+    expect(frozenListProblems(['a.jsx', 'b.jsx', 'c.jsx'], labels, 3)).toEqual([]);
+  });
+
+  it('a stale entry, a duplicate, an unsorted list and a wrong count are each reported', () => {
+    expect(frozenListProblems(['a.jsx', 'b.jsx', 'gone.jsx'], labels, 3)).toEqual(['stale entry: gone.jsx has no file']);
+    expect(frozenListProblems(['a.jsx', 'a.jsx', 'b.jsx'], labels, 3)).toEqual(['the list has a duplicate entry']);
+    expect(frozenListProblems(['b.jsx', 'a.jsx', 'c.jsx'], labels, 3)).toEqual(['the list is not sorted']);
+    expect(frozenListProblems(['a.jsx', 'b.jsx'], labels, 3)).toEqual(['the list has 2 entries, not 3']);
+  });
+});
+
+describe('the real tree: new files take their controls and headings from the library, and new stylesheets stay in their own classes', () => {
+  const srcDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const all = readdirSync(srcDir, { recursive: true }).map((p) => p.split(path.sep).join('/'));
+  const jsxLabels = all.filter((p) => p.endsWith('.jsx') && !p.includes('.test.')).sort();
+  const cssLabels = all.filter((p) => p.endsWith('.css')).sort();
+  const read = (label) => readFileSync(path.join(srcDir, label), 'utf8');
+  const say = (v) => `${v.file}:${v.line} ${v.rule ?? 'sc- selector'}: ${v.name ?? v.compound ?? v.selector}`;
+
+  it('the frozen list has the right count, order, no duplicate and no stale entry', () => {
+    expect(frozenListProblems(FROZEN_EXISTING_JSX, jsxLabels)).toEqual([]);
+  });
+
+  it('no new .jsx file holds a raw control or heading, a react-router Link or an old shared control import', () => {
+    const newFiles = jsxLabels.filter(isNewFile);
+    expect(newFiles).toEqual(expect.arrayContaining(['ui/ComponentsPage.jsx', 'ui/ComponentsActions.jsx']));
+    expect(newFiles.flatMap((label) => newFileViolations(label, read(label))).map(say)).toEqual([]);
+  });
+
+  it('no stylesheet outside ui/library/ names an sc- class', () => {
+    const outside = cssLabels.filter((label) => !label.startsWith(LIBRARY_PREFIX));
+    expect(cssLabels.some((label) => label.startsWith(LIBRARY_PREFIX))).toBe(true);
+    expect(outside).toEqual(expect.arrayContaining(['ui/ComponentsPage.css', 'styles/app.css']));
+    expect(outside.flatMap((label) => stylesheetPrefixViolations(label, read(label))).map(say)).toEqual([]);
+  });
+
+  it('no new stylesheet outside ui/library/ selects by an element type, the universal selector or without a class', () => {
+    const fresh = cssLabels.filter((label) => !label.startsWith(LIBRARY_PREFIX) && !EXISTING_STYLESHEETS.includes(label));
+    expect(fresh).toContain('ui/ComponentsPage.css');
+    expect(fresh.flatMap((label) => pageStylesheetViolations(label, read(label))).map(say)).toEqual([]);
+  });
+
+  it('every EXISTING_STYLESHEETS entry has a file', () => {
+    for (const label of EXISTING_STYLESHEETS) expect(cssLabels, label).toContain(label);
   });
 });

@@ -10,8 +10,13 @@
 # Every state is a static variant side by side (the canvas ignores `hidden` and real hover). Every library value reads a token of app/src/styles/tokens.css; a value no token
 # carries is a PROPOSED token, declared once in LIB below (.sc) and named on the board. "As built" pieces are the build's own markup (controls-capture.mjs, WebKit, coarse, a
 # scratch build of main at 85d8b2ab) under the app's own stylesheets, scoped to .asb (1366) and .asb393 (the tab row). Purple words are notes, not in the app.
+# On 2026-11-30 Mark decided three more on Mark's List, drawn here: the Outline button's label, pressed and busy, takes --app-blue-pressed (decision 34;
+# decide-p13-outline-pressed-label-contrast); every App-look link but Inline takes the Word's 44px hit area (decision 35; decide-p13-link-hit-area); Escape closes the In-place
+# choice as Cancel does (decision 36; decide-p13-in-place-choice-escape, a note on LIB_Pieces). controls-fix-measure.mjs measures 34 and 35 (outline, links).
 #   node controls-measure.mjs <dist> <commit> ; node controls-capture.mjs <dist> <commit> ; python3 controls.py measure <out> ; node controls-board-measure.mjs <out> [chromium] ;
 #   python3 controls.py <canvas.json read from the artifact root> <out>
+# Run every step with SPRINKLES_STYLES set to a folder holding tokens.css, app.css, notebook.css, shell.css and home.css from app/src/styles at da2d8301 (git show), the styles the
+# boards were drawn against. Phase 13 adds the proposed tokens to app/src/styles/tokens.css, so the live folder no longer regenerates the served boards byte for byte (2026-11-30).
 import json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from cssscope import TOK, APPC, NBC, SHELLC, APP_ROOT, resolve_media, scope_css
@@ -32,7 +37,7 @@ def ratio(a, b):
 # ---- the proposed tokens: the only values on these boards that tokens.css does not carry ------------------------------------------------------------------------------------------
 PROPOSED = [
     ('--app-blue-hover', '#136ed0', 'a Filled button under the pointer. The value --app-blue-text-on-subtle already carries (the blue companion scaled by 0.94). White on it reads %s.' % ratio('#136ed0', '#ffffff'), 'new name, existing value'),
-    ('--app-blue-pressed', '#1163bc', 'a Filled button pressed, and held while busy. The blue companion scaled by 0.85. White on it reads %s.' % ratio('#1163bc', '#ffffff'), 'NEW COLOUR'),
+    ('--app-blue-pressed', '#1163bc', 'a Filled button pressed, and held while busy; the Outline button\'s label, pressed and busy (Mark, 2026-11-30). The blue companion scaled by 0.85. White on it reads %s; on the subtle surface it reads %s.' % (ratio('#1163bc', '#ffffff'), ratio('#1163bc', '#f3f4f2')), 'NEW COLOUR'),
     ('--app-surface-pressed', 'var(--app-divider)', 'a Place or the Bar status item pressed: one step under the subtle surface. #d6dad7, the divider\'s own value.', 'new name, existing value'),
     ('--app-control-edge', 'var(--app-text-secondary)', 'the grey border of a segmented option, a scale stop, the box and the dot. #595959, as built on the segmented options and the chip\'s box; %s on white.' % ratio('#595959', '#ffffff'), 'new name, existing value'),
     ('--app-size-box', '16px', 'the one size of the checkbox, the chip\'s box and the radio\'s dot. The value --app-notebook-checkbox-size already carries.', 'new name, existing value'),
@@ -56,7 +61,7 @@ LIB = '''
 .sc-btn.optc.is-pressed{background:var(--app-blue-text);border-color:var(--app-blue-text);border-width:var(--rule-hover);padding:calc(var(--gap-s) + var(--app-rule-row) - var(--rule-hover)) calc(var(--gap-m) + var(--app-rule-row) - var(--rule-hover))}
 .sc-btn--outline{background:var(--app-background);color:var(--app-blue-text)}
 .sc-btn--outline.is-hover,.sc-btn--outline.is-pressed,.sc-btn--outline.is-busy{border-color:var(--app-blue-text);border-width:var(--rule-hover);padding:calc(var(--gap-s) + var(--app-rule-row) - var(--rule-hover)) calc(var(--gap-m) + var(--app-rule-row) - var(--rule-hover));background:var(--app-background)}
-.sc-btn--outline.is-pressed,.sc-btn--outline.is-busy{background:var(--app-surface-subtle)}
+.sc-btn--outline.is-pressed,.sc-btn--outline.is-busy{background:var(--app-surface-subtle);color:var(--app-blue-pressed)}
 .is-focus{outline:var(--focus-outline-width) solid var(--app-text);outline-offset:var(--focus-outline-offset)}
 
 .sc-link{box-sizing:border-box;appearance:none;-webkit-appearance:none;display:inline-block;margin:0 calc(-1 * var(--app-pad-word));padding:0 var(--app-pad-word);border:none;border-radius:var(--app-radius-word);background:none;color:var(--app-blue-text);font-family:var(--face-grotesk);font-size:var(--app-size-meta);font-weight:600;line-height:var(--sheet-leading-control);text-decoration:underline;text-decoration-thickness:var(--rule-ink-field);text-underline-offset:var(--offset-link-underline);white-space:nowrap;cursor:pointer}
@@ -75,8 +80,8 @@ LIB = '''
 .sc-link[data-look="sheet"].is-current{font-weight:700}
 .sc-h1.is-focus,.sc-lead.is-focus,.sc-h2.is-focus,.sc-h3.is-focus{margin-inline:calc(-1 * var(--app-pad-word));padding-inline:var(--app-pad-word)}
 .sc-words{display:flex;flex-wrap:wrap;align-items:center;gap:var(--gap-m)}
-.sc-link--word{position:relative}
-.sc-link--word::after{content:"";position:absolute;top:50%;left:50%;width:100%;min-width:var(--touch-min);height:var(--touch-min);transform:translate(-50%,-50%)}
+.sc-link:not(.sc-link--inline):not([data-look="sheet"]){position:relative}
+.sc-link:not(.sc-link--inline):not([data-look="sheet"]):not(.is-current)::after{content:"";position:absolute;top:50%;left:50%;width:100%;min-width:var(--touch-min);height:var(--touch-min);transform:translate(-50%,-50%)}
 
 .sc-status{box-sizing:border-box;display:inline-flex;align-items:center;gap:var(--gap-xs);min-height:var(--touch-min);padding:var(--gap-s) var(--gap-m);border-radius:var(--app-radius-control);background:none;color:var(--app-text);font-family:var(--face-grotesk);font-size:var(--app-size-meta);font-weight:400;line-height:normal;white-space:nowrap;text-decoration:none;cursor:pointer}
 .sc-mark{width:var(--app-size-icon);height:var(--app-size-icon);flex:none;color:var(--app-text)}
@@ -292,6 +297,25 @@ def fx(path, fmt='%s'):
     w, c = get('webkit'), get('chromium')
     if w is None: return 'not yet measured'
     return f(w) if w == c or c is None else '%s (%s in Chrome)' % (f(w), f(c))
+def fxf(get, fmt='%s'):
+    """As fx, for a figure found by a function of one engine's results (None when it is not there)."""
+    f = lambda v: fmt % (tuple(v) if isinstance(v, list) else v)
+    w, c = (get(FX[e]) if e in FX else None for e in ('webkit', 'chromium'))
+    if w is None: return 'not yet measured'
+    return f(w) if w == c or c is None else '%s (%s in Chrome)' % (f(w), f(c))
+def lk(board, kind, text, key, cls=''):
+    """One link's figure from controls-fix-measure.json's links (decision 35)."""
+    return lambda E: next((l[key] for l in E.get('links', {}).get('all', []) if l['board'] == board and l['kind'] == kind and l['text'] == text and l['cls'] == cls), None)
+def outline_says():
+    r = fxf(lambda E: sorted({o['ratio'] for o in E.get('outline', [])}) or None, '%s'); n = fxf(lambda E: len(E.get('outline', [])) or None)
+    return 'measured on these boards: the label reads %s:1 on the subtle surface in all %s Outline pressed and busy cells' % (r.strip('[]'), n)
+def overlap_says():
+    """Where a link's hit area meets another control (decision 35); the Word's own meetings on board 2 are decision 32's and are said apart."""
+    def get(E):
+        L = lambda t: re.match(r'(standalone|back) ', t)
+        o = [x for x in E.get('links', {}).get('overlaps', []) if L(x['a']) or L(x['b'])]
+        return None if 'links' not in E else ('none' if not o else '; '.join('%s and %s, %s by %s' % (x['a'], x['b'], x['meet'][0], x['meet'][1]) for x in o))
+    return fxf(get)
 def build_actions():
     P = MEAS['pointer']
     filled = sec('Button · Filled', 'The one main action on a page. Blue companion fill and border, white label 14/600, 10px radius, 44px floor, 12 by 20 padding: the Notebook\'s and Home\'s filled action as built (measured 44 tall, border 1px rgb(20, 117, 221)). One look; Record batch in the log keeps its grey border until that page is swapped (COMP-04).',
@@ -301,8 +325,9 @@ def build_actions():
             cell('Real words', btn('Sign in again') + '&nbsp;&nbsp;' + btn('Update now') + '&nbsp;&nbsp;' + btn('Start') + '&nbsp;&nbsp;' + btn('Sign out and keep copy'), 'Short sentence-case labels, no articles.')))
     outline = sec('Button · Outline', 'Any other action. White fill, blue companion border and label, same box as Filled: the Notebook\'s outline action as built. Hover is the built rule (the Hover-Is-Weight Rule: border 1 to 2px, padding gives up the same, box unchanged at 44).',
         row(*states(obtn, 'Send now', ('Rest', 'Hover', 'Pressed', 'Focus', 'Busy'), ('', 'is-hover', 'is-pressed', 'is-focus', 'is-busy'), (None, None, 'proposed', None, 'proposed'),
-                    ('', 'As built: 2px border.', '2px border, on --app-surface-subtle.', 'Ink ring, as built.', 'The pressed look, held.'))),
-        row(cell('Busy', obtn('Sending', 'is-busy'), None, flag='proposed'), cell('Real words, Cancel first', obtn('Cancel') + '&nbsp;&nbsp;' + btn('Sign out and keep copy') + '&nbsp;&nbsp;' + obtn('Sign out and remove copy'), 'A row of actions: Cancel first, one Filled.'), cell('Others', obtn('Sign out') + '&nbsp;&nbsp;' + obtn('Clear') + '&nbsp;&nbsp;' + obtn('Try again'))))
+                    ('', 'As built: 2px border.', '2px border, on --app-surface-subtle; the label takes --app-blue-pressed.', 'Ink ring, as built.', 'The pressed look, held.'))),
+        row(cell('Busy', obtn('Sending', 'is-busy'), None, flag='proposed'), cell('Real words, Cancel first', obtn('Cancel') + '&nbsp;&nbsp;' + btn('Sign out and keep copy') + '&nbsp;&nbsp;' + obtn('Sign out and remove copy'), 'A row of actions: Cancel first, one Filled.'), cell('Others', obtn('Sign out') + '&nbsp;&nbsp;' + obtn('Clear') + '&nbsp;&nbsp;' + obtn('Try again'))),
+        decided("the Outline button's label, pressed and busy", 'The pressed blue, --app-blue-pressed (#1163bc), the Filled button\'s pressed fill. No new colour (decide-p13-outline-pressed-label-contrast). The border stays the blue companion at 2px and the box does not change. In the blue companion the label read %s on the subtle surface; %s (WebKit; Chrome where it differs). The State block\'s Busy button on board 3 is one of them.' % (ratio('#1475dd', '#f3f4f2'), outline_says()), on='2026-11-30'))
     built3 = [('Today 1 · .text-control on paper', '<button type="button" class="text-control" tabindex="0">Clear</button>', 'Ink, 13/400, underline 1px, 2px off. 45 call sites; on the paper column.', 'asb'),
               ('Today 2 · .text-control in the log', '<div class="notebook"><aside class="notebook-log"><button type="button" class="text-control" tabindex="0">Clear</button></aside></div>', 'Blue companion, 14/600, underline 1px, 2px off (measured).', 'asb'),
               ('Today 3 · .notebook-link', '<button type="button" class="notebook-link" tabindex="0">Rename</button>', 'Blue companion, 14/600, underline at the browser\'s own thickness, 3px off (measured "auto").', 'asb')]
@@ -321,9 +346,10 @@ def build_actions():
         decided('the focus ring on a word or a link', 'Rounded, with room. App words, links and focused headings take a 4px corner (--app-radius-word) and 4px room each side inside the ring (--app-pad-word), so the ring stands 6px off the letters. Words and links in a row stand 20px apart (--gap-m), which leaves 12px clear of the ring. The Fold row in the App look takes the 10px control corner (board 3): no App ring is square, save the Segmented and Axis mark exception in the rule below. A link and a fold row on Sheet ground keep the square ring (board 4).'),
         box('Rule · The Round Ring Rule (Mark, 2026-11-29)', '<p><b>In the App look every focus ring has rounded corners. The only exceptions are two of the library\'s own, named below; a builder can reach no other.</b></p><ul><li><b>How the library forces it.</b> The ring is an outline, and an outline takes the corner of the element it is drawn on. So every App component that can take focus carries a corner of its own: the control corner (--app-radius-control, 10px) on a box, a field, a place or a full row; the word corner (--app-radius-word, 4px) on a word, a link, a heading that takes focus, and the box-and-word row of a checkbox, a radio or a chip.</li><li><b>The smallest corner allowed is 4px</b>, carried by --app-radius-word. Nothing that takes focus in the App look may compute to less on any corner.</li><li><b>Open, for Phase 13 planning: a fallback.</b> Not drawn, not tested and not decided: the library\'s one focus rule could also set the word corner at no weight, <code>:where(:focus-visible) { border-radius: var(--app-radius-word) }</code> inside the App look, so a new component that forgets its corner still gets a rounded ring. As written it would round a middle Segmented option and break the exception below, so either the two excepted controls opt out or the fallback goes. The rule does not depend on it.</li><li><b>The exception (Mark, 2026-11-29).</b> A Segmented option and an Axis mark stop keep the ring of their own joined shape: an end option 10px on its outer corners and square on its inner ones, a middle option square (board 2).</li><li><b>What a test can check</b> (Phase 13\'s scan): render each library control in the App look, give it focus, find the box that draws the ring, and fail if any of its four computed corner radii is under 4px, or if a component sets <code>border-radius: 0</code> on a box that draws a ring. It skips Segmented and Axis mark by name, and nothing else. Measured on these boards in WebKit and Chrome: ' + SWEEP_SAYS + '</li></ul><p style="margin-top:6px">The Sheet look is outside this rule: its ring is square (Mark, 2026-11-29; board 4).</p>'))
     linksec = sec('Link', 'Going somewhere. Visited is the same as rest, on purpose. Three variants.',
-        sub('Standalone', 'A word or phrase on its own line or in a row. The one drawing above.'),
-        row(*states(link, 'Privacy and network policy'), cell('Current', link('Privacy and network policy', 'is-current'), 'The page you are on: bold ink, no underline, not a link (aria-current), as the upright list\'s row in view is built.'),
-            cell('Real words', WORDS(link('Open batch') + link('Open version') + link('Enter Sheet code')))),
+        sub('Standalone', 'A word or phrase on its own line or in a row. The one drawing above, with the Word\'s 44px hit area behind it (Mark, 2026-11-30).'),
+        row(*states(link, 'Privacy and network policy'), cell('Current', link('Privacy and network policy', 'is-current'), 'The page you are on: bold ink, no underline, not a link (aria-current), as the upright list\'s row in view is built. Not a link, so no hit area.'),
+            cell('Hit area', link('Privacy and network policy', 'lb-hit-after'), 'The dashed box is the hit area behind the link, 44 tall and as wide as the link: a tap lands on it over ' + fxf(lk('LIB_Actions', 'standalone', 'Privacy and network policy', 'hit', 'lb-hit-after'), '%s by %s') + '. It is not drawn in the app.'),
+            cell('Real words', WORDS(link('Open batch') + link('Open version') + link('Enter Sheet code')), 'Letters 20px apart; the hit areas ' + fxf(lambda E: E.get('links', {}).get('row', {}).get('hit_gaps'), '%spx and %spx') + ' apart.')),
         sub('Inline', 'Inside a sentence. Takes the sentence\'s size and weight 400, in the blue companion with the same underline. The sentence is a sample; the policy\'s wording is round 2\'s.'),
         row(*[cell(n, f'<p class="sc-body" style="max-width:300px">What is sent is listed in the <a class="sc-link sc-link--inline {c}" tabindex="0">Privacy and network policy</a>.</p>', flag=f) for n, c, f in (('Rest', '', None), ('Hover', 'is-hover', 'proposed'), ('Pressed', 'is-pressed', 'proposed'), ('Focus', 'is-focus', None))],
             cell('Focus · wrapped over two lines', '<p class="sc-body" id="wrapfocus" style="max-width:250px">What is sent is listed in the <a class="sc-link sc-link--inline is-focus" tabindex="0">Privacy and network policy</a>.</p>', WRAPNOTE)),
@@ -333,7 +359,8 @@ def build_actions():
             ('b', 'Settled · on the link, 0px off', '', 'Reaches 2px: clear of the word before. The full stop still sits under the ring line.'))]),
         decided('the ring on a link inside a sentence', 'On the link, 0px off (--focus-outline-offset-inline), for inline links only. It clears the neighbouring words; a full stop directly after the link still sits under the ring line. Every other ring keeps 2px.'),
         sub('Back', 'The way back from a page that is read. The Standalone link with one mark before it: a chevron in the shell\'s icon grammar (20px box, 1.5 stroke). The word names where it goes. "This device" is a working name; the page\'s name is still open (surfaces brief, decision 1).'),
-        row(*states(back, 'This device')))
+        row(*states(back, 'This device'), cell('Hit area', back('This device', 'lb-hit-after'), 'The dashed box is the hit area behind the link: a tap lands on it over ' + fxf(lk('LIB_Actions', 'back', 'This device', 'hit', 'lb-hit-after'), '%s by %s') + '. It is not drawn in the app.')),
+        decided('the tap area on every App link', 'Every App-look link but Inline takes the Word\'s 44px hit area (decide-p13-link-hit-area): the Standalone link, the Back link and the Entry row\'s link (board 3). The Word\'s rule, in the same CSS: an unseen box, 44 tall and at least 44 wide, centred on the link (a pseudo-element; no new token). It takes the tap and draws nothing: the link\'s box, its ring, its row and the Entry row stay as drawn. An Inline link has none, since it stands in a sentence; a Sheet-look link has none, since the Sheet is outside the App look; Current is not a link and has none. Measured on these boards by asking the engine what a tap lands on (WebKit; Chrome where it differs): "Privacy and network policy" is ' + fxf(lambda E: (lambda a: a[2:] if a else None)(lk('LIB_Actions', 'standalone', 'Privacy and network policy', 'at')(E)), '%s by %s') + ' and a tap lands on it over ' + fxf(lk('LIB_Actions', 'standalone', 'Privacy and network policy', 'hit'), '%s by %s') + '; Back "This device" over ' + fxf(lk('LIB_Actions', 'back', 'This device', 'hit'), '%s by %s') + '. Where a link\'s hit area meets another control on the four boards: ' + overlap_says() + '. (The Word\'s still meets an Axis mark stop and the longest Segmented option on board 2, as measured for decision 32; those take the taps where they meet.) Not tapped with a finger; not seen on the iPad.', on='2026-11-30'))
     # the Place, as built
     rail = CAP['rail']['html']
     P_s = MEAS['states']['home-places-open']
@@ -463,8 +490,8 @@ ENTRIES = [('Batch 12 Nov, Pineapple', 'Changed on two devices. Last change was 
            ('Batch 9 Nov, Mexican Chocolate', 'Could not be sent. Everything else went. It is still on this device.', 'Open batch'),
            ('Batch 2 Nov, Olive Oil Ice Cream, circulator', 'Changed on two devices. Last change was kept. Other copy is saved.', 'Open batch'),
            ('Coconut, version 2', 'Edit arrived late. Version 2 has a batch, so it stays as it was. Edit is saved as copy.', 'Open version')]
-def entries(items, clear, focus=None):
-    lis = ''.join(f'<li class="sc-entry"><div><p class="sc-entry__what">{w}</p><p class="sc-body sc-body--quiet">{h}</p></div><span class="sc-entry__acts">{link(l, "is-focus" if i == focus else "")}{clear}</span></li>' for i, (w, h, l) in enumerate(items))
+def entries(items, clear, focus=None, lcls=''):
+    lis = ''.join(f'<li class="sc-entry"><div><p class="sc-entry__what">{w}</p><p class="sc-body sc-body--quiet">{h}</p></div><span class="sc-entry__acts">{link(l, ("is-focus " if i == focus else "") + lcls)}{clear}</span></li>' for i, (w, h, l) in enumerate(items))
     return f'<ul class="sc-entries">{lis}</ul>'
 def target(h):
     """The library's Fold row markup: the build's, with a space between label, control word and slot, so the heading's text does not run together. The row is a flex line, so the spaces draw nothing."""
@@ -497,13 +524,16 @@ def build_pieces():
     WARN = f'<p class="sc-choice__warn">{mark("bang")}<span>3 changes have not been sent. They stay on this device only.</span></p>'
     WARN2 = '<p class="sc-choice__warn">' + mark('slash') + '<span>No connection. This device signs out fully when it next connects.</span></p>'
     choicesec = sec('In-place choice', 'A question answered where it was asked, with no dialog and no scrim. It opens under the Button that asked, pushes the rest of the page down, and puts focus on its Block heading. A 1px divider border at the App radius, 20px padding; a row of Buttons with Cancel first and one Filled. Closed, it is left out of the markup: only the Button stands.',
-        row(cell('Closed', f'<div style="width:640px">{SIGNED}{obtn("Sign out")}</div>', 'Nothing of the choice is in the page.'), cell('Open, without warning line', f'<div>{SIGNED}{obtn("Sign out")}{choice("", "Sign out and remove copy")}</div>', 'Focus is on the question. Cancel closes it and returns focus to Sign out.')),
+        row(cell('Closed', f'<div style="width:640px">{SIGNED}{obtn("Sign out")}</div>', 'Nothing of the choice is in the page.'), cell('Open, without warning line', f'<div>{SIGNED}{obtn("Sign out")}{choice("", "Sign out and remove copy")}</div>', 'Focus is on the question. Cancel or Escape closes it and returns focus to Sign out.')),
         row(cell('Open, with warning line', f'<div>{SIGNED}{obtn("Sign out")}{choice(WARN, "Remove copy and 3 unsent changes")}</div>', 'The warning: an exclamation Status mark and one sentence in ink at body size. No colour.'),
-            cell('Open, with two lines', f'<div>{SIGNED}{obtn("Sign out")}{choice(WARN + WARN2, "Remove copy and 3 unsent changes")}</div>', 'The most it says: changes waiting and no connection.')))
+            cell('Open, with two lines', f'<div>{SIGNED}{obtn("Sign out")}{choice(WARN + WARN2, "Remove copy and 3 unsent changes")}</div>', 'The most it says: changes waiting and no connection.')),
+        decided('Escape on the In-place choice', 'Escape closes it as Cancel does and puts focus back on the Button that opened it (Sign out here), as the app\'s own in-place choosers do (decide-p13-in-place-choice-escape). Behaviour, not a drawing: nothing on these panels changes.', on='2026-11-30'))
     entrysec = sec('Entry row', 'One thing in a list: what it is (15/600), what happened in a plain sentence (15/400, secondary text), and what can be done at the right: a Standalone link and one Word. A 1px divider above each row and under the last, 12px above and below. Rest only; when a row is removed, focus moves to the next row\'s link, or to the State block\'s Lead when it was the last.',
         sub('Five entries', 'Clear is a Word (Mark, 2026-11-29). The link and the word stand 20px apart.'), row(cell('With action · five entries', entries(ENTRIES, word('Clear')))),
         row(cell('Removed: the second entry was cleared, focus moved to the next', entries(ENTRIES[:1] + ENTRIES[2:], word('Clear'), focus=1)), cell('Without action', entries(ENTRIES[:2], ''), 'What it is, what happened, a link.')),
-        decided('Clear on an Entry row', 'The Word. So the Word is built in v2.1. Clear puts a notice away and deletes nothing; if Clear ever deletes a record it must become a box.'))
+        row(cell('Hit areas', entries(ENTRIES[:1], word('Clear', 'lb-hit-after'), lcls='lb-hit-after'), 'The dashed boxes are the hit areas behind the link and Clear, 44 tall, each as wide as its word or 44. They are not drawn in the app.')),
+        decided('Clear on an Entry row', 'The Word. So the Word is built in v2.1. Clear puts a notice away and deletes nothing; if Clear ever deletes a record it must become a box.'),
+        decided("the Entry row's link takes the Word's hit area", 'As every App link but Inline does (decide-p13-link-hit-area; board 1). Measured on this board by asking the engine what a tap lands on (WebKit; Chrome where it differs): "Open batch" is ' + fxf(lambda E: E.get('links', {}).get('entry', {}).get('link_box'), '%s by %s') + ' and takes taps over ' + fxf(lambda E: E.get('links', {}).get('entry', {}).get('link_hit'), '%s by %s') + '; Clear over ' + fxf(lambda E: E.get('links', {}).get('entry', {}).get('clear_hit'), '%s by %s') + '. Their letters stand ' + fxf(lambda E: E.get('links', {}).get('entry', {}).get('letters'), '%spx') + ' apart and their hit areas ' + fxf(lambda E: E.get('links', {}).get('entry', {}).get('hit_gap'), '%spx') + ' apart: they do not meet. The row is ' + fxf(lambda E: E.get('links', {}).get('entry', {}).get('row_h')) + ' tall and both hit areas lie inside it (' + fxf(lambda E: E.get('links', {}).get('entry', {}).get('room_in_row'), '%s above and %s below') + '). Nothing drawn moved. Not tapped with a finger; not seen on the iPad.', on='2026-11-30'))
     POLICY = link('Privacy and network policy')
     def panel(title, line, count='', acts=''): return f'<div class="sc-panel" style="width:600px"><h1 class="sc-h1" tabindex="-1">{title}</h1><p class="sc-body">{line}</p>{f"<p class=sc-count>{count}</p>" if count else ""}<div class="sc-acts">{acts}</div></div>'
     panelsec = sec('State panel', 'Stands in for a page that cannot be shown yet, in the page\'s own place under the bar: no scrim, nothing covered. Kin of the built "not built yet" page: a Page title, one line of body, then what the variant needs. Rest only. Four variants. The main area is drawn; the bar above it is the shell\'s.',

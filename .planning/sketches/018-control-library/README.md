@@ -16,7 +16,7 @@ Nothing here is device-verified. The boards were measured in Playwright WebKit a
 
 ## What is here
 
-Canvas page "v2.1 control library" (https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#page-49a86ed89356; canvas version 608, 1796005553-d766, read 2026-11-30; snapshotted before at version 607, 1795998868-116d, and first at version 606, 1795989095-1a41). Made by `canvas-generators/controls.py`; snapshot by `snapshot018.py`, taken as served. The inventory and every answer: `.planning/notes/2026-11-29-v21-control-inventory-draft.md`.
+Canvas page "v2.1 control library" (https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#page-49a86ed89356; canvas version 610, 1796070504-df15, read 2026-11-30, with decisions 34 to 36 drawn; snapshotted before at version 608, 1796005553-d766, at version 607, 1795998868-116d, and first at version 606, 1795989095-1a41). Made by `canvas-generators/controls.py`; snapshot by `snapshot018.py`, taken as served. Run the generator with `SPRINKLES_STYLES` pinned to `app/src/styles` at `da2d8301`, the styles the boards were drawn against: Phase 13 adds the proposed tokens to the live `tokens.css`, so the live folder no longer gives the served boards byte for byte (the header of `controls.py` says how). The inventory and every answer: `.planning/notes/2026-11-29-v21-control-inventory-draft.md`.
 
 | File | Canvas board | What it draws |
 |------|--------------|---------------|
@@ -133,10 +133,55 @@ A one-line message stays 18.2 tall and its field keeps its height. Two fields gr
 
 The earlier ring figure for Chrome read 52.4 by 26.2; on the same focus cell it reads 51.4 by 26.2 in both the before and the after run, so the difference is the cell measured, not the change. Nothing that was drawn moved: box, ring, row and caption line are the same in both runs. The hit area reaches about 10px above and below a 24px caption line; what lies on top of it there (an Axis mark stop, a Segmented option) takes those taps, and what does not lie on top gives them up. The Standalone link was not part of the question and has no hit area: "Open batch" on an Entry row is 86.1 by 18.2 and takes taps over 87 by 19 (85 by 19 in Chrome).
 
+## Decisions 34 and 35, measured
+
+`canvas-generators/controls-fix-measure.mjs`, its `outline` and `links` parts (`controls-fix-measure.json`), Playwright WebKit and Chrome, 1366, coarse pointer, on the boards at canvas version 610 as plain pages; the "before" is the same script on the boards as they stood at version 608 (`controls-fix-measure-v608.json`). A hit is what the engine says a tap lands on, asked every quarter pixel through the middle as for the Word; both engines answer per whole pixel. Not device-verified.
+
+**The Outline label, pressed and busy (decision 34).** Every Outline pressed and busy cell on the four boards: three on `actions-and-places.html` and the State block's Busy button on `page-pieces.html`. `form-controls.html` and `sheet-looks.html` draw none. WebKit and Chrome agree on every colour and ratio.
+
+| Cell | Label, before | Label, now | On | Contrast, before | Contrast, now | Box |
+|------|---------------|------------|----|------------------|---------------|-----|
+| Outline, Pressed, "Send now" | #1475dd | #1163bc | #f3f4f2 | 4.12:1 | 5.38:1 | 107.9 by 44 (108.1 in Chrome), unchanged |
+| Outline, Busy, "Send now" | #1475dd | #1163bc | #f3f4f2 | 4.12:1 | 5.38:1 | 107.9 by 44 (108.1 in Chrome), unchanged |
+| Outline, Busy, "Sending" | #1475dd | #1163bc | #f3f4f2 | 4.12:1 | 5.38:1 | 97.3 by 44 (96.5 in Chrome), unchanged |
+| State block, Busy, "Sending" | #1475dd | #1163bc | #f3f4f2 | 4.12:1 | 5.38:1 | 97.3 by 44 (96.5 in Chrome), unchanged |
+
+The border stays the blue companion (#1475dd) at 2px. The label colour is the only change.
+
+**The link hit area (decision 35).** The Word's rule, in the same CSS: `.sc-link:not(.sc-link--inline):not([data-look="sheet"]):not(.is-current)::after` draws the unseen box, 44 tall and at least 44 wide, centred on the link. It now stands behind all 26 App-look links on the boards: 12 on `actions-and-places.html` (8 Standalone, 4 Back) and 14 on `page-pieces.html` (13 Standalone, in the Entry rows and the State panels, and the Reading layout's Back link). The 7 Inline links, the 5 Sheet-look links and the one Current drawing have none. Each section now has a "Hit area" cell that draws the box dashed (a board note; the box is not drawn in the app).
+
+| | Before (version 608) | Now (version 610) |
+|---|---|---|
+| Standalone, "Privacy and network policy": box | 189.3 by 18.2 (187.9 in Chrome) | the same |
+| A tap lands on it over | 190 by 19 (188 by 19 in Chrome) | 190 by 44 (188 by 44 in Chrome) |
+| Ring as drawn, focused | 197.8 by 26 (196.9 by 26.1 in Chrome) | the same |
+| Back, "This device": box | 106.6 by 20 (105.4 in Chrome) | the same |
+| A tap lands on it over | 107 by 20 (105 by 20 in Chrome) | 107 by 44 (106 by 44 in Chrome) |
+| Ring as drawn, focused | 115 by 28.1 (114.4 by 28.1 in Chrome) | the same |
+| Row of three links ("Open batch", "Open version", "Enter Sheet code") | 18.2 tall, letters 20 apart; hits 19 tall, 11 apart | the same row; hits 44 tall and as wide as each link (87, 97, 124; 86, 97, 124 in Chrome), 10 and 11 apart (11 and 11 in Chrome) |
+| Entry row, "Open batch": box | 86.1 by 18.2 (85.5 in Chrome) | the same |
+| A tap lands on it over | 87 by 19 (85 by 19 in Chrome) | 87 by 44 (86 by 44 in Chrome) |
+| Entry row, Clear | 43.6 by 18.2 (43.5 in Chrome); tap 44 by 44 | the same |
+| "Open batch" beside Clear | letters 20 apart, boxes 12 apart, hit areas 11 apart | letters 20 apart, boxes 12 apart, hit areas 10 apart (11 in Chrome): they do not meet |
+| Entry row height | 70 (92.5 where the sentence wraps) | the same; both hit areas lie inside the row, 13.5 clear above and 12.5 below |
+| Reading layout, Back over the Page title | 15 from the link's box to the title | the same; a tap lands on the link down to 11.6 below its box, 3.4 short of the title |
+
+Nothing drawn moved. All 65 links and Words on the four boards stand where they stood, to the tenth of a pixel, in their cells in both engines; the rings and the Entry rows measure the same.
+
+Where hit areas overlap. Every pair of a control with a hit area and any other control (button, link, field, menu, checkbox, radio, Segmented option, Axis mark stop) whose areas meet, on all four boards, sampled every pixel where they meet:
+- No link's hit area meets another control. "Open batch" and Clear, the closest pair (letters 20 apart), keep 10px (11 in Chrome) between their hit areas.
+- The only meetings are the Word's on `form-controls.html`, as measured for decision 32 and the same before and after: Clear on a caption line meets five Axis mark stops and the Segmented option "Chunky, separated", 39.8 by 6 each, and the stop or option on top takes the taps there (WebKit leaves Clear 7 of about 290 pixels over "Chunky, separated"); in WebKit only, Clear also meets a 4.9 by 6 corner of the option "Not evaluated" and takes 7 of the 42 pixels there.
+
+The board's earlier hit figures for words wider than 180 were cut at 180 by the measuring script (it stopped 90px each side of the middle); it now walks 200 each side. No figure cited above or in "The two answers of 2026-11-30, measured" was that wide.
+
+**Escape on the In-place choice (decision 36)** is behaviour, not a drawing. `page-pieces.html` carries it as a decision note in the In-place choice section, and the "Open, without warning line" note now reads "Cancel or Escape closes it and returns focus to Sign out." Nothing was measured; nothing on the panels changed.
+
 ## Not verified
 
 - Nothing on the iPad or any device.
-- The Word's hit boxes were asked of the engine (`elementFromPoint`), not tapped with a finger; whether a finger on the iPad finds the 44px is not known.
+- The Word's hit boxes were asked of the engine (`elementFromPoint`), not tapped with a finger; whether a finger on the iPad finds the 44px is not known. The same holds for the links' hit areas (decision 35).
+- The Outline label's new blue was measured as computed colour, not seen on the iPad's screen.
+- Escape on the In-place choice is not drawn and was not tried; it is for the build.
 - The error mark was not seen on the iPad, and no screen reader was run on a marked message.
 - No screen reader was run on either Fold row markup; WebKit's own accessibility tree was not read.
 - The boards inside the canvas page itself (they were opened as plain pages).

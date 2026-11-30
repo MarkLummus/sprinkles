@@ -1,0 +1,5958 @@
+{
+ "webkit": {
+  "hit": {
+   "box": [
+    43.6,
+    18.2
+   ],
+   "hit": [
+    44,
+    44
+   ],
+   "lost": {
+    "lb-stage": 0.25
+   },
+   "focus_box": [
+    43.6,
+    18.2
+   ],
+   "row_letters": [
+    20,
+    20,
+    20
+   ],
+   "row_h": 18.2,
+   "row_boxes": [
+    [
+     43.6,
+     18.2
+    ],
+    [
+     59.3,
+     18.2
+    ],
+    [
+     62.4,
+     18.2
+    ],
+    [
+     111.9,
+     18.2
+    ]
+   ],
+   "row_hits": [
+    [
+     44,
+     44
+    ],
+    [
+     60,
+     44
+    ],
+    [
+     63,
+     44
+    ],
+    [
+     112,
+     44
+    ]
+   ],
+   "row_hit_gaps": [
+    11,
+    11,
+    11
+   ],
+   "dashed": [
+    [
+     44,
+     44
+    ]
+   ],
+   "ring": [
+    52,
+    26.2
+   ],
+   "words": [
+    {
+     "board": "LIB_Actions",
+     "cell": "Rest",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Hover",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Pressed",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Focus",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Hit area",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Real words",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Real words",
+     "text": "Correct",
+     "box": [
+      59.3,
+      18.2
+     ],
+     "hit": [
+      60,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Real words",
+     "text": "Rename",
+     "box": [
+      62.4,
+      18.2
+     ],
+     "hit": [
+      63,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Real words",
+     "text": "Record another",
+     "box": [
+      111.9,
+      18.2
+     ],
+     "hit": [
+      112,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Settled · rounded 4px, 4px room each sid",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell": "Picked",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-field": 0.25
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell": "Picked, the longest words",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "lost": {
+      "option": 7
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell": "Picked",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "lost": {
+      "option": 7
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell": "Hover on a stop",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "lost": {
+      "option": 7
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell": "Pressed",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "lost": {
+      "option": 7
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell": "Focus",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "lost": {
+      "option": 7
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell": "Picked",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "lost": {
+      "option": 7
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "Removed: the second entry was cleared, f",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "Removed: the second entry was cleared, f",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "Removed: the second entry was cleared, f",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "Removed: the second entry was cleared, f",
+     "text": "Clear",
+     "box": [
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    }
+   ],
+   "cap": {
+    "cell": "Picked",
+    "head_h": 24,
+    "field_h": 72,
+    "box": [
+     43.6,
+     18.2
+    ],
+    "hit": [
+     44,
+     44
+    ],
+    "lost": {
+     "sc-field": 0.25
+    },
+    "lost_to_option": 0
+   },
+   "axis": {
+    "cell": "Picked",
+    "head_h": 24,
+    "field_h": 94,
+    "box": [
+     43.6,
+     18.2
+    ],
+    "hit": [
+     44,
+     37
+    ],
+    "lost": {
+     "option": 7
+    },
+    "lost_to_option": 7
+   },
+   "entry": {
+    "row_h": 70,
+    "rows": [
+     70,
+     92.5,
+     70,
+     70,
+     92.5
+    ],
+    "box": [
+     43.6,
+     18.2
+    ],
+    "hit": [
+     44,
+     44
+    ],
+    "lost": {
+     "sc-entry": 0.25
+    },
+    "link_box": [
+     86.1,
+     18.2
+    ],
+    "link_hit": [
+     87,
+     19
+    ],
+    "letters": 20,
+    "hit_gap": 11
+   },
+   "words_count": 26,
+   "words_hit_h": [
+    37,
+    44
+   ],
+   "words_hit_w_min": 44,
+   "words_box_h": [
+    18.2
+   ]
+  },
+  "links": {
+   "all": [
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "cell": "Rest",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      -4,
+      20.9,
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.9,
+      12.9,
+      1,
+      0.4
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "cell": "Hover",
+     "text": "Clear",
+     "cls": "is-hover",
+     "at": [
+      -4,
+      20.9,
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.9,
+      12.9,
+      1.6,
+      -0.3
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "cell": "Pressed",
+     "text": "Clear",
+     "cls": "is-pressed",
+     "at": [
+      -4,
+      20.9,
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.9,
+      12.9,
+      1.6,
+      -0.3
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "cell": "Focus",
+     "text": "Clear",
+     "cls": "is-focus",
+     "at": [
+      -4,
+      20.9,
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.9,
+      12.9,
+      1.3,
+      0.1
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "cell": "Hit area",
+     "text": "Clear",
+     "cls": "lb-hit-after",
+     "at": [
+      -4,
+      20.9,
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.9,
+      12.9,
+      1.3,
+      0.1
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "cell": "Real words",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      -4,
+      20.9,
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.9,
+      12.9,
+      1,
+      0.4
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "cell": "Real words",
+     "text": "Correct",
+     "cls": "is-focus",
+     "at": [
+      51.6,
+      20.9,
+      59.3,
+      18.2
+     ],
+     "hit": [
+      60,
+      44
+     ],
+     "sampled": [
+      61,
+      45
+     ],
+     "reach": [
+      13.9,
+      12.9,
+      0.6,
+      1
+     ],
+     "after": [
+      59.3,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "cell": "Real words",
+     "text": "Rename",
+     "cls": "",
+     "at": [
+      123,
+      20.9,
+      62.4,
+      18.2
+     ],
+     "hit": [
+      63,
+      44
+     ],
+     "sampled": [
+      64,
+      45
+     ],
+     "reach": [
+      13.9,
+      12.9,
+      1,
+      0.6
+     ],
+     "after": [
+      62.4,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "cell": "Real words",
+     "text": "Record another",
+     "cls": "",
+     "at": [
+      197.4,
+      20.9,
+      111.9,
+      18.2
+     ],
+     "hit": [
+      112,
+      44
+     ],
+     "sampled": [
+      113,
+      45
+     ],
+     "reach": [
+      13.9,
+      12.9,
+      1.4,
+      -0.3
+     ],
+     "after": [
+      111.9,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "cell": "Settled · rounded 4px, 4px room each side",
+     "text": "Clear",
+     "cls": "is-focus",
+     "at": [
+      -4,
+      20.9,
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.9,
+      12.9,
+      1,
+      0.4
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "cell": "Settled · rounded 4px, 4px room each side",
+     "text": "Privacy and network policy",
+     "cls": "is-focus",
+     "at": [
+      51.6,
+      20.9,
+      189.3,
+      18.2
+     ],
+     "hit": [
+      190,
+      19
+     ],
+     "sampled": [
+      190,
+      19
+     ],
+     "reach": [
+      0.9,
+      -0.1,
+      0.6,
+      0
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "cell": "Rest",
+     "text": "Privacy and network policy",
+     "cls": "",
+     "at": [
+      -4,
+      20.9,
+      189.3,
+      18.2
+     ],
+     "hit": [
+      190,
+      19
+     ],
+     "sampled": [
+      190,
+      19
+     ],
+     "reach": [
+      0.9,
+      -0.1,
+      1,
+      -0.3
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "cell": "Hover",
+     "text": "Privacy and network policy",
+     "cls": "is-hover",
+     "at": [
+      -4,
+      20.9,
+      189.3,
+      18.2
+     ],
+     "hit": [
+      190,
+      19
+     ],
+     "sampled": [
+      191,
+      19
+     ],
+     "reach": [
+      0.9,
+      -0.1,
+      1.3,
+      0.4
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "cell": "Pressed",
+     "text": "Privacy and network policy",
+     "cls": "is-pressed",
+     "at": [
+      -4,
+      20.9,
+      189.3,
+      18.2
+     ],
+     "hit": [
+      190,
+      19
+     ],
+     "sampled": [
+      190,
+      19
+     ],
+     "reach": [
+      0.9,
+      -0.1,
+      0.6,
+      0.1
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "cell": "Focus",
+     "text": "Privacy and network policy",
+     "cls": "is-focus",
+     "at": [
+      -4,
+      20.9,
+      189.3,
+      18.2
+     ],
+     "hit": [
+      190,
+      19
+     ],
+     "sampled": [
+      190,
+      19
+     ],
+     "reach": [
+      0.9,
+      -0.1,
+      0.9,
+      -0.2
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "current",
+     "cell": "Current",
+     "text": "Privacy and network policy",
+     "cls": "is-current",
+     "at": [
+      -4,
+      20.9,
+      193.5,
+      18.2
+     ],
+     "hit": [
+      194,
+      19
+     ],
+     "sampled": [
+      195,
+      19
+     ],
+     "reach": [
+      0.9,
+      -0.1,
+      1.3,
+      0.2
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "cell": "Real words",
+     "text": "Open batch",
+     "cls": "",
+     "at": [
+      -4,
+      20.9,
+      86.1,
+      18.2
+     ],
+     "hit": [
+      87,
+      19
+     ],
+     "sampled": [
+      87,
+      19
+     ],
+     "reach": [
+      0.9,
+      -0.1,
+      1,
+      -0.1
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "cell": "Real words",
+     "text": "Open version",
+     "cls": "",
+     "at": [
+      94.1,
+      20.9,
+      96.9,
+      18.2
+     ],
+     "hit": [
+      97,
+      19
+     ],
+     "sampled": [
+      98,
+      19
+     ],
+     "reach": [
+      0.9,
+      -0.1,
+      1.1,
+      0
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "cell": "Real words",
+     "text": "Enter Sheet code",
+     "cls": "",
+     "at": [
+      203,
+      20.9,
+      123.7,
+      18.2
+     ],
+     "hit": [
+      124,
+      19
+     ],
+     "sampled": [
+      125,
+      19
+     ],
+     "reach": [
+      0.9,
+      -0.1,
+      1,
+      0.3
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "cell": "Rest",
+     "text": "Privacy and network policy",
+     "cls": "",
+     "at": [
+      0,
+      10.4,
+      266.5,
+      40.2
+     ],
+     "hit": [
+      0,
+      0
+     ],
+     "sampled": [
+      267,
+      42
+     ],
+     "reach": [
+      1.4,
+      0.4,
+      1,
+      -0.5
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "cell": "Hover",
+     "text": "Privacy and network policy",
+     "cls": "is-hover",
+     "at": [
+      0,
+      10.4,
+      266.5,
+      40.2
+     ],
+     "hit": [
+      0,
+      0
+     ],
+     "sampled": [
+      267,
+      42
+     ],
+     "reach": [
+      1.4,
+      0.4,
+      1,
+      -0.5
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "cell": "Pressed",
+     "text": "Privacy and network policy",
+     "cls": "is-pressed",
+     "at": [
+      0,
+      10.4,
+      266.5,
+      40.2
+     ],
+     "hit": [
+      0,
+      0
+     ],
+     "sampled": [
+      267,
+      42
+     ],
+     "reach": [
+      1.4,
+      0.4,
+      1,
+      -0.5
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "cell": "Focus",
+     "text": "Privacy and network policy",
+     "cls": "is-focus",
+     "at": [
+      0,
+      10.4,
+      266.5,
+      40.2
+     ],
+     "hit": [
+      0,
+      0
+     ],
+     "sampled": [
+      267,
+      42
+     ],
+     "reach": [
+      1.4,
+      0.4,
+      1,
+      -0.5
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "cell": "Focus · wrapped over two lines",
+     "text": "Privacy and network policy",
+     "cls": "is-focus",
+     "at": [
+      0,
+      10.4,
+      237,
+      40.2
+     ],
+     "hit": [
+      0,
+      0
+     ],
+     "sampled": [
+      238,
+      42
+     ],
+     "reach": [
+      1.4,
+      0.4,
+      1,
+      0
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "cell": "As built · the one ring, 2px off",
+     "text": "Privacy and network policy",
+     "cls": "is-focus",
+     "at": [
+      187,
+      10.4,
+      183.3,
+      17.7
+     ],
+     "hit": [
+      183,
+      18
+     ],
+     "sampled": [
+      183,
+      19
+     ],
+     "reach": [
+      1.4,
+      -0.1,
+      1,
+      -1.3
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "cell": "Settled · on the link, 0px off",
+     "text": "Privacy and network policy",
+     "cls": "is-focus",
+     "at": [
+      187,
+      10.4,
+      183.3,
+      17.7
+     ],
+     "hit": [
+      183,
+      18
+     ],
+     "sampled": [
+      183,
+      19
+     ],
+     "reach": [
+      1.4,
+      -0.1,
+      1,
+      -1.3
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "back",
+     "cell": "Rest",
+     "text": "This device",
+     "cls": "",
+     "at": [
+      -4,
+      20,
+      106.6,
+      20
+     ],
+     "hit": [
+      107,
+      20
+     ],
+     "sampled": [
+      108,
+      21
+     ],
+     "reach": [
+      1,
+      0,
+      1,
+      0.4
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "back",
+     "cell": "Hover",
+     "text": "This device",
+     "cls": "is-hover",
+     "at": [
+      -4,
+      20,
+      106.6,
+      20
+     ],
+     "hit": [
+      107,
+      20
+     ],
+     "sampled": [
+      107,
+      21
+     ],
+     "reach": [
+      1,
+      0,
+      0.6,
+      -0.2
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "back",
+     "cell": "Pressed",
+     "text": "This device",
+     "cls": "is-pressed",
+     "at": [
+      -4,
+      20,
+      106.6,
+      20
+     ],
+     "hit": [
+      107,
+      20
+     ],
+     "sampled": [
+      108,
+      21
+     ],
+     "reach": [
+      1,
+      0,
+      1.2,
+      0.2
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "back",
+     "cell": "Focus",
+     "text": "This device",
+     "cls": "is-focus",
+     "at": [
+      -4,
+      20,
+      106.6,
+      20
+     ],
+     "hit": [
+      107,
+      20
+     ],
+     "sampled": [
+      107,
+      21
+     ],
+     "reach": [
+      1,
+      0,
+      0.8,
+      -0.4
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "cell": "Picked",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      220.4,
+      10.9,
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.5,
+      13.3,
+      1.4,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "cell": "Picked, the longest words",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      300.5,
+      10.9,
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.5,
+      13.3,
+      1.5,
+      -0.1
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "cell": "Picked",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      176.4,
+      10.9,
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.5,
+      13.3,
+      1.4,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "cell": "Hover on a stop",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      176.4,
+      10.9,
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.5,
+      13.3,
+      1.4,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "cell": "Pressed",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      176.4,
+      10.9,
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.5,
+      13.3,
+      1.4,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "cell": "Focus",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      176.4,
+      10.9,
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.5,
+      13.3,
+      1.4,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "cell": "Picked",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      176.4,
+      10.9,
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.5,
+      13.3,
+      1.4,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "cell": "With action · five entries",
+     "text": "Open batch",
+     "cls": "",
+     "at": [
+      502.2,
+      34.4,
+      86.1,
+      18.2
+     ],
+     "hit": [
+      87,
+      19
+     ],
+     "sampled": [
+      87,
+      20
+     ],
+     "reach": [
+      1.5,
+      0.3,
+      1.2,
+      -0.4
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      600.4,
+      34.4,
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.5,
+      13.3,
+      1.4,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "cell": "With action · five entries",
+     "text": "Open version",
+     "cls": "",
+     "at": [
+      491.5,
+      115.7,
+      96.9,
+      18.2
+     ],
+     "hit": [
+      97,
+      19
+     ],
+     "sampled": [
+      98,
+      19
+     ],
+     "reach": [
+      0.7,
+      0.1,
+      1.5,
+      -0.4
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      600.4,
+      115.7,
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.7,
+      13.1,
+      1.4,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "cell": "With action · five entries",
+     "text": "Open batch",
+     "cls": "",
+     "at": [
+      502.2,
+      196.9,
+      86.1,
+      18.2
+     ],
+     "hit": [
+      87,
+      19
+     ],
+     "sampled": [
+      87,
+      19
+     ],
+     "reach": [
+      1,
+      -0.2,
+      1.2,
+      -0.4
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      600.4,
+      196.9,
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      14,
+      12.8,
+      1.4,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "cell": "With action · five entries",
+     "text": "Open batch",
+     "cls": "",
+     "at": [
+      502.2,
+      266.9,
+      86.1,
+      18.2
+     ],
+     "hit": [
+      87,
+      19
+     ],
+     "sampled": [
+      87,
+      19
+     ],
+     "reach": [
+      1,
+      -0.2,
+      1.2,
+      -0.4
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      600.4,
+      266.9,
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      14,
+      12.8,
+      1.4,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "cell": "With action · five entries",
+     "text": "Open version",
+     "cls": "",
+     "at": [
+      491.5,
+      348.2,
+      96.9,
+      18.2
+     ],
+     "hit": [
+      97,
+      19
+     ],
+     "sampled": [
+      98,
+      19
+     ],
+     "reach": [
+      1.2,
+      -0.4,
+      1.5,
+      -0.4
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      600.4,
+      348.2,
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      14.2,
+      12.6,
+      1.4,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "cell": "Removed: the second entry was cleared, focus moved",
+     "text": "Open batch",
+     "cls": "",
+     "at": [
+      502.2,
+      34.4,
+      86.1,
+      18.2
+     ],
+     "hit": [
+      87,
+      19
+     ],
+     "sampled": [
+      87,
+      20
+     ],
+     "reach": [
+      1.5,
+      0.3,
+      1.2,
+      -0.4
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "cell": "Removed: the second entry was cleared, focus moved",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      600.4,
+      34.4,
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.5,
+      13.3,
+      1.4,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "cell": "Removed: the second entry was cleared, focus moved",
+     "text": "Open batch",
+     "cls": "is-focus",
+     "at": [
+      502.2,
+      104.4,
+      86.1,
+      18.2
+     ],
+     "hit": [
+      87,
+      19
+     ],
+     "sampled": [
+      87,
+      20
+     ],
+     "reach": [
+      1.5,
+      0.3,
+      1.2,
+      -0.4
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "cell": "Removed: the second entry was cleared, focus moved",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      600.4,
+      104.4,
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.5,
+      13.3,
+      1.4,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "cell": "Removed: the second entry was cleared, focus moved",
+     "text": "Open batch",
+     "cls": "",
+     "at": [
+      502.2,
+      174.4,
+      86.1,
+      18.2
+     ],
+     "hit": [
+      87,
+      19
+     ],
+     "sampled": [
+      87,
+      20
+     ],
+     "reach": [
+      1.5,
+      0.3,
+      1.2,
+      -0.4
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "cell": "Removed: the second entry was cleared, focus moved",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      600.4,
+      174.4,
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.5,
+      13.3,
+      1.4,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "cell": "Removed: the second entry was cleared, focus moved",
+     "text": "Open version",
+     "cls": "",
+     "at": [
+      491.5,
+      255.7,
+      96.9,
+      18.2
+     ],
+     "hit": [
+      97,
+      19
+     ],
+     "sampled": [
+      98,
+      19
+     ],
+     "reach": [
+      0.7,
+      0.1,
+      1.5,
+      -0.4
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "cell": "Removed: the second entry was cleared, focus moved",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      600.4,
+      255.7,
+      43.6,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.7,
+      13.1,
+      1.4,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "cell": "Without action",
+     "text": "Open batch",
+     "cls": "",
+     "at": [
+      557.9,
+      34.4,
+      86.1,
+      18.2
+     ],
+     "hit": [
+      87,
+      19
+     ],
+     "sampled": [
+      87,
+      19
+     ],
+     "reach": [
+      1,
+      -0.2,
+      0.9,
+      0
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "cell": "Without action",
+     "text": "Open version",
+     "cls": "",
+     "at": [
+      547.1,
+      115.7,
+      96.9,
+      18.2
+     ],
+     "hit": [
+      97,
+      19
+     ],
+     "sampled": [
+      98,
+      19
+     ],
+     "reach": [
+      1.2,
+      -0.4,
+      1.1,
+      0
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "cell": "Working, with a count in words",
+     "text": "Privacy and network policy",
+     "cls": "",
+     "at": [
+      45,
+      203.6,
+      189.3,
+      18.2
+     ],
+     "hit": [
+      190,
+      19
+     ],
+     "sampled": [
+      190,
+      19
+     ],
+     "reach": [
+      0.7,
+      0.2,
+      1,
+      -0.3
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "cell": "Stopped",
+     "text": "Privacy and network policy",
+     "cls": "",
+     "at": [
+      161.1,
+      187.5,
+      189.3,
+      18.2
+     ],
+     "hit": [
+      190,
+      19
+     ],
+     "sampled": [
+      190,
+      20
+     ],
+     "reach": [
+      1.3,
+      0.5,
+      1.1,
+      -0.4
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "back",
+     "cell": "The policy page's main area, under the bar",
+     "text": "This device",
+     "cls": "",
+     "at": [
+      44,
+      48,
+      106.6,
+      20
+     ],
+     "hit": [
+      107,
+      20
+     ],
+     "sampled": [
+      108,
+      21
+     ],
+     "reach": [
+      1.4,
+      -0.4,
+      1,
+      0.4
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Sheet",
+     "kind": "sheet",
+     "cell": "Rest",
+     "text": "Back to the recipe list",
+     "cls": "",
+     "at": [
+      20,
+      21,
+      147.8,
+      18
+     ],
+     "hit": [
+      148,
+      18
+     ],
+     "sampled": [
+      149,
+      19
+     ],
+     "reach": [
+      1,
+      0,
+      1,
+      0.2
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Sheet",
+     "kind": "sheet",
+     "cell": "Hover",
+     "text": "Back to the recipe list",
+     "cls": "is-hover",
+     "at": [
+      20,
+      21,
+      147.8,
+      18
+     ],
+     "hit": [
+      148,
+      18
+     ],
+     "sampled": [
+      149,
+      19
+     ],
+     "reach": [
+      1,
+      0,
+      0.8,
+      0.3
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Sheet",
+     "kind": "sheet",
+     "cell": "Pressed",
+     "text": "Back to the recipe list",
+     "cls": "is-pressed",
+     "at": [
+      20,
+      21,
+      147.8,
+      18
+     ],
+     "hit": [
+      148,
+      18
+     ],
+     "sampled": [
+      148,
+      19
+     ],
+     "reach": [
+      1,
+      0,
+      0.7,
+      -0.5
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Sheet",
+     "kind": "sheet",
+     "cell": "Focus",
+     "text": "Back to the recipe list",
+     "cls": "is-focus",
+     "at": [
+      20,
+      21,
+      147.8,
+      18
+     ],
+     "hit": [
+      148,
+      18
+     ],
+     "sampled": [
+      149,
+      19
+     ],
+     "reach": [
+      1,
+      0,
+      1.5,
+      -0.3
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Sheet",
+     "kind": "sheet",
+     "cell": "Current",
+     "text": "Back to the recipe list",
+     "cls": "is-current",
+     "at": [
+      20,
+      21,
+      157.8,
+      18
+     ],
+     "hit": [
+      158,
+      18
+     ],
+     "sampled": [
+      159,
+      19
+     ],
+     "reach": [
+      1,
+      0,
+      1.3,
+      -0.2
+     ],
+     "after": null
+    }
+   ],
+   "overlaps": [
+    {
+     "board": "LIB_Forms",
+     "cell_a": "Picked",
+     "a": "word \"Clear\"",
+     "cell_b": "Picked",
+     "b": "label \"Not evaluated\"",
+     "meet": [
+      4.9,
+      6
+     ],
+     "taps_a": 7,
+     "taps_b": 19,
+     "taps_other": {
+      "sc-seg": 16
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell_a": "Picked, the longest words",
+     "a": "word \"Clear\"",
+     "cell_b": "Picked, the longest words",
+     "b": "label \"Chunky, separated\"",
+     "meet": [
+      39.8,
+      6
+     ],
+     "taps_a": 7,
+     "taps_b": 263,
+     "taps_other": {
+      "sc-seg": 17
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell_a": "Picked",
+     "a": "word \"Clear\"",
+     "cell_b": "Picked",
+     "b": "label \"5\"",
+     "meet": [
+      39.8,
+      6
+     ],
+     "taps_a": 0,
+     "taps_b": 262,
+     "taps_other": {
+      "sc-seg": 18
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell_a": "Hover on a stop",
+     "a": "word \"Clear\"",
+     "cell_b": "Hover on a stop",
+     "b": "label \"5\"",
+     "meet": [
+      39.8,
+      6
+     ],
+     "taps_a": 0,
+     "taps_b": 262,
+     "taps_other": {
+      "sc-seg": 18
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell_a": "Pressed",
+     "a": "word \"Clear\"",
+     "cell_b": "Pressed",
+     "b": "label \"5\"",
+     "meet": [
+      39.8,
+      6
+     ],
+     "taps_a": 0,
+     "taps_b": 262,
+     "taps_other": {
+      "sc-seg": 18
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell_a": "Focus",
+     "a": "word \"Clear\"",
+     "cell_b": "Focus",
+     "b": "label \"5\"",
+     "meet": [
+      39.8,
+      6
+     ],
+     "taps_a": 0,
+     "taps_b": 262,
+     "taps_other": {
+      "sc-seg": 18
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell_a": "Picked",
+     "a": "word \"Clear\"",
+     "cell_b": "Picked",
+     "b": "label \"\"",
+     "meet": [
+      39.8,
+      6
+     ],
+     "taps_a": 0,
+     "taps_b": 262,
+     "taps_other": {
+      "sc-seg": 18
+     }
+    }
+   ],
+   "rings": {
+    "standalone": [
+     197.8,
+     26
+    ],
+    "back": [
+     115,
+     28.1
+    ]
+   },
+   "row": {
+    "row_h": 18.2,
+    "letters": [
+     20,
+     20
+    ],
+    "hits": [
+     [
+      87,
+      19
+     ],
+     [
+      97,
+      19
+     ],
+     [
+      124,
+      19
+     ]
+    ],
+    "hit_gaps": [
+     11,
+     11
+    ]
+   },
+   "entry": {
+    "row_h": 70,
+    "rows": [
+     70,
+     92.5,
+     70,
+     70,
+     92.5
+    ],
+    "link_box": [
+     86.1,
+     18.2
+    ],
+    "link_hit": [
+     87,
+     19
+    ],
+    "link_sampled": [
+     87,
+     20
+    ],
+    "clear_box": [
+     43.6,
+     18.2
+    ],
+    "clear_hit": [
+     44,
+     44
+    ],
+    "clear_sampled": [
+     45,
+     45
+    ],
+    "letters": 20,
+    "boxes_gap": 12,
+    "hit_gap": 11,
+    "room_in_row": [
+     13.5,
+     12.5
+    ]
+   },
+   "back_read": {
+    "box": [
+     106.6,
+     20
+    ],
+    "after": null,
+    "to_title": 15,
+    "hit_over_title": 0
+   }
+  },
+  "outline": [
+   {
+    "board": "LIB_Actions",
+    "cell": "Pressed",
+    "text": "Send now",
+    "state": "pressed",
+    "label": "rgb(20, 117, 221)",
+    "fill": "rgb(243, 244, 242)",
+    "border": "2px rgb(20, 117, 221)",
+    "box": [
+     107.9,
+     44
+    ],
+    "ratio": 4.12
+   },
+   {
+    "board": "LIB_Actions",
+    "cell": "Busy",
+    "text": "Send now",
+    "state": "busy",
+    "label": "rgb(20, 117, 221)",
+    "fill": "rgb(243, 244, 242)",
+    "border": "2px rgb(20, 117, 221)",
+    "box": [
+     107.9,
+     44
+    ],
+    "ratio": 4.12
+   },
+   {
+    "board": "LIB_Actions",
+    "cell": "Busy",
+    "text": "Sending",
+    "state": "busy",
+    "label": "rgb(20, 117, 221)",
+    "fill": "rgb(243, 244, 242)",
+    "border": "2px rgb(20, 117, 221)",
+    "box": [
+     97.3,
+     44
+    ],
+    "ratio": 4.12
+   },
+   {
+    "board": "LIB_Pieces",
+    "cell": "Busy",
+    "text": "Sending",
+    "state": "busy",
+    "label": "rgb(20, 117, 221)",
+    "fill": "rgb(243, 244, 242)",
+    "border": "2px rgb(20, 117, 221)",
+    "box": [
+     97.3,
+     44
+    ],
+    "ratio": 4.12
+   }
+  ],
+  "mark": {
+   "cells": {
+    "field": {
+     "section": "Field",
+     "words": "Enter a recipe name.",
+     "msg_h": 18.2,
+     "lines": 1,
+     "field_w": 280,
+     "field_h": 86.4,
+     "control_h": 44,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    },
+    "text": {
+     "section": "Text field",
+     "words": "Enter a version name.",
+     "msg_h": 18.2,
+     "lines": 1,
+     "field_w": 280,
+     "field_h": 86.4,
+     "control_h": 44,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    },
+    "figure": {
+     "section": "Text field",
+     "words": "Enter a temperature, such as −6, or leave blank.",
+     "msg_h": 54.6,
+     "lines": 3,
+     "field_w": 190,
+     "field_h": 122.8,
+     "control_h": 44,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    },
+    "date": {
+     "section": "Text field",
+     "words": "Enter the date you churned.",
+     "msg_h": 36.4,
+     "lines": 2,
+     "field_w": 190,
+     "field_h": 104.6,
+     "control_h": 44,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    },
+    "prose": {
+     "section": "Prose field",
+     "words": "Enter a version name.",
+     "msg_h": 18.2,
+     "lines": 1,
+     "field_w": 280,
+     "field_h": 136.4,
+     "control_h": 94,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    },
+    "menu": {
+     "section": "Menu",
+     "words": "Required",
+     "msg_h": 18.2,
+     "lines": 1,
+     "field_w": 180,
+     "field_h": 86.4,
+     "control_h": 44,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    },
+    "check": {
+     "section": "Checkbox, and the Chip toggle'",
+     "words": null,
+     "msg_h": null,
+     "lines": null,
+     "field_w": null,
+     "field_h": null,
+     "control_h": 44,
+     "mark": null,
+     "mark_x": null,
+     "mark_top": null,
+     "words_x": null,
+     "font": null,
+     "stroke": null,
+     "hidden": null
+    },
+    "radio": {
+     "section": "Radio",
+     "words": "Required",
+     "msg_h": 18.2,
+     "lines": 1,
+     "field_w": 144.8,
+     "field_h": 130.4,
+     "control_h": 88,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    },
+    "seg": {
+     "section": "Segmented",
+     "words": "Required",
+     "msg_h": 18.2,
+     "lines": 1,
+     "field_w": 230.1,
+     "field_h": 94.2,
+     "control_h": 44,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    }
+   },
+   "marked": 8,
+   "messages_drawn": 8,
+   "one_line_h": [
+    18.2
+   ],
+   "hint_field": 85,
+   "hint": 16.8,
+   "filled_field": 64.2,
+   "messages": [
+    "Enter a recipe name.",
+    "Enter a version name.",
+    "Enter a temperature, such as −6, or leave blank.",
+    "Enter the date you churned.",
+    "Enter a version name.",
+    "Required",
+    "Required",
+    "Required"
+   ],
+   "errors_total": 8,
+   "errors_with_mark": 8,
+   "open_tags": []
+  },
+  "fold": {
+   "built_text": "BatchHidechurned 2 Aug 2026",
+   "target_text": "Batch Hide churned 2 Aug 2026",
+   "max_shift": 0,
+   "row": [
+    350,
+    44
+   ],
+   "all_text": [
+    "BatchHidechurned 2 Aug 2026",
+    "Batch Hide churned 2 Aug 2026",
+    "Batch Show churned 2 Aug 2026",
+    "Batch Hide",
+    "Batch Hide churned 2 Aug 2026",
+    "Batch Hide churned 2 Aug 2026",
+    "Batch Hide churned 2 Aug 2026"
+   ],
+   "playwright_names": [
+    "Batch, Hide, churned 2 Aug 2026",
+    "Batch, Hide, churned 2 Aug 2026"
+   ],
+   "built_name": "Batch, Hide, churned 2 Aug 2026",
+   "target_name": "Batch, Hide, churned 2 Aug 2026",
+   "name_source": "Playwright aria snapshot",
+   "sheet_built_text": "BalanceHide",
+   "sheet_target_text": "Balance Hide",
+   "sheet_max_shift": 0,
+   "sheet_all_text": [
+    "BalanceHide",
+    "BalanceShow",
+    "Watch forHide",
+    "Balance Hide",
+    "Balance Hide",
+    "BalanceHide"
+   ],
+   "sheet_playwright_names": [
+    "Balance, Hide",
+    "Balance, Show",
+    "Watch for, Hide",
+    "Balance, Hide",
+    "Balance, Hide",
+    "Balance, Hide"
+   ]
+  },
+  "title": {
+   "text": "This device",
+   "box": [
+    183.9,
+    39.1
+   ],
+   "radius": "4px",
+   "outline": "2px solid rgb(20, 20, 20) off 2px",
+   "tabindex": "-1",
+   "says": [
+    "The ink ring. Only when the app puts focus there: on arrival at a new page (the Page title) or after an action. A heading is not a Tab stop.",
+    "On arrival at a new page the Page title takes focus (Mark, 2026-11-29). For pages new in v2.1; built pages are tracked by bug-keyboard-focus-and-structure-holes-v2."
+   ],
+   "ring": [
+    192.3,
+    47.2
+   ]
+  }
+ },
+ "chromium": {
+  "hit": {
+   "box": [
+    43.5,
+    18.2
+   ],
+   "hit": [
+    44,
+    44
+   ],
+   "lost": {
+    "lb-stage": 0.25
+   },
+   "focus_box": [
+    43.5,
+    18.2
+   ],
+   "row_letters": [
+    20,
+    20,
+    20
+   ],
+   "row_h": 18.2,
+   "row_boxes": [
+    [
+     43.5,
+     18.2
+    ],
+    [
+     58.6,
+     18.2
+    ],
+    [
+     63.2,
+     18.2
+    ],
+    [
+     112,
+     18.2
+    ]
+   ],
+   "row_hits": [
+    [
+     44,
+     44
+    ],
+    [
+     59,
+     44
+    ],
+    [
+     64,
+     44
+    ],
+    [
+     112,
+     44
+    ]
+   ],
+   "row_hit_gaps": [
+    11,
+    11,
+    11
+   ],
+   "dashed": [
+    [
+     44,
+     44
+    ]
+   ],
+   "ring": [
+    51.4,
+    26.2
+   ],
+   "words": [
+    {
+     "board": "LIB_Actions",
+     "cell": "Rest",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Hover",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Pressed",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Focus",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Hit area",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Real words",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Real words",
+     "text": "Correct",
+     "box": [
+      58.6,
+      18.2
+     ],
+     "hit": [
+      59,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Real words",
+     "text": "Rename",
+     "box": [
+      63.2,
+      18.2
+     ],
+     "hit": [
+      64,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Real words",
+     "text": "Record another",
+     "box": [
+      112,
+      18.2
+     ],
+     "hit": [
+      112,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Actions",
+     "cell": "Settled · rounded 4px, 4px room each sid",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "lb-stage": 0.25
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell": "Picked",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-field": 0.25
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell": "Picked, the longest words",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "lost": {
+      "option": 7
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell": "Picked",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "lost": {
+      "option": 7
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell": "Hover on a stop",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "lost": {
+      "option": 7
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell": "Pressed",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "lost": {
+      "option": 7
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell": "Focus",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "lost": {
+      "option": 7
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell": "Picked",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "lost": {
+      "option": 7
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "Removed: the second entry was cleared, f",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "Removed: the second entry was cleared, f",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "Removed: the second entry was cleared, f",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    },
+    {
+     "board": "LIB_Pieces",
+     "cell": "Removed: the second entry was cleared, f",
+     "text": "Clear",
+     "box": [
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "lost": {
+      "sc-entry": 0.25
+     }
+    }
+   ],
+   "cap": {
+    "cell": "Picked",
+    "head_h": 24,
+    "field_h": 72,
+    "box": [
+     43.5,
+     18.2
+    ],
+    "hit": [
+     44,
+     44
+    ],
+    "lost": {
+     "sc-field": 0.25
+    },
+    "lost_to_option": 0
+   },
+   "axis": {
+    "cell": "Picked",
+    "head_h": 24,
+    "field_h": 93,
+    "box": [
+     43.5,
+     18.2
+    ],
+    "hit": [
+     44,
+     37
+    ],
+    "lost": {
+     "option": 7
+    },
+    "lost_to_option": 7
+   },
+   "entry": {
+    "row_h": 70,
+    "rows": [
+     70,
+     92.5,
+     70,
+     70,
+     92.5
+    ],
+    "box": [
+     43.5,
+     18.2
+    ],
+    "hit": [
+     44,
+     44
+    ],
+    "lost": {
+     "sc-entry": 0.25
+    },
+    "link_box": [
+     85.5,
+     18.2
+    ],
+    "link_hit": [
+     85,
+     19
+    ],
+    "letters": 20,
+    "hit_gap": 11
+   },
+   "words_count": 26,
+   "words_hit_h": [
+    37,
+    44
+   ],
+   "words_hit_w_min": 44,
+   "words_box_h": [
+    18.2
+   ]
+  },
+  "links": {
+   "all": [
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "cell": "Rest",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      -4,
+      20.9,
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.9,
+      12.9,
+      1,
+      0.5
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "cell": "Hover",
+     "text": "Clear",
+     "cls": "is-hover",
+     "at": [
+      -4,
+      20.9,
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.9,
+      12.9,
+      1.5,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "cell": "Pressed",
+     "text": "Clear",
+     "cls": "is-pressed",
+     "at": [
+      -4,
+      20.9,
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.9,
+      12.9,
+      1.5,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "cell": "Focus",
+     "text": "Clear",
+     "cls": "is-focus",
+     "at": [
+      -4,
+      20.9,
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.9,
+      12.9,
+      0.9,
+      0.6
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "cell": "Hit area",
+     "text": "Clear",
+     "cls": "lb-hit-after",
+     "at": [
+      -4,
+      20.9,
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.9,
+      12.9,
+      0.9,
+      0.6
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "cell": "Real words",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      -4,
+      20.9,
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.9,
+      12.9,
+      1,
+      0.5
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "cell": "Real words",
+     "text": "Correct",
+     "cls": "is-focus",
+     "at": [
+      51.5,
+      20.9,
+      58.6,
+      18.2
+     ],
+     "hit": [
+      59,
+      44
+     ],
+     "sampled": [
+      59,
+      45
+     ],
+     "reach": [
+      13.9,
+      12.9,
+      0.5,
+      -0.1
+     ],
+     "after": [
+      58.6,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "cell": "Real words",
+     "text": "Rename",
+     "cls": "",
+     "at": [
+      122.1,
+      20.9,
+      63.2,
+      18.2
+     ],
+     "hit": [
+      64,
+      44
+     ],
+     "sampled": [
+      64,
+      45
+     ],
+     "reach": [
+      13.9,
+      12.9,
+      1.1,
+      -0.3
+     ],
+     "after": [
+      63.2,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "cell": "Real words",
+     "text": "Record another",
+     "cls": "",
+     "at": [
+      197.3,
+      20.9,
+      112,
+      18.2
+     ],
+     "hit": [
+      112,
+      44
+     ],
+     "sampled": [
+      113,
+      45
+     ],
+     "reach": [
+      13.9,
+      12.9,
+      1.3,
+      -0.3
+     ],
+     "after": [
+      112,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "word",
+     "cell": "Settled · rounded 4px, 4px room each side",
+     "text": "Clear",
+     "cls": "is-focus",
+     "at": [
+      -4,
+      20.9,
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.9,
+      12.9,
+      1,
+      0.5
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "cell": "Settled · rounded 4px, 4px room each side",
+     "text": "Privacy and network policy",
+     "cls": "is-focus",
+     "at": [
+      51.5,
+      20.9,
+      187.9,
+      18.2
+     ],
+     "hit": [
+      187,
+      19
+     ],
+     "sampled": [
+      188,
+      19
+     ],
+     "reach": [
+      0.9,
+      -0.1,
+      0.5,
+      -0.4
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "cell": "Rest",
+     "text": "Privacy and network policy",
+     "cls": "",
+     "at": [
+      -4,
+      20.9,
+      187.9,
+      18.2
+     ],
+     "hit": [
+      188,
+      19
+     ],
+     "sampled": [
+      189,
+      19
+     ],
+     "reach": [
+      0.9,
+      -0.1,
+      1,
+      0.1
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "cell": "Hover",
+     "text": "Privacy and network policy",
+     "cls": "is-hover",
+     "at": [
+      -4,
+      20.9,
+      187.9,
+      18.2
+     ],
+     "hit": [
+      188,
+      19
+     ],
+     "sampled": [
+      189,
+      19
+     ],
+     "reach": [
+      0.9,
+      -0.1,
+      0.9,
+      0.2
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "cell": "Pressed",
+     "text": "Privacy and network policy",
+     "cls": "is-pressed",
+     "at": [
+      -4,
+      20.9,
+      187.9,
+      18.2
+     ],
+     "hit": [
+      188,
+      19
+     ],
+     "sampled": [
+      189,
+      19
+     ],
+     "reach": [
+      0.9,
+      -0.1,
+      0.8,
+      0.2
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "cell": "Focus",
+     "text": "Privacy and network policy",
+     "cls": "is-focus",
+     "at": [
+      -4,
+      20.9,
+      187.9,
+      18.2
+     ],
+     "hit": [
+      188,
+      19
+     ],
+     "sampled": [
+      189,
+      19
+     ],
+     "reach": [
+      0.9,
+      -0.1,
+      0.8,
+      0.3
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "current",
+     "cell": "Current",
+     "text": "Privacy and network policy",
+     "cls": "is-current",
+     "at": [
+      -4,
+      20.9,
+      187.9,
+      18.2
+     ],
+     "hit": [
+      188,
+      19
+     ],
+     "sampled": [
+      189,
+      19
+     ],
+     "reach": [
+      0.9,
+      -0.1,
+      0.7,
+      0.4
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "cell": "Real words",
+     "text": "Open batch",
+     "cls": "",
+     "at": [
+      -4,
+      20.9,
+      85.5,
+      18.2
+     ],
+     "hit": [
+      86,
+      19
+     ],
+     "sampled": [
+      87,
+      19
+     ],
+     "reach": [
+      0.9,
+      -0.1,
+      1,
+      0.5
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "cell": "Real words",
+     "text": "Open version",
+     "cls": "",
+     "at": [
+      93.5,
+      20.9,
+      96.4,
+      18.2
+     ],
+     "hit": [
+      96,
+      19
+     ],
+     "sampled": [
+      97,
+      19
+     ],
+     "reach": [
+      0.9,
+      -0.1,
+      0.5,
+      0
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "standalone",
+     "cell": "Real words",
+     "text": "Enter Sheet code",
+     "cls": "",
+     "at": [
+      202,
+      20.9,
+      123.1,
+      18.2
+     ],
+     "hit": [
+      123,
+      19
+     ],
+     "sampled": [
+      124,
+      19
+     ],
+     "reach": [
+      0.9,
+      -0.1,
+      1,
+      -0.1
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "cell": "Rest",
+     "text": "Privacy and network policy",
+     "cls": "",
+     "at": [
+      0,
+      10,
+      261.7,
+      39.5
+     ],
+     "hit": [
+      0,
+      0
+     ],
+     "sampled": [
+      263,
+      41
+     ],
+     "reach": [
+      1,
+      0.5,
+      1,
+      0.3
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "cell": "Hover",
+     "text": "Privacy and network policy",
+     "cls": "is-hover",
+     "at": [
+      0,
+      10,
+      261.7,
+      39.5
+     ],
+     "hit": [
+      0,
+      0
+     ],
+     "sampled": [
+      263,
+      41
+     ],
+     "reach": [
+      1,
+      0.5,
+      1,
+      0.3
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "cell": "Pressed",
+     "text": "Privacy and network policy",
+     "cls": "is-pressed",
+     "at": [
+      0,
+      10,
+      261.7,
+      39.5
+     ],
+     "hit": [
+      0,
+      0
+     ],
+     "sampled": [
+      263,
+      41
+     ],
+     "reach": [
+      1,
+      0.5,
+      1,
+      0.3
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "cell": "Focus",
+     "text": "Privacy and network policy",
+     "cls": "is-focus",
+     "at": [
+      0,
+      10,
+      261.7,
+      39.5
+     ],
+     "hit": [
+      0,
+      0
+     ],
+     "sampled": [
+      263,
+      41
+     ],
+     "reach": [
+      1,
+      0.5,
+      1,
+      0.3
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "cell": "Focus · wrapped over two lines",
+     "text": "Privacy and network policy",
+     "cls": "is-focus",
+     "at": [
+      0,
+      10,
+      232.3,
+      39.5
+     ],
+     "hit": [
+      0,
+      0
+     ],
+     "sampled": [
+      233,
+      41
+     ],
+     "reach": [
+      1,
+      0.5,
+      1,
+      -0.3
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "cell": "As built · the one ring, 2px off",
+     "text": "Privacy and network policy",
+     "cls": "is-focus",
+     "at": [
+      183.1,
+      10,
+      180,
+      17
+     ],
+     "hit": [
+      179,
+      17
+     ],
+     "sampled": [
+      180,
+      18
+     ],
+     "reach": [
+      1,
+      0,
+      1.1,
+      -1.1
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "inline",
+     "cell": "Settled · on the link, 0px off",
+     "text": "Privacy and network policy",
+     "cls": "is-focus",
+     "at": [
+      183.1,
+      10,
+      180,
+      17
+     ],
+     "hit": [
+      179,
+      17
+     ],
+     "sampled": [
+      180,
+      18
+     ],
+     "reach": [
+      1,
+      0,
+      1.1,
+      -1.1
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "back",
+     "cell": "Rest",
+     "text": "This device",
+     "cls": "",
+     "at": [
+      -4,
+      20,
+      105.4,
+      20
+     ],
+     "hit": [
+      105,
+      20
+     ],
+     "sampled": [
+      106,
+      21
+     ],
+     "reach": [
+      1,
+      0,
+      1,
+      -0.4
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "back",
+     "cell": "Hover",
+     "text": "This device",
+     "cls": "is-hover",
+     "at": [
+      -4,
+      20,
+      105.4,
+      20
+     ],
+     "hit": [
+      106,
+      20
+     ],
+     "sampled": [
+      107,
+      21
+     ],
+     "reach": [
+      1,
+      0,
+      1.4,
+      0.1
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "back",
+     "cell": "Pressed",
+     "text": "This device",
+     "cls": "is-pressed",
+     "at": [
+      -4,
+      20,
+      105.4,
+      20
+     ],
+     "hit": [
+      105,
+      20
+     ],
+     "sampled": [
+      106,
+      21
+     ],
+     "reach": [
+      1,
+      0,
+      0.9,
+      -0.3
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Actions",
+     "kind": "back",
+     "cell": "Focus",
+     "text": "This device",
+     "cls": "is-focus",
+     "at": [
+      -4,
+      20,
+      105.4,
+      20
+     ],
+     "hit": [
+      106,
+      20
+     ],
+     "sampled": [
+      107,
+      21
+     ],
+     "reach": [
+      1,
+      0,
+      1.3,
+      0.3
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "cell": "Picked",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      220.5,
+      10.9,
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      14.3,
+      12.5,
+      1.5,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "cell": "Picked, the longest words",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      293.1,
+      10.9,
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      14.3,
+      12.5,
+      1.1,
+      0.4
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "cell": "Picked",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      176.5,
+      10.9,
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      14.3,
+      12.5,
+      1.5,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "cell": "Hover on a stop",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      176.5,
+      10.9,
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      14.3,
+      12.5,
+      1.5,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "cell": "Pressed",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      176.5,
+      10.9,
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      14.3,
+      12.5,
+      1.5,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "cell": "Focus",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      176.5,
+      10.9,
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      14.3,
+      12.5,
+      1.5,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Forms",
+     "kind": "word",
+     "cell": "Picked",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      176.5,
+      10.9,
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      37
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      14.3,
+      12.5,
+      1.5,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "cell": "With action · five entries",
+     "text": "Open batch",
+     "cls": "",
+     "at": [
+      502.9,
+      34.4,
+      85.5,
+      18.2
+     ],
+     "hit": [
+      85,
+      19
+     ],
+     "sampled": [
+      86,
+      20
+     ],
+     "reach": [
+      1.5,
+      0.3,
+      0.9,
+      -0.5
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      600.5,
+      34.4,
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.5,
+      13.3,
+      1.5,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "cell": "With action · five entries",
+     "text": "Open version",
+     "cls": "",
+     "at": [
+      492,
+      115.7,
+      96.4,
+      18.2
+     ],
+     "hit": [
+      96,
+      18
+     ],
+     "sampled": [
+      97,
+      19
+     ],
+     "reach": [
+      0.7,
+      0.1,
+      1,
+      -0.5
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      600.5,
+      115.7,
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.7,
+      13.1,
+      1.5,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "cell": "With action · five entries",
+     "text": "Open batch",
+     "cls": "",
+     "at": [
+      502.9,
+      196.9,
+      85.5,
+      18.2
+     ],
+     "hit": [
+      85,
+      18
+     ],
+     "sampled": [
+      86,
+      19
+     ],
+     "reach": [
+      1,
+      -0.2,
+      0.9,
+      -0.5
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      600.5,
+      196.9,
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      14,
+      12.8,
+      1.5,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "cell": "With action · five entries",
+     "text": "Open batch",
+     "cls": "",
+     "at": [
+      502.9,
+      266.9,
+      85.5,
+      18.2
+     ],
+     "hit": [
+      85,
+      18
+     ],
+     "sampled": [
+      86,
+      19
+     ],
+     "reach": [
+      1,
+      -0.2,
+      0.9,
+      -0.5
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      600.5,
+      266.9,
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      14,
+      12.8,
+      1.5,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "cell": "With action · five entries",
+     "text": "Open version",
+     "cls": "",
+     "at": [
+      492,
+      348.2,
+      96.4,
+      18.2
+     ],
+     "hit": [
+      96,
+      18
+     ],
+     "sampled": [
+      97,
+      19
+     ],
+     "reach": [
+      1.2,
+      -0.4,
+      1,
+      -0.5
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "cell": "With action · five entries",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      600.5,
+      348.2,
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      14.2,
+      12.6,
+      1.5,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "cell": "Removed: the second entry was cleared, focus moved",
+     "text": "Open batch",
+     "cls": "",
+     "at": [
+      502.9,
+      34.4,
+      85.5,
+      18.2
+     ],
+     "hit": [
+      85,
+      19
+     ],
+     "sampled": [
+      86,
+      20
+     ],
+     "reach": [
+      1.5,
+      0.3,
+      0.9,
+      -0.5
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "cell": "Removed: the second entry was cleared, focus moved",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      600.5,
+      34.4,
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.5,
+      13.3,
+      1.5,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "cell": "Removed: the second entry was cleared, focus moved",
+     "text": "Open batch",
+     "cls": "is-focus",
+     "at": [
+      502.9,
+      104.4,
+      85.5,
+      18.2
+     ],
+     "hit": [
+      85,
+      19
+     ],
+     "sampled": [
+      86,
+      20
+     ],
+     "reach": [
+      1.5,
+      0.3,
+      0.9,
+      -0.5
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "cell": "Removed: the second entry was cleared, focus moved",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      600.5,
+      104.4,
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.5,
+      13.3,
+      1.5,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "cell": "Removed: the second entry was cleared, focus moved",
+     "text": "Open batch",
+     "cls": "",
+     "at": [
+      502.9,
+      174.4,
+      85.5,
+      18.2
+     ],
+     "hit": [
+      85,
+      19
+     ],
+     "sampled": [
+      86,
+      20
+     ],
+     "reach": [
+      1.5,
+      0.3,
+      0.9,
+      -0.5
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "cell": "Removed: the second entry was cleared, focus moved",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      600.5,
+      174.4,
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.5,
+      13.3,
+      1.5,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "cell": "Removed: the second entry was cleared, focus moved",
+     "text": "Open version",
+     "cls": "",
+     "at": [
+      492,
+      255.7,
+      96.4,
+      18.2
+     ],
+     "hit": [
+      96,
+      18
+     ],
+     "sampled": [
+      97,
+      19
+     ],
+     "reach": [
+      0.7,
+      0.1,
+      1,
+      -0.5
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "word",
+     "cell": "Removed: the second entry was cleared, focus moved",
+     "text": "Clear",
+     "cls": "",
+     "at": [
+      600.5,
+      255.7,
+      43.5,
+      18.2
+     ],
+     "hit": [
+      44,
+      44
+     ],
+     "sampled": [
+      45,
+      45
+     ],
+     "reach": [
+      13.7,
+      13.1,
+      1.5,
+      0
+     ],
+     "after": [
+      44,
+      44
+     ]
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "cell": "Without action",
+     "text": "Open batch",
+     "cls": "",
+     "at": [
+      558.5,
+      34.4,
+      85.5,
+      18.2
+     ],
+     "hit": [
+      86,
+      18
+     ],
+     "sampled": [
+      87,
+      19
+     ],
+     "reach": [
+      1,
+      -0.2,
+      1.5,
+      0
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "cell": "Without action",
+     "text": "Open version",
+     "cls": "",
+     "at": [
+      547.6,
+      115.7,
+      96.4,
+      18.2
+     ],
+     "hit": [
+      96,
+      18
+     ],
+     "sampled": [
+      97,
+      19
+     ],
+     "reach": [
+      1.2,
+      -0.4,
+      0.6,
+      0
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "cell": "Working, with a count in words",
+     "text": "Privacy and network policy",
+     "cls": "",
+     "at": [
+      45,
+      203.6,
+      187.9,
+      18.2
+     ],
+     "hit": [
+      188,
+      18
+     ],
+     "sampled": [
+      189,
+      19
+     ],
+     "reach": [
+      0.7,
+      0.2,
+      1,
+      0.1
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "standalone",
+     "cell": "Stopped",
+     "text": "Privacy and network policy",
+     "cls": "",
+     "at": [
+      159.4,
+      187.5,
+      187.9,
+      18.2
+     ],
+     "hit": [
+      188,
+      19
+     ],
+     "sampled": [
+      189,
+      20
+     ],
+     "reach": [
+      1.3,
+      0.5,
+      1.4,
+      -0.3
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Pieces",
+     "kind": "back",
+     "cell": "The policy page's main area, under the bar",
+     "text": "This device",
+     "cls": "",
+     "at": [
+      44,
+      48,
+      105.4,
+      20
+     ],
+     "hit": [
+      105,
+      20
+     ],
+     "sampled": [
+      106,
+      21
+     ],
+     "reach": [
+      1.4,
+      -0.4,
+      1,
+      -0.4
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Sheet",
+     "kind": "sheet",
+     "cell": "Rest",
+     "text": "Back to the recipe list",
+     "cls": "",
+     "at": [
+      20,
+      21.5,
+      145.3,
+      17
+     ],
+     "hit": [
+      146,
+      17
+     ],
+     "sampled": [
+      146,
+      17
+     ],
+     "reach": [
+      0.5,
+      -0.5,
+      1,
+      -0.3
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Sheet",
+     "kind": "sheet",
+     "cell": "Hover",
+     "text": "Back to the recipe list",
+     "cls": "is-hover",
+     "at": [
+      20,
+      21.5,
+      145.3,
+      17
+     ],
+     "hit": [
+      146,
+      18
+     ],
+     "sampled": [
+      147,
+      18
+     ],
+     "reach": [
+      0.5,
+      0.5,
+      1.3,
+      0.4
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Sheet",
+     "kind": "sheet",
+     "cell": "Pressed",
+     "text": "Back to the recipe list",
+     "cls": "is-pressed",
+     "at": [
+      20,
+      21.5,
+      145.3,
+      17
+     ],
+     "hit": [
+      146,
+      18
+     ],
+     "sampled": [
+      146,
+      18
+     ],
+     "reach": [
+      0.5,
+      0.5,
+      0.6,
+      0.1
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Sheet",
+     "kind": "sheet",
+     "cell": "Focus",
+     "text": "Back to the recipe list",
+     "cls": "is-focus",
+     "at": [
+      20,
+      21.5,
+      145.3,
+      17
+     ],
+     "hit": [
+      146,
+      17
+     ],
+     "sampled": [
+      146,
+      17
+     ],
+     "reach": [
+      0.5,
+      -0.5,
+      0.9,
+      -0.2
+     ],
+     "after": null
+    },
+    {
+     "board": "LIB_Sheet",
+     "kind": "sheet",
+     "cell": "Current",
+     "text": "Back to the recipe list",
+     "cls": "is-current",
+     "at": [
+      20,
+      20.5,
+      155.8,
+      18
+     ],
+     "hit": [
+      156,
+      18
+     ],
+     "sampled": [
+      157,
+      18
+     ],
+     "reach": [
+      0.5,
+      -0.5,
+      1.3,
+      -0.1
+     ],
+     "after": null
+    }
+   ],
+   "overlaps": [
+    {
+     "board": "LIB_Forms",
+     "cell_a": "Picked, the longest words",
+     "a": "word \"Clear\"",
+     "cell_b": "Picked, the longest words",
+     "b": "label \"Chunky, separated\"",
+     "meet": [
+      39.8,
+      6
+     ],
+     "taps_a": 0,
+     "taps_b": 273,
+     "taps_other": {
+      "sc-seg": 14
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell_a": "Picked",
+     "a": "word \"Clear\"",
+     "cell_b": "Picked",
+     "b": "label \"5\"",
+     "meet": [
+      39.8,
+      6
+     ],
+     "taps_a": 0,
+     "taps_b": 266,
+     "taps_other": {
+      "sc-seg": 14
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell_a": "Hover on a stop",
+     "a": "word \"Clear\"",
+     "cell_b": "Hover on a stop",
+     "b": "label \"5\"",
+     "meet": [
+      39.8,
+      6
+     ],
+     "taps_a": 0,
+     "taps_b": 266,
+     "taps_other": {
+      "sc-seg": 14
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell_a": "Pressed",
+     "a": "word \"Clear\"",
+     "cell_b": "Pressed",
+     "b": "label \"5\"",
+     "meet": [
+      39.8,
+      6
+     ],
+     "taps_a": 0,
+     "taps_b": 266,
+     "taps_other": {
+      "sc-seg": 14
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell_a": "Focus",
+     "a": "word \"Clear\"",
+     "cell_b": "Focus",
+     "b": "label \"5\"",
+     "meet": [
+      39.8,
+      6
+     ],
+     "taps_a": 0,
+     "taps_b": 266,
+     "taps_other": {
+      "sc-seg": 14
+     }
+    },
+    {
+     "board": "LIB_Forms",
+     "cell_a": "Picked",
+     "a": "word \"Clear\"",
+     "cell_b": "Picked",
+     "b": "label \"\"",
+     "meet": [
+      39.8,
+      6
+     ],
+     "taps_a": 0,
+     "taps_b": 266,
+     "taps_other": {
+      "sc-seg": 14
+     }
+    }
+   ],
+   "rings": {
+    "standalone": [
+     196.9,
+     26.1
+    ],
+    "back": [
+     114.4,
+     28.1
+    ]
+   },
+   "row": {
+    "row_h": 18.2,
+    "letters": [
+     20,
+     20
+    ],
+    "hits": [
+     [
+      86,
+      19
+     ],
+     [
+      96,
+      19
+     ],
+     [
+      123,
+      19
+     ]
+    ],
+    "hit_gaps": [
+     11,
+     11
+    ]
+   },
+   "entry": {
+    "row_h": 70,
+    "rows": [
+     70,
+     92.5,
+     70,
+     70,
+     92.5
+    ],
+    "link_box": [
+     85.5,
+     18.2
+    ],
+    "link_hit": [
+     85,
+     19
+    ],
+    "link_sampled": [
+     86,
+     20
+    ],
+    "clear_box": [
+     43.5,
+     18.2
+    ],
+    "clear_hit": [
+     44,
+     44
+    ],
+    "clear_sampled": [
+     45,
+     45
+    ],
+    "letters": 20,
+    "boxes_gap": 12,
+    "hit_gap": 11,
+    "room_in_row": [
+     13.5,
+     12.5
+    ]
+   },
+   "back_read": {
+    "box": [
+     105.4,
+     20
+    ],
+    "after": null,
+    "to_title": 15,
+    "hit_over_title": 0
+   }
+  },
+  "outline": [
+   {
+    "board": "LIB_Actions",
+    "cell": "Pressed",
+    "text": "Send now",
+    "state": "pressed",
+    "label": "rgb(20, 117, 221)",
+    "fill": "rgb(243, 244, 242)",
+    "border": "2px rgb(20, 117, 221)",
+    "box": [
+     108.1,
+     44
+    ],
+    "ratio": 4.12
+   },
+   {
+    "board": "LIB_Actions",
+    "cell": "Busy",
+    "text": "Send now",
+    "state": "busy",
+    "label": "rgb(20, 117, 221)",
+    "fill": "rgb(243, 244, 242)",
+    "border": "2px rgb(20, 117, 221)",
+    "box": [
+     108.1,
+     44
+    ],
+    "ratio": 4.12
+   },
+   {
+    "board": "LIB_Actions",
+    "cell": "Busy",
+    "text": "Sending",
+    "state": "busy",
+    "label": "rgb(20, 117, 221)",
+    "fill": "rgb(243, 244, 242)",
+    "border": "2px rgb(20, 117, 221)",
+    "box": [
+     96.5,
+     44
+    ],
+    "ratio": 4.12
+   },
+   {
+    "board": "LIB_Pieces",
+    "cell": "Busy",
+    "text": "Sending",
+    "state": "busy",
+    "label": "rgb(20, 117, 221)",
+    "fill": "rgb(243, 244, 242)",
+    "border": "2px rgb(20, 117, 221)",
+    "box": [
+     96.5,
+     44
+    ],
+    "ratio": 4.12
+   }
+  ],
+  "mark": {
+   "cells": {
+    "field": {
+     "section": "Field",
+     "words": "Enter a recipe name.",
+     "msg_h": 18.2,
+     "lines": 1,
+     "field_w": 280,
+     "field_h": 86.4,
+     "control_h": 44,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    },
+    "text": {
+     "section": "Text field",
+     "words": "Enter a version name.",
+     "msg_h": 18.2,
+     "lines": 1,
+     "field_w": 280,
+     "field_h": 86.4,
+     "control_h": 44,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    },
+    "figure": {
+     "section": "Text field",
+     "words": "Enter a temperature, such as −6, or leave blank.",
+     "msg_h": 36.4,
+     "lines": 2,
+     "field_w": 190,
+     "field_h": 104.6,
+     "control_h": 44,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    },
+    "date": {
+     "section": "Text field",
+     "words": "Enter the date you churned.",
+     "msg_h": 36.4,
+     "lines": 2,
+     "field_w": 190,
+     "field_h": 104.6,
+     "control_h": 44,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    },
+    "prose": {
+     "section": "Prose field",
+     "words": "Enter a version name.",
+     "msg_h": 18.2,
+     "lines": 1,
+     "field_w": 280,
+     "field_h": 136.4,
+     "control_h": 94,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    },
+    "menu": {
+     "section": "Menu",
+     "words": "Required",
+     "msg_h": 18.2,
+     "lines": 1,
+     "field_w": 180,
+     "field_h": 86.4,
+     "control_h": 44,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    },
+    "check": {
+     "section": "Checkbox, and the Chip toggle'",
+     "words": null,
+     "msg_h": null,
+     "lines": null,
+     "field_w": null,
+     "field_h": null,
+     "control_h": 44,
+     "mark": null,
+     "mark_x": null,
+     "mark_top": null,
+     "words_x": null,
+     "font": null,
+     "stroke": null,
+     "hidden": null
+    },
+    "radio": {
+     "section": "Radio",
+     "words": "Required",
+     "msg_h": 18.2,
+     "lines": 1,
+     "field_w": 141.5,
+     "field_h": 130.4,
+     "control_h": 88,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    },
+    "seg": {
+     "section": "Segmented",
+     "words": "Required",
+     "msg_h": 18.2,
+     "lines": 1,
+     "field_w": 225.9,
+     "field_h": 94.2,
+     "control_h": 44,
+     "mark": [
+      20,
+      20
+     ],
+     "mark_x": 0,
+     "mark_top": -0.9,
+     "words_x": 26,
+     "font": "13px/600 rgb(20, 20, 20)",
+     "stroke": "rgb(20, 20, 20)",
+     "hidden": "true"
+    }
+   },
+   "marked": 8,
+   "messages_drawn": 8,
+   "one_line_h": [
+    18.2
+   ],
+   "hint_field": 85,
+   "hint": 16.8,
+   "filled_field": 64.2,
+   "messages": [
+    "Enter a recipe name.",
+    "Enter a version name.",
+    "Enter a temperature, such as −6, or leave blank.",
+    "Enter the date you churned.",
+    "Enter a version name.",
+    "Required",
+    "Required",
+    "Required"
+   ],
+   "errors_total": 8,
+   "errors_with_mark": 8,
+   "open_tags": []
+  },
+  "fold": {
+   "built_text": "BatchHidechurned 2 Aug 2026",
+   "target_text": "Batch Hide churned 2 Aug 2026",
+   "max_shift": 0,
+   "row": [
+    350,
+    44
+   ],
+   "all_text": [
+    "BatchHidechurned 2 Aug 2026",
+    "Batch Hide churned 2 Aug 2026",
+    "Batch Show churned 2 Aug 2026",
+    "Batch Hide",
+    "Batch Hide churned 2 Aug 2026",
+    "Batch Hide churned 2 Aug 2026",
+    "Batch Hide churned 2 Aug 2026"
+   ],
+   "playwright_names": [
+    "Batch, Hide, churned 2 Aug 2026",
+    "Batch, Hide, churned 2 Aug 2026"
+   ],
+   "built_name": "Batch, Hide, churned 2 Aug 2026",
+   "target_name": "Batch, Hide, churned 2 Aug 2026",
+   "name_source": "Chrome accessibility tree",
+   "sheet_built_text": "BalanceHide",
+   "sheet_target_text": "Balance Hide",
+   "sheet_max_shift": 0,
+   "sheet_all_text": [
+    "BalanceHide",
+    "BalanceShow",
+    "Watch forHide",
+    "Balance Hide",
+    "Balance Hide",
+    "BalanceHide"
+   ],
+   "sheet_playwright_names": [
+    "Balance, Hide",
+    "Balance, Show",
+    "Watch for, Hide",
+    "Balance, Hide",
+    "Balance, Hide",
+    "Balance, Hide"
+   ],
+   "sheet_ax_names": [
+    "Watch for, Hide",
+    "Balance, Hide",
+    "Balance, Show",
+    "Balance, Hide",
+    "Balance, Hide",
+    "Balance, Hide"
+   ]
+  },
+  "title": {
+   "text": "This device",
+   "box": [
+    183.7,
+    39.1
+   ],
+   "radius": "4px",
+   "outline": "2px solid rgb(20, 20, 20) off 2px",
+   "tabindex": "-1",
+   "says": [
+    "The ink ring. Only when the app puts focus there: on arrival at a new page (the Page title) or after an action. A heading is not a Tab stop.",
+    "On arrival at a new page the Page title takes focus (Mark, 2026-11-29). For pages new in v2.1; built pages are tracked by bug-keyboard-focus-and-structure-holes-v2."
+   ],
+   "ring": [
+    192.7,
+    48.2
+   ]
+  }
+ }
+}

@@ -183,6 +183,26 @@ function tastedInput() {
   return label?.querySelector('input') ?? null;
 }
 
+// 261129-ttm: the first focusable control of the first scale the pen's
+// Tasting section renders.
+function firstScaleControl() {
+  return pen()
+    ?.querySelector('section[aria-label="Tasting"] .axis-mark')
+    ?.querySelector('button, input') ?? null;
+}
+
+// Focus landed on the first scale's first stop, and the Tasted date was
+// neither focused nor filled.
+function expectLandedOnFirstScale() {
+  const first = firstScaleControl();
+  expect(first).not.toBeNull();
+  expect(document.activeElement).toBe(first);
+  expect(first.name).toBe('axis-hardness');
+  expect(first.value).toBe('1');
+  expect(tastedInput().value).toBe('');
+  expect(document.activeElement).not.toBe(tastedInput());
+}
+
 async function click(element) {
   await act(async () => {
     element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
@@ -217,7 +237,7 @@ afterEach(async () => {
 });
 
 describe('Record tasting opens the amend pen on Add tasting (261002-wn0)', () => {
-  it('T1: opens the pen on the batch awaiting tasting, Tasting open, Tasted date focused, no Correct anywhere', async () => {
+  it('T1: opens the pen on the batch awaiting tasting, Tasting open, focus on the first scale, no Correct anywhere', async () => {
     installMatchMedia();
     await mountAt(VERSION_PATH, [awaiting]);
     expect(band().textContent).toBe('Record tasting');
@@ -227,7 +247,7 @@ describe('Record tasting opens the amend pen on Add tasting (261002-wn0)', () =>
     expect(pen()).not.toBeNull();
     expect([...pen().querySelectorAll('h2')].some((h2) => h2.textContent === 'Tasting')).toBe(true);
     expect(tastedInput()).not.toBeNull();
-    expect(document.activeElement).toBe(tastedInput());
+    expectLandedOnFirstScale();
     expect(current.container.querySelector('.batch-row__correct')).toBeNull();
     expect(current.container.querySelector('.save-ceremony__add-tasting')).toBeNull();
     const batchRow = current.container.querySelector('.batch-row');
@@ -284,6 +304,7 @@ describe('Record tasting opens the amend pen on Add tasting (261002-wn0)', () =>
     expect(saved.id).toBe(awaiting.id);
     expect(saved.tasting.note).toBe('Soft, not greasy.');
     expect(saved.tasting.temperingMinutes).toBe(10);
+    expect(saved.tasting.tastedDate).toBeNull();
     expect(saved.churn.churnDate).toBe('2026-08-02');
     expect(saved.churn).not.toHaveProperty('timeToDrawTempMinutes');
     expect(pageStatus).toHaveBeenCalled();
@@ -311,6 +332,16 @@ describe('Record tasting opens the amend pen on Add tasting (261002-wn0)', () =>
     expect(document.activeElement).toBe(current.container.querySelector('.batch-row__correct'));
   });
 
+  it('T7: the pen\'s Add tasting lands focus on the first scale, not the Tasted date', async () => {
+    installMatchMedia();
+    await mountAt(VERSION_PATH, [awaiting]);
+    await click(current.container.querySelector('.batch-row__correct'));
+    await click(pen().querySelector('.save-ceremony__add-tasting'));
+
+    expect(tastedInput()).not.toBeNull();
+    expectLandedOnFirstScale();
+  });
+
   // The band names the version's latest batch; a batch list row links to an
   // older batch's own address, where the log shows that older batch. Opening
   // in place there would show one batch's head and save onto another
@@ -336,7 +367,7 @@ describe('Record tasting opens the amend pen on Add tasting (261002-wn0)', () =>
     expect(pen()).not.toBeNull();
     expect(current.container.querySelector('.batch-row__date').textContent).toBe('churned 9 Aug 2026');
     expect(tastedInput()).not.toBeNull();
-    expect(document.activeElement).toBe(tastedInput());
+    expectLandedOnFirstScale();
     expect(locationNow.state).toBeNull();
 
     await click(buttonByText(pen(), 'Cancel'));
@@ -586,7 +617,7 @@ describe('Cancel after the window crosses 724 returns focus to a control drawn a
     await mountAt(VERSION_PATH, [awaiting]);
     expect(band().textContent).toBe('Record tasting');
     await click(band());
-    expect(document.activeElement).toBe(tastedInput());
+    expectLandedOnFirstScale();
 
     await resizeTo(1366);
     await click(buttonByText(pen(), 'Cancel'));
@@ -600,7 +631,7 @@ describe('Cancel after the window crosses 724 returns focus to a control drawn a
     await mountAt(awaitingPath, [awaiting]);
     await flush(() => pen() !== null);
     expect(pen()).not.toBeNull();
-    expect(document.activeElement).toBe(tastedInput());
+    expectLandedOnFirstScale();
 
     await click(buttonByText(pen(), 'Cancel'));
 
@@ -791,11 +822,11 @@ describe('From freezer through the real pen and the real save (sketch 010 D6 to 
   const fromFreezer = () => pen().querySelector('[data-mo="fromfreezer"]');
   const radioFor = (group, word) => [...group.querySelectorAll('input[type="radio"]')].find((input) => input.value === word);
 
-  it('Record tasting still opens the amend pen with the Tasted date focused, and the group stands under Next time', async () => {
+  it('Record tasting still opens the amend pen with focus on the first scale, and the group stands under Next time', async () => {
     installMatchMedia();
     await mountAt(VERSION_PATH, [awaiting]);
     await click(band());
-    expect(document.activeElement).toBe(tastedInput());
+    expectLandedOnFirstScale();
     const labels = [...pen().querySelectorAll('.pen-caption, .segmented-field__caption')].map((el) => el.textContent);
     expect(labels.indexOf('From freezer')).toBeGreaterThan(labels.indexOf('Next time'));
     expect(labels.indexOf('Next time')).toBeGreaterThan(labels.indexOf('Melt style'));

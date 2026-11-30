@@ -615,14 +615,24 @@ export function BatchRow({
     if (blockedDateAttempt != null) churnDateRef.current?.focus();
   }, [blockedDateAttempt]);
 
-  // Add tasting's own focus landing (D-01, contract "Focus landings"):
-  // fires once per press, keyed on the attempt counter (the same
-  // WR-01/single-target pattern as the churn date's own block above) so a
-  // second press still moves focus even though the section is already
-  // open by then.
+  // The tasting openers' own focus landing (D-01, contract "Focus landings";
+  // Record tasting and Add tasting): the first focusable control of the
+  // first scale the Tasting section renders (Hardness's first stop on an
+  // unmarked tasting, its Clear button when that scale holds a mark). Mark,
+  // 2026-11-29, bug-ipad-empty-date-field-shows-today. The Tasted date is
+  // never the landing: on iOS a focus on an empty date input begins editing,
+  // and WebKit then writes today's date into it
+  // (.planning/debug/ios-tasting-date-picker.md). The Tasted date stays empty
+  // until the maker opens it. Fires once per press, keyed on the attempt
+  // counter (the same WR-01/single-target pattern as the churn date's own
+  // block above) so a second press still moves focus even though the section
+  // is already open by then.
+  const tastingSectionRef = useRef(null);
   const tastedDateRef = useRef(null);
   useEffect(() => {
-    if (addTastingAttempt != null) tastedDateRef.current?.focus();
+    if (addTastingAttempt != null) {
+      tastingSectionRef.current?.querySelector('.axis-mark')?.querySelector('button, input')?.focus();
+    }
   }, [addTastingAttempt]);
 
   // 261003-by3 (.planning/debug/ios-tasting-date-picker.md): iOS's Reset on
@@ -856,10 +866,12 @@ export function BatchRow({
               <label className="field-row__label field-row__label--date">
                 <span className="pen-caption">Churned</span>
                 {/* 261003-by3, .planning/debug/ios-tasting-date-picker.md: the
-                    Record tasting open already targets the Tasted date
-                    (addTastingAttempt is a number only for that opener), and a
-                    second date focus in the same tap tears down iOS's calendar.
-                    Correct and Record another keep this mount focus. */}
+                    openers that set addTastingAttempt (Record tasting and Add
+                    tasting) land focus on the first tasting scale, so this
+                    mount focus must not take the tap. A date focus inside the
+                    tap opens iOS's calendar, and on an empty date that writes
+                    today's date (261129-ttm). Correct and Record another keep
+                    this mount focus. */}
                 <input
                   type="date"
                   className="ink-field"
@@ -967,7 +979,7 @@ export function BatchRow({
                 texture block, which arrives in Task 2), then the defects
                 row and the melt block (Task 3). */}
             {draft.tastingOpen && (
-              <section aria-label="Tasting">
+              <section aria-label="Tasting" ref={tastingSectionRef}>
                 {/* The Tasting head: a region, a peer of Batch (Mark,
                     2026-10-25, "I want Tasting to be treated as a region like
                     Batch"; decide-p10-tasting-gate; the ladder proposal's

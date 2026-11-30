@@ -287,8 +287,9 @@ export function useBatchRecording({
   // The band's Record tasting (below 724) opens the same pen through the
   // 'record-a-tasting' opener (sketch 011 decision 30, Mark 2026-10-02,
   // answer 1; route-recipe-batch.md sections 1 and 6): the Tasting section
-  // is already open, as if Add tasting had just been pressed, and the Tasted
-  // date takes focus through the same attempt counter Add tasting uses. The
+  // is already open, as if Add tasting had just been pressed, and focus lands
+  // on the first tasting scale through the same attempt counter Add tasting
+  // uses (Mark, 2026-11-29; the Tasted date takes no focus). The
   // pre-filled draft and its baseline both carry tastingOpen true, so an
   // untouched pen is clean (Escape closes it, no leave warning) until the
   // maker types. The pen's head is the one Correct's pen shows ("Batch" and
@@ -333,7 +334,8 @@ export function useBatchRecording({
   }
 
   // Add tasting (D-01, contract "Focus landings"): opens the tasting
-  // section and moves focus to the Tasted date — the section opening and
+  // section and moves focus to the first tasting scale's first control
+  // (Mark, 2026-11-29) — the section opening and
   // the focus landing are themselves the evidence (contract "Feedback and
   // undo lifecycle": "Adding a tasting writes no announcement at all"), so
   // only the status line is cleared here, never written to.

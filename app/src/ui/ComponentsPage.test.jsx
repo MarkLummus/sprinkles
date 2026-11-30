@@ -3,7 +3,7 @@
 // /components (Phase 13, COMP-02, D-04, D-15): on arrival the Page title takes focus, every heading
 // on the page carries tabindex -1 and is never a Tab stop, every still is inert, and no live control
 // sits inside an inert stage.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router';
@@ -35,9 +35,11 @@ describe('the /components page', () => {
     const h1 = container.querySelector('h1');
     expect(h1).not.toBeNull();
     expect(h1.textContent).toBe('Components');
-    // The board's Page title stills are h1s too, but sit in inert stages, out of the page's structure.
+    // The board's Page title stills are h1s too, but sit in inert stages, out of the page's structure. The
+    // live State panel and Reading layout each carry their own Page title, and are the only other live h1s.
     const live = [...container.querySelectorAll('h1')].filter((heading) => heading.closest('[inert]') === null);
-    expect(live).toEqual([h1]);
+    expect(live[0]).toBe(h1);
+    expect(live.slice(1).map((heading) => heading.closest('[data-live]')?.getAttribute('data-live'))).toEqual(['panel-live', 'reading-live']);
     expect(document.activeElement).toBe(h1);
     unmount();
   });
@@ -227,6 +229,103 @@ describe('the /components page', () => {
       expect(document.activeElement).toBe(signOut);
     }
     unmount();
+  });
+
+  it('the State panel, Page notice and Reading layout stills carry the board cells 0 to 3, 0 to 2 and 0', () => {
+    const { container, unmount } = mountPage();
+    for (let i = 0; i < 4; i += 1) {
+      expect(container.querySelector(`[data-board-cell="page-pieces/State panel/${i}"]`), `State panel cell ${i}`).not.toBeNull();
+    }
+    for (let i = 0; i < 3; i += 1) {
+      expect(container.querySelector(`[data-board-cell="page-pieces/Page notice · as built/${i}"]`), `Page notice cell ${i}`).not.toBeNull();
+    }
+    expect(container.querySelector('[data-board-cell="page-pieces/Reading layout/0"]')).not.toBeNull();
+    unmount();
+  });
+
+  it('draws the State panel variants with the board\'s words, the count only on the working one', () => {
+    const { container, unmount } = mountPage();
+    const cell = (i) => container.querySelector(`[data-board-cell="page-pieces/State panel/${i}"]`);
+    expect(cell(0).querySelector('.sc-count').textContent).toBe('120 of 340');
+    expect(cell(0).querySelector('.sc-acts a.sc-link').textContent).toBe('Privacy and network policy');
+    expect(cell(1).querySelector('.sc-count')).toBeNull();
+    expect(cell(1).querySelector('.sc-acts button').textContent).toBe('Start');
+    expect([...cell(2).querySelectorAll('.sc-acts > *')].map((node) => node.textContent)).toEqual(['Try again', 'Privacy and network policy']);
+    expect(cell(3).querySelector('.sc-h1').textContent).toBe('Signed out');
+    expect(cell(3).querySelector('.sc-acts button').textContent).toBe('Sign in');
+    unmount();
+  });
+
+  it('draws the Reading layout with its back link, title, date line and the policy\'s nine section headings', () => {
+    const { container, unmount } = mountPage();
+    const read = container.querySelector('[data-board-cell="page-pieces/Reading layout/0"] .sc-read');
+    expect(read.firstElementChild.className).toContain('sc-link--back');
+    expect(read.querySelector('.sc-h1').textContent).toBe('Privacy and network policy');
+    expect(read.querySelector('.sc-date').textContent).toBe('Changed 29 Nov 2026');
+    expect([...read.querySelectorAll('.sc-h2')].map((heading) => heading.textContent)).toEqual([
+      'What is sent',
+      'Where it is kept',
+      'Who can read it',
+      'What stays on this device',
+      'When Sprinkles connects',
+      'What Sprinkles never does',
+      'How to remove everything',
+      'Lost device',
+      'Changes to this policy',
+    ]);
+    expect(read.querySelector('.sc-section')).toBeNull();
+    unmount();
+  });
+
+  it('the live State panel and Reading layout sit outside any inert stage; the live Back link is a Tab stop', () => {
+    const { container, unmount } = mountPage();
+    const panel = container.querySelector('[data-live="panel-live"]');
+    const reading = container.querySelector('[data-live="reading-live"]');
+    expect(panel.closest('[inert]')).toBeNull();
+    expect(reading.closest('[inert]')).toBeNull();
+    expect(panel.querySelector('.sc-h1').textContent).toBe("Couldn't finish");
+    expect(reading.querySelector('a.sc-link--back').getAttribute('tabindex')).toBe('0');
+    unmount();
+  });
+
+  it('draws the notice stills through the built PageNotice, and the live notice speaks the sample line, then is empty again after five seconds', () => {
+    vi.useFakeTimers();
+    const { container, unmount } = mountPage();
+    const still = container.querySelector('[data-board-cell="page-pieces/Page notice · as built/0"]');
+    expect(still.querySelector('.page-status-anchor > p.page-status[role="status"]').textContent).toBe('Batch saved.');
+    const live = [...container.querySelectorAll('.page-status')].filter((node) => node.closest('[inert]') === null);
+    expect(live).toHaveLength(1);
+    expect(live[0].textContent).toBe('');
+    // The notice sits before the page's own root, never inside it.
+    expect(live[0].closest('.cp-page')).toBeNull();
+    const trigger = container.querySelector('[data-live="notice-live"]');
+    expect(trigger.tagName).toBe('BUTTON');
+    act(() => trigger.click());
+    expect(live[0].textContent).toBe('Batch saved.');
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(live[0].textContent).toBe('');
+    unmount();
+    vi.useRealTimers();
+  });
+
+  it('the live announcer button writes the polite form region, which clears itself after five seconds', () => {
+    vi.useFakeTimers();
+    const { container, unmount } = mountPage();
+    const trigger = container.querySelector('[data-live="announcer-live"]');
+    expect(trigger.tagName).toBe('BUTTON');
+    const region = trigger.closest('.cp-cell').querySelector('p.visually-hidden[role="status"][aria-live="polite"]');
+    expect(region).not.toBeNull();
+    expect(region.textContent).toBe('');
+    act(() => trigger.click());
+    expect(region.textContent).toBe('3 changes waiting');
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(region.textContent).toBe('');
+    unmount();
+    vi.useRealTimers();
   });
 
   describe('the live Entry rows', () => {

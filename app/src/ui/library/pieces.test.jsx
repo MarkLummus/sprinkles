@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 //
-// The library Actions, InPlaceChoice, EntryList and EntryRow (Phase 13, COMP-01, D-07): the row of
-// Buttons the choice and the panel share, the question answered where it was asked, and the list of
-// things a person can open or clear. jsdom, mounted through React's real render cycle; the import
+// The library Actions, InPlaceChoice, EntryList, EntryRow, StatePanel and ReadingLayout (Phase 13,
+// COMP-01, D-07): the row of Buttons the choice and the panel share, the question answered where it was
+// asked, the list of things a person can open or clear, the panel that stands in for a page, and the
+// page that is read. jsdom, mounted through React's real render cycle; the import
 // check reads the source as text.
 import { describe, it, expect } from 'vitest';
 import { act } from 'react';
@@ -12,9 +13,13 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { Actions } from './Actions.jsx';
+import { StatePanel } from './StatePanel.jsx';
+import { ReadingLayout } from './ReadingLayout.jsx';
 import { InPlaceChoice } from './InPlaceChoice.jsx';
 import { EntryList, EntryRow } from './EntryRow.jsx';
+import { Body } from './Body.jsx';
 import { Button } from './Button.jsx';
+import { Heading } from './Heading.jsx';
 import { TextLink } from './TextLink.jsx';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -240,8 +245,107 @@ describe('library EntryList and EntryRow', () => {
   });
 });
 
+describe('library StatePanel', () => {
+  it('renders div.sc-panel: a page Heading of its title, a Body, the count and the Actions in that order', () => {
+    const { container, unmount } = mount(
+      <StatePanel
+        title="Getting your copy"
+        body="Recipes are being copied."
+        count="120 of 340"
+        actions={<TextLink to="/x">Privacy and network policy</TextLink>}
+      />,
+    );
+    const panel = container.querySelector('div.sc-panel');
+    expect(panel).not.toBeNull();
+    const parts = [...panel.children];
+    expect(parts.map((part) => part.tagName)).toEqual(['H1', 'P', 'P', 'DIV']);
+    expect(parts[0].className).toBe('sc-h1');
+    expect(parts[0].getAttribute('tabindex')).toBe('-1');
+    expect(parts[0].textContent).toBe('Getting your copy');
+    expect(parts[1].className).toBe('sc-body');
+    expect(parts[2].className).toBe('sc-count');
+    expect(parts[2].textContent).toBe('120 of 340');
+    expect(parts[3].className).toBe('sc-acts');
+    expect(parts[3].querySelector('a.sc-link').textContent).toBe('Privacy and network policy');
+    unmount();
+  });
+
+  it('draws no count line without a count and no button row without actions', () => {
+    const { container, unmount } = mount(<StatePanel title="Signed out" body="A copy is kept on this device." />);
+    expect(container.querySelector('.sc-count')).toBeNull();
+    expect(container.querySelector('.sc-acts')).toBeNull();
+    expect(container.querySelector('.sc-panel').children).toHaveLength(2);
+    unmount();
+  });
+
+  it('hands its title to titleRef, and renders its words as text, not markup', () => {
+    const ref = { current: null };
+    const { container, unmount } = mount(<StatePanel title="<b>Ready</b>" titleRef={ref} body="<i>Done</i>" count="<u>1</u>" />);
+    expect(ref.current).toBe(container.querySelector('h1'));
+    expect(container.querySelector('b')).toBeNull();
+    expect(container.querySelector('i')).toBeNull();
+    expect(container.querySelector('u')).toBeNull();
+    expect(container.querySelector('h1').textContent).toBe('<b>Ready</b>');
+    unmount();
+  });
+
+  it('drops className and style', () => {
+    const { container, unmount } = mount(<StatePanel title="Ready" body="Done" className="mine" style={{ color: 'red' }} />);
+    const panel = container.querySelector('div.sc-panel');
+    expect(panel.className).toBe('sc-panel');
+    expect(panel.getAttribute('style')).toBeNull();
+    unmount();
+  });
+});
+
+describe('library ReadingLayout', () => {
+  it('renders div.sc-read: the back element first, a page Heading, the date line, then the caller\'s sections', () => {
+    const { container, unmount } = mount(
+      <ReadingLayout back={<TextLink variant="back" to="/x">This device</TextLink>} title="Privacy and network policy" date="Changed 29 Nov 2026">
+        <Heading kind="section">What is sent</Heading>
+        <Body>Words.</Body>
+      </ReadingLayout>,
+    );
+    const read = container.querySelector('div.sc-read');
+    expect(read).not.toBeNull();
+    const parts = [...read.children];
+    expect(parts.map((part) => part.tagName)).toEqual(['A', 'H1', 'P', 'H2', 'P']);
+    expect(parts[0].className).toContain('sc-link--back');
+    expect(parts[1].className).toBe('sc-h1');
+    expect(parts[1].getAttribute('tabindex')).toBe('-1');
+    expect(parts[2].className).toBe('sc-date');
+    expect(parts[2].textContent).toBe('Changed 29 Nov 2026');
+    expect(parts[3].className).toBe('sc-h2');
+    unmount();
+  });
+
+  it('hands its title to titleRef, renders its words as text, and drops className and style', () => {
+    const ref = { current: null };
+    const { container, unmount } = mount(<ReadingLayout title="<b>Policy</b>" titleRef={ref} date="<i>Today</i>" className="mine" style={{ color: 'red' }} />);
+    expect(ref.current).toBe(container.querySelector('h1'));
+    expect(container.querySelector('b')).toBeNull();
+    expect(container.querySelector('i')).toBeNull();
+    const read = container.querySelector('div.sc-read');
+    expect(read.className).toBe('sc-read');
+    expect(read.getAttribute('style')).toBeNull();
+    unmount();
+  });
+});
+
+describe('the composites set a heading\'s vertical margins as margin-block (13-03 port rule 8)', () => {
+  it.each([
+    ['StatePanel', /\.sc-panel \.sc-h1\s*\{[^}]*margin-block:/],
+    ['ReadingLayout', /\.sc-read \.sc-h1\s*\{[^}]*margin-block:/],
+    ['ReadingLayout', /\.sc-read \.sc-h2\s*\{[^}]*margin-block:/],
+  ])('%s.css: %s', (name, pattern) => {
+    const css = readFileSync(path.join(HERE, `${name}.css`), 'utf8');
+    expect(css).toMatch(pattern);
+    expect(css).not.toMatch(/\.sc-h[12]\s*\{[^}]*margin:/);
+  });
+});
+
 describe('the new library files', () => {
-  it.each(['Actions', 'InPlaceChoice', 'EntryRow'])('%s.jsx imports its own stylesheet and no store, domain or old shared control', (name) => {
+  it.each(['Actions', 'InPlaceChoice', 'EntryRow', 'StatePanel', 'ReadingLayout'])('%s.jsx imports its own stylesheet and no store, domain or old shared control', (name) => {
     const source = readFileSync(path.join(HERE, `${name}.jsx`), 'utf8');
     expect(source).toContain(`import './${name}.css';`);
     expect(source).not.toMatch(/from '\.\.\/\.\.\/(store|domain)/);

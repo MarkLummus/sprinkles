@@ -1,15 +1,26 @@
 {
- "at": "2026-12-01T03:04:20.892Z",
+ "at": "2026-12-01T03:12:41.178Z",
  "dist": "/private/tmp/claude-501/-Users-mark-Documents-projects-sprinkles/15cd31be-ad18-4c31-97e5-de85a06b5178/scratchpad/dist389",
  "webkit": {
   "heights": {
-   "R2_Policy": 4770,
+   "R2_Policy": 3273,
    "R2_HomeLink": 2578
   },
-  "ringIntoDate": 2,
-  "ringToDateInk": 1.7,
+  "steps": {
+   "nW": 9.6,
+   "colGap": 12,
+   "baselineDiff": 0,
+   "stepGap": 12,
+   "paraToList": 12,
+   "listToPara": 12,
+   "wordsRight": 598.9,
+   "role": "list"
+  },
+  "ringClearDate": 2,
+  "ringIntoDate": -2,
+  "ringToDateInk": 5.7,
   "headH": 57,
-  "pageH": 1664.8,
+  "pageH": 1716.8,
   "h1Font": "34px/800, leading 39.1px",
   "dateFont": "14px/400, leading normal",
   "h2Font": "18px/600, leading 24.3px",
@@ -19,9 +30,9 @@
   "h2Above": 32,
   "h2Below": 6,
   "dateToBody": 32,
-  "gapBodyBody": 0,
+  "gapBodyBody": null,
   "sections": 8,
-  "paragraphs": 13,
+  "paragraphs": 10,
   "contrast": {
    "body": "18.42:1",
    "date": "7.00:1",
@@ -46,13 +57,24 @@
  },
  "chromium": {
   "heights": {
-   "R2_Policy": 4779,
+   "R2_Policy": 3346,
    "R2_HomeLink": 2577
   },
-  "ringIntoDate": 2,
-  "ringToDateInk": 0.8,
+  "steps": {
+   "nW": 8.3,
+   "colGap": 12,
+   "baselineDiff": 0,
+   "stepGap": 12,
+   "paraToList": 12,
+   "listToPara": 12,
+   "wordsRight": 542.1,
+   "role": "list"
+  },
+  "ringClearDate": 2,
+  "ringIntoDate": -2,
+  "ringToDateInk": 4.8,
   "headH": 57,
-  "pageH": 1731,
+  "pageH": 1808.5,
   "h1Font": "34px/800, leading 39.1px",
   "dateFont": "14px/400, leading normal",
   "h2Font": "18px/600, leading 24.3px",
@@ -62,9 +84,9 @@
   "h2Above": 32,
   "h2Below": 6,
   "dateToBody": 32,
-  "gapBodyBody": 0,
+  "gapBodyBody": null,
   "sections": 8,
-  "paragraphs": 13,
+  "paragraphs": 10,
   "contrast": {
    "body": "18.42:1",
    "date": "7.00:1",

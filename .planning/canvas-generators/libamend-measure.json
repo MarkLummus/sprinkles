@@ -1,0 +1,91 @@
+{
+ "at": "2026-12-01T03:10:34.799Z",
+ "webkit": {
+  "lineGap": 7.5,
+  "para": {
+   "before": 0,
+   "after": 12,
+   "headToBody": 6
+  },
+  "steps": {
+   "nW": 9.6,
+   "colGap": 12,
+   "stepGap": 12,
+   "baselineDiff": 0,
+   "numFont": "15px/600",
+   "listW": 598.9,
+   "measurePx": 598.9,
+   "wordsRight": 598.9,
+   "paraToList": 12,
+   "listToPara": 12,
+   "role": "list",
+   "heightAsList": 325.8,
+   "heightAsParas": 232.8,
+   "parasGap": 0
+  },
+  "ring": {
+   "before": {
+    "box": -2,
+    "ink": 1.7,
+    "titleToDate": 2,
+    "outline": "solid"
+   },
+   "after": {
+    "box": 2,
+    "ink": 5.7,
+    "titleToDate": 6,
+    "outline": "solid"
+   },
+   "rest": {
+    "box": 6,
+    "ink": 9.7,
+    "titleToDate": 6,
+    "outline": "none"
+   }
+  }
+ },
+ "chromium": {
+  "lineGap": 7.5,
+  "para": {
+   "before": 0,
+   "after": 12,
+   "headToBody": 6
+  },
+  "steps": {
+   "nW": 8.3,
+   "colGap": 12,
+   "stepGap": 12,
+   "baselineDiff": 0,
+   "numFont": "15px/600",
+   "listW": 542.1,
+   "measurePx": 542.1,
+   "wordsRight": 542.1,
+   "paraToList": 12,
+   "listToPara": 12,
+   "role": "list",
+   "heightAsList": 328.8,
+   "heightAsParas": 232.8,
+   "parasGap": 0
+  },
+  "ring": {
+   "before": {
+    "box": -2,
+    "ink": 0.8,
+    "titleToDate": 2,
+    "outline": "solid"
+   },
+   "after": {
+    "box": 2,
+    "ink": 4.8,
+    "titleToDate": 6,
+    "outline": "solid"
+   },
+   "rest": {
+    "box": 6,
+    "ink": 8.8,
+    "titleToDate": 6,
+    "outline": "none"
+   }
+  }
+ }
+}

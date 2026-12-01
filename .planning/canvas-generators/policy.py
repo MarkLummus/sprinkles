@@ -1,6 +1,7 @@
 # Sid, 2026-11-30 (v2.1 design round 2, POLICY-01; 14-CONTEXT D-01 to D-05 and D-12 to D-15). Two boards on the canvas page "v2.1 round 2: policy page", 1366 only:
-#   R2_Policy    the privacy and network policy page in the app shell, App look, made only of library pieces (Reading layout, Heading page and section, Body, Text link back),
-#                with the wording drafted for Mark's approval (D-14), the questions the wording leaves him drawn side by side, and the notes (facts, library gaps, measures).
+#   R2_Policy    the privacy and network policy page in the app shell, App look, made only of library pieces (Reading layout, Heading page and section, Body, Steps, Text link back),
+#                with Mark's answers of 2026-11-30 applied (14-CONTEXT D-16 to D-18), the library amendment in use (sketch 018 decisions 38 to 40, proposed; libamend.py), D-20's
+#                three departures as purple notes, and the notes (answers, facts, measures). Redrawn 2026-11-30; the first drawing's question panels are gone.
 #   R2_HomeLink  Home as built, with the one new line at the foot of the recipe list (D-12): the library's Standalone Text link, and the link's states in place.
 # Facts the wording states: .planning/notes/2026-11-30-p14-policy-facts.md (checked 2026-11-30). A fact not confirmed there is not in the wording (D-05, D-15).
 # As built: policy-capture.mjs captures the shell bar, Home and the build's one stylesheet (library CSS included) from a scratch build of main, WebKit, 1366, coarse; this file draws
@@ -10,6 +11,7 @@
 import json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from cssscope import TOK, resolve_media, scope_css, _block_end, _top_commas
+from libamend import AMEND_CSS, steps   # sketch 018 decisions 38 to 40, proposed 2026-11-30 (14-CONTEXT D-19)
 import printstart
 CAP = json.load(open(HERE + '/policy-capture.json'))
 PM = json.load(open(HERE + '/policy-measure.json')) if os.path.exists(HERE + '/policy-measure.json') else {}
@@ -68,7 +70,7 @@ NOTE = '''
 # The one rule the Home board adds to the build: the wrapper of the new line, in home.css (Home keeps its own CSS, COMP-04; the link inside is the library's and takes no class or style).
 NEW_HOME_RULE = '.home__foot {\n  margin: var(--gap-l) 0 0;\n}'
 
-def board_css(): return resolve_media(TOK, 1366, True) + app_css() + NOTE + '[hidden]{display:none !important}'
+def board_css(): return resolve_media(TOK, 1366, True) + app_css() + scope_css(AMEND_CSS, '.asb') + NOTE + '[hidden]{display:none !important}'   # the amendment after the build's CSS, as the library's own files would add it
 
 # ---- the library's markup, as the built components write it (ReadingLayout.jsx, Heading.jsx, Body.jsx, TextLink.jsx) -----------------------------------------------------------------
 BACKSVG = '<svg class="sc-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"></path></svg>'
@@ -97,51 +99,30 @@ WHO = ('You, on any device you have signed in on. Only emails on the sign-in lis
        'The hosting service runs the computers that serve Sprinkles and hold the central copy, so everything sent passes through it, as with any host. '
        'It records each sign-in: your email, the time, the network address and country it came from, and whether it was let in. It keeps that record for 24 hours, and only you can read it.')
 REMOVE_LEAD = 'Export first if you want to keep anything. Then do these three steps, in this order.'
-STEP1 = '1. End the sign-in. In Cloudflare Zero Trust, go to Team &amp; Resources, then Users. Select your email and, from the Action menu, revoke its session. Every device is signed out at once.'
-STEP3 = ('3. Clear each device. On the iPad and iPhone, open Settings, then Apps, Safari, Advanced, Website Data, and remove sprinkles.marklummus.com. '
-         'On the Mac, in Safari, choose Safari, Settings, Privacy, Manage Website Data, select sprinkles.marklummus.com and click Remove. '
-         'In another browser, remove the site\'s data in its settings. If Sprinkles is on a Home Screen, delete it there too.')
+# The steps, in the library's Steps piece (sketch 018 decision 39, proposed): each led by its name. Order per D-20: end the sign-in first, so no device sends after the copy is gone.
+STEPS = [('End the sign-in.', 'In Cloudflare Zero Trust, go to Team &amp; Resources, then Users. Select your email and, from the Action menu, revoke its session. Every device is signed out at once.'),
+         ('Delete the central copy.', 'In Cloudflare, go to the D1 SQL database page and select the Sprinkles database. Select Settings, then Delete, and type the database\'s name to confirm. If there is no Sprinkles database, skip this step.'),   # D-17
+         ('Clear each device.', 'On the iPad and iPhone, open Settings, then Apps, Safari, Advanced, Website Data, and remove sprinkles.marklummus.com. '
+          'On the Mac, in Safari, choose Safari, Settings, Privacy, Manage Website Data, select sprinkles.marklummus.com and click Remove. '
+          'In another browser, remove the site\'s data in its settings. If Sprinkles is on a Home Screen, delete it there too.')]
+# D-18 (the kept record), then D-17 (no number for a deleted database): Mark's answers of 2026-11-30, in the words the round 2 board showed him.
+AFTER = 'After these steps, the hosting service still has your email, on its list of people who have signed in. It does not say how long it keeps a database after it is deleted.'
 NEVER = 'No analytics, no advertising and no tracking. Sprinkles loads only its own files, so no fonts, scripts or anything else come from anywhere else. It sends nothing to an AI service.'
 CHANGES = 'This page changes before Sprinkles sends anything it does not name here. The date at the top is the day it last changed.'
 
-Q = {
-    'day1': {
-        'A': {'words': [], 'say': 'Recommended. No line is added. Every sentence on the page says what may leave the device and what never does, and none says "now", so the page is true on the first deploy, when only the sign-in leaves, and stays true once the central copy starts (Phases 16 and 17), with no edit. Cost: on the first deploy the page describes a central copy that does not exist yet.'},
-        'B': {'words': ['The central copy is not turned on yet. Until it is, only your sign-in is sent.'], 'say': 'This line is added at the end of "What is sent". The page says exactly what happens on the first deploy. Cost: the line must come out when the central copy starts, a change to this page that Mark approves before that phase deploys.'},
-    },
-    'central': {
-        'A': {'step': '2. Empty the central copy. In Cloudflare, go to the D1 SQL database page and select the Sprinkles database. Select Console, paste the command below, and select Execute. If there is no Sprinkles database, skip this step.',
-              'after': 'The database keeps an earlier copy for 7 days. After that, it can no longer be put back.',
-              'say': 'Keeps D-03 as decided: the 7-day earlier copy is confirmed for rows emptied out of the database (D1 Time Travel, Workers Free). Costs: the command names tables that exist only from Phase 16, so this step is not complete until then, and the page changes then; a pasted command is a command, which D-01 set aside; and a command line on the page is a piece the library lacks (monospace text).'},
-        'B': {'step': '2. Delete the central copy. In Cloudflare, go to the D1 SQL database page and select the Sprinkles database. Select Settings, then Delete, and type the database\'s name to confirm. If there is no Sprinkles database, skip this step.',
-              'after': 'The hosting service does not say how long it keeps a database after it is deleted.',
-              'say': 'Recommended. Three clicks and a name, every one confirmed in Cloudflare\'s own steps; true from the first deploy, with no later change; no command (D-01). Cost: Cloudflare does not say whether its 7-day restore covers a deleted database, so the page cannot promise the 7-day line D-03 asked for, and says plainly that it does not know.'},
-    },
-    'list': {
-        'A': {'words': 'After these steps, the hosting service still has your email, on its list of people who have signed in.',
-              'say': 'Recommended. Cloudflare keeps a user record for every email that has signed in: "their user record will remain", even when the user is removed, and no way to delete it is described. The page says so where it matters, after removal.'},
-        'B': {'words': None,
-              'say': 'No line. The page says only what D-05 asked for: each sign-in is recorded for 24 hours and only you can read it. Cost: it leaves out a record that outlasts removal.'},
-    },
-}
-REC = {'day1': 'A', 'central': 'B', 'list': 'A'}
-
-def policy_children(choice=REC, notes=True):
-    """The page's sections, in order, with the chosen option of each question. notes=False leaves out the purple margin notes (the measure compares the two)."""
+def policy_children(notes=True):
+    """The page's sections, in order: Mark's answers of 2026-11-30 applied (14-CONTEXT D-16 to D-18), and D-20's three departures as purple notes beside the lines they touch.
+    notes=False leaves out the purple margin notes (the measure compares the two)."""
     m = (lambda h: margin(h)) if notes else (lambda h: '')
-    c = choice; ca = Q['central'][c['central']]
-    lst = Q['list']['A']['words'] if c['list'] == 'A' else None
-    after = ' '.join(x for x in (lst, ca['after'].replace('The hosting service does', 'It does') if lst else ca['after']) if x)
     return ''.join([
         body(INTRO),
-        h2('What is sent'), m('<b>Question 1, option ' + c['day1'] + ' drawn.</b> The page names everything v2.1 sends, as limits: what may leave, and what never does.'), body(SENT), *(body(w) for w in Q['day1'][c['day1']]['words']),
-        h2('When Sprinkles sends'), body(WHEN),
+        h2('What is sent'), body(SENT),
+        h2('When Sprinkles sends'), m('<b>Departure from D-13, for Mark\'s approval:</b> eight sections. "When Sprinkles sends" and "What stays on this device" are split out of "What is sent", so each section stays short.'), body(WHEN),
         h2('What stays on this device'), body(STAYS),
-        h2('Where it is kept'), m('<b>Fact:</b> 7 days is D1 Time Travel on Workers Free; the month is D-06\'s session; the cookie holds the email and its end (Cloudflare\'s token claims).'), body(KEPT),
-        h2('Who can read it'), m('<b>Fact:</b> each sign-in logs email, time, network address, country, and allowed or not; Access logs are kept 24 hours on the Zero Trust Free plan.'), body(WHO),
-        h2('How to remove everything'),
-        m('<b>Library gap.</b> A Reading layout puts no space between two Body paragraphs, so the lead and the three steps stand line under line. Drawn as the library builds it; nothing invented. <b>Question 2, option ' + c['central'] + ' drawn</b> in step 2. <b>Question 3, option ' + c['list'] + ' drawn</b> in the last line.'),
-        body(REMOVE_LEAD), body(STEP1), body(ca['step']), body(STEP3), body(after) if after else '',
+        h2('Where it is kept'), body(KEPT),
+        h2('Who can read it'), m('<b>Departure from D-05, for Mark\'s approval:</b> "only you can read it", not "only Mark": the page speaks to the person signed in, and only Mark\'s email is on the list.'), body(WHO),
+        h2('How to remove everything'), m('<b>Departure from D-01\'s order, for Mark\'s approval:</b> end the sign-in first, then delete the central copy, then clear each device, so no device sends after the copy is gone.'),
+        body(REMOVE_LEAD), steps(STEPS), body(AFTER),
         h2('What Sprinkles never does'), body(NEVER),
         h2('Changes'), m('<b>The date</b> at the top becomes the day Mark approves these words.'), body(CHANGES),
     ])
@@ -150,8 +131,8 @@ def shell(main_inner):
     head = CAP['head']['html']; notice = '<div class="page-status-anchor"><p class="page-status" role="status" aria-live="polite"></p></div>'
     return f'<div class="asb"><div class="shell">{head}<main class="shell__main">{notice}{main_inner}</main></div></div>'
 
-def policy_page(choice=REC, notes=True):
-    return shell(reading(back('Home'), h1(TITLE, focus=True), DATE, policy_children(choice, notes)))
+def policy_page(notes=True):
+    return shell(reading(back('Home'), h1(TITLE, focus=True), DATE, policy_children(notes)))
 
 # ---- board helpers ------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 def sec(title, desc, *parts): return f'<section class="lb-sec"><h3>{title}</h3><p>{desc}</p>{"".join(parts)}</section>'
@@ -169,9 +150,9 @@ def both(path, fmt='%s'):
     w, c = pm(path, fmt, 'webkit'), pm(path, fmt, 'chromium')
     return w if w == c or c == 'not yet measured' else f'{w} ({c} in Chrome)'
 
-SUB1 = ('v2.1 design round 2, drawn 2026-11-30 for Mark\'s approval (POLICY-01; 14-CONTEXT D-12 to D-15). 1366 only. The words on the page are the words that ship (D-14). '
-        'The page is made only of the control library\'s pieces (sketch 018): the Reading layout, the Back link, the Page title, a Section heading per question, Body text. Its CSS is the build\'s own, '
-        'taken from a build of main at %s. Purple words are notes and are not in the app. Three questions for Mark are drawn below the page, each with its options side by side; the page shows the recommended option of each.' % CAP.get('commit'))
+SUB1 = ('v2.1 design round 2, redrawn 2026-11-30 for Mark\'s approval with his answers applied (POLICY-01; 14-CONTEXT D-12 to D-20). 1366 only. The words on the page are the words that ship (D-14). '
+        'The page is made only of the control library\'s pieces (sketch 018): the Reading layout, the Back link, the Page title, a Section heading per question, Body text, and Steps, with the library amendment of 2026-11-30 (sketch 018 decisions 38 to 40, proposed, pending Mark: '
+        'a space between paragraphs, the Steps piece, room under the focused title). Its CSS is the build\'s own, taken from a build of main at %s, with the amendment\'s rules after it. Purple words are notes and are not in the app; three of them are D-20\'s departures, for Mark to approve with the page.' % CAP.get('commit'))
 SUB2 = ('v2.1 design round 2, drawn 2026-11-30 for Mark\'s approval (D-12). 1366 only. Home as built (a build of main at %s, Playwright WebKit, coarse pointer, the seed\'s recipes), '
         'with one new line at the foot of the recipe list: the library\'s Standalone Text link to the policy page. Nothing else on Home changes. Purple words are notes and are not in the app.' % CAP.get('commit'))
 
@@ -189,48 +170,33 @@ def build_policy():
     page = sec('The page, as it would ship',
                'Under the bar, as on any page. On arrival the Page title takes focus (sketch 018 decision 30), so its ring shows; the drawing is that first moment. The page is one column at the page\'s own left edge, every line held to the 65ch measure; everything is visible, with no folds (D-13).',
                f'<div class="lb-stage--bleed" data-measure="page">{policy_page()}</div>')
-    def q(key, title, why):
-        opts = []
-        for o in ('A', 'B'):
-            d = Q[key][o]
-            if key == 'day1': html = frag(h2('What is sent'), body('&hellip; every device you sign in on has the same recipes.'), *(body(w) for w in d['words'])) if d['words'] else frag(h2('What is sent'), body('&hellip; every device you sign in on has the same recipes.'))
-            elif key == 'central': html = frag(h2('How to remove everything'), body(STEP1), body(d['step']), *(['<p class="lb-say" style="margin:4px 0">Here the command, written once Phase 16 has made the tables: a monospace line, a piece the library lacks.</p>'] if o == 'A' else []), body(STEP3), body(d['after']))
-            else: html = frag(h2('How to remove everything'), body('&hellip; If Sprinkles is on a Home Screen, delete it there too.'), *( [body(d['words'])] if d['words'] else []))
-            name = {'day1': {'A': 'Limits only', 'B': 'Limits, and a "not yet" line'}, 'central': {'A': 'Empty it', 'B': 'Delete the database'}, 'list': {'A': 'Say the list keeps the email', 'B': 'Leave the list out'}}[key][o]
-            opts.append(cell(f'Option {o} · {name}', html, d['say'], rec=REC[key] == o, style='width:540px'))
-        return f'<div class="lb-q" data-q="{key}"><h4>{title}</h4><p>{why}</p>{row(*opts)}</div>'
-    questions = sec('Questions for Mark',
-                    'Three choices the wording cannot settle by itself. Each is drawn with its options side by side, in the page\'s own pieces; the page above shows the one marked recommended.',
-                    q('day1', 'Question 1 for Mark · The first deploy', 'On the first deploy only the sign-in leaves the device; the central copy starts in Phases 16 and 17. The brief asks for words true on both days without a rewrite.'),
-                    q('central', 'Question 2 for Mark · How the central copy is removed (step 2)', 'D-01 asks for a checklist, not a command; D-03 asks the page to state the 7-day earlier copy. Checked against Cloudflare\'s docs, the two pull apart: the 7 days is confirmed for rows emptied out of a database, and not stated for a database that is deleted.'),
-                    q('list', 'Question 3 for Mark · The sign-in record that stays', 'D-05: each sign-in is recorded for a short time and only Mark can read it. Checked: the sign-in log is kept 24 hours on the Zero Trust Free plan, but Cloudflare also keeps a user record with the email, which removing the user does not delete.'))
-    notes = sec('Notes', 'What the page is made of, what it leaves the library to settle, what the words rest on, and what was measured.',
-                box('Made of the library only (sketch 018; app/src/ui/library)', [
-                    'Reading layout: Back link, Page title, date line, then the sections. Heading kind page (h1) and kind section (h2); Body (p.sc-body, not quiet); Text link, variant back, App look. No other piece, no class or style of the page\'s own.',
+    notes = sec('Notes', 'Mark\'s answers as drawn, what the page is made of, what the words rest on, and what was measured.',
+                box('Mark\'s answers of 2026-11-30, as drawn (14-CONTEXT)', [
+                    '<b>D-16, limits only.</b> Every sentence says what may leave the device and what never does; none says "now". True on the first deploy, when only the sign-in leaves, and after Phase 17, with no edit.',
+                    '<b>D-17, delete the database.</b> Step 2 deletes it in the dashboard (Settings, Delete). The page does not state the 7-day earlier copy for removal; it says the hosting service does not say how long it keeps a deleted database. The 7 days stays under "Where it is kept", where it is confirmed: for a database that still exists.',
+                    '<b>D-18, the kept record.</b> After the steps, the page says the hosting service still has the email on its list of people who have signed in.',
+                    '<b>D-19, the library first.</b> The page uses the amendment drawn on the control library page (decisions 38 to 40, proposed): 12px between paragraphs and around the Steps, the Steps piece for the three removal steps, 6px under the title so its ring clears the date line.',
+                    '<b>D-20, three departures</b>, noted in purple beside the lines they touch, for Mark to approve with the page: "only you can read it"; the removal order; eight sections.']),
+                box('Made of the library only (sketch 018; app/src/ui/library, and the amendment)', [
+                    'Reading layout: Back link, Page title, date line, then the sections. Heading kind page (h1) and kind section (h2); Body (p.sc-body, not quiet); Steps (proposed); Text link, variant back, App look. No class or style of the page\'s own.',
                     'The Back link reads "Home": the page is reached from Home only (D-12). The route is <code>/privacy</code> (Claude\'s discretion, 14-CONTEXT).',
-                    'Section headings are sentence case and plain: What is sent, When Sprinkles sends, What stays on this device, Where it is kept, Who can read it, How to remove everything, What Sprinkles never does, Changes. D-13\'s six questions, with two more split out of "What is sent" so each section stays one paragraph (see the gap below).',
                     'No word on the page is in the hand; Caveat is not loaded.']),
-                box('Library gaps (sent back to the library, not invented here)', [
-                    '<b>Space between paragraphs.</b> A Reading layout has no rule for two Body paragraphs in a row: each is margin 0, so they stand line under line (measured: %s between them). D-13 allows a paragraph or two per section; every section here but one is one paragraph, so only "How to remove everything" shows it.' % both('gapBodyBody', '%spx'),
-                    '<b>Numbered steps.</b> The library has no numbered list. The three removal steps are Body paragraphs with the number in the words ("1. ", "2. ", "3. "), so a screen reader reads the number but not a list.',
-                    '<b>A command line</b> (monospace) is needed only if Mark picks option A in question 2.',
-                    '<b>The focused title meets the date line.</b> On arrival the Page title takes focus (decision 30), and its ring, 4px outside the title, stands %s into the date line\'s box, %s above the date\'s letters. Round 1 drew the focused title alone, never above a date line. Drawn as built.' % (both('ringIntoDate', '%spx'), both('ringToDateInk', '%spx'))]),
                 box('What the words rest on (.planning/notes/2026-11-30-p14-policy-facts.md, checked 2026-11-30 against Cloudflare\'s and Apple\'s own pages)', [
-                    'D1 Time Travel: restore to any minute in the last 7 days on Workers Free; always on. HIGH. Not stated for a deleted database. LOW.',
-                    'Access sign-in log: email, time, IP address, country, allowed or denied (and app, method, IDs). HIGH. Kept 24 hours on the Zero Trust Free plan ("Access logs" row). MEDIUM. Cloudflare keeps a user record after a user is removed. HIGH.',
+                    'D1 Time Travel: restore to any minute in the last 7 days on Workers Free; always on. HIGH. Not stated for a deleted database. LOW, so not promised.',
+                    'Access sign-in log: email, time, IP address, country, allowed or denied. HIGH. Kept 24 hours on the Zero Trust Free plan ("Access logs" row). MEDIUM. Cloudflare keeps a user record after a user is removed. HIGH.',
                     'Access cookie <code>CF_Authorization</code>: a token holding the email, the country and when it runs out; sessions run up to one month. HIGH.',
-                    'Zone additions: Web Analytics injects its beacon by default; Email Obfuscation injects a decode script; each can be turned off for one hostname with a configuration rule. HIGH. Bot Fight Mode injects a script that cannot be turned off; not read on the zone yet. For Phase 14, not for the words.',
-                    'Device steps: the Mac Safari path is Apple\'s, HIGH; the iPad path is Apple\'s, removing one site there is not described by Apple, MEDIUM. Not device-verified: Mark walks them in the practice run (D-01).',
-                    'The page speaks to "you", the person signed in; only Mark\'s email is on the sign-in list, so "only you can read it" is D-05\'s "only Mark". The page changes before a second email joins the list.']),
+                    'Device steps: the Mac Safari path is Apple\'s, HIGH; the iPad path is Apple\'s, removing one site there is not described by Apple, MEDIUM. Not device-verified: Mark walks them in the practice run (D-01).']),
                 box('Measured (plain page, 1366, coarse pointer)', [
                     'The page: %s tall under the bar; the bar %s tall. Title %s; date %s; section heading %s; Body %s.' % (both('pageH', '%spx'), both('headH', '%spx'), both('h1Font'), both('dateFont'), both('h2Font'), both('bodyFont')),
-                    'The 65ch measure is %s wide: 65 widths of the digit 0 at 15px. With these words a line holds up to %s characters, so the measure reads longer than its name. It is the library\'s, approved in round 1 and shared app-wide (<code>--measure-prose</code>); not changed here.' % (both('measurePx', '%spx'), both('maxChars')),
-                    'Section heading %s above and %s under; the date line %s above the first paragraph.' % (both('h2Above', '%spx'), both('h2Below', '%spx'), both('dateToBody', '%spx')),
-                    'Same CSS as the build: the Reading layout\'s column, title, date, section heading, body and Back link on this board read the same computed font, size, weight, leading, spacing, colour, underline, measure and margins as the built /components page\'s Reading layout, %s.' % conform_says(),
+                    'Section heading %s above and %s under; the date line %s above the first paragraph. A paragraph to the Steps %s, the Steps to the next paragraph %s; step to step %s.' % (both('h2Above', '%spx'), both('h2Below', '%spx'), both('dateToBody', '%spx'), both('steps.paraToList', '%spx'), both('steps.listToPara', '%spx'), both('steps.stepGap', '%spx')),
+                    'Steps: each number %s wide, %s before the words, on the words\' first baseline (%s apart); the words end %s from the column\'s edge, at the 65ch measure (%s). The list keeps <code>role="list"</code>.' % (both('steps.nW', '%spx'), both('steps.colGap', '%spx'), both('steps.baselineDiff', '%spx'), both('steps.wordsRight', '%spx'), both('measurePx', '%spx')),
+                    'The focused title\'s ring stands %s clear of the date line\'s box and %s above its letters (as built it stood 2px into the box).' % (both('ringClearDate', '%spx'), both('ringToDateInk', '%spx')),
+                    'The 65ch measure holds up to %s characters of these words per line; it is the library\'s (<code>--measure-prose</code>), not changed here.' % both('maxChars'),
+                    'Same CSS as the build: the Reading layout\'s column, title, date, section heading, body and Back link read the same computed font, size, weight, leading, spacing, colour, underline, measure and margins as the built /components page\'s Reading layout (the title\'s margins aside, which the amendment changes), %s.' % conform_says(),
                     'The margin notes change nothing on the page: every element of the page stands where it stands without them (largest difference %s).' % both('notesShift', '%spx'),
                     'Contrast on white: body %s; date line %s; Back link %s.' % (both('contrast.body'), both('contrast.date'), both('contrast.back')),
-                    'Not verified: nothing on the iPad; no screen reader run; the canvas page itself not opened.']))
-    return board('Privacy and network policy page', SUB1, page, questions, notes)
+                    'Not verified: nothing on the iPad; no screen reader run on the list; the canvas page itself not opened.']))
+    return board('Privacy and network policy page', SUB1, page, notes)
 
 def build_home():
     main = CAP['main']['html']; foot = '<p class="home__foot">' + link(TITLE, '/privacy') + '</p>'
@@ -266,7 +232,7 @@ BUILD = (('R2_Policy', build_policy), ('R2_HomeLink', build_home))
 def build_boards(out, plain=False):
     sizes = {}; css = board_css()
     for key, fn in BUILD:
-        b = fn(); h = int(PM.get('webkit', {}).get('heights', {}).get(key, 3000))
+        b = fn(); h = max(int(PM.get(e, {}).get('heights', {}).get(key, 3000)) for e in ('webkit', 'chromium'))   # the taller engine, so neither cuts the board's foot
         if plain:
             open(f'{out}/measure-{key}.html', 'w').write(f'<!doctype html><html><head><meta charset="utf-8"><style>body{{margin:0}}{css}</style></head><body>{b}</body></html>')
         else:

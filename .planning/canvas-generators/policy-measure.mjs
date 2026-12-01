@@ -40,7 +40,12 @@ function measurePolicy() {
   const t = read.querySelector('.sc-h1'); const ts = getComputedStyle(t); const ringFoot = B(t).bottom + parseFloat(ts.outlineWidth) + parseFloat(ts.outlineOffset);
   const cv = document.createElement('canvas').getContext('2d'); cv.font = getComputedStyle(date).font; const mm = cv.measureText(date.textContent); const lb = B(date);
   const inkTop = lb.top + lb.height / 2 + (mm.fontBoundingBoxAscent - mm.fontBoundingBoxDescent) / 2 - mm.actualBoundingBoxAscent;   // baseline of a line centred in its box, less the letters' rise
-  return { ringIntoDate: r1(ringFoot - B(date).top), ringToDateInk: r1(inkTop - ringFoot), headH: r1(B(root.querySelector('.shell__head')).height), pageH: r1(B(read).height), h1Font: font(read.querySelector('.sc-h1')), dateFont: font(date), h2Font: font(h2s[0]), bodyFont: font(bodies[0]), maxChars, measurePx,
+  const list = read.querySelector('.sc-steps'); let st = null;
+  if (list) { const lis = [...list.querySelectorAll('.sc-step')]; const fc = (el) => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); const t = w.nextNode(); const rg = document.createRange(); rg.setStart(t, 0); rg.setEnd(t, 1); return rg.getClientRects()[0]; };
+    const n = lis[0].querySelector('.sc-step__n'); const li = kids.indexOf(list);
+    st = { nW: r1(B(n).width), colGap: r1(fc(lis[0].querySelector('.sc-body')).left - B(n).right), baselineDiff: r1(Math.abs(fc(n).bottom - fc(lis[0].querySelector('.sc-body')).bottom)), stepGap: r1(B(lis[1]).top - B(lis[0]).bottom),
+      paraToList: r1(B(list).top - B(kids[li - 1]).bottom), listToPara: r1(B(kids[li + 1]).top - B(list).bottom), wordsRight: r1(Math.max(...lis.map((l) => B(l.querySelector('.sc-body')).right)) - B(read).left - parseFloat(getComputedStyle(read).paddingLeft)), role: list.getAttribute('role') }; }
+  return { steps: st, ringClearDate: r1(B(date).top - ringFoot), ringIntoDate: r1(ringFoot - B(date).top), ringToDateInk: r1(inkTop - ringFoot), headH: r1(B(root.querySelector('.shell__head')).height), pageH: r1(B(read).height), h1Font: font(read.querySelector('.sc-h1')), dateFont: font(date), h2Font: font(h2s[0]), bodyFont: font(bodies[0]), maxChars, measurePx,
     h2Above, h2Below, dateToBody: r1(B(bodies[0]).top - B(date).bottom), gapBodyBody: bb.length ? Math.max(...bb) : null, sections: h2s.length, paragraphs: bodies.length,
     contrast: { body: ratio(getComputedStyle(bodies[0]).color), date: ratio(getComputedStyle(date).color), back: ratio(getComputedStyle(read.querySelector('.sc-link--back')).color) }, rects };
 }

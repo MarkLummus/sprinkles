@@ -30,6 +30,8 @@ CAP = json.load(open(HERE + '/controls-capture.json'))
 MEAS = json.load(open(HERE + '/controls-measure.json'))
 BM = json.load(open(HERE + '/controls-board-measure.json')) if os.path.exists(HERE + '/controls-board-measure.json') else {}
 FX = json.load(open(HERE + '/controls-fix-measure.json')) if os.path.exists(HERE + '/controls-fix-measure.json') else {}
+AM = json.load(open(HERE + '/libamend-measure.json')) if os.path.exists(HERE + '/libamend-measure.json') else {}   # the amendment of 2026-11-30 (decisions 38 to 40, proposed), libamend-measure.mjs
+from libamend import AMEND_CSS, steps as am_steps
 esc = lambda s: s.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
 
 # ---- contrast, for the notes -----------------------------------------------------------------------------------------------------------------------------------------------------
@@ -183,7 +185,7 @@ LIB = '''
 .sc-bars{max-width:var(--measure-prose)}
 .sc-bars i{display:block;height:var(--gap-xs);margin:calc(var(--gap-s) + var(--gap-hair)) 0;border-radius:var(--app-radius-sprinkle);background:var(--app-surface-subtle)}
 '''
-LIB = '.sc{' + PROP_DECL + '}\n' + scope_css(LIB, '.sc')
+LIB = '.sc{' + PROP_DECL + '}\n' + scope_css(LIB, '.sc') + scope_css(AMEND_CSS, '.sc .sc-prop')   # the amendment's rules apply only inside .sc-prop, so every approved panel stays as approved (2026-11-30)
 
 # ---- the board's own notes (not the app): purple words, hairline frames ---------------------------------------------------------------------------------------------------------
 NOTE = '''
@@ -540,6 +542,51 @@ def sheet_chain(captured, w):
     """A captured ancestor list up to the Sheet's article, which is drawn as a small piece of paper."""
     i = next(k for k, p in enumerate(captured) if p.startswith('article.recipe-page')); return captured[:i] + [f'article.recipe-page|padding:12px 20px;width:{w}px', 'div.notebook-body__sheet', 'div.notebook-body', 'div.notebook']
 
+def am(path, fmt='%s'):
+    """A figure of libamend-measure.json, WebKit then Chrome, as 'a (b in Chrome)' or just 'a' when they agree."""
+    def get(e):
+        v = AM.get(e, {})
+        for k in path.split('.'): v = v.get(k, {}) if isinstance(v, dict) else {}
+        return None if v in ({}, None) else v
+    f = lambda v: fmt % (tuple(v) if isinstance(v, list) else v)
+    w, c = get('webkit'), get('chromium')
+    if w is None: return 'not yet measured'
+    return f(w) if w == c or c is None else '%s (%s in Chrome)' % (f(w), f(c))
+
+PENDING = 'proposed · pending Mark'
+def build_amendment():
+    """Sketch 018 decisions 38 to 40, PROPOSED 2026-11-30 and pending Mark's approval (14-CONTEXT D-19): what the policy page (design round 2) needed and the library lacked.
+    Each drawn beside the library as built; the proposed rules (libamend.py) apply only inside .sc-prop."""
+    rd = lambda inner, key, prop=True, w=600: (f'<div class="sc-prop">' if prop else '<div>') + f'<div class="sc-read" data-am="{key}" style="padding:0;width:{w}px">{inner}</div></div>'
+    body = lambda t: f'<p class="sc-body">{t}</p>'
+    KEPT1 = 'On each device, in the browser\'s own storage. Anyone who can unlock the device and open Sprinkles can read that copy.'
+    KEPT2 = 'The central copy is kept in a database at the hosting service. It does not say how long it keeps a deleted database.'
+    paras = '<h2 class="sc-h2" tabindex="-1">Where it is kept</h2>' + body(KEPT1) + body(KEPT2)
+    S1 = ('End the sign-in.', 'In Cloudflare Zero Trust, go to Team &amp; Resources, then Users. Select your email and, from the Action menu, revoke its session. Every device is signed out at once.')
+    S2 = ('Delete the central copy.', 'In Cloudflare, go to the D1 SQL database page and select the Sprinkles database. Select Settings, then Delete, and type the database\'s name to confirm.')
+    S3 = ('Clear each device.', 'On the iPad and iPhone, open Settings, then Apps, Safari, Advanced, Website Data, and remove sprinkles.marklummus.com.')
+    PLAIN = [(None, 'Open Settings, then Apps, then Safari.'), (None, 'Select Advanced, then Website Data.'), (None, 'Remove sprinkles.marklummus.com.')]
+    removal = ('<h2 class="sc-h2" tabindex="-1">How to remove everything</h2>' + body('Export first if you want to keep anything. Then do these three steps, in this order.')
+               + am_steps([S1, S2, S3]) + body('After these steps, the hosting service still has your email, on its list of people who have signed in. It does not say how long it keeps a database after it is deleted.'))
+    title = lambda focus: f'<h1 class="sc-h1{" is-focus" if focus else ""}" tabindex="-1">Privacy and network policy</h1><p class="sc-date">Changed 30 Nov 2026</p>'
+    p38 = ('Every block of a Reading layout stands %s from the block above it: paragraph after paragraph, and a Steps list before or after a paragraph. A section heading keeps 32 above and 6 under. So the heading holds to its first paragraph (6), the paragraphs stay one section (12), and the next section stands apart (32). One existing token, <code>--gap-s</code>; the line gap inside a paragraph is %s, so 12 reads as a new paragraph without reading as a new section. Measured: as built %s between two paragraphs, proposed %s.'
+           % ('12px', am('lineGap', '%spx'), am('para.before', '%spx'), am('para.after', '%spx')))
+    p39 = ('A new piece for numbered steps a person follows in order, at arm\'s length. An ordered list (<code>ol</code> with <code>role="list"</code>, which WebKit needs to keep it a list once the marker is gone); each step a number in its own column, then a Body paragraph, led by the step\'s name in 600 when it has one. The number is Body size, 600, tabular figures, in App ink, set on the words\' first baseline (measured %s apart), %s before the words, and hidden from screen readers, which say "1 of 3" themselves. Steps stand %s apart, the paragraph space of decision 38. The list keeps the 65ch measure, so the words end where a paragraph\'s do. The grammar of the recipe\'s own method steps (number in a column, words on its baseline, <code>.method-step</code>), at App body size. Not a control: Rest only, no hover, pressed or focus. A link inside a step is the Inline link with its own states.'
+           % (am('steps.baselineDiff', '%spx'), am('steps.colGap', '%spx'), am('steps.stepGap', '%spx')))
+    p40 = ('On arrival the Page title takes focus (decision 30) and its ring stands 4px outside it (2px off, 2px wide). As built the title keeps 2px (<code>--gap-hair</code>) under it, so the ring stands %s into the date line\'s box, %s above its letters. Proposed: 6px (<code>--gap-xs</code>) under the title, at rest as when focused, so the date never moves when focus arrives: the ring then stands %s clear of the date line\'s box and %s above its letters, as far from the date as it stands from the title. The date line sits 4px lower than before at rest; it still reads as the title\'s.'
+           % (am('ring.before.box', '%spx').replace('-', ''), am('ring.before.ink', '%spx'), am('ring.after.box', '%spx'), am('ring.after.ink', '%spx')))
+    return sec('Reading layout · amendment, proposed 2026-11-30, pending Mark',
+               'Design round 2 drew the policy page with the library as built and found three things missing (14-CONTEXT D-19). Each is drawn here beside the library as built; the panels tagged "proposed · pending Mark" are not approved. Every value reads an existing token: no new token. They are built as Phase 14\'s first plan, before the policy page.',
+               sub('Decision 38, proposed · a space between paragraphs', p38),
+               row(cell('As built · paragraphs touch', rd(paras, 'para-before', prop=False)), cell('Proposed · 12px between paragraphs (--gap-s)', rd(paras, 'para-after'), flag=PENDING)),
+               sub('Decision 39, proposed · Steps, a new piece', p39),
+               row(cell('Steps, each led by its name', rd(am_steps([S1, S2, S3]), 'steps-lead'), 'The policy\'s removal steps, shortened.', flag=PENDING), cell('Steps without a lead', rd(am_steps(PLAIN), 'steps-plain'), flag=PENDING)),
+               row(cell('In a Reading layout: a paragraph, Steps, a paragraph', rd(removal, 'steps-in-read'), 'Decision 38\'s space stands before and after the list.', flag=PENDING),
+                   cell('As built, for comparison · the same words as paragraphs, number in the words', rd('<h2 class="sc-h2" tabindex="-1">How to remove everything</h2>' + body('Export first if you want to keep anything. Then do these three steps, in this order.') + ''.join(body(f'{i}. {l} {w}') for i, (l, w) in enumerate([S1, S2, S3], 1)), 'steps-before', prop=False))),
+               sub('Decision 40, proposed · room under the focused Page title', p40),
+               row(cell('As built · focused, 2px under the title', rd(title(True), 'ring-before', prop=False, w=520)), cell('Proposed · focused, 6px under the title (--gap-xs)', rd(title(True), 'ring-after', w=520), flag=PENDING), cell('Proposed · at rest', rd(title(False), 'ring-rest', w=520), flag=PENDING)),
+               box('Proposed, pending Mark · the rules, as the library would carry them', '<p>Decisions 38 and 40 in <code>ReadingLayout.css</code>; decision 39 a new piece, <code>Steps.jsx</code> and <code>Steps.css</code>, in <code>app/src/ui/library/</code>. No new token.</p><ul>' + ''.join(f'<li><code>{esc(r)}</code></li>' for r in AMEND_CSS.strip().splitlines()) + '</ul><p>Measured on this board as plain pages, Playwright WebKit and Chrome, 1366, coarse pointer. Not device-verified; no screen reader run on the list.</p>'))
+
 def build_pieces():
     headsec = sec('Heading', 'Naming a page, a section or a block. Not interactive: no hover, no pressed. Four roles, each an App type role that already exists. The inventory listed three; the State block\'s sentence and a block\'s small heading are two different sizes, so they are two roles here. A section heading (18/600) is a role the items under it (15/400) do not share, so it cannot read as one more item.',
         row(cell('Page title · 34/800 · the Title role', '<h1 class="sc-h1">This device</h1>', 'Once per page. "This device" is a working name.'), cell('Lead · 28/700 · the Lead name role', '<h2 class="sc-lead">3 changes waiting</h2>', 'The State block\'s sentence only.'),
@@ -598,10 +645,11 @@ def build_pieces():
     read = f'<div class="sc-read" style="width:1366px">{back("This device")}<h1 class="sc-h1" tabindex="-1">Privacy and network policy</h1><p class="sc-date">Changed 29 Nov 2026</p>{bars(2, 60)}{body}</div>'
     readsec = sec('Reading layout', 'A page that is read, not worked. One column at the page\'s own left edge (48px), every line held to the 65-character measure: a Back link, the Page title, a date line (14/400, secondary text), Section headings 32px above and 6 under, body at 15/400 with 1.5 leading. Rest only. The nine headings are the policy\'s; the grey bars stand for its wording, which is round 2\'s and Mark\'s to approve. The body role itself is shown in the State block and the Advice above.',
         row(cell('The policy page\'s main area, under the bar', read, stage='lb-stage--bleed')))
+    amendsec = build_amendment()
     annsec = sec('Announcer', 'Says a change to a screen reader. It has no look in either context, so nothing is drawn.',
         box('States, in words', '<ul><li><b>Silent:</b> an empty polite region in the shell, separate from the Bar status item.</li><li><b>Speaking:</b> it holds the words once, for example "3 changes waiting", "Offline", "Sign in again", "Up to date".</li><li>Polite only; no assertive announcement (decision 9).</li><li>It does not speak "Sending" or "Checking", nor "Up to date" after an ordinary save that went straight through. It does speak "Up to date" on coming back from Offline, from needs attention, or from a wait the maker could see. Needs attention is spoken once per cause.</li><li>The Page notice speaks through its own polite region, as built.</li></ul>'))
     return (board('Control library · 3 of 4 · Page pieces', SUBTITLE + ' The words are the surfaces brief\'s proposed words; this board fixes the pieces, not the wording.' + SPLIT, headsec, statesec, choicesec, entrysec),
-            board('Control library · 3 of 4, part 2 · Page pieces', 'Board 3 from the State panel on, below its first part, since the canvas keeps a board to 8000px. page-pieces.html joins the two. The words are the surfaces brief\'s proposed words; this board fixes the pieces, not the wording.', panelsec, resultsec, noticesec, foldsec, readsec, annsec, into='LIB_Pieces'))
+            board('Control library · 3 of 4, part 2 · Page pieces', 'Board 3 from the State panel on, below its first part, since the canvas keeps a board to 8000px. page-pieces.html joins the two. The words are the surfaces brief\'s proposed words; this board fixes the pieces, not the wording.', panelsec, resultsec, noticesec, foldsec, readsec, amendsec, annsec, into='LIB_Pieces'))
 
 # ==== board 4: Sheet looks ===========================================================================================================================================================
 def build_sheet():
@@ -647,7 +695,7 @@ TITLES = {'LIB_Actions': 'Control library 1 · Actions and places · Button, Lin
           'LIB_Actions2': 'Control library 1 · Actions and places, part 2 · Bar status item, tokens · 1366 (approved by Mark 2026-11-29)',
           'LIB_Forms': 'Control library 2 · Form controls inside Field · 1366 (approved by Mark 2026-11-29)',
           'LIB_Pieces': 'Control library 3 · Page pieces · 1366 (approved by Mark 2026-11-29)',
-          'LIB_Pieces2': 'Control library 3 · Page pieces, part 2 · 1366 (approved by Mark 2026-11-29)',
+          'LIB_Pieces2': 'Control library 3 · Page pieces, part 2 · 1366 (approved 2026-11-29; amendment proposed 2026-11-30)',
           'LIB_Sheet': 'Control library 4 · Sheet looks · 1366 (approved by Mark 2026-11-29)'}
 assert all(len(t) < 120 for t in TITLES.values()), [len(t) for t in TITLES.values()]
 _built = {}

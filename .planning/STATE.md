@@ -6,10 +6,10 @@ current_phase: 14
 current_phase_name: The hosted address behind the login
 status: planning
 stopped_at: Phase 13 complete, ready to plan Phase 14
-last_updated: "2026-12-01T01:09:17.424Z"
+last_updated: "2026-12-01T01:57:35.173Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 13 complete, transitioned to Phase 14
-state_head: e44c94c4a1d2d2f319c32745486420ed595b08e8
+state_head: 2f0155610184866bc79904cc2e8842127b3b6897
 progress:
   total_phases: 6
   completed_phases: 1
@@ -301,6 +301,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 13 | The Word is drawn in App ink, links stay blue (sketch 018 decision 37) | 2026-11-30 | 4959d4c3 | — |
 | 261130-r3z | Entry list holds only a second press at the same spot (350 ms, 22 px): presses on other rows and at a deliberate pace each clear their row | 2026-11-30 | baf0af1e | [261130-r3z-entry-list-hold-swallows-quick-presses-o](./quick/261130-r3z-entry-list-hold-swallows-quick-presses-o/) |
 | 15 | Session-start check on Mark's List skips parked rows (CLAUDE.md) | 2026-11-30 | e44c94c4 | — |
+| 16 | Entry list hold cleanup after Bishop's r3z review: test L8, stale 500 ms wording, INVENTORY entry | 2026-11-30 | 2f015561 | — |
 
 ### Roadmap Evolution
 

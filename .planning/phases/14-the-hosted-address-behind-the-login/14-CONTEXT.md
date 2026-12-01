@@ -56,6 +56,12 @@ Requirements: HOST-01 to HOST-05, SIGN-01, POLICY-01, POLICY-02.
 - **D-18:** After the removal steps, the policy says the sign-in service keeps a record of the email even after the user is removed (Cloudflare: "their user record will remain").
 - **D-19:** The library gaps the policy page hit go back to the library first, per the design gate: a space between Body paragraphs in a Reading layout (Sid suggests `--gap-s`, 12px), a numbered steps list, and room between the focused page title's ring and a date line below it. Sid draws them as an amendment to sketch 018's boards for Mark's approval; they are built as Phase 14's first plan, before the policy page.
 - **D-20:** Sid's board also departs from D-05 and D-13 in three ways, shown to Mark for approval with the board: the page says "only you can read it" (it speaks to the signed-in person); the removal steps run end the sign-in, then delete the central copy, then clear each device (so no device sends after the copy is gone); and there are eight sections, "When Sprinkles sends" and "What stays on this device" split out of "What is sent".
+### Planning answers (Mark, 2026-12-01, after research)
+- **D-21 (narrows D-09's clean-tree check):** The deploy refuses on any uncommitted change, tracked or untracked, outside `.planning/` and `.impeccable/`. Those two folders never reach the build; everything under `app/` and at the repository root must be committed. The other three D-09 conditions stand unchanged.
+- **D-22 (changes approved policy words):** The policy's sign-in sentence says "cookies", not "a cookie": "Signing in leaves cookies in the browser that keep you signed in for a month. They hold your email and when they run out." Access sets more than one (`CF_Authorization`, `CF_AppSession`). The rest of sketch 019's wording ships unchanged.
+- **D-24 (changes the approved date line):** The policy page's date line reads "Changed 1 Dec 2026", the day D-22 changed the words, so the page's own "the date at the top is the day it last changed" stays true. The conformance check substitutes the board's 30 Nov date the same way it substitutes D-22's sentence.
+- **D-23:** `wrangler` is installed as an `app/` devDependency pinned exactly at 4.169.0, with no human-verify stop before the install.
+
 - **Open for research:** whether Bot Fight Mode is on for the `marklummus.com` zone. If it is, it adds a `/cdn-cgi/challenge-platform` script that cannot be turned off per host (criterion 5).
 
 ### Claude's Discretion

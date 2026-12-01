@@ -5,11 +5,11 @@ milestone_name: Central storage and hosting on Cloudflare
 current_phase: 14
 current_phase_name: The hosted address behind the login
 status: planning
-stopped_at: Phase 13 complete, ready to plan Phase 14
-last_updated: "2026-12-01T01:57:35.173Z"
+stopped_at: Phase 14 context gathered
+last_updated: "2026-12-01T02:25:55.197Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 13 complete, transitioned to Phase 14
-state_head: 2f0155610184866bc79904cc2e8842127b3b6897
+state_head: 9714f3b4b9ff0c12fa024ae46c4a1416dafc0376
 progress:
   total_phases: 6
   completed_phases: 1
@@ -345,9 +345,9 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-01
-Stopped at: Phase 13 complete, ready to plan Phase 14
-Resume file: None
+Last session: 2026-12-01T02:25:55.060Z
+Stopped at: Phase 14 context gathered
+Resume file: .planning/phases/14-the-hosted-address-behind-the-login/14-CONTEXT.md
 
 ## Operator Next Steps
 

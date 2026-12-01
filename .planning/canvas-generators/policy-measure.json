@@ -1,0 +1,90 @@
+{
+ "at": "2026-12-01T03:04:20.892Z",
+ "dist": "/private/tmp/claude-501/-Users-mark-Documents-projects-sprinkles/15cd31be-ad18-4c31-97e5-de85a06b5178/scratchpad/dist389",
+ "webkit": {
+  "heights": {
+   "R2_Policy": 4770,
+   "R2_HomeLink": 2578
+  },
+  "ringIntoDate": 2,
+  "ringToDateInk": 1.7,
+  "headH": 57,
+  "pageH": 1664.8,
+  "h1Font": "34px/800, leading 39.1px",
+  "dateFont": "14px/400, leading normal",
+  "h2Font": "18px/600, leading 24.3px",
+  "bodyFont": "15px/400, leading 22.5px",
+  "maxChars": 92,
+  "measurePx": 598.9,
+  "h2Above": 32,
+  "h2Below": 6,
+  "dateToBody": 32,
+  "gapBodyBody": 0,
+  "sections": 8,
+  "paragraphs": 13,
+  "contrast": {
+   "body": "18.42:1",
+   "date": "7.00:1",
+   "back": "4.55:1"
+  },
+  "notesShift": 0,
+  "cleanSame": true,
+  "home": {
+   "box": "189.3 by 18.2",
+   "hit": "191 by 45",
+   "color": "#1475dd",
+   "contrast": "4.55:1",
+   "gapAbove": 32.3,
+   "gapBelow": 48,
+   "pageH": 1303.5,
+   "ring": "197.3 by 26.2, corner 4px, 2px solid, 2px off"
+  },
+  "conformDiffs": [
+   "read.fontSize: board 15px, build 16px"
+  ],
+  "conform": "1 differences"
+ },
+ "chromium": {
+  "heights": {
+   "R2_Policy": 4779,
+   "R2_HomeLink": 2577
+  },
+  "ringIntoDate": 2,
+  "ringToDateInk": 0.8,
+  "headH": 57,
+  "pageH": 1731,
+  "h1Font": "34px/800, leading 39.1px",
+  "dateFont": "14px/400, leading normal",
+  "h2Font": "18px/600, leading 24.3px",
+  "bodyFont": "15px/400, leading 22.5px",
+  "maxChars": 84,
+  "measurePx": 542.1,
+  "h2Above": 32,
+  "h2Below": 6,
+  "dateToBody": 32,
+  "gapBodyBody": 0,
+  "sections": 8,
+  "paragraphs": 13,
+  "contrast": {
+   "body": "18.42:1",
+   "date": "7.00:1",
+   "back": "4.55:1"
+  },
+  "notesShift": 0,
+  "cleanSame": true,
+  "home": {
+   "box": "187.9 by 18.2",
+   "hit": "189 by 45",
+   "color": "#1475dd",
+   "contrast": "4.55:1",
+   "gapAbove": 32,
+   "gapBelow": 48,
+   "pageH": 1303.2,
+   "ring": "195.9 by 26.2, corner 4px, 2px solid, 2px off"
+  },
+  "conformDiffs": [
+   "read.fontSize: board 15px, build 16px"
+  ],
+  "conform": "1 differences"
+ }
+}

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 //
-// The Entry list's double-press hold (quick 261130-l60, audit N1): a pointer press on a Word that comes
-// within 500 ms of the previous one in the same list is held. It lives in the list, not the Word, because
-// the second press lands on a different Word, and a standalone Word must never be held.
+// The Entry list's double-press hold (quick 261130-l60, audit N1; narrowed in quick 261130-r3z): a pointer
+// press on a Word that lands within 22 px of the last press that acted, and within 350 ms of it, is held. It
+// lives in the list, not the Word, because the second press lands on a different Word, and a standalone Word
+// must never be held.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -28,9 +29,9 @@ function mount(element) {
 }
 
 // A click from a mouse or a finger carries a detail of 1 or more, one from Enter or Space a detail of 0.
-const press = (element, detail) => {
+const press = (element, detail, x = 0, y = 0) => {
   act(() => {
-    element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail }));
+    element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail, clientX: x, clientY: y }));
   });
 };
 const wait = (ms) => {
@@ -78,7 +79,7 @@ describe('the Entry list double-press hold', () => {
     vi.useRealTimers();
   });
 
-  it('L1: holds a pointer press within 500 ms of the last, whatever its click count, and each held press restarts the window', () => {
+  it('L1: holds a second pointer press at the same point within 350 ms, whatever its click count', () => {
     const { spies, word1, word2, unmount } = twoRows();
     press(word1, 1);
     expect(spies.word1).toHaveBeenCalledTimes(1);
@@ -127,6 +128,32 @@ describe('the Entry list double-press hold', () => {
     press(word, 1);
     press(word, 2);
     expect(spy).toHaveBeenCalledTimes(2);
+    unmount();
+  });
+
+  it('L6: the 350 ms window runs from the press that acted, not from a held one', () => {
+    const { spies, word1, word2, unmount } = twoRows();
+    press(word1, 1, 600, 300);
+    expect(spies.word1).toHaveBeenCalledTimes(1);
+    wait(340);
+    press(word2, 1, 600, 300);
+    expect(spies.word2).not.toHaveBeenCalled();
+    wait(20);
+    press(word2, 1, 600, 300);
+    expect(spies.word2).toHaveBeenCalledTimes(1);
+    unmount();
+  });
+
+  it('L7: a press more than 22 px from the last press that acted is never held', () => {
+    const { spies, word1, word2, unmount } = twoRows();
+    press(word1, 1, 600, 300);
+    expect(spies.word1).toHaveBeenCalledTimes(1);
+    press(word2, 1, 600, 370);
+    expect(spies.word2).toHaveBeenCalledTimes(1);
+    press(word2, 1, 600, 396);
+    expect(spies.word2).toHaveBeenCalledTimes(2);
+    press(word2, 1, 600, 418);
+    expect(spies.word2).toHaveBeenCalledTimes(2);
     unmount();
   });
 

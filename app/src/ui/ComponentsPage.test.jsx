@@ -450,9 +450,9 @@ describe('the /components page', () => {
     // An engine gives a click from a mouse or a finger a detail of 1 or more, and a click from Enter or
     // Space a detail of 0. jsdom's element.click() fires detail 0, so the three tests above model keyboard
     // presses and stay as they are. These four model the pointer (quick 261130-l60, audit N1).
-    const press = (element, detail) => {
+    const press = (element, detail, x = 0, y = 0) => {
       act(() => {
-        element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail }));
+        element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail, clientX: x, clientY: y }));
       });
     };
     const rowsOf = (container) => container.querySelectorAll('[data-live="entries-live"] li.sc-entry');
@@ -518,6 +518,44 @@ describe('the /components page', () => {
       expect(after).toHaveLength(3);
       expect(document.activeElement).toBe(linkOf(after[0]));
       expect(whatOf(after[0])).toBe('Batch 9 Nov, Mexican Chocolate');
+      unmount();
+      vi.useRealTimers();
+    });
+
+    // quick 261130-r3z, Mark's List bug-p13-entry-list-hold-swallows-quick-presses: jsdom has no layout, so
+    // each press carries the point a finger would, and Entry rows are 70 px apart at 1366.
+    it('P5: a press on another row\'s Clear 250 ms later, 70 px below, clears its row', () => {
+      vi.useFakeTimers();
+      const { container, unmount } = mountPage();
+      press(clearOf(rowsOf(container)[0]), 1, 1200, 400);
+      act(() => {
+        vi.advanceTimersByTime(250);
+      });
+      press(clearOf(rowsOf(container)[1]), 1, 1200, 470);
+      const after = rowsOf(container);
+      expect(after).toHaveLength(3);
+      expect([...after].map(whatOf)).toEqual([
+        'Pineapple, version 2',
+        'Batch 2 Nov, Olive Oil Ice Cream, circulator',
+        'Coconut, version 2',
+      ]);
+      expect(document.activeElement).toBe(linkOf(after[1]));
+      unmount();
+      vi.useRealTimers();
+    });
+
+    it('P6: five presses at one point, 400 ms apart, clear five rows', () => {
+      vi.useFakeTimers();
+      const { container, unmount } = mountPage();
+      for (let i = 0; i < 5; i += 1) {
+        press(clearOf(rowsOf(container)[0]), 1, 1200, 400);
+        act(() => {
+          vi.advanceTimersByTime(400);
+        });
+      }
+      expect(rowsOf(container)).toHaveLength(0);
+      const heading = container.querySelector('[data-board-sec="Entry row"] > .sc-h3');
+      expect(document.activeElement).toBe(heading);
       unmount();
       vi.useRealTimers();
     });

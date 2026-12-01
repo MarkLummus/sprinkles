@@ -157,6 +157,19 @@ describe('the Entry list double-press hold', () => {
     unmount();
   });
 
+  it('L8: a held press does not move the point a later press is measured from', () => {
+    const { spies, word1, word2, unmount } = twoRows();
+    press(word1, 1, 600, 300);
+    expect(spies.word1).toHaveBeenCalledTimes(1);
+    wait(100);
+    press(word2, 1, 600, 320);
+    expect(spies.word2).not.toHaveBeenCalled();
+    wait(100);
+    press(word2, 1, 600, 340);
+    expect(spies.word2).toHaveBeenCalledTimes(1);
+    unmount();
+  });
+
   it('L5: the hold adds nothing to the markup', () => {
     const { container, unmount } = twoRows();
     expect(container.querySelector('ul.sc-entries').getAttributeNames()).toEqual(['class']);

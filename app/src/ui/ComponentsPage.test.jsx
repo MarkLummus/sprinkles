@@ -449,7 +449,8 @@ describe('the /components page', () => {
 
     // An engine gives a click from a mouse or a finger a detail of 1 or more, and a click from Enter or
     // Space a detail of 0. jsdom's element.click() fires detail 0, so the three tests above model keyboard
-    // presses and stay as they are. These four model the pointer (quick 261130-l60, audit N1).
+    // presses and stay as they are. The tests below model the pointer (quick 261130-l60, audit N1; narrowed
+    // to 350 ms and 22 px in quick 261130-r3z).
     const press = (element, detail, x = 0, y = 0) => {
       act(() => {
         element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail, clientX: x, clientY: y }));
@@ -487,7 +488,7 @@ describe('the /components page', () => {
       vi.useRealTimers();
     });
 
-    it('two pointer presses more than 500 ms apart clear one row each, and focus moves on', () => {
+    it('two pointer presses more than 350 ms apart clear one row each, and focus moves on', () => {
       vi.useFakeTimers();
       const { container, unmount } = mountPage();
       const before = performance.now();

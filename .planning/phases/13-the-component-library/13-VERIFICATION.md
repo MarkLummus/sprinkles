@@ -1,6 +1,6 @@
 ---
 phase: 13-the-component-library
-verified: 2026-11-30T23:59:12Z
+verified: 2026-12-01T01:21:25Z
 status: passed
 score: 5/5 must-haves verified
 covered_files:
@@ -27,6 +27,7 @@ covered_files:
   - .planning/phases/13-the-component-library/13-11-PLAN.md
   - .planning/phases/13-the-component-library/13-11-SUMMARY.md
   - .planning/phases/13-the-component-library/13-check.sh
+  - .planning/phases/13-the-component-library/13-tab-walk.mjs
   - app/src/router.jsx
   - app/src/styles/tokens.css
   - app/src/styles/tokens.test.js
@@ -74,15 +75,13 @@ covered_files:
   - app/src/ui/library/pieces.test.jsx
   - app/src/ui/tabindex-scan.test.js
   - app/tests/components-ring.test.js
-covered_digest: "v4:sha256:c939b566b2ce9834a5b90b330957a6f88c5c08c93d08c720ffcaf6b2e89167be"
+covered_digest: "v4:sha256:c1552c79ae3dcd6381336febeed64c658d4cff0695413b6b4265b3fc74ab4cf8"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
-  previous_status: human_needed
+  previous_status: passed
   previous_score: 5/5
-  gaps_closed:
-    - "Human item 1, check-p13-components-tab-walk: passed on Mark's iPad (UAT test 1)"
-    - "Human item 2, check-p13-components-taps: passed on Mark's iPad (UAT test 2), after the press-size fix"
+  gaps_closed: []
   gaps_remaining: []
   regressions: []
 ---
@@ -92,9 +91,11 @@ re_verification:
 **Phase Goal:** Every control a page new in v2.1 needs exists once, as a shared component that owns its look and takes Sheet or App as its only switch, shown in all its states on a page of its own; a scan test stops a new page from using a raw control in its place; and every existing destination looks and works as it did
 **Verified:** 2026-11-30T23:59:12Z
 **Status:** passed
-**Re-verification:** Yes. The earlier report (16:05Z, `human_needed`) went stale when covered files changed after it: the five post-phase fixes and the redrawn sketch 018 boards. I re-ran the whole gate and re-checked every truth against the current tree.
+**Re-verification:** Yes. The earlier report (2026-11-30T23:59:12Z, `passed`) went stale when quick task 261130-r3z (443fa17a, 4a4b59f3, baf0af1e) changed `app/src/ui/library/EntryRow.jsx`, `EntryRow.test.jsx` and `ComponentsPage.test.jsx` (and `13-tab-walk.mjs`, a gate script). I carried forward what those files do not touch, re-ran the whole gate at HEAD and re-checked the Entry row component and the `/components` page.
 
-The goal is met. No truth failed and no blocker exists. Both human items from the old report are now settled by the passed UAT. The warnings in the anti-pattern table are carried forward, none reachable from a v2.1 page today.
+The goal is met. No truth failed and no blocker exists. The r3z change narrows one hold rule inside the library's Entry list; it adds no markup or CSS and touches no existing destination.
+
+**Gates note:** for this re-verification Mark chose to scope the code review and state machine audit gates to the three r3z files (run separately by Bishop, read-only), the UI audit was a no-op because r3z changed no markup or CSS, and the security gate passed with `threats_open: 0` in `13-SECURITY.md`. Mark passed the iPad check for r3z on 2026-12-01 (Mark's List row `check-p13-entry-list-quick-presses-on-ipad`; I took this from the orchestrator's account and cannot read Mark's List from here).
 
 ## Goal Achievement
 
@@ -110,15 +111,27 @@ The goal is met. No truth failed and no blocker exists. Both human items from th
 
 **Score:** 5/5 truths verified (0 present, behavior-unverified).
 
-### Post-phase changes since the last report
+### Post-phase changes since the earlier reports
 
 | Change | Commit | What I checked |
 |--------|--------|----------------|
-| A double press on Clear clears one row | afd08ed1, tests 7e64a869 and 51cf63af | Tests are in the 5097 passing. This closes the old N1 warning (`bug-p13-entry-clear-double-press-clears-two`). |
+| A double press on Clear clears one row | afd08ed1, tests 7e64a869 and 51cf63af | Tests are in the 5101 passing. This closes the old N1 warning (`bug-p13-entry-clear-double-press-clears-two`). |
 | Escape closes the In-place choice | db361ff2 | Read `InPlaceChoice.jsx`: `onKeyDown` handles `Escape`, stops propagation and calls `onCancel`. Closes the old `decide-p13-in-place-choice-escape` Info item. |
 | A Button keeps its size after a tap | 7cbecc88 | `button-box-hold.test.js` is in the suite; Mark confirmed on the iPad (UAT test 2 note). |
 | Sketch 018 decisions 34 and 35; the Outline label's pressed blue; every App-look link except Inline takes the Word's 44px tap area | 8bd2e9b6, 20452d10, 6dfc621c | Board check passes against the redrawn boards. Mark passed `check-p13-link-tap-areas-on-ipad`. |
 | The Word is drawn in App ink, links stay blue (decision 37) | 4959d4c3 | Gate `PHASE13 PASS` at HEAD. Mark passed the look in chat. |
+| An Entry list holds only a second press at the same spot (350 ms, 22 px) | 443fa17a, 4a4b59f3, baf0af1e | Re-checked in full below. |
+
+### Re-check of the r3z change (Entry list hold)
+
+| Check | Evidence | Status |
+|-------|----------|--------|
+| Scope of the change | `git diff 3105f51a HEAD --name-only -- app .planning/phases/13-the-component-library` lists exactly `EntryRow.jsx`, `EntryRow.test.jsx`, `ComponentsPage.test.jsx` and `13-tab-walk.mjs`. No stylesheet, no `ComponentsPieces.jsx`, no `Button.jsx`, no existing destination. | VERIFIED |
+| The rule in the source | `EntryList` in `EntryRow.jsx` reads `DOUBLE_PRESS_MS = 350` and `DOUBLE_PRESS_PX = 22`. `hold` returns for keyboard presses (`detail === 0`) and for anything not inside a `button` (links pass). A press is held only when `now - last.time < 350` and `Math.hypot(dx, dy) <= 22` from the last press that acted; a held press calls `stopPropagation()` and returns without touching `lastPress`. The markup is `<ul className="sc-entries" onClickCapture={hold}>`, so no attribute, class or style was added (test L5 still asserts `['class']`). | VERIFIED |
+| Library contract kept (COMP-01) | `EntryList` and `EntryRow` still discard `className` and `style`; `EntryRow` still takes every word from the caller. | VERIFIED |
+| Behavior tests exist and pass | `EntryRow.test.jsx` L1 to L7 (L6: the window runs from the press that acted; L7: a press more than 22 px away is never held) and `ComponentsPage.test.jsx` P5 (a press 70 px below, 250 ms later, clears its row) and P6 (five presses at one point, 400 ms apart, clear five rows). I ran `tabindex-scan.test.js` with `EntryRow.test.jsx`: 85 passed. The full suite in the gate: 149 files, 5101 tests passed (up from 5097 by P5, P6, L6, L7). | VERIFIED |
+| The double-press invariant still holds | This is the behavior-dependent truth the hold exists for (a double press clears one row). L1 and the page's double-click test still pass under the new rule; the walk's notice step taps 12 px above and 12 px below the first Clear and both remove a row. Mark passed the iPad check on 2026-12-01. | VERIFIED |
+| Known give-up, from the r3z summary | A double tap that drifts more than 22 px yet stays inside the moved-up row's 44px hit area, or is slower than 350 ms, still clears two rows. This is a stated trade-off, not a defect against a must-have. | Info |
 
 ### Requirements Coverage
 
@@ -138,7 +151,7 @@ Every ID in the plans' `requirements:` frontmatter (COMP-01 to COMP-04) appears 
 | `app/src/ui/library/*.jsx` and `.css` | One shared component per control | VERIFIED | Real markup, each imported by `Components*.jsx` (49 files added or changed under `app/` in all). |
 | `app/src/ui/ComponentsPage.jsx`, `ComponentsActions.jsx`, `ComponentsPieces.jsx`, `ComponentsSheet.jsx` | The page of its own, every state | VERIFIED | Routed at `/components` in `router.jsx`, reached by address only. The walk found 31 live Tab stops in page order. |
 | `app/src/ui/tabindex-scan.test.js` | New-page scan | VERIFIED | Truth 4. |
-| `app/tests/components-ring.test.js` | Ring floor, box stability, hit area in WebKit | VERIFIED | Part of the 5097 passing tests. |
+| `app/tests/components-ring.test.js` | Ring floor, box stability, hit area in WebKit | VERIFIED | Part of the 5101 passing tests. |
 | `13-baseline.json`, `13-route-shots.mjs`, `13-unchanged-check.mjs`, `13-board-check.mjs`, `13-tab-walk.mjs`, `13-check.sh` | Evidence tooling | VERIFIED | I ran `13-check.sh`; it ended `PHASE13 PASS`. |
 
 ### Key Link Verification
@@ -158,7 +171,7 @@ Not applicable. The library takes every word from the caller and reads no store;
 
 | Behavior | Command | Result | Status |
 |----------|---------|--------|--------|
-| Whole app suite | `bash 13-check.sh` (vitest inside) | `Test Files 149 passed`, `Tests 5097 passed (5097)` | PASS |
+| Whole app suite | `sh 13-check.sh` (vitest inside) | `Test Files 149 passed (149)`, `Tests 5101 passed (5101)` | PASS |
 | Frozen list equals the phase-start tree | `13-check.sh` | `PASS frozen 50 entries match d640fb72` | PASS |
 | Scan fails on a planted raw control | planted `ZzPlanted.jsx`, ran the scan, deleted it | `3 failed`, then `78 passed` | PASS |
 | Boards side by side with `/components` in WebKit | `13-board-check.mjs` | `BOARD PASS 103 cells, 19 live` | PASS |
@@ -166,7 +179,7 @@ Not applicable. The library takes every word from the caller and reads no store;
 | No existing file changed outside the allowed set | `13-unchanged-check.mjs` | `UNCHANGED PASS 49 allowed, 15 untouched` | PASS (device-independent) |
 | Tab walk and taps in WebKit | `13-tab-walk.mjs` | `WALK PASS 7 steps`, 31 live stops, rounded rings, last stop square | PASS |
 
-The build went to a scratch folder. I did not write `app/dist`, start a dev server or touch port 4173. `git status` shows no change under `app/`.
+The build went to a scratch folder. I did not write `app/dist` (its mtime is still Nov 30 20:03), start a dev server or touch port 4173, where the existing `vite preview` still listens. `git status` shows no change under `app/`. The scan was re-run with a planted raw `<button>` in `app/src/ui/ZzPlanted.jsx`: `3 failed`, then the file was deleted and the scan passed.
 
 ### Probe Execution
 
@@ -202,5 +215,5 @@ No gaps. All five roadmap success criteria and all four requirement IDs (COMP-01
 
 ---
 
-_Verified: 2026-11-30T23:59:12Z_
+_Verified: 2026-12-01T01:21:25Z_
 _Verifier: Claude (gsd-verifier)_

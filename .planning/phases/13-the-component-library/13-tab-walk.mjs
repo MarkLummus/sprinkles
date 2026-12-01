@@ -436,9 +436,6 @@ await step('notice', async () => {
   await page.touchscreen.tap(box.x + box.width / 2, box.y - 12);
   await frames(page);
   if ((await rows()) !== 4) return fail('notice', `a tap 12px above the first Clear left ${await rows()} rows, expected 4`);
-  // The two taps are two single presses, made one step at a time on the iPad; back to back they fall inside the
-  // Entry list's 500 ms double-press window (app/src/ui/library/EntryRow.jsx, quick 261130-l60), and the second would be held.
-  await new Promise((r) => setTimeout(r, 600));
   box = await clearBox(1);
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height + 12);
   await frames(page);

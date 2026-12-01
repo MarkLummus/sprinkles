@@ -182,7 +182,20 @@ Plans:
   4. The hosted app is the build of `main` and changes only when Mark runs the one deploy command; no secret and no local environment file is in the repository, and nothing secret is in the browser bundle
   5. The privacy and network policy, in plain words and approved by Mark, can be read in the app from the first deploy and says what is sent, where it is kept, who can read it and how everything is removed; the hosted page loads no third-party script, font, analytics or error reporter, including anything Cloudflare could add to the page
 
-**Plans**: TBD
+**Plans:** 6 plans in 3 waves
+
+Plans:
+**Wave 1**
+- [ ] 14-01-PLAN.md — the library amendment first (D-19): 12px between Reading-layout blocks, the Steps piece, 6px under the Page title; shown on /components and held to sketch 018 in WebKit
+- [ ] 14-03-PLAN.md — the hosting files in app/: wrangler.jsonc (workers.dev and previews off, one custom domain), the worker-first Worker (404 for missing files, no-transform on HTML), .gitignore env lines, wrangler 4.169.0 pinned
+- [ ] 14-05-PLAN.md — Mark's Cloudflare steps before any Worker exists: the CNAME decision, the Access application "Sprinkles", the per-host zone rule, the scoped token in the Keychain
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 14-02-PLAN.md — the policy page at /privacy with the approved words (D-22 applied) and Home's one foot link, side by side with sketch 019 in WebKit
+- [ ] 14-04-PLAN.md — Mark's one deploy command: the D-09/D-21 gates, the Keychain token in wrangler's process only, the dist checks, the outside-the-login check on every address
+
+**Wave 3** *(blocked on Wave 2 completion and 14-05)*
+- [ ] 14-06-PLAN.md — Mark's readings recorded, the first deploy by Mark, the login confirmed from outside, the end-of-phase device rows written and walked in WebKit first
 **Design gate**: Round 2. The policy page in the app: where it is reached from and how it reads (POLICY-01), composed from Round 1's components. Approved by Mark 2026-11-30 and snapshotted into `.planning/sketches/019-policy-page/`, with a library amendment (sketch 018 decisions 38 to 40) built first. Cloudflare's login page is not drawn.
 **UI hint**: yes
 **Spikes**: whether Access on the Zero Trust Free plan protects a Worker (unverified in the research; Mark read from his dashboard on 2026-11-29 that the Free plan has 50 seats and requires a payment method, which his account already has); the longest session Access allows, and the length chosen; that an email not on the list gets no working code (Mark, 2026-11-29, on the App Launcher at the team domain `mark-fc5.cloudflareaccess.com`: One-time PIN is in the login methods, an email on the rule got a working code and one off it got none; to repeat against the app's own address once it exists); whether preview and version addresses are covered by the login or must be turned off, and stay so after a redeploy; that nothing the Cloudflare zone adds (its analytics beacon, email obfuscation) reaches the page. Read by Mark from his dashboard on 2026-11-29 (`check-p14-access-session-and-zone-settings`), nothing changed: the longest Access session offered is 1 month, or a custom length; on the marklummus.com zone Web Analytics is on, Email Address Obfuscation is on and Rocket Loader is off. Web Analytics and Email Address Obfuscation are things Cloudflare can add to a page, so the hosted page's settings must account for both (criterion 5).

@@ -30,7 +30,7 @@ Requirements: HOST-01 to HOST-05, SIGN-01, POLICY-01, POLICY-02.
 ### Decision 13: what the policy says about removal and naming (answered 2026-11-30)
 - **D-01:** Removal is a written checklist, not a command or an in-app action. One checklist covers emptying the central copy, clearing each device's site data and ending the sign-in. Mark practises it once, like the lost-device checklist (SIGN-06). No in-app delete (STORE-03).
 - **D-02:** The checklist's steps are on the policy page itself, in the "how it's removed" section, in plain words. They link nowhere outside the app.
-- **D-03:** The policy says plainly that after removal the hosting service's database keeps an earlier copy for 7 days, then it is gone (D1 Time Travel). The number is confirmed before the wording is final.
+- **D-03 (amended by D-17):** The policy says plainly that after removal the hosting service's database keeps an earlier copy for 7 days, then it is gone (D1 Time Travel). The number is confirmed before the wording is final.
 - **D-04:** The policy's prose names the holder as "a hosting service", not Cloudflare and not Mark's account. Exception: the removal steps name Cloudflare (its dashboard, the database, the sign-in service) wherever an action happens there, because a step Mark cannot follow is no step.
 - **D-05:** The policy says the hosting service records each sign-in (email, time, network address) for a short time and only Mark can read the record. The exact retention and recorded fields are checked before the wording is final; no retention number is printed unless verified.
 
@@ -49,6 +49,14 @@ Requirements: HOST-01 to HOST-05, SIGN-01, POLICY-01, POLICY-02.
 - **D-13:** The page is one reading page (the library's reading-page layout): a page title, then a section under a library heading for each question: what is sent, where it's kept, who can read it, how it's removed (with the steps, D-02), what it never does, and changes. A plain paragraph or two each, everything visible, with no folds.
 - **D-14:** Sid drafts the policy's wording directly on the round 2 board, in plain words, using only facts that have been checked. Mark approves the words and the page in one look on the canvas. The board's words are the words that ship, and that approval is POLICY-01's.
 - **D-15:** Facts the policy states are checked before Sid writes them, because the round 2 board comes before the phase researcher runs: the D1 Time Travel window, what Access records per sign-in and for how long, what the Access session stores on the device, and whether the zone can add anything to the page. Where a fact can't be confirmed, the wording leaves it out rather than guessing.
+
+### Round 2 answers (Mark, 2026-11-30, after Sid's fact check `.planning/notes/2026-11-30-p14-policy-facts.md`)
+- **D-16:** The policy is written as limits: each sentence says what may leave the device and what never does, and none says "now". It is true on the first deploy and after Phase 17 with no edit.
+- **D-17 (amends D-03):** The central copy is removed by deleting the database in Cloudflare's dashboard (Settings > Delete), not by emptying it. Time Travel's 7 days is confirmed only for a database that still exists, so the 7-day line becomes: the hosting service does not say how long it keeps a deleted database. After this step the hosted app has no store; that is accepted for "remove everything".
+- **D-18:** After the removal steps, the policy says the sign-in service keeps a record of the email even after the user is removed (Cloudflare: "their user record will remain").
+- **D-19:** The library gaps the policy page hit go back to the library first, per the design gate: a space between Body paragraphs in a Reading layout (Sid suggests `--gap-s`, 12px), a numbered steps list, and room between the focused page title's ring and a date line below it. Sid draws them as an amendment to sketch 018's boards for Mark's approval; they are built as Phase 14's first plan, before the policy page.
+- **D-20:** Sid's board also departs from D-05 and D-13 in three ways, shown to Mark for approval with the board: the page says "only you can read it" (it speaks to the signed-in person); the removal steps run end the sign-in, then delete the central copy, then clear each device (so no device sends after the copy is gone); and there are eight sections, "When Sprinkles sends" and "What stays on this device" split out of "What is sent".
+- **Open for research:** whether Bot Fight Mode is on for the `marklummus.com` zone. If it is, it adds a `/cdn-cgi/challenge-platform` script that cannot be turned off per host (criterion 5).
 
 ### Claude's Discretion
 - The policy page's route path (for example `/privacy`) and the Home link's exact words, within Sid's board.

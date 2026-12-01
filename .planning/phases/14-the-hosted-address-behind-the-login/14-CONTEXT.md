@@ -1,7 +1,7 @@
 # Phase 14: The hosted address behind the login - Context
 
 **Gathered:** 2026-11-30
-**Status:** Ready for design round 2 (planning waits for the round 2 board, approved and snapshotted). Decision 13 is answered here (D-01 to D-05).
+**Status:** Ready for planning. Decision 13 answered (D-01 to D-05, amended by D-16 to D-18). Design round 2 approved by Mark 2026-11-30 and snapshotted into `.planning/sketches/019-policy-page/`; the library amendment (018 decisions 38 to 40) approved and snapshotted into `.planning/sketches/018-control-library/`.
 
 <domain>
 ## Phase Boundary
@@ -86,7 +86,9 @@ Requirements: HOST-01 to HOST-05, SIGN-01, POLICY-01, POLICY-02.
 ### Design
 - `.planning/sketches/018-control-library/` (`CONTRACT.md`, `README.md`, the board files): the components the policy page is composed from.
 - `.impeccable/design-full.md`: the full design text (`DESIGN.md` is a map only).
-- The round 2 board, once drawn, approved and snapshotted under `.planning/sketches/`: the acceptance target for the policy page and the Home link. Not yet drawn.
+- `.planning/sketches/019-policy-page/` (`README.md`, `policy-page.html`, `home-link.html`): round 2, approved by Mark 2026-11-30. The acceptance target for the policy page, its approved wording (POLICY-01's approval) and the Home link. Conformance is the board and the built page side by side in WebKit at 1366.
+- `.planning/sketches/018-control-library/` decisions 38 to 40 and `CONTRACT.md` §6: the library amendment (12px between Reading-layout paragraphs, the Steps piece, 6px under the Page title), approved 2026-11-30, built as Phase 14's first plan before the policy page (D-19).
+- `.planning/notes/2026-11-30-p14-policy-facts.md`: the checked facts behind the wording, with sources and confidence.
 
 ### Prior phase
 - `.planning/phases/13-the-component-library/13-CONTEXT.md`: library decisions (D-05 to D-11 on the library folder, look prop, scan test boundary).

@@ -1,7 +1,7 @@
 # Sid, 2026-11-30 (v2.1 design round 2, POLICY-01; 14-CONTEXT D-01 to D-05 and D-12 to D-15). Two boards on the canvas page "v2.1 round 2: policy page", 1366 only:
 #   R2_Policy    the privacy and network policy page in the app shell, App look, made only of library pieces (Reading layout, Heading page and section, Body, Steps, Text link back),
-#                with Mark's answers of 2026-11-30 applied (14-CONTEXT D-16 to D-18), the library amendment in use (sketch 018 decisions 38 to 40, proposed; libamend.py), D-20's
-#                three departures as purple notes, and the notes (answers, facts, measures). Redrawn 2026-11-30; the first drawing's question panels are gone.
+#                with Mark's answers of 2026-11-30 applied (14-CONTEXT D-16 to D-18), the library amendment in use (sketch 018 decisions 38 to 40; libamend.py), D-20's
+#                three departures as purple notes. APPROVED by Mark 2026-11-30 in chat, with R2_HomeLink; snapshot 019 (snapshot019.py), and the notes (answers, facts, measures). Redrawn 2026-11-30; the first drawing's question panels are gone.
 #   R2_HomeLink  Home as built, with the one new line at the foot of the recipe list (D-12): the library's Standalone Text link, and the link's states in place.
 # Facts the wording states: .planning/notes/2026-11-30-p14-policy-facts.md (checked 2026-11-30). A fact not confirmed there is not in the wording (D-05, D-15).
 # As built: policy-capture.mjs captures the shell bar, Home and the build's one stylesheet (library CSS included) from a scratch build of main, WebKit, 1366, coarse; this file draws
@@ -11,7 +11,7 @@
 import json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from cssscope import TOK, resolve_media, scope_css, _block_end, _top_commas
-from libamend import AMEND_CSS, steps   # sketch 018 decisions 38 to 40, proposed 2026-11-30 (14-CONTEXT D-19)
+from libamend import AMEND_CSS, steps   # sketch 018 decisions 38 to 40, approved by Mark 2026-11-30 (14-CONTEXT D-19)
 import printstart
 CAP = json.load(open(HERE + '/policy-capture.json'))
 PM = json.load(open(HERE + '/policy-measure.json')) if os.path.exists(HERE + '/policy-measure.json') else {}
@@ -83,7 +83,7 @@ def reading(back_html, title_html, date, children): return f'<div class="sc-read
 def margin(html): return f'<aside class="lb-margin">{html}</aside>'
 
 # ---- the wording (D-14). Words that ship; Mark approves them in one look. Plain words, sentence case, no book vocabulary; the prose says "the hosting service" and only the removal
-# steps name Cloudflare (D-04). Every fact is in the facts note; nothing unconfirmed is stated (D-05, D-15). Where a question for Mark changes a line, Q[...] holds each option's words.
+# steps name Cloudflare (D-04). Every fact is in the facts note; nothing unconfirmed is stated (D-05, D-15). Mark approved the words on 2026-11-30 (POLICY-01).
 TITLE = 'Privacy and network policy'
 DATE = 'Changed 30 Nov 2026'
 INTRO = 'Sprinkles keeps your recipes on this device. This page says what leaves it, where it goes, who can read it, and how to remove all of it.'
@@ -99,7 +99,7 @@ WHO = ('You, on any device you have signed in on. Only emails on the sign-in lis
        'The hosting service runs the computers that serve Sprinkles and hold the central copy, so everything sent passes through it, as with any host. '
        'It records each sign-in: your email, the time, the network address and country it came from, and whether it was let in. It keeps that record for 24 hours, and only you can read it.')
 REMOVE_LEAD = 'Export first if you want to keep anything. Then do these three steps, in this order.'
-# The steps, in the library's Steps piece (sketch 018 decision 39, proposed): each led by its name. Order per D-20: end the sign-in first, so no device sends after the copy is gone.
+# The steps, in the library's Steps piece (sketch 018 decision 39): each led by its name. Order per D-20: end the sign-in first, so no device sends after the copy is gone.
 STEPS = [('End the sign-in.', 'In Cloudflare Zero Trust, go to Team &amp; Resources, then Users. Select your email and, from the Action menu, revoke its session. Every device is signed out at once.'),
          ('Delete the central copy.', 'In Cloudflare, go to the D1 SQL database page and select the Sprinkles database. Select Settings, then Delete, and type the database\'s name to confirm. If there is no Sprinkles database, skip this step.'),   # D-17
          ('Clear each device.', 'On the iPad and iPhone, open Settings, then Apps, Safari, Advanced, Website Data, and remove sprinkles.marklummus.com. '
@@ -117,11 +117,11 @@ def policy_children(notes=True):
     return ''.join([
         body(INTRO),
         h2('What is sent'), body(SENT),
-        h2('When Sprinkles sends'), m('<b>Departure from D-13, for Mark\'s approval:</b> eight sections. "When Sprinkles sends" and "What stays on this device" are split out of "What is sent", so each section stays short.'), body(WHEN),
+        h2('When Sprinkles sends'), m('<b>Departure from D-13, approved by Mark 2026-11-30:</b> eight sections. "When Sprinkles sends" and "What stays on this device" are split out of "What is sent", so each section stays short.'), body(WHEN),
         h2('What stays on this device'), body(STAYS),
         h2('Where it is kept'), body(KEPT),
-        h2('Who can read it'), m('<b>Departure from D-05, for Mark\'s approval:</b> "only you can read it", not "only Mark": the page speaks to the person signed in, and only Mark\'s email is on the list.'), body(WHO),
-        h2('How to remove everything'), m('<b>Departure from D-01\'s order, for Mark\'s approval:</b> end the sign-in first, then delete the central copy, then clear each device, so no device sends after the copy is gone.'),
+        h2('Who can read it'), m('<b>Departure from D-05, approved by Mark 2026-11-30:</b> "only you can read it", not "only Mark": the page speaks to the person signed in, and only Mark\'s email is on the list.'), body(WHO),
+        h2('How to remove everything'), m('<b>Departure from D-01\'s order, approved by Mark 2026-11-30:</b> end the sign-in first, then delete the central copy, then clear each device, so no device sends after the copy is gone.'),
         body(REMOVE_LEAD), steps(STEPS), body(AFTER),
         h2('What Sprinkles never does'), body(NEVER),
         h2('Changes'), m('<b>The date</b> at the top becomes the day Mark approves these words.'), body(CHANGES),
@@ -150,10 +150,10 @@ def both(path, fmt='%s'):
     w, c = pm(path, fmt, 'webkit'), pm(path, fmt, 'chromium')
     return w if w == c or c == 'not yet measured' else f'{w} ({c} in Chrome)'
 
-SUB1 = ('v2.1 design round 2, redrawn 2026-11-30 for Mark\'s approval with his answers applied (POLICY-01; 14-CONTEXT D-12 to D-20). 1366 only. The words on the page are the words that ship (D-14). '
-        'The page is made only of the control library\'s pieces (sketch 018): the Reading layout, the Back link, the Page title, a Section heading per question, Body text, and Steps, with the library amendment of 2026-11-30 (sketch 018 decisions 38 to 40, proposed, pending Mark: '
-        'a space between paragraphs, the Steps piece, room under the focused title). Its CSS is the build\'s own, taken from a build of main at %s, with the amendment\'s rules after it. Purple words are notes and are not in the app; three of them are D-20\'s departures, for Mark to approve with the page.' % CAP.get('commit'))
-SUB2 = ('v2.1 design round 2, drawn 2026-11-30 for Mark\'s approval (D-12). 1366 only. Home as built (a build of main at %s, Playwright WebKit, coarse pointer, the seed\'s recipes), '
+SUB1 = ('v2.1 design round 2, redrawn 2026-11-30 with Mark\'s answers applied and APPROVED by Mark the same day, in chat: the words, the layout and the three departures (POLICY-01; 14-CONTEXT D-12 to D-20). 1366 only. The words on the page are the words that ship (D-14). '
+        'The page is made only of the control library\'s pieces (sketch 018): the Reading layout, the Back link, the Page title, a Section heading per question, Body text, and Steps, with the library amendment of 2026-11-30 (sketch 018 decisions 38 to 40, approved by Mark 2026-11-30: '
+        'a space between paragraphs, the Steps piece, room under the focused title). Its CSS is the build\'s own, taken from a build of main at %s, with the amendment\'s rules after it. Purple words are notes and are not in the app; three of them are D-20\'s departures, approved with the page.' % CAP.get('commit'))
+SUB2 = ('v2.1 design round 2, drawn 2026-11-30 and APPROVED by Mark the same day, in chat (D-12). 1366 only. Home as built (a build of main at %s, Playwright WebKit, coarse pointer, the seed\'s recipes), '
         'with one new line at the foot of the recipe list: the library\'s Standalone Text link to the policy page. Nothing else on Home changes. Purple words are notes and are not in the app.' % CAP.get('commit'))
 
 def conform_says():
@@ -175,10 +175,10 @@ def build_policy():
                     '<b>D-16, limits only.</b> Every sentence says what may leave the device and what never does; none says "now". True on the first deploy, when only the sign-in leaves, and after Phase 17, with no edit.',
                     '<b>D-17, delete the database.</b> Step 2 deletes it in the dashboard (Settings, Delete). The page does not state the 7-day earlier copy for removal; it says the hosting service does not say how long it keeps a deleted database. The 7 days stays under "Where it is kept", where it is confirmed: for a database that still exists.',
                     '<b>D-18, the kept record.</b> After the steps, the page says the hosting service still has the email on its list of people who have signed in.',
-                    '<b>D-19, the library first.</b> The page uses the amendment drawn on the control library page (decisions 38 to 40, proposed): 12px between paragraphs and around the Steps, the Steps piece for the three removal steps, 6px under the title so its ring clears the date line.',
-                    '<b>D-20, three departures</b>, noted in purple beside the lines they touch, for Mark to approve with the page: "only you can read it"; the removal order; eight sections.']),
+                    '<b>D-19, the library first.</b> The page uses the amendment drawn on the control library page (decisions 38 to 40, approved): 12px between paragraphs and around the Steps, the Steps piece for the three removal steps, 6px under the title so its ring clears the date line.',
+                    '<b>D-20, three departures</b>, noted in purple beside the lines they touch, approved by Mark with the page: "only you can read it"; the removal order; eight sections.']),
                 box('Made of the library only (sketch 018; app/src/ui/library, and the amendment)', [
-                    'Reading layout: Back link, Page title, date line, then the sections. Heading kind page (h1) and kind section (h2); Body (p.sc-body, not quiet); Steps (proposed); Text link, variant back, App look. No class or style of the page\'s own.',
+                    'Reading layout: Back link, Page title, date line, then the sections. Heading kind page (h1) and kind section (h2); Body (p.sc-body, not quiet); Steps; Text link, variant back, App look. No class or style of the page\'s own.',
                     'The Back link reads "Home": the page is reached from Home only (D-12). The route is <code>/privacy</code> (Claude\'s discretion, 14-CONTEXT).',
                     'No word on the page is in the hand; Caveat is not loaded.']),
                 box('What the words rest on (.planning/notes/2026-11-30-p14-policy-facts.md, checked 2026-11-30 against Cloudflare\'s and Apple\'s own pages)', [
@@ -224,8 +224,8 @@ def build_home():
 
 def board(title, subtitle, *parts): return f'<div class="lb"><p class="lb-title">{title}</p><p class="lb-sub">{subtitle}</p>{"".join(parts)}</div>'
 
-TITLES = {'R2_Policy': 'v2.1 round 2 · 1 of 2 · Privacy and network policy page · 1366 (for Mark\'s approval)',
-          'R2_HomeLink': 'v2.1 round 2 · 2 of 2 · Home with the policy link · 1366 (for Mark\'s approval)'}
+TITLES = {'R2_Policy': 'v2.1 round 2 · 1 of 2 · Privacy and network policy page · 1366 (approved by Mark 2026-11-30)',
+          'R2_HomeLink': 'v2.1 round 2 · 2 of 2 · Home with the policy link · 1366 (approved by Mark 2026-11-30)'}
 assert all(len(t) < 120 for t in TITLES.values())
 BUILD = (('R2_Policy', build_policy), ('R2_HomeLink', build_home))
 
@@ -257,6 +257,6 @@ if __name__ == '__main__':
             B[fn] = {**dict(page=page, x=x, y=0), **B.get(fn, {}), 'w': w, 'h': h, 'title': TITLES[key]}
             if fn not in c['order']: c['order'].append(fn)
             x = B[fn]['x'] + w + 240
-        N['r2-title'] = {**dict(x=0, y=-300, maxW=2972), **N.get('r2-title', {}), **dict(text='v2.1 design round 2: the privacy and network policy page (POLICY-01; for Mark\'s approval)', kind='title1', page=page)}
+        N['r2-title'] = {**dict(x=0, y=-300, maxW=2972), **N.get('r2-title', {}), **dict(text='v2.1 design round 2: the privacy and network policy page (POLICY-01; approved by Mark 2026-11-30)', kind='title1', page=page)}
         if 'r2-title' not in c.get('noteOrder', []): c.setdefault('noteOrder', []).append('r2-title')
         json.dump(c, open(out + '/project/canvas.json', 'w'), indent=1, ensure_ascii=False); print(page, sizes)

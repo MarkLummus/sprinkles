@@ -1,6 +1,6 @@
-# Sid, 2026-11-30: the control library amendment that design round 2 needed (14-CONTEXT D-19; sketch 018 decisions 38 to 40, PROPOSED, pending Mark's approval).
-# One source for the proposed rules: controls.py draws them on LIB_Pieces2 (scoped under .sc-prop so the approved panels stay as approved), and policy.py draws the policy
-# page with them (scoped under .asb, after the build's own stylesheet). Every value reads an existing token; no new token. Written as the library's own CSS files would carry
+# Sid, 2026-11-30: the control library amendment that design round 2 needed (14-CONTEXT D-19; sketch 018 decisions 38 to 40, APPROVED by Mark 2026-11-30, in chat).
+# One source for the rules: controls.py draws them on LIB_Pieces2 (scoped under .sc-amended, so the "before the amendment" panels stay as they were), and policy.py draws the
+# policy page with them (scoped under .asb, after the build's own stylesheet). Every value reads an existing token; no new token. Written as the library's own CSS files would carry
 # them: 38 and 40 belong in ReadingLayout.css, 39 is a new piece (Steps.css).
 AMEND_CSS = '''
 .sc-read .sc-h1{margin-block-end:var(--gap-xs)}

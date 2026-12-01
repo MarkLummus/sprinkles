@@ -61,3 +61,12 @@ None of these is in `tokens.css` today. Everything else on the boards reads an e
 | `--app-col-page` | `640px` | new name, existing value |
 
 The board's table (`actions-and-places.html`, last section) says what each is for.
+
+## 6. The Reading layout amendment (README decisions 38 to 40; approved by Mark 2026-11-30, in chat)
+
+Drawn on `page-pieces.html`, section "Reading layout · amendment". Targets: the panels tagged "approved 2026-11-30"; the "before the amendment" panels are not. No new token. Built in Phase 14's first plan, before the policy page (sketch 019).
+
+- 38 · In a Reading layout, a Body paragraph after a Body paragraph, and a Steps list before or after one, stand 12px apart (`--gap-s`). Section headings keep 32 above and 6 under.
+- 39 · Steps, a new piece: `ol.sc-steps` with `role="list"`, each `li.sc-step` a grid of an aria-hidden number (`span.sc-step__n`: Body size, 600, tabular figures, App ink) and a Body paragraph, 12px (`--gap-s`) between them, the number on the words' first baseline; an optional lead in 600 (`span.sc-step__lead`). Steps 12px apart. The list sets Body's font size, so its 65ch measure is a paragraph's. Rest only; a link inside a step is the Inline link.
+- 40 · The Page title keeps 6px (`--gap-xs`) under it in a Reading layout, at rest and focused, so its focus ring stands 2px clear of the date line's box.
+- Measured (WebKit, Chrome alike unless noted): paragraphs 0 to 12px apart; number to words 12px, 0px between baselines; ring 2px into the date box before, 2px clear after (5.7px above the date's letters, 4.8 in Chrome). Not device-verified; no screen reader run on the list.

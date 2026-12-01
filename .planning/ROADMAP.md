@@ -59,7 +59,7 @@ Full phase detail, plans and progress: `.planning/milestones/v2.0-ROADMAP.md`.
 
 **Milestone Goal:** One Sprinkles at one address, `sprinkles.marklummus.com`, behind a login, with one set of data across the Mac, the iPad and the iPhone that still works with no connection; every page new in v2.1 is built from shared components that own their look.
 
-- [ ] **Phase 13: The component library** - The controls v2.1's new pages use exist once, as shared components that own their look with Sheet or App as their only switch, shown on a page of their own; a scan test stops a new page using a raw control; existing destinations are unchanged
+- [x] **Phase 13: The component library** - The controls v2.1's new pages use exist once, as shared components that own their look with Sheet or App as their only switch, shown on a page of their own; a scan test stops a new page using a raw control; existing destinations are unchanged (completed 2026-11-30)
 - [ ] **Phase 14: The hosted address behind the login** - Sprinkles opens at `sprinkles.marklummus.com` on every device, only Mark's email gets in, and the privacy and network policy can be read in the app from the first deploy; each device still keeps its own data
 - [ ] **Phase 15: Sprinkles opens with no connection** - After one visit, every route opens with no connection on the Mac, the iPad and the iPhone; a new build is offered and never reloads under the maker; the app asks the browser to keep its storage
 - [ ] **Phase 16: The central store and each device's first copy** - D16 is settled; Cloudflare holds the central store, started once from the seed and open only to a verified sign-in; a device's first sign-in replaces its copy with the central one
@@ -133,7 +133,7 @@ Rounds 2 to 4 compose their pages from Round 1's approved components and add no 
   4. A scan test fails when a new page uses a raw control in place of a shared component: shown failing on a planted raw control and passing on the component page
   5. Every existing destination keeps its controls and its look: the built app's existing pages compare the same before and after this phase, and the existing `Button`, `Checkbox`, `Radio`, `Select` and `Segmented` render on them exactly as before
 
-**Plans:** 11/11 plans executed in 9 waves
+**Plans:** 11/11 plans complete in 9 waves
 
 Plans:
 **Wave 1**
@@ -265,7 +265,7 @@ Phases execute in numeric order: 13 → 14 → 15 → 16 → 17 → 18. Phase 14
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 13. The component library | v2.1 | 11/11 | In Progress | - |
+| 13. The component library | v2.1 | 11/11 | Complete    | 2026-11-30 |
 | 14. The hosted address behind the login | v2.1 | 0/TBD | Not started | - |
 | 15. Sprinkles opens with no connection | v2.1 | 0/TBD | Not started | - |
 | 16. The central store and each device's first copy | v2.1 | 0/TBD | Not started | - |

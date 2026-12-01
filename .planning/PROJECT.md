@@ -35,7 +35,7 @@ Shipped v2.0 Recipe creation (2026-11-28): a maker creates a recipe from scratch
 Candidates Mark has named for after v2.1, none of them decided:
 
 - Phone work, deferred until central storage exists (Mark, 2026-11-27); v2.1 builds that storage and leaves the phone work itself for later.
-- Shared controls that own their look: each control type as a component with Sheet or App as its only switch, so a control's look no longer depends on where it sits (Mark, 2026-11-28). Sid inventories the controls first.
+- Shared controls that own their look: each control type as a component with Sheet or App as its only switch, so a control's look no longer depends on where it sits (Mark, 2026-11-28). Sid inventories the controls first. Phase 13 built the library for pages new in v2.1; moving the existing destinations onto it is what remains (COMP-04 kept them as they were).
 - Carried from "Out of v2.0" (Mark, 2026-10-16): structure edits on later versions, Show changes for dropped, added and moved steps, batches recording changed structure, the storage upgrade path, and import hardening. Decide before library editing: `importAll` replaces a local library entry with the imported one without asking.
 - Engineering safety nets surveyed on 2026-11-28 and not yet decided: CI on push, a linter, an error boundary, a committed end-to-end suite.
 
@@ -61,6 +61,7 @@ Candidates Mark has named for after v2.1, none of them decided:
 - ✓ A created recipe saves and prints: Instructions steps authored with the rows each uses and their portions; steps and rows added, removed and reordered with Move up and Move down (stored step numbers and row ids never change); Save writes the recipe and its first version in one transaction; the first version stays editable through Edit until it has a batch or a child version; the bench sheet prints with a stored Sheet code that survives edits — MAKE-07, MAKE-10, MAKE-12, STRUCT-01 to STRUCT-04 — Phase 11
 
 - ✓ A created recipe's whole loop: the record pen, the reading and the printed log show a recipe's own scales (each in its kind) and problems from the batch's snapshot; a created recipe round-trips through print, batch, export and import with the same Sheet code and figures; the printed logs start clear of a clipboard; below 724 the desk's jobs are left out and kept work says so; the creation editor's step controls stand in two groups; creation checked on the iPad from the production build — TASTE-04, PROOF-01, PROOF-02, LOG-01, PHONE-01, STRUCT-05 — Phase 12 (v2.0)
+- ✓ The component library: every control a page new in v2.1 needs exists once under `app/src/ui/library/`, owns its look and takes Sheet or App as its only switch, and is shown in all its states on `/components` (checked against the sketch 018 boards); a scan test stops a new page from using a raw control; every existing destination looks and works as it did. Tab walk and touch checked on the iPad — COMP-01 to COMP-04 — Phase 13 (v2.1)
 
 ### Active
 
@@ -212,4 +213,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-28 after starting milestone v2.1 (Central storage and hosting on Cloudflare)*
+*Last updated: 2026-12-01 after Phase 13 (The component library)*

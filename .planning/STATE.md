@@ -2,46 +2,46 @@
 gsd_state_version: "1.0"
 milestone: v2.1
 milestone_name: Central storage and hosting on Cloudflare
-current_phase: 13
-current_phase_name: The component library
-status: verifying
-stopped_at: Completed 13-10-PLAN.md
-last_updated: "2026-11-30T23:49:42.605Z"
+current_phase: 14
+current_phase_name: The hosted address behind the login
+status: planning
+stopped_at: Phase 13 complete, ready to plan Phase 14
+last_updated: "2026-12-01T00:23:28.338Z"
 last_activity: 2026-11-30
-last_activity_desc: Phase 13 execution started
-state_head: 4959d4c3fcdee1d9e514fb465b21369ce6c272ea
+last_activity_desc: Phase 13 complete, transitioned to Phase 14
+state_head: e4acd34ffff3345e17f599ee3c370dd31f2d5ca2
 progress:
   total_phases: 6
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 11
   completed_plans: 11
-  percent: 0
+  percent: 17
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-28)
+See: .planning/PROJECT.md (updated 2026-12-01)
 
 **Core value:** Make something you like, understand how it turned out, and know what to keep or change next time.
-**Current focus:** Phase 13 — The component library
+**Current focus:** Phase 14 — The hosted address behind the login
 
 ## Current Position
 
-Phase: 13 (The component library) — EXECUTING
-Plan: 11 of 11
-Status: Phase complete — ready for verification
-Last activity: 2026-11-30 - Completed quick task 261130-o42: Build sketch 018 decisions 34 and 35: Outline pressed/busy label in the pressed blue, 44px tap area on every App link but Inline
+Phase: 14 — The hosted address behind the login
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-11-30 — Phase 13 complete, transitioned to Phase 14
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [██░░░░░░░░] 17%
 
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 131
+- Total plans completed: 130
 - Average duration: —
 - Total execution time: —
 
@@ -61,6 +61,7 @@ Progress: [░░░░░░░░░░] 0%
 | 03.7.1 | 2 | - | - |
 | 11 | 14 | - | - |
 | 12 | 16 | - | - |
+| 13 | 11 | - | - |
 
 **Recent Trend:**
 
@@ -341,14 +342,14 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-30T15:43:34.233Z
-Stopped at: Completed 13-10-PLAN.md
+Last session: 2026-12-01
+Stopped at: Phase 13 complete, ready to plan Phase 14
 Resume file: None
 
 ## Operator Next Steps
 
 
-- Mark approves the v2.1 roadmap or asks for changes, and confirms or changes the build order (the offline shell before the central store)
-- Before Phase 13 is planned: design round 1 (the whole control library, in one pass). Decision 17 is answered (Mark, 2026-11-29): only what v2.1 uses is built
+- Phase 13 complete 2026-12-01 (UAT 2/2 on the iPad, verification passed 5/5)
 - Before Phase 14 is planned: decision 13 (what the policy says about removal, and whether it names the Cloudflare account and the sign-in logs) and design round 2 (the policy page)
-- Then /gsd-discuss-phase 13
+- Before a library Button sits in a form (Phase 14 onward): fix WR-01, a busy type="submit" Button still submits (13-VERIFICATION.md)
+- Then /gsd-discuss-phase 14

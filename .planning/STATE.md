@@ -6,10 +6,10 @@ current_phase: 14
 current_phase_name: The hosted address behind the login
 status: planning
 stopped_at: Phase 13 complete, ready to plan Phase 14
-last_updated: "2026-12-01T00:23:28.338Z"
+last_updated: "2026-12-01T00:48:59.538Z"
 last_activity: 2026-11-30
 last_activity_desc: Phase 13 complete, transitioned to Phase 14
-state_head: e4acd34ffff3345e17f599ee3c370dd31f2d5ca2
+state_head: baf0af1ec68bd3bf7a610772d2f65f309ec5c5fd
 progress:
   total_phases: 6
   completed_phases: 1
@@ -32,7 +32,7 @@ See: .planning/PROJECT.md (updated 2026-12-01)
 Phase: 14 — The hosted address behind the login
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-11-30 — Phase 13 complete, transitioned to Phase 14
+Last activity: 2026-12-01 - Completed quick task 261130-r3z: Entry list holds only a second press at the same spot (350 ms, 22 px)
 
 Progress: [██░░░░░░░░] 17%
 
@@ -299,6 +299,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 261130-log | A library button and the Word keep their size after a tap on the iPad | 2026-11-30 | 7cbecc88 | [261130-log-library-button-and-word-keep-their-size-](./quick/261130-log-library-button-and-word-keep-their-size-/) |
 | 261130-o42 | Build sketch 018 decisions 34 and 35: Outline pressed/busy label in the pressed blue, 44px tap area on every App link but Inline | 2026-11-30 | 6dfc621c | [261130-o42-build-sketch-018-decisions-34-and-35-int](./quick/261130-o42-build-sketch-018-decisions-34-and-35-int/) |
 | 13 | The Word is drawn in App ink, links stay blue (sketch 018 decision 37) | 2026-11-30 | 4959d4c3 | — |
+| 261130-r3z | Entry list holds only a second press at the same spot (350 ms, 22 px): presses on other rows and at a deliberate pace each clear their row | 2026-11-30 | baf0af1e | [261130-r3z-entry-list-hold-swallows-quick-presses-o](./quick/261130-r3z-entry-list-hold-swallows-quick-presses-o/) |
 
 ### Roadmap Evolution
 

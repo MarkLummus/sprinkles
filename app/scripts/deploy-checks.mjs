@@ -1,0 +1,191 @@
+// Phase 14, D-09 / D-10 / D-11 / D-21: the pure checks behind `npm --prefix app run deploy`.
+// Pure so the tests need no git, Keychain or network. Node built-ins only.
+
+export const MAIN_HOST = 'sprinkles.marklummus.com';
+export const TEAM_HOST = 'mark-fc5.cloudflareaccess.com';
+
+// The account's workers.dev subdomain as Mark reads it in the dashboard, or null when the
+// account has none. Recorded in plan 14-06; the deploy refuses while it is undefined.
+export const WORKERS_DEV_SUBDOMAIN = undefined;
+
+export const KEYCHAIN_TOKEN = 'sprinkles-cloudflare-api-token';
+export const KEYCHAIN_ACCOUNT = 'sprinkles-cloudflare-account-id';
+
+// D-21: repository-root folders whose changes do not block a deploy.
+export const IGNORED_PREFIXES = ['.planning/', '.impeccable/'];
+
+// Cloudflare's Browser Integrity Check on workers.dev answers error 1010 to some default
+// library user-agents before the Worker runs, and recommends a descriptive one.
+export const OUTSIDE_USER_AGENT = 'sprinkles-deploy-check/1';
+
+// Parses `git status --porcelain=v1 -z --untracked-files=all` exactly as git wrote it. Each
+// entry is two status letters, a space, then the path; X is a space for an unstaged change to a
+// tracked file, so neither the input nor an entry may be trimmed or the path loses its first
+// character. A rename or copy is followed by one more entry holding the original path.
+export function dirtyPaths(porcelainZ) {
+  const entries = porcelainZ.split('\0');
+  const paths = [];
+  for (let i = 0; i < entries.length; i += 1) {
+    const entry = entries[i];
+    if (entry === '') continue;
+    paths.push(entry.slice(3));
+    const x = entry[0];
+    const y = entry[1];
+    if (x === 'R' || x === 'C' || y === 'R' || y === 'C') {
+      i += 1;
+      if (entries[i]) paths.push(entries[i]);
+    }
+  }
+  return paths.filter((p) => !IGNORED_PREFIXES.some((prefix) => p.startsWith(prefix)));
+}
+
+// A Location parsed against the request, or null for a missing, empty or unparsable value, so
+// a relative Location such as '/' resolves and no answer can throw.
+function parseLocation(location, url) {
+  if (typeof location !== 'string' || location === '') return null;
+  try {
+    return new URL(location, url);
+  } catch {
+    return null;
+  }
+}
+
+function fails(why, appAnswered = false) {
+  return { ok: false, why, appAnswered };
+}
+
+// answer: { status, location, mitigated, body, error }. Only a positive answer passes; a
+// challenge, a 403, a timeout or any other answer that cannot prove the login fails.
+export function classifyOutside(answer, { kind, url, teamHost, mainHost, fingerprints = [] }) {
+  const { status, location, mitigated, body, error } = answer;
+  const bodyText = typeof body === 'string' ? body : '';
+  if (typeof status === 'number' && status >= 200 && status < 300) {
+    return fails(`the app answered ${status}`, true);
+  }
+  if (fingerprints.some((f) => bodyText.includes(f))) {
+    return fails('the body holds part of the app', true);
+  }
+  if (mitigated) {
+    return fails(`a Cloudflare ${mitigated} answered; the login could not be proven`);
+  }
+  const isRedirect = typeof status === 'number' && status >= 300 && status < 400;
+  const target = isRedirect ? parseLocation(location, url) : null;
+  if (isRedirect && target === null) {
+    return fails(`a ${status} with no usable Location; the login could not be proven`);
+  }
+  const toTeam = target !== null && target.protocol === 'https:' && target.host === teamHost;
+  const toMain = target !== null && target.protocol === 'https:' && target.host === mainHost;
+  const pass = () => ({ ok: true, appAnswered: false, host: target?.host });
+  const unproven = (detail) => fails(`${detail}; the login could not be proven`);
+  const noLogin = () => {
+    if (error) return unproven(error);
+    if (isRedirect) return unproven(`a ${status} to ${target.protocol}//${target.host}`);
+    return unproven(`status ${status}`);
+  };
+
+  if (kind === 'main') {
+    // Must positively redirect to the login: this proves the Access application is attached.
+    return toTeam ? pass() : noLogin();
+  }
+  if (kind === 'http') {
+    // Plain http must send the visitor to https, on this host or on the login.
+    return toTeam || toMain ? pass() : noLogin();
+  }
+  if (kind === 'other') {
+    // workers.dev and version addresses: no such host, a 404 or 410 without the app, or the login.
+    if (error === 'ENOTFOUND') return pass();
+    if (status === 404 || status === 410) return pass();
+    return toTeam ? pass() : noLogin();
+  }
+  return fails(`unknown address kind ${kind}`);
+}
+
+export const POLICY_MARKER = 'Signing in leaves cookies in the browser';
+
+// What a body of the app would hold: the page's own markers and every /assets/ path it names.
+export function fingerprintsOf(indexHtml) {
+  const assets = [...indexHtml.matchAll(/\/assets\/[^"'\s>)]+/g)].map((m) => m[0]);
+  return ['id="root"', '<title>Sprinkles</title>', ...new Set(assets)];
+}
+
+export function outsideTargets({ mainHost, subdomain, versionIds, assetPath }) {
+  const targets = ['/', '/notebook/x', '/privacy', ...(assetPath ? [assetPath] : [])].map((p) => ({
+    url: `https://${mainHost}${p}`,
+    kind: 'main',
+  }));
+  targets.push({ url: `http://${mainHost}/`, kind: 'http' });
+  if (typeof subdomain === 'string') {
+    targets.push({ url: `https://sprinkles.${subdomain}.workers.dev/`, kind: 'other' });
+    for (const id of versionIds) {
+      targets.push({ url: `https://${id.slice(0, 8)}-sprinkles.${subdomain}.workers.dev/`, kind: 'other' });
+    }
+  }
+  return targets;
+}
+
+// The ids in the stdout of `wrangler versions list --json`. Any other shape throws, so a changed
+// shape fails loudly instead of quietly skipping the version addresses.
+export function versionIdsFrom(stdout) {
+  const parsed = JSON.parse(stdout);
+  if (!Array.isArray(parsed) || parsed.some((v) => v === null || typeof v !== 'object' || typeof v.id !== 'string')) {
+    throw new Error('wrangler versions list --json did not print an array of objects with an id');
+  }
+  return parsed.map((v) => v.id);
+}
+
+const NAMES_OUTSIDE = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
+// A data: URI carries its bytes inline and names no address.
+const isOutsideAddress = (value) => NAMES_OUTSIDE.test(value.trim()) && !/^data:/i.test(value.trim());
+
+// files: [{ name, text }] named relative to the dist folder with forward slashes and no leading
+// slash. Returns the problems found; a clean build gives [].
+export function scanDist({ indexHtml, files, requirePolicy }) {
+  const problems = [];
+  for (const m of indexHtml.matchAll(/\b(?:src|href)\s*=\s*["']([^"']*)["']/gi)) {
+    if (isOutsideAddress(m[1])) problems.push(`index.html names an outside address: ${m[1]}`);
+  }
+  const names = new Set(files.map((f) => f.name));
+  for (const asset of new Set([...indexHtml.matchAll(/\/assets\/[^"'\s>)]+/g)].map((m) => m[0]))) {
+    if (!names.has(asset.slice(1))) problems.push(`index.html names ${asset}, which is not in the build`);
+  }
+  for (const file of files.filter((f) => f.name.endsWith('.css'))) {
+    for (const m of file.text.matchAll(/url\(\s*["']?([^)"']*)["']?\s*\)/gi)) {
+      if (isOutsideAddress(m[1])) problems.push(`${file.name} names an outside address: ${m[1]}`);
+    }
+    if (/@import/i.test(file.text)) problems.push(`${file.name} holds an @import`);
+  }
+  if (requirePolicy && !files.some((f) => f.name.endsWith('.js') && f.text.includes(POLICY_MARKER))) {
+    problems.push('no built script holds the policy page; deploy the policy first (POLICY-01)');
+  }
+  for (const file of files) {
+    if (file.text.includes('CLOUDFLARE_API_TOKEN')) problems.push(`${file.name} holds the text CLOUDFLARE_API_TOKEN`);
+  }
+  return problems;
+}
+
+// The names of files that hold any of the secrets; never a value.
+export function holdsSecret(files, secrets) {
+  const real = secrets.filter((s) => typeof s === 'string' && s !== '');
+  return files.filter((f) => real.some((s) => f.text.includes(s))).map((f) => f.name);
+}
+
+// A copy of the parent's env without any CLOUDFLARE_ or CF_ key (wrangler also reads
+// CF_API_TOKEN and CF_API_KEY), plus the three keys wrangler needs. Never mutates the parent.
+export function childEnv(parentEnv, { token, accountId }) {
+  const env = {};
+  for (const [key, value] of Object.entries(parentEnv)) {
+    if (key.startsWith('CLOUDFLARE_') || key.startsWith('CF_')) continue;
+    env[key] = value;
+  }
+  env.CLOUDFLARE_API_TOKEN = token;
+  env.CLOUDFLARE_ACCOUNT_ID = accountId;
+  env.WRANGLER_SEND_METRICS = 'false';
+  return env;
+}
+
+// The one line Mark runs. -U updates an existing item, so a retry after a paste mistake does not
+// fail; the trailing -w with no value makes `security` prompt, so the secret is never on a
+// command line.
+export function setupHint(service) {
+  return `security add-generic-password -U -a "$USER" -s ${service} -w`;
+}

@@ -1,11 +1,14 @@
 // Phase 14, HOST-02: Mark's one deploy command, `npm --prefix app run deploy`.
 // Gates, suite, a build staged from the gated commit, Keychain, wrangler, then the check from
-// outside the login. It accepts no argument that skips anything. The token lives only in a local
-// variable and in the env option of wrangler's child process (D-11).
+// outside the login. It accepts no argument that skips anything: its one argument, --placeholder,
+// changes only what is uploaded (one fixed page instead of the build), never a gate, the suite,
+// the dist checks or the outside check. The token lives only in a local variable and in the env
+// option of wrangler's child process (D-11).
 //
 // Exit codes: 0 deployed and every outside line passed; 1 refused with no address shown open, or
 // wrangler deploy failed while every outside line passed; 2 an address could not be shown to be
-// behind the login.
+// behind the login (after the upload, or, from the alternates gate, before it: then nothing was
+// uploaded).
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -16,6 +19,7 @@ import {
   KEYCHAIN_TOKEN,
   MAIN_HOST,
   OUTSIDE_USER_AGENT,
+  PLACEHOLDER_HTML,
   TEAM_HOST,
   WORKERS_DEV_SUBDOMAIN,
   childEnv,
@@ -26,6 +30,7 @@ import {
   outsideTargets,
   scanDist,
   setupHint,
+  stageDigest,
   versionIdsFrom,
 } from './deploy-checks.mjs';
 
@@ -121,9 +126,11 @@ export async function runDeploy(deps = {}) {
     return 1;
   };
 
-  // 1. args: nothing is accepted.
-  if (d.argv.length > 0) return gateFail('args', `unknown argument ${d.argv[0]}`);
+  // 1. args: exactly one argument is accepted, --placeholder; any other, or more than one, is refused.
+  const placeholder = d.argv.length === 1 && d.argv[0] === '--placeholder';
+  if (d.argv.length > 0 && !placeholder) return gateFail('args', `unknown argument ${d.argv[0]}`);
   log('GATE PASS args');
+  if (placeholder) log('MODE placeholder: one fixed page, no part of the app');
 
   // 2. root.
   const top = d.exec('git', ['rev-parse', '--show-toplevel'], { cwd: d.cwd });
@@ -215,18 +222,25 @@ export async function runDeploy(deps = {}) {
     }
     log('STAGE PASS');
 
-    // 12. BUILD into the staging folder; app/dist is never read or written.
-    const built = d.spawn('npm', ['run', 'build', '--', '--outDir', path.join(stageDir, 'dist'), '--emptyOutDir'], {
-      cwd: path.join(root, 'app'),
-    });
-    if (built.error || built.status !== 0) {
-      log('BUILD FAIL the build did not finish');
-      return 1;
+    // 12. BUILD into the staging folder; app/dist is never read or written. The placeholder
+    // writes its one fixed page there instead.
+    if (placeholder) {
+      d.stage.write(stageDir, 'dist/index.html', PLACEHOLDER_HTML);
+      log('BUILD placeholder');
+    } else {
+      const built = d.spawn('npm', ['run', 'build', '--', '--outDir', path.join(stageDir, 'dist'), '--emptyOutDir'], {
+        cwd: path.join(root, 'app'),
+      });
+      if (built.error || built.status !== 0) {
+        log('BUILD FAIL the build did not finish');
+        return 1;
+      }
+      log('BUILD PASS');
     }
-    log('BUILD PASS');
 
     // DIST (POLICY-01, POLICY-02): the build must hold the policy page, name no outside address,
-    // and miss no file index.html names. Binary fonts are skipped by extension.
+    // and miss no file index.html names. Binary fonts are skipped by extension. The placeholder
+    // holds no part of the app, so it alone is checked without the policy marker.
     const distFiles = d.stage
       .list(path.join(stageDir, 'dist'))
       .filter((f) => !BINARY_FILE.test(f.name))
@@ -236,12 +250,34 @@ export async function runDeploy(deps = {}) {
       log('DIST FAIL the build has no index.html');
       return 1;
     }
-    const problems = scanDist({ indexHtml, files: distFiles, requirePolicy: true });
+    const problems = scanDist({ indexHtml, files: distFiles, requirePolicy: !placeholder });
     if (problems.length > 0) {
       for (const problem of problems) log(`DIST FAIL ${problem}`);
       return 1;
     }
     log('DIST PASS');
+
+    // DIGEST: the staged config, Worker and dist as they were checked; RECHECK compares it.
+    const digest = stageDigest(d.stage.list(stageDir));
+
+    // One request from outside, classified and logged; null when the address is closed.
+    const fingerprints = fingerprintsOf(indexHtml);
+    const checkAddress = async ({ url, kind }) => {
+      const answer = await probe(d.fetch, url);
+      const verdict = classifyOutside(answer, {
+        kind,
+        url,
+        teamHost: d.config.teamHost,
+        mainHost: d.config.mainHost,
+        fingerprints,
+      });
+      if (verdict.ok) {
+        log(`OUTSIDE PASS ${url} ${answer.status ?? answer.error}${verdict.host ? ` -> ${verdict.host}` : ''}`);
+        return null;
+      }
+      log(`OUTSIDE FAIL ${url}: ${verdict.why}`);
+      return { url, verdict };
+    };
 
     // 13. SECRETS: read at run time; print nothing the call returned.
     const secrets = {};
@@ -257,6 +293,56 @@ export async function runDeploy(deps = {}) {
     }
     const env = childEnv(d.env, { token: secrets[KEYCHAIN_TOKEN], accountId: secrets[KEYCHAIN_ACCOUNT] });
 
+    // ALTERNATES (HOST-04): the app is never the upload that creates the Worker, the one moment
+    // Cloudflare may open workers.dev. On an account with a workers.dev subdomain the Worker must
+    // already exist, and workers.dev and every version address must already answer closed.
+    const subdomain = d.config.workersDevSubdomain;
+    if (placeholder) {
+      log('SKIP alternates: the placeholder is the upload that creates the Worker');
+    } else if (typeof subdomain !== 'string') {
+      log('SKIP alternates: the account has no workers.dev subdomain');
+    } else {
+      const listing = d.exec(wrangler, ['versions', 'list', '--json'], { cwd: stageDir, env });
+      let known = [];
+      try {
+        if (listing.status !== 0) throw new Error('versions listing failed');
+        known = versionIdsFrom(listing.stdout);
+      } catch {
+        known = [];
+      }
+      if (known.length === 0) {
+        return gateFail(
+          'alternates',
+          'the Worker sprinkles could not be listed; if this is the first deploy, run npm --prefix app run deploy -- --placeholder first',
+        );
+      }
+      const open = [];
+      for (const target of outsideTargets({ mainHost: d.config.mainHost, subdomain, versionIds: known }).filter((t) => t.kind === 'other')) {
+        const failed = await checkAddress(target);
+        if (failed) open.push(failed);
+      }
+      if (open.length > 0) {
+        const first = open[0];
+        log('Check Workers & Pages > sprinkles > Settings > Domains & Routes, and the Access application.');
+        log(
+          `DEPLOY FAIL: before upload, ${first.url}: ${first.verdict.appAnswered ? 'the app answered' : 'the login could not be proven'}; nothing was uploaded`,
+        );
+        return 2;
+      }
+      log('GATE PASS alternates');
+    }
+
+    // RECHECK: right before upload the commit, the branch, the tree and the staged files must
+    // still be what the gates saw.
+    const changed = [];
+    if (git('rev-parse', 'HEAD').stdout.trim() !== commit) changed.push('the commit');
+    if (git('branch', '--show-current').stdout.trim() !== 'main') changed.push('the branch');
+    const again = git('status', '--porcelain=v1', '-z', '--untracked-files=all');
+    if (again.status !== 0 || dirtyPaths(again.stdout).length > 0) changed.push('the working tree');
+    if (stageDigest(d.stage.list(stageDir)) !== digest) changed.push('the staged files');
+    if (changed.length > 0) return gateFail('recheck', `${changed.join(' and ')} changed since the gates; nothing was uploaded`);
+    log('GATE PASS recheck');
+
     // 14. DEPLOY. From here the outside check always runs, whatever wrangler's exit.
     const deployed = d.spawn(wrangler, ['deploy'], { cwd: stageDir, env });
     deployRan = true;
@@ -266,7 +352,6 @@ export async function runDeploy(deps = {}) {
     // VERSIONS: only with a workers.dev subdomain. A listing that fails after a failed deploy is
     // a skip, not an exposure alarm; after a successful deploy it ends the run with exit 2, but
     // only after the known addresses below have been requested.
-    const subdomain = d.config.workersDevSubdomain;
     let versionIds = [];
     let versionsFailed = false;
     if (typeof subdomain === 'string') {
@@ -289,24 +374,11 @@ export async function runDeploy(deps = {}) {
     }
 
     // 15. OUTSIDE: every address the app has, whether or not the versions could be listed.
-    const assetPath = indexHtml.match(/src\s*=\s*["'](\/assets\/[^"']+\.js)["']/)?.[1];
-    const fingerprints = fingerprintsOf(indexHtml);
+    const assetPath = placeholder ? undefined : indexHtml.match(/src\s*=\s*["'](\/assets\/[^"']+\.js)["']/)?.[1];
     const outside = [];
-    for (const { url, kind } of outsideTargets({ mainHost: d.config.mainHost, subdomain, versionIds, assetPath })) {
-      const answer = await probe(d.fetch, url);
-      const verdict = classifyOutside(answer, {
-        kind,
-        url,
-        teamHost: d.config.teamHost,
-        mainHost: d.config.mainHost,
-        fingerprints,
-      });
-      if (verdict.ok) {
-        log(`OUTSIDE PASS ${url} ${answer.status ?? answer.error}${verdict.host ? ` -> ${verdict.host}` : ''}`);
-      } else {
-        log(`OUTSIDE FAIL ${url}: ${verdict.why}`);
-        outside.push({ url, verdict });
-      }
+    for (const target of outsideTargets({ mainHost: d.config.mainHost, subdomain, versionIds, assetPath })) {
+      const failed = await checkAddress(target);
+      if (failed) outside.push(failed);
     }
 
     // 16. The last line says whether the app answered or the login could not be proven.

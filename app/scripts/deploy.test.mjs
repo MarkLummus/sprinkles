@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
+import { PLACEHOLDER_HTML } from './deploy-checks.mjs';
 import { runDeploy } from './deploy.mjs';
 
 const DEPLOY_PATH = fileURLToPath(new URL('./deploy.mjs', import.meta.url));
@@ -33,6 +34,7 @@ function label(kind, cmd, args) {
     if (rest[0] === 'fetch') return 'git-fetch';
     if (rest[0] === 'rev-parse' && rest[1] === 'main') return 'git-rev-main';
     if (rest[0] === 'rev-parse' && rest[1] === 'origin/main') return 'git-rev-origin';
+    if (rest[0] === 'rev-parse' && rest[1] === 'HEAD') return 'git-rev-head';
     if (rest[0] === 'show') return 'git-show';
     return `git-${rest[0]}`;
   }
@@ -42,13 +44,26 @@ function label(kind, cmd, args) {
   return `${kind}-${cmd}`;
 }
 
+const DEFAULT_DIST = [
+  { name: 'index.html', bytes: Buffer.from('<!doctype html><title>Sprinkles</title><div id="root"></div><script type="module" src="/assets/index-abc.js"></script><link rel="stylesheet" href="/assets/index-abc.css">') },
+  { name: 'assets/index-abc.js', bytes: Buffer.from('x="Signing in leaves cookies in the browser"') },
+  { name: 'assets/index-abc.css', bytes: Buffer.from('body{background:url(/fonts/a.woff2)}') },
+  { name: 'fonts/a.woff2', bytes: Buffer.from([0, 1, 2, 3]) },
+];
+
 // A fake run in which every step passes. `over` replaces any part of it.
 function makeRun(over = {}) {
   const calls = [];
   const raw = [];
   const logs = [];
   const staged = [];
+  const files = new Map(); // the staging folder: path relative to /stage -> Buffer
   let removed = 0;
+  let listCount = 0;
+  let statusCount = 0;
+  let branchCount = 0;
+  let versionsCount = 0;
+  let atDeploy;
   const answers = over.answers ?? {};
   const fail = over.fail ?? {};
 
@@ -59,16 +74,27 @@ function makeRun(over = {}) {
     if (fail[name] !== undefined) return { status: fail[name], stdout: over.failStdout ?? '', stderr: 'FAKE-STDERR-TEXT' };
     switch (name) {
       case 'git-top': return { status: 0, stdout: '/repo\n', stderr: '' };
-      case 'git-branch': return { status: 0, stdout: `${over.branch ?? 'main'}\n`, stderr: '' };
-      case 'git-status': return { status: 0, stdout: over.porcelain ?? '', stderr: '' };
+      case 'git-branch': {
+        branchCount += 1;
+        return { status: 0, stdout: `${(branchCount > 1 ? over.recheckBranch : undefined) ?? over.branch ?? 'main'}\n`, stderr: '' };
+      }
+      case 'git-status': {
+        statusCount += 1;
+        return { status: 0, stdout: (statusCount > 1 ? over.recheckPorcelain : undefined) ?? over.porcelain ?? '', stderr: '' };
+      }
+      case 'git-rev-head': return { status: 0, stdout: `${over.headCommit ?? COMMIT}\n`, stderr: '' };
       case 'git-rev-main': return { status: 0, stdout: `${COMMIT}\n`, stderr: '' };
       case 'git-rev-origin': return { status: 0, stdout: `${over.originCommit ?? COMMIT}\n`, stderr: '' };
       case 'git-show': return { status: 0, stdout: `// ${args[args.length - 1]}\n`, stderr: '' };
       case 'git-ls-files': return { status: 0, stdout: over.tracked ?? 'app/package.json\0', stderr: '' };
       case 'secret':
         return { status: 0, stdout: `${args.includes('sprinkles-cloudflare-api-token') ? TOKEN : ACCOUNT}\n`, stderr: '' };
-      case 'versions':
+      case 'versions': {
+        versionsCount += 1;
+        const seq = over.versionsSeq?.[versionsCount - 1];
+        if (seq) return { status: seq.status, stdout: seq.stdout ?? '', stderr: '' };
         return { status: 0, stdout: over.versionsStdout ?? JSON.stringify([{ id: 'abcdef0123456789' }]), stderr: '' };
+      }
       default: return { status: 0, stdout: '', stderr: '' };
     }
   }
@@ -79,20 +105,25 @@ function makeRun(over = {}) {
     raw.push({ kind: 'spawn', cmd, args, opts });
     if (fail[name] !== undefined) return { status: fail[name] };
     if (over.onSpawn) over.onSpawn(name, { cmd, args, opts });
+    if (name === 'build') {
+      for (const f of over.distFiles ?? DEFAULT_DIST) files.set(`dist/${f.name}`, Buffer.from(f.bytes));
+    }
+    if (name === 'deploy') {
+      const dist = [...files].filter(([k]) => k.startsWith('dist/'));
+      atDeploy = { requestsBefore: requested.length, dist: dist.map(([k]) => k.slice(5)), index: dist.find(([k]) => k === 'dist/index.html')?.[1].toString('utf8') };
+    }
     return { status: 0 };
   }
 
   const stage = {
     make() { calls.push('stage-make'); return '/stage'; },
-    write(dir, rel, text) { calls.push('stage-write'); staged.push({ dir, rel, text }); },
-    list() {
+    write(dir, rel, text) { calls.push('stage-write'); staged.push({ dir, rel, text }); files.set(rel, Buffer.from(text)); },
+    list(dir) {
       calls.push('stage-list');
-      return over.distFiles ?? [
-        { name: 'index.html', bytes: Buffer.from('<!doctype html><title>Sprinkles</title><div id="root"></div><script type="module" src="/assets/index-abc.js"></script><link rel="stylesheet" href="/assets/index-abc.css">') },
-        { name: 'assets/index-abc.js', bytes: Buffer.from('x="Signing in leaves cookies in the browser"') },
-        { name: 'assets/index-abc.css', bytes: Buffer.from('body{background:url(/fonts/a.woff2)}') },
-        { name: 'fonts/a.woff2', bytes: Buffer.from([0, 1, 2, 3]) },
-      ];
+      listCount += 1;
+      if (over.onList) over.onList(listCount, files);
+      const prefix = dir === '/stage' ? '' : `${dir.slice('/stage/'.length)}/`;
+      return [...files].filter(([k]) => k.startsWith(prefix)).map(([k, bytes]) => ({ name: k.slice(prefix.length), bytes }));
     },
     remove(dir) { calls.push('stage-remove'); removed += 1; if (over.removeSpy) over.removeSpy(dir); },
   };
@@ -125,7 +156,7 @@ function makeRun(over = {}) {
     stage,
     log: (line) => logs.push(line),
   };
-  return { deps, calls, raw, logs, staged, requested, removed: () => removed };
+  return { deps, calls, raw, logs, staged, requested, removed: () => removed, atDeploy: () => atDeploy };
 }
 
 const text = (run) => run.logs.join('\n');
@@ -140,23 +171,29 @@ describe('the full chain', () => {
     expect(run.calls).toEqual([
       'git-top', 'git-branch', 'git-status', 'git-ls-files', 'git-fetch', 'git-rev-main', 'git-rev-origin',
       'keychain-check', 'keychain-check', 'tests',
-      'stage-make', 'git-show', 'stage-write', 'git-show', 'stage-write', 'build', 'stage-list',
-      'secret', 'secret', 'deploy', 'stage-remove',
+      'stage-make', 'git-show', 'stage-write', 'git-show', 'stage-write', 'build', 'stage-list', 'stage-list',
+      'secret', 'secret', 'git-rev-head', 'git-branch', 'git-status', 'stage-list', 'deploy', 'stage-remove',
     ]);
   });
 
-  it('with a subdomain, the order gains VERSIONS after the deploy and the outside check covers every address', async () => {
+  it('with a subdomain, ALTERNATES comes before the deploy and VERSIONS after it, and the outside check covers every address', async () => {
     const run = makeRun({ config: ACCT });
     expect(await runDeploy(run.deps)).toBe(0);
-    expect(run.calls.slice(-3)).toEqual(['deploy', 'versions', 'stage-remove']);
+    expect(run.calls.slice(-10)).toEqual([
+      'secret', 'secret', 'versions', 'git-rev-head', 'git-branch', 'git-status', 'stage-list', 'deploy', 'versions', 'stage-remove',
+    ]);
+    expect(text(run)).toContain('GATE PASS alternates');
+    expect(text(run)).toContain('GATE PASS recheck');
     const versions = run.raw.find((r) => label(r.kind, r.cmd, r.args) === 'versions');
     expect(versions.args).toEqual(['versions', 'list', '--json']);
     expect(versions.opts.cwd).toBe('/stage');
     expect(versions.opts.env.CLOUDFLARE_API_TOKEN).toBe(TOKEN);
     expect(run.requested.map((r) => r.url)).toEqual([
+      'https://sprinkles.acct.workers.dev/', 'https://abcdef01-sprinkles.acct.workers.dev/',
       `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`, `https://${MAIN}/assets/index-abc.js`,
       `http://${MAIN}/`, 'https://sprinkles.acct.workers.dev/', 'https://abcdef01-sprinkles.acct.workers.dev/',
     ]);
+    expect(run.atDeploy().requestsBefore).toBe(2);
     expect(run.logs.at(-1)).toBe('DEPLOY PASS');
   });
 
@@ -164,6 +201,7 @@ describe('the full chain', () => {
     const run = makeRun();
     expect(await runDeploy(run.deps)).toBe(0);
     expect(run.calls).not.toContain('versions');
+    expect(text(run)).toContain('SKIP alternates: the account has no workers.dev subdomain');
     expect(text(run)).toContain('SKIP workers.dev and version addresses: the account has no workers.dev subdomain');
     expect(run.requested.map((r) => r.url)).toEqual([
       `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`, `https://${MAIN}/assets/index-abc.js`, `http://${MAIN}/`,
@@ -190,6 +228,55 @@ describe('the full chain', () => {
     const run = makeRun();
     await runDeploy(run.deps);
     expect(run.removed()).toBe(1);
+  });
+});
+
+describe('--placeholder: the upload that creates the Worker holds nothing of the app', () => {
+  it('runs every gate and the suite, builds nothing, and uploads one fixed page', async () => {
+    const run = makeRun({ argv: ['--placeholder'], config: ACCT });
+    expect(await runDeploy(run.deps)).toBe(0);
+    expect(run.calls.slice(0, 15)).toEqual([
+      'git-top', 'git-branch', 'git-status', 'git-ls-files', 'git-fetch', 'git-rev-main', 'git-rev-origin',
+      'keychain-check', 'keychain-check', 'tests',
+      'stage-make', 'git-show', 'stage-write', 'git-show', 'stage-write',
+    ]);
+    expect(run.calls).toContain('tests');
+    expect(run.calls).not.toContain('build');
+    expect(run.atDeploy().dist).toEqual(['index.html']);
+    expect(run.atDeploy().index).toBe(PLACEHOLDER_HTML);
+    expect(text(run)).toContain('MODE placeholder: one fixed page, no part of the app');
+    expect(text(run)).toContain('BUILD placeholder');
+    expect(text(run)).toContain('SKIP alternates: the placeholder is the upload that creates the Worker');
+    expect(run.calls.slice(0, run.calls.indexOf('deploy'))).not.toContain('versions');
+    expect(run.atDeploy().requestsBefore).toBe(0);
+    expect(run.logs.at(-1)).toBe('DEPLOY PASS');
+  });
+
+  it('then runs VERSIONS and the outside check with the three main URLs and no asset path', async () => {
+    const run = makeRun({ argv: ['--placeholder'], config: ACCT });
+    await runDeploy(run.deps);
+    expect(run.calls.slice(-3)).toEqual(['deploy', 'versions', 'stage-remove']);
+    expect(run.requested.map((r) => r.url)).toEqual([
+      `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`,
+      `http://${MAIN}/`, 'https://sprinkles.acct.workers.dev/', 'https://abcdef01-sprinkles.acct.workers.dev/',
+    ]);
+  });
+
+  it('the placeholder page passes DIST although it holds no policy marker', async () => {
+    const ok = makeRun({ argv: ['--placeholder'] });
+    expect(await runDeploy(ok.deps)).toBe(0);
+    expect(text(ok)).toContain('DIST PASS');
+  });
+
+  it.each([
+    [['--placeholder', '--force']],
+    [['--dry-run']],
+    [['--placeholder', '--placeholder']],
+  ])('%j is refused at the args gate', async (argv) => {
+    const run = makeRun({ argv });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toContain('GATE FAIL args');
+    expect(run.calls).not.toContain('git-top');
   });
 });
 
@@ -331,16 +418,28 @@ describe('the outside check', () => {
 });
 
 describe('every address, and the build checked before it leaves', () => {
-  it('a workers.dev 200 gives exit 2 and says the app answered', async () => {
-    const run = makeRun({ config: ACCT, answers: { 'https://sprinkles.acct.workers.dev/': () => new Response('<div id="root"></div>', { status: 200 }) } });
+  // An address that answers closed until wrangler deploy has run, then answers open.
+  function opensAfterDeploy(over, url, open) {
+    let live = false;
+    return {
+      ...over,
+      onSpawn: (name) => { if (name === 'deploy') live = true; },
+      answers: { [url]: () => (live ? open() : new Response(null, { status: 404 })) },
+    };
+  }
+
+  it('a workers.dev 200 after the upload gives exit 2 and says the app answered', async () => {
+    const run = makeRun(opensAfterDeploy({ config: ACCT }, 'https://sprinkles.acct.workers.dev/', () => new Response('<div id="root"></div>', { status: 200 })));
     expect(await runDeploy(run.deps)).toBe(2);
+    expect(run.calls).toContain('deploy');
     expect(text(run)).toContain('OUTSIDE FAIL https://sprinkles.acct.workers.dev/');
     expect(run.logs.at(-1)).toContain('the app answered');
   });
 
-  it('a version address answering 403 gives exit 2 and says the login could not be proven', async () => {
-    const run = makeRun({ config: ACCT, answers: { 'https://abcdef01-sprinkles.acct.workers.dev/': () => new Response(null, { status: 403 }) } });
+  it('a version address answering 403 after the upload gives exit 2 and says the login could not be proven', async () => {
+    const run = makeRun(opensAfterDeploy({ config: ACCT }, 'https://abcdef01-sprinkles.acct.workers.dev/', () => new Response(null, { status: 403 })));
     expect(await runDeploy(run.deps)).toBe(2);
+    expect(run.calls).toContain('deploy');
     expect(run.logs.at(-1)).toContain('the login could not be proven');
   });
 
@@ -350,10 +449,11 @@ describe('every address, and the build checked before it leaves', () => {
   });
 
   it('wrangler deploy succeeding and the versions listing exiting 1: the known addresses are still requested, VERSIONS FAIL prints, exit 2', async () => {
-    const run = makeRun({ config: ACCT, fail: { versions: 1 } });
+    const run = makeRun({ config: ACCT, versionsSeq: [{ status: 0, stdout: JSON.stringify([{ id: 'abcdef0123456789' }]) }, { status: 1 }] });
     expect(await runDeploy(run.deps)).toBe(2);
     expect(text(run)).toContain('VERSIONS FAIL: the version addresses could not be listed');
-    const urls = run.requested.map((r) => r.url);
+    // The version address was already shown closed before the upload; after it, only the known ones.
+    const urls = run.requested.slice(run.atDeploy().requestsBefore).map((r) => r.url);
     expect(urls).toContain(`https://${MAIN}/`);
     expect(urls).toContain(`http://${MAIN}/`);
     expect(urls).toContain('https://sprinkles.acct.workers.dev/');
@@ -361,13 +461,13 @@ describe('every address, and the build checked before it leaves', () => {
   });
 
   it('a versions listing that is not the expected shape is VERSIONS FAIL too', async () => {
-    const run = makeRun({ config: ACCT, versionsStdout: '{"versions":[]}' });
+    const run = makeRun({ config: ACCT, versionsSeq: [{ status: 0, stdout: JSON.stringify([{ id: 'abcdef0123456789' }]) }, { status: 0, stdout: '{"versions":[]}' }] });
     expect(await runDeploy(run.deps)).toBe(2);
     expect(text(run)).toContain('VERSIONS FAIL');
   });
 
   it('wrangler deploy failing, the versions listing failing and every outside line passing: VERSIONS SKIP, exit 1', async () => {
-    const run = makeRun({ config: ACCT, fail: { deploy: 1, versions: 1 } });
+    const run = makeRun({ config: ACCT, fail: { deploy: 1 }, versionsSeq: [{ status: 0, stdout: JSON.stringify([{ id: 'abcdef0123456789' }]) }, { status: 1 }] });
     expect(await runDeploy(run.deps)).toBe(1);
     expect(text(run)).toContain('VERSIONS SKIP: wrangler deploy failed, so no new version was made');
     expect(text(run)).not.toContain('VERSIONS FAIL');
@@ -424,6 +524,155 @@ describe('every address, and the build checked before it leaves', () => {
     expect(run.calls).not.toContain('deploy');
     expect(text(run)).not.toContain(TOKEN);
     expect(text(run)).not.toContain(ACCOUNT);
+    expect(run.removed()).toBe(1);
+  });
+});
+
+describe('ALTERNATES: the app goes up only after the other addresses are shown closed', () => {
+  it('a Worker that cannot be listed is refused with exit 1, naming the placeholder run, and nothing is uploaded', async () => {
+    const run = makeRun({ config: ACCT, fail: { versions: 1 } });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toContain('GATE FAIL alternates');
+    expect(text(run)).toContain('-- --placeholder');
+    expect(run.calls).not.toContain('deploy');
+    expect(run.calls).not.toContain('git-rev-head');
+    expect(run.requested).toEqual([]);
+    expect(run.removed()).toBe(1);
+  });
+
+  it.each([
+    ['not the expected shape', '{"versions":[]}'],
+    ['an empty list', '[]'],
+    ['not JSON', 'Worker not found'],
+  ])('a versions listing that is %s is refused the same way', async (_name, versionsStdout) => {
+    const run = makeRun({ config: ACCT, versionsStdout });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toContain('GATE FAIL alternates');
+    expect(text(run)).toContain('-- --placeholder');
+    expect(run.calls).not.toContain('deploy');
+  });
+
+  it('lists with the staging folder as cwd and the token in the child env only', async () => {
+    const run = makeRun({ config: ACCT });
+    await runDeploy(run.deps);
+    const first = run.raw.find((r) => label(r.kind, r.cmd, r.args) === 'versions');
+    expect(first.args).toEqual(['versions', 'list', '--json']);
+    expect(first.opts.cwd).toBe('/stage');
+    expect(first.opts.env.CLOUDFLARE_API_TOKEN).toBe(TOKEN);
+    expect(text(run)).not.toContain(TOKEN);
+  });
+
+  it('workers.dev answering 200 before upload gives exit 2, says nothing was uploaded, and never deploys', async () => {
+    const run = makeRun({ config: ACCT, answers: { 'https://sprinkles.acct.workers.dev/': () => new Response('<div id="root"></div>', { status: 200 }) } });
+    expect(await runDeploy(run.deps)).toBe(2);
+    expect(text(run)).toContain('OUTSIDE FAIL https://sprinkles.acct.workers.dev/');
+    expect(run.logs.at(-1)).toContain('DEPLOY FAIL: before upload, https://sprinkles.acct.workers.dev/');
+    expect(run.logs.at(-1)).toContain('the app answered');
+    expect(run.logs.at(-1)).toContain('nothing was uploaded');
+    expect(run.calls).not.toContain('deploy');
+    expect(run.removed()).toBe(1);
+  });
+
+  it('a version address answering 403 before upload gives exit 2 and never deploys', async () => {
+    const run = makeRun({ config: ACCT, answers: { 'https://abcdef01-sprinkles.acct.workers.dev/': () => new Response(null, { status: 403 }) } });
+    expect(await runDeploy(run.deps)).toBe(2);
+    expect(run.logs.at(-1)).toContain('before upload');
+    expect(run.logs.at(-1)).toContain('the login could not be proven');
+    expect(run.logs.at(-1)).toContain('nothing was uploaded');
+    expect(run.calls).not.toContain('deploy');
+  });
+
+  it('with a null subdomain it is skipped and makes no versions call at all', async () => {
+    const run = makeRun();
+    expect(await runDeploy(run.deps)).toBe(0);
+    expect(run.calls).not.toContain('versions');
+    expect(text(run)).toContain('SKIP alternates: the account has no workers.dev subdomain');
+  });
+
+  it('does not run in placeholder mode, which is the upload that creates the Worker', async () => {
+    const run = makeRun({ argv: ['--placeholder'], config: ACCT, fail: { versions: 1 } });
+    expect(await runDeploy(run.deps)).toBe(2);
+    expect(text(run)).toContain('SKIP alternates: the placeholder is the upload that creates the Worker');
+    expect(text(run)).not.toContain('GATE FAIL alternates');
+    expect(run.calls).toContain('deploy');
+  });
+});
+
+describe('RECHECK: what was checked is what goes up', () => {
+  const refused = (run, what) => {
+    expect(text(run)).toContain('GATE FAIL recheck');
+    expect(text(run)).toContain(what);
+    expect(text(run)).toContain('nothing was uploaded');
+    expect(run.calls).not.toContain('deploy');
+    expect(run.removed()).toBe(1);
+  };
+
+  it('passes when the commit, branch, tree and staged files are unchanged', async () => {
+    const run = makeRun();
+    expect(await runDeploy(run.deps)).toBe(0);
+    expect(text(run)).toContain('GATE PASS recheck');
+  });
+
+  it('runs right before the deploy, after the secrets', async () => {
+    const run = makeRun();
+    await runDeploy(run.deps);
+    const at = (name) => run.calls.lastIndexOf(name);
+    expect(at('git-rev-head')).toBeGreaterThan(at('secret'));
+    expect(at('git-rev-head')).toBeLessThan(at('deploy'));
+  });
+
+  it('refuses when HEAD is another commit', async () => {
+    const run = makeRun({ headCommit: 'b'.repeat(40) });
+    expect(await runDeploy(run.deps)).toBe(1);
+    refused(run, 'commit');
+  });
+
+  it('refuses when the branch is no longer main', async () => {
+    const run = makeRun({ recheckBranch: 'side' });
+    expect(await runDeploy(run.deps)).toBe(1);
+    refused(run, 'branch');
+  });
+
+  it('refuses when the tree turned dirty, read untrimmed', async () => {
+    const run = makeRun({ recheckPorcelain: ' M app/src/x.js\0' });
+    expect(await runDeploy(run.deps)).toBe(1);
+    refused(run, 'working tree');
+  });
+
+  it('a change under .planning/ or .impeccable/ does not refuse', async () => {
+    const run = makeRun({ recheckPorcelain: ' M .impeccable/config.json\0?? .planning/a\0' });
+    expect(await runDeploy(run.deps)).toBe(0);
+  });
+
+  it('refuses when one byte of a staged file changed after the digest', async () => {
+    const run = makeRun({ onList: (n, files) => { if (n === 3) files.set('dist/assets/index-abc.js', Buffer.from('x="Signing in leaves cookies in the browsed"')); } });
+    expect(await runDeploy(run.deps)).toBe(1);
+    refused(run, 'staged files');
+  });
+
+  it('refuses when a file was added to the staging folder', async () => {
+    const run = makeRun({ onList: (n, files) => { if (n === 3) files.set('dist/extra.txt', Buffer.from('hi')); } });
+    expect(await runDeploy(run.deps)).toBe(1);
+    refused(run, 'staged files');
+  });
+});
+
+describe('the staging folder is removed on every path out after STAGE', () => {
+  it('after a pass', async () => {
+    const run = makeRun({ config: ACCT });
+    await runDeploy(run.deps);
+    expect(run.removed()).toBe(1);
+  });
+
+  it('after a failed wrangler deploy', async () => {
+    const run = makeRun({ fail: { deploy: 1 } });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(run.removed()).toBe(1);
+  });
+
+  it('after a throw at wrangler deploy', async () => {
+    const run = makeRun({ onSpawn: (name) => { if (name === 'deploy') throw new Error('boom'); } });
+    expect(await runDeploy(run.deps)).toBe(1);
     expect(run.removed()).toBe(1);
   });
 });

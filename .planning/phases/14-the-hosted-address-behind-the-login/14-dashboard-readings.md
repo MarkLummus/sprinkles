@@ -40,5 +40,18 @@ Open item carried to plan 14-07: Mark's Done on the Access row stands for the re
 
 First deploy: `npm --prefix app run deploy -- --placeholder`, then `npm --prefix app run deploy`. The account has the workers.dev subdomain mark-fc5, so the placeholder must create the Worker first: the deploy's alternates gate refuses the app until the Worker exists with workers.dev and Version URLs answering closed (plan 14-08).
 
+## Just before the first deploy
+
+Read by plan 14-07 at 2026-12-02T03:46:27Z from the executor's machine. Nothing in the main checkout (/Users/mark/Documents/projects/sprinkles) was changed.
+
+- Branch of the main checkout: main (`git worktree list --porcelain`, first entry: HEAD fb0736f1, branch refs/heads/main).
+- main: fb0736f1. origin/main: fb0736f1. Equal.
+- Clean result: the executor's worktree is isolated and the harness refused `git -C` into the main checkout, so `git status --porcelain=v1 -z --untracked-files=all` through dirtyPaths was not run by the executor. What it could read without git: all 519 tracked files outside .planning/ and .impeccable/ in the main checkout are byte-identical to main's tree (blob hashes compared, 0 differ). Untracked files outside those two folders are not covered by that read; the orchestrator runs the porcelain read through dirtyPaths in the main checkout before relaying the deploy.
+- Recorded subdomain: `WORKERS_DEV_SUBDOMAIN = 'mark-fc5'`, imported from the main checkout's app/scripts/deploy-checks.mjs (not undefined).
+- wrangler in the main checkout's app/node_modules: no (neither .bin/wrangler nor wrangler/package.json). Task 2 step 1 installs it.
+- Outside, no cookie: `dig +short sprinkles.marklummus.com` printed nothing, exit 0; `curl -s -o /dev/null -m 20 -A sprinkles-deploy-check/1 -w '%{http_code} %{redirect_url}' https://sprinkles.marklummus.com/` printed `000 ` with exit 6 (could not resolve host). No record yet, as expected before the first deploy.
+- Access session figures: still the open item above. Mark's Done on the Access row stands for the read-back; no figures for the policy's session or the application's session are written yet.
+- Runs to relay, from the "First deploy:" line: `npm --prefix app run deploy -- --placeholder`, then `npm --prefix app run deploy`.
+
 ## After the first deploy
 

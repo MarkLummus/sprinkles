@@ -13,7 +13,7 @@ Requirement authority is `product-requirements/04-requirements.md` (TRUST-01, UX
 
 - [ ] **HOST-01**: The maker opens Sprinkles at one fixed HTTPS address on Cloudflare from the Mac, the iPad and the iPhone: `sprinkles.marklummus.com`, a subdomain of the domain Mark already has on Cloudflare (Mark, 2026-11-29). The portfolio site at `www.marklummus.com` is not touched. A subdomain is chosen over `marklummus.com/sprinkles` because a path would share the portfolio's origin, and with it its cookies, browser storage and service worker scope.
 - [ ] **HOST-02**: The hosted app is the build of `main`, and it changes only when Mark runs one deploy command (Mark, 2026-11-29).
-- [ ] **HOST-03**: Opening or reloading any app route directly at the hosted address shows that route, and a missing file is reported as missing, never answered with the app page.
+- [x] **HOST-03**: Opening or reloading any app route directly at the hosted address shows that route, and a missing file is reported as missing, never answered with the app page.
 - [ ] **HOST-04**: No Cloudflare address for the app (the main address, workers.dev, preview and version addresses) returns any part of the app or its data to someone who is not signed in. The login exists before the first deploy.
 - [x] **HOST-05**: No secret and no local environment file is committed, and nothing secret is built into the browser bundle.
 
@@ -114,7 +114,7 @@ Filled in 2026-11-29 when the roadmap was created, and revised the same day when
 |-------------|-------|--------|
 | HOST-01 | Phase 14 | Pending |
 | HOST-02 | Phase 14 | Pending |
-| HOST-03 | Phase 14 | Pending |
+| HOST-03 | Phase 14 | Complete |
 | HOST-04 | Phase 14 | Pending |
 | HOST-05 | Phase 14 | Complete |
 | SIGN-01 | Phase 14 | Pending |

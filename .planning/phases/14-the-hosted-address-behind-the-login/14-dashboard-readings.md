@@ -15,7 +15,7 @@ Research (2026-11-30 and 12-01) saw the CNAME `custom-domains.chatgpt.site.` and
 
 | item | reading | date |
 |------|---------|------|
-| CNAME deleted | pending | |
+| CNAME deleted | yes, decision "delete" on decide-p14-sprinkles-cname, made and carried out by Mark, reported in chat 2026-12-02 (UTC); no CNAME and no A record at 1.1.1.1 at 2026-12-02T01:34:48Z | 2026-12-02 |
 | Access application 'Sprinkles' read back (one policy, Include Emails, the policy's session Same as application or 1 month, One-time PIN, application session 1 month) | pending | |
 | Configuration Rule for sprinkles.marklummus.com saved (Disable Zaraz offered: yes or no) | pending | |
 | Bot Fight Mode on or off | pending | |

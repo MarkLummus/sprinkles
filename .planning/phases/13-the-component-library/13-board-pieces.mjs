@@ -87,6 +87,40 @@ export default {
       live: [{ id: 'reading-live', rest: 0 }],
     },
     {
+      title: 'Reading layout · amendment, approved by Mark 2026-11-30',
+      cells: [2, 3, 8],
+      elements: '.sc-h1, .sc-date, .sc-steps, .sc-step, .sc-step__n, .sc-step__lead, .sc-body',
+      skips: [
+        {
+          cell: 8,
+          element: '.sc-h1, .sc-date',
+          check: 'width',
+          reason:
+            'the board sets style="padding:0;width:520px" on this .sc-read (board chrome), so the title and date line are 520 wide there and as wide as the gallery column here',
+        },
+      ],
+      notTargets: [
+        { cell: 0, reason: 'before the amendment, for comparison only (CONTRACT section 6: the "before" panels are not targets)' },
+        {
+          cell: 1,
+          reason:
+            'a bare Reading layout column with a section heading, two paragraphs and no title (board chrome style padding:0;width:600px). The library Reading layout always carries its title and date line, so decision 38 is held in place on /privacy against sketch 019 R2_Policy by 14-policy-conform.mjs (plan 14-02)',
+        },
+        {
+          cell: 4,
+          reason:
+            'a bare Reading layout column with a section heading, a paragraph, Steps and a paragraph, no title (board chrome style padding:0;width:600px). The library Reading layout always carries its title and date line, so decision 38 is held in place on /privacy against sketch 019 R2_Policy by 14-policy-conform.mjs (plan 14-02)',
+        },
+        { cell: 5, reason: 'before the amendment, for comparison only (CONTRACT section 6: the "before" panels are not targets)' },
+        { cell: 6, reason: 'before the amendment, for comparison only (CONTRACT section 6: the "before" panels are not targets)' },
+        {
+          cell: 7,
+          reason:
+            "the focused Page title is not a Tab stop, and this engine reaches focus only by Tab. Decision 40's ring clearance is measured by tests/components-ring.test.js on reading-live (plan 14-01 Task 3) and on /privacy by 14-policy-conform.mjs (plan 14-02)",
+        },
+      ],
+    },
+    {
       title: 'Announcer',
       cells: [],
     },

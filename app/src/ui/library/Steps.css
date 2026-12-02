@@ -1,0 +1,34 @@
+/* The library Steps (Phase 14). Ported from sketch 018's page-pieces.html (the amendment's rules box, CONTRACT
+   section 6, decision 39), the .asb and .sc .sc-amended ancestors dropped; every value reads a token. The
+   space between a Reading layout's paragraphs and a Steps list is ReadingLayout.css's. */
+.sc-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-width: var(--measure-prose);
+  font-family: var(--face-grotesk);
+  font-size: var(--app-notebook-size-body);
+}
+
+.sc-step {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: var(--gap-s);
+  align-items: baseline;
+}
+
+.sc-step + .sc-step {
+  margin-top: var(--gap-s);
+}
+
+.sc-step__n {
+  font-size: var(--app-notebook-size-body);
+  font-weight: 600;
+  line-height: var(--app-notebook-desc-leading);
+  font-variant-numeric: tabular-nums;
+  color: var(--app-text);
+}
+
+.sc-step__lead {
+  font-weight: 600;
+}

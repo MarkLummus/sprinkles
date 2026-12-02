@@ -9,6 +9,7 @@ import { batchCountWords } from './countWords.js';
 import { useCatalog } from './CatalogContext.jsx';
 import { useBelow724 } from './useBelowDesktop.js';
 import { heldDraftLine } from './VersionRow.jsx';
+import { TextLink } from './library/TextLink.jsx';
 
 // Home — "Active work first" (.impeccable/surfaces/route.md, Home
 // direction amendment 2026-09-20; DESIGN.md "App marks"). The outer
@@ -61,6 +62,10 @@ export function RecipeList() {
         ) : (
           <HomeBody versions={versions} batches={batches} recipes={recipes} drafts={drafts} catalog={catalog} below724={below724} />
         )}
+        {/* D-12 (sketch 019 home-link.html): the policy's one link, the library's Standalone Text link, at the foot of Home's body */}
+        <p className="home__foot">
+          <TextLink to="/privacy">Privacy and network policy</TextLink>
+        </p>
       </div>
     </div>
   );

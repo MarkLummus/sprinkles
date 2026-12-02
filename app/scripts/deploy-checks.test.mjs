@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   MAIN_HOST,
+  PLACEHOLDER_HTML,
   POLICY_MARKER,
   TEAM_HOST,
   childEnv,
@@ -342,5 +343,27 @@ describe('holdsSecret', () => {
 
   it('ignores an empty secret', () => {
     expect(holdsSecret(files, [''])).toEqual([]);
+  });
+});
+
+describe('PLACEHOLDER_HTML', () => {
+  it('is a complete document under 1 KB', () => {
+    expect(PLACEHOLDER_HTML.toLowerCase().startsWith('<!doctype html>')).toBe(true);
+    expect(PLACEHOLDER_HTML).toContain('</html>');
+    expect(Buffer.byteLength(PLACEHOLDER_HTML)).toBeLessThan(1024);
+  });
+
+  it('holds no fingerprint of the app, no script and no address', () => {
+    for (const fingerprint of fingerprintsOf(PLACEHOLDER_HTML)) expect(PLACEHOLDER_HTML).not.toContain(fingerprint);
+    expect(PLACEHOLDER_HTML).not.toContain('id="root"');
+    expect(PLACEHOLDER_HTML).not.toContain('<title>Sprinkles</title>');
+    expect(PLACEHOLDER_HTML.toLowerCase()).not.toContain('<script');
+    expect(PLACEHOLDER_HTML).not.toContain('http');
+    expect(PLACEHOLDER_HTML).not.toContain('//');
+  });
+
+  it('a dist holding only it passes scanDist with the policy check off', () => {
+    const files = [{ name: 'index.html', text: PLACEHOLDER_HTML }];
+    expect(scanDist({ indexHtml: PLACEHOLDER_HTML, files, requirePolicy: false })).toEqual([]);
   });
 });

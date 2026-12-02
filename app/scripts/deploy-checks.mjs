@@ -102,6 +102,21 @@ export function classifyOutside(answer, { kind, url, teamHost, mainHost, fingerp
 
 export const POLICY_MARKER = 'Signing in leaves cookies in the browser';
 
+// The one page `deploy --placeholder` uploads in place of the build (HOST-04): the upload that
+// creates the Worker, when Cloudflare may open workers.dev for a moment, must hold nothing of
+// the app. No script, link, image, style or address.
+export const PLACEHOLDER_HTML = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nothing here</title>
+</head>
+<body>
+<p>Nothing here.</p>
+</body>
+</html>
+`;
+
 // What a body of the app would hold: the page's own markers and every /assets/ path it names.
 export function fingerprintsOf(indexHtml) {
   const assets = [...indexHtml.matchAll(/\/assets\/[^"'\s>)]+/g)].map((m) => m[0]);

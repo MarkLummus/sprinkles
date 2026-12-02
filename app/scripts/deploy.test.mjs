@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
+import { PLACEHOLDER_HTML } from './deploy-checks.mjs';
 import { runDeploy } from './deploy.mjs';
 
 const DEPLOY_PATH = fileURLToPath(new URL('./deploy.mjs', import.meta.url));
@@ -33,6 +34,7 @@ function label(kind, cmd, args) {
     if (rest[0] === 'fetch') return 'git-fetch';
     if (rest[0] === 'rev-parse' && rest[1] === 'main') return 'git-rev-main';
     if (rest[0] === 'rev-parse' && rest[1] === 'origin/main') return 'git-rev-origin';
+    if (rest[0] === 'rev-parse' && rest[1] === 'HEAD') return 'git-rev-head';
     if (rest[0] === 'show') return 'git-show';
     return `git-${rest[0]}`;
   }
@@ -42,13 +44,23 @@ function label(kind, cmd, args) {
   return `${kind}-${cmd}`;
 }
 
+const DEFAULT_DIST = [
+  { name: 'index.html', bytes: Buffer.from('<!doctype html><title>Sprinkles</title><div id="root"></div><script type="module" src="/assets/index-abc.js"></script><link rel="stylesheet" href="/assets/index-abc.css">') },
+  { name: 'assets/index-abc.js', bytes: Buffer.from('x="Signing in leaves cookies in the browser"') },
+  { name: 'assets/index-abc.css', bytes: Buffer.from('body{background:url(/fonts/a.woff2)}') },
+  { name: 'fonts/a.woff2', bytes: Buffer.from([0, 1, 2, 3]) },
+];
+
 // A fake run in which every step passes. `over` replaces any part of it.
 function makeRun(over = {}) {
   const calls = [];
   const raw = [];
   const logs = [];
   const staged = [];
+  const files = new Map(); // the staging folder: path relative to /stage -> Buffer
   let removed = 0;
+  let listCount = 0;
+  let atDeploy;
   const answers = over.answers ?? {};
   const fail = over.fail ?? {};
 
@@ -79,20 +91,25 @@ function makeRun(over = {}) {
     raw.push({ kind: 'spawn', cmd, args, opts });
     if (fail[name] !== undefined) return { status: fail[name] };
     if (over.onSpawn) over.onSpawn(name, { cmd, args, opts });
+    if (name === 'build') {
+      for (const f of over.distFiles ?? DEFAULT_DIST) files.set(`dist/${f.name}`, Buffer.from(f.bytes));
+    }
+    if (name === 'deploy') {
+      const dist = [...files].filter(([k]) => k.startsWith('dist/'));
+      atDeploy = { dist: dist.map(([k]) => k.slice(5)), index: dist.find(([k]) => k === 'dist/index.html')?.[1].toString('utf8') };
+    }
     return { status: 0 };
   }
 
   const stage = {
     make() { calls.push('stage-make'); return '/stage'; },
-    write(dir, rel, text) { calls.push('stage-write'); staged.push({ dir, rel, text }); },
-    list() {
+    write(dir, rel, text) { calls.push('stage-write'); staged.push({ dir, rel, text }); files.set(rel, Buffer.from(text)); },
+    list(dir) {
       calls.push('stage-list');
-      return over.distFiles ?? [
-        { name: 'index.html', bytes: Buffer.from('<!doctype html><title>Sprinkles</title><div id="root"></div><script type="module" src="/assets/index-abc.js"></script><link rel="stylesheet" href="/assets/index-abc.css">') },
-        { name: 'assets/index-abc.js', bytes: Buffer.from('x="Signing in leaves cookies in the browser"') },
-        { name: 'assets/index-abc.css', bytes: Buffer.from('body{background:url(/fonts/a.woff2)}') },
-        { name: 'fonts/a.woff2', bytes: Buffer.from([0, 1, 2, 3]) },
-      ];
+      listCount += 1;
+      if (over.onList) over.onList(listCount, files);
+      const prefix = dir === '/stage' ? '' : `${dir.slice('/stage/'.length)}/`;
+      return [...files].filter(([k]) => k.startsWith(prefix)).map(([k, bytes]) => ({ name: k.slice(prefix.length), bytes }));
     },
     remove(dir) { calls.push('stage-remove'); removed += 1; if (over.removeSpy) over.removeSpy(dir); },
   };
@@ -125,7 +142,7 @@ function makeRun(over = {}) {
     stage,
     log: (line) => logs.push(line),
   };
-  return { deps, calls, raw, logs, staged, requested, removed: () => removed };
+  return { deps, calls, raw, logs, staged, requested, removed: () => removed, atDeploy: () => atDeploy };
 }
 
 const text = (run) => run.logs.join('\n');
@@ -190,6 +207,52 @@ describe('the full chain', () => {
     const run = makeRun();
     await runDeploy(run.deps);
     expect(run.removed()).toBe(1);
+  });
+});
+
+describe('--placeholder: the upload that creates the Worker holds nothing of the app', () => {
+  it('runs every gate and the suite, builds nothing, and uploads one fixed page', async () => {
+    const run = makeRun({ argv: ['--placeholder'], config: ACCT });
+    expect(await runDeploy(run.deps)).toBe(0);
+    expect(run.calls.slice(0, 15)).toEqual([
+      'git-top', 'git-branch', 'git-status', 'git-ls-files', 'git-fetch', 'git-rev-main', 'git-rev-origin',
+      'keychain-check', 'keychain-check', 'tests',
+      'stage-make', 'git-show', 'stage-write', 'git-show', 'stage-write',
+    ]);
+    expect(run.calls).toContain('tests');
+    expect(run.calls).not.toContain('build');
+    expect(run.atDeploy().dist).toEqual(['index.html']);
+    expect(run.atDeploy().index).toBe(PLACEHOLDER_HTML);
+    expect(text(run)).toContain('MODE placeholder: one fixed page, no part of the app');
+    expect(text(run)).toContain('BUILD placeholder');
+    expect(run.logs.at(-1)).toBe('DEPLOY PASS');
+  });
+
+  it('then runs VERSIONS and the outside check with the three main URLs and no asset path', async () => {
+    const run = makeRun({ argv: ['--placeholder'], config: ACCT });
+    await runDeploy(run.deps);
+    expect(run.calls.slice(-3)).toEqual(['deploy', 'versions', 'stage-remove']);
+    expect(run.requested.map((r) => r.url)).toEqual([
+      `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`,
+      `http://${MAIN}/`, 'https://sprinkles.acct.workers.dev/', 'https://abcdef01-sprinkles.acct.workers.dev/',
+    ]);
+  });
+
+  it('the placeholder page passes DIST although it holds no policy marker', async () => {
+    const ok = makeRun({ argv: ['--placeholder'] });
+    expect(await runDeploy(ok.deps)).toBe(0);
+    expect(text(ok)).toContain('DIST PASS');
+  });
+
+  it.each([
+    [['--placeholder', '--force']],
+    [['--dry-run']],
+    [['--placeholder', '--placeholder']],
+  ])('%j is refused at the args gate', async (argv) => {
+    const run = makeRun({ argv });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toContain('GATE FAIL args');
+    expect(run.calls).not.toContain('git-top');
   });
 });
 

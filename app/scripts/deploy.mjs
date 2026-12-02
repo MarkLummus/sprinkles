@@ -1,7 +1,9 @@
 // Phase 14, HOST-02: Mark's one deploy command, `npm --prefix app run deploy`.
 // Gates, suite, a build staged from the gated commit, Keychain, wrangler, then the check from
-// outside the login. It accepts no argument that skips anything. The token lives only in a local
-// variable and in the env option of wrangler's child process (D-11).
+// outside the login. It accepts no argument that skips anything: its one argument, --placeholder,
+// changes only what is uploaded (one fixed page instead of the build), never a gate, the suite,
+// the dist checks or the outside check. The token lives only in a local variable and in the env
+// option of wrangler's child process (D-11).
 //
 // Exit codes: 0 deployed and every outside line passed; 1 refused with no address shown open, or
 // wrangler deploy failed while every outside line passed; 2 an address could not be shown to be
@@ -16,6 +18,7 @@ import {
   KEYCHAIN_TOKEN,
   MAIN_HOST,
   OUTSIDE_USER_AGENT,
+  PLACEHOLDER_HTML,
   TEAM_HOST,
   WORKERS_DEV_SUBDOMAIN,
   childEnv,
@@ -121,9 +124,11 @@ export async function runDeploy(deps = {}) {
     return 1;
   };
 
-  // 1. args: nothing is accepted.
-  if (d.argv.length > 0) return gateFail('args', `unknown argument ${d.argv[0]}`);
+  // 1. args: exactly one argument is accepted, --placeholder; any other, or more than one, is refused.
+  const placeholder = d.argv.length === 1 && d.argv[0] === '--placeholder';
+  if (d.argv.length > 0 && !placeholder) return gateFail('args', `unknown argument ${d.argv[0]}`);
   log('GATE PASS args');
+  if (placeholder) log('MODE placeholder: one fixed page, no part of the app');
 
   // 2. root.
   const top = d.exec('git', ['rev-parse', '--show-toplevel'], { cwd: d.cwd });
@@ -215,18 +220,25 @@ export async function runDeploy(deps = {}) {
     }
     log('STAGE PASS');
 
-    // 12. BUILD into the staging folder; app/dist is never read or written.
-    const built = d.spawn('npm', ['run', 'build', '--', '--outDir', path.join(stageDir, 'dist'), '--emptyOutDir'], {
-      cwd: path.join(root, 'app'),
-    });
-    if (built.error || built.status !== 0) {
-      log('BUILD FAIL the build did not finish');
-      return 1;
+    // 12. BUILD into the staging folder; app/dist is never read or written. The placeholder
+    // writes its one fixed page there instead.
+    if (placeholder) {
+      d.stage.write(stageDir, 'dist/index.html', PLACEHOLDER_HTML);
+      log('BUILD placeholder');
+    } else {
+      const built = d.spawn('npm', ['run', 'build', '--', '--outDir', path.join(stageDir, 'dist'), '--emptyOutDir'], {
+        cwd: path.join(root, 'app'),
+      });
+      if (built.error || built.status !== 0) {
+        log('BUILD FAIL the build did not finish');
+        return 1;
+      }
+      log('BUILD PASS');
     }
-    log('BUILD PASS');
 
     // DIST (POLICY-01, POLICY-02): the build must hold the policy page, name no outside address,
-    // and miss no file index.html names. Binary fonts are skipped by extension.
+    // and miss no file index.html names. Binary fonts are skipped by extension. The placeholder
+    // holds no part of the app, so it alone is checked without the policy marker.
     const distFiles = d.stage
       .list(path.join(stageDir, 'dist'))
       .filter((f) => !BINARY_FILE.test(f.name))
@@ -236,7 +248,7 @@ export async function runDeploy(deps = {}) {
       log('DIST FAIL the build has no index.html');
       return 1;
     }
-    const problems = scanDist({ indexHtml, files: distFiles, requirePolicy: true });
+    const problems = scanDist({ indexHtml, files: distFiles, requirePolicy: !placeholder });
     if (problems.length > 0) {
       for (const problem of problems) log(`DIST FAIL ${problem}`);
       return 1;
@@ -289,7 +301,7 @@ export async function runDeploy(deps = {}) {
     }
 
     // 15. OUTSIDE: every address the app has, whether or not the versions could be listed.
-    const assetPath = indexHtml.match(/src\s*=\s*["'](\/assets\/[^"']+\.js)["']/)?.[1];
+    const assetPath = placeholder ? undefined : indexHtml.match(/src\s*=\s*["'](\/assets\/[^"']+\.js)["']/)?.[1];
     const fingerprints = fingerprintsOf(indexHtml);
     const outside = [];
     for (const { url, kind } of outsideTargets({ mainHost: d.config.mainHost, subdomain, versionIds, assetPath })) {

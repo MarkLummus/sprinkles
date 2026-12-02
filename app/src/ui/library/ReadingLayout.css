@@ -1,7 +1,9 @@
 /* The library Reading layout (Phase 13). Ported from sketch 018's page-pieces.html (.sc .sc-read and its
    .sc-h1, .sc-date and .sc-h2 rules), the .sc ancestor dropped; every value reads a token. The headings'
    vertical margins are written margin-block (13-03 port rule 8), so they never tie with a focused
-   heading's margin-inline. The board's .sc-bars specimen is not ported: the page draws it. */
+   heading's margin-inline. The board's .sc-bars specimen is not ported: the page draws it. Decisions 38 and 40
+   of sketch 018 (CONTRACT section 6, approved by Mark 2026-11-30) add the block space and the title's room,
+   and use no new token. */
 .sc-read {
   box-sizing: border-box;
   padding: var(--gap-page);
@@ -10,7 +12,7 @@
 }
 
 .sc-read .sc-h1 {
-  margin-block: var(--gap-s) var(--gap-hair);
+  margin-block: var(--gap-s) var(--gap-xs);
   max-width: var(--measure-prose);
 }
 
@@ -18,6 +20,12 @@
   margin: 0 0 var(--gap-l);
   font-size: var(--app-size-meta);
   color: var(--app-text-secondary);
+}
+
+.sc-read .sc-body + .sc-body,
+.sc-read .sc-body + .sc-steps,
+.sc-read .sc-steps + .sc-body {
+  margin-top: var(--gap-s);
 }
 
 .sc-read .sc-h2 {

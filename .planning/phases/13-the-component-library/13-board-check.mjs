@@ -135,8 +135,9 @@ const MEASURE = (arg) => {
   ];
   const SVG_ATTRS = ['d', 'cx', 'cy', 'r', 'x1', 'y1', 'x2', 'y2'];
   const libClasses = (el) => [...el.classList].filter((c) => c.startsWith('sc-'));
-  // The specimen helpers the page draws with cp- classes are not library elements.
-  const isLib = (el) => libClasses(el).length > 0 && !el.matches('.sc-words, .sc-bars');
+  // The specimen helpers the page draws with cp- classes are not library elements. .sc-amended is sketch 018's
+  // scoping wrapper for the amendment's rules (snapshotted 2026-11-30), not a library element.
+  const isLib = (el) => libClasses(el).length > 0 && !el.matches('.sc-words, .sc-bars, .sc-amended');
   const collapse = (s) => (s ?? '').replace(/\s+/g, ' ').trim();
 
   const libraryElements = (root, includeRoot) => {

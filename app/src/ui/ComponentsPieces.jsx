@@ -635,6 +635,23 @@ function ReadingLayoutSection() {
   );
 }
 
+// Sketch 018's "Reading layout · amendment" section (decisions 38 to 40, approved by Mark 2026-11-30): the
+// panels a page can draw, each held to its board cell. The "before" panels and the cells that need a bare
+// column are not drawn; the spec gives each its reason. Each tag is the board tag's first text node.
+function ReadingAmendmentSection() {
+  const section = 'Reading layout · amendment, approved by Mark 2026-11-30';
+  return (
+    <section className="cp-sec" data-board-sec={section}>
+      <Heading kind="block">{section}</Heading>
+      <div className="cp-row">
+        <Still section={section} index={8} tag="At rest">
+          <ReadingLayout title="Privacy and network policy" date="Changed 30 Nov 2026" />
+        </Still>
+      </div>
+    </section>
+  );
+}
+
 // The Announcer has no look, so nothing is drawn. The live cell speaks: the button writes the form channel
 // through the existing useAnnouncer, and the region the page draws beside it is what a screen reader hears.
 function AnnouncerSection() {
@@ -669,6 +686,7 @@ export function ComponentsPieces({ announce }) {
       <ResultLineSection />
       <PageNoticeSection announce={announce} />
       <ReadingLayoutSection />
+      <ReadingAmendmentSection />
       <AnnouncerSection />
     </section>
   );

@@ -15,7 +15,7 @@ Requirement authority is `product-requirements/04-requirements.md` (TRUST-01, UX
 - [ ] **HOST-02**: The hosted app is the build of `main`, and it changes only when Mark runs one deploy command (Mark, 2026-11-29).
 - [ ] **HOST-03**: Opening or reloading any app route directly at the hosted address shows that route, and a missing file is reported as missing, never answered with the app page.
 - [ ] **HOST-04**: No Cloudflare address for the app (the main address, workers.dev, preview and version addresses) returns any part of the app or its data to someone who is not signed in. The login exists before the first deploy.
-- [ ] **HOST-05**: No secret and no local environment file is committed, and nothing secret is built into the browser bundle.
+- [x] **HOST-05**: No secret and no local environment file is committed, and nothing secret is built into the browser bundle.
 
 ### Sign in
 
@@ -116,7 +116,7 @@ Filled in 2026-11-29 when the roadmap was created, and revised the same day when
 | HOST-02 | Phase 14 | Pending |
 | HOST-03 | Phase 14 | Pending |
 | HOST-04 | Phase 14 | Pending |
-| HOST-05 | Phase 14 | Pending |
+| HOST-05 | Phase 14 | Complete |
 | SIGN-01 | Phase 14 | Pending |
 | SIGN-02 | Phase 16 | Pending |
 | SIGN-03 | Phase 16 | Pending |

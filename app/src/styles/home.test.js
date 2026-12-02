@@ -255,3 +255,16 @@ describe('the loading line (03.4-13, G-03.4-1)', () => {
     expect(matches).toHaveLength(1);
   });
 });
+
+describe("the policy's foot line (Phase 14, D-12)", () => {
+  test('a top-level .home__foot rule exists and sets 32px (--gap-l) above the link by a token, none below or beside', () => {
+    const rule = rules.find((r) => r.selector === '.home__foot' && r.media === undefined);
+    expect(rule, 'expected a top-level .home__foot rule').toBeTruthy();
+    expect(rule.declarations).toMatch(/margin:\s*var\(--gap-l\)\s+0\s+0\s*;?\s*$/);
+  });
+
+  test('RecipeList.jsx renders the home__foot class exactly once — the rule is never an orphan', () => {
+    const matches = recipeListJsxSource.match(/home__foot/g) ?? [];
+    expect(matches).toHaveLength(1);
+  });
+});

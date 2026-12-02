@@ -182,7 +182,7 @@ Plans:
   4. The hosted app is the build of `main` and changes only when Mark runs the one deploy command; no secret and no local environment file is in the repository, and nothing secret is in the browser bundle
   5. The privacy and network policy, in plain words and approved by Mark, can be read in the app from the first deploy and says what is sent, where it is kept, who can read it and how everything is removed; the hosted page loads no third-party script, font, analytics or error reporter, including anything Cloudflare could add to the page
 
-**Plans:** 6/8 plans executed in 5 waves
+**Plans:** 7/8 plans executed in 5 waves
 
 Plans:
 **Wave 1**
@@ -198,7 +198,7 @@ Plans:
 - [x] 14-08-PLAN.md — the deploy's first-upload guard: the placeholder run that creates the Worker, the alternates gate that keeps the app off until workers.dev and the version addresses answer closed, and the recheck of commit, tree and staged files right before upload
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 14-06-PLAN.md — Mark's readings recorded and the latch released, the app and the placeholder dry-run offline, the seven end-of-phase device rows written and walked in WebKit first
+- [x] 14-06-PLAN.md — Mark's readings recorded and the latch released, the app and the placeholder dry-run offline, the seven end-of-phase device rows written and walked in WebKit first
 
 **Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 14-07-PLAN.md — the main checkout read as the deploy sees it, the first deploy by Mark (the placeholder first where workers.dev exists), the login confirmed from outside, the rows handed over
@@ -286,7 +286,7 @@ Phases execute in numeric order: 13 → 14 → 15 → 16 → 17 → 18. Phase 14
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
 | 13. The component library | v2.1 | 11/11 | Complete    | 2026-11-30 |
-| 14. The hosted address behind the login | v2.1 | 6/8 | In Progress | - |
+| 14. The hosted address behind the login | v2.1 | 7/8 | In Progress | - |
 | 15. Sprinkles opens with no connection | v2.1 | 0/TBD | Not started | - |
 | 16. The central store and each device's first copy | v2.1 | 0/TBD | Not started | - |
 | 17. Changes travel between the devices | v2.1 | 0/TBD | Not started | - |

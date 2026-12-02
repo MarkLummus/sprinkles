@@ -15,6 +15,7 @@ import { ReadingLayout } from './library/ReadingLayout.jsx';
 import { ResultLine } from './library/ResultLine.jsx';
 import { StateBlock } from './library/StateBlock.jsx';
 import { StatePanel } from './library/StatePanel.jsx';
+import { Steps, Step } from './library/Steps.jsx';
 import { TextLink } from './library/TextLink.jsx';
 
 const BOARD = 'page-pieces';
@@ -643,6 +644,34 @@ function ReadingAmendmentSection() {
   return (
     <section className="cp-sec" data-board-sec={section}>
       <Heading kind="block">{section}</Heading>
+      <div className="cp-row">
+        <Still section={section} index={2} tag="Steps, each led by its name">
+          <div className="cp-w640">
+            <Steps>
+              <Step lead="End the sign-in.">
+                In Cloudflare Zero Trust, go to Team &amp; Resources, then Users. Select your email and, from the Action menu, revoke its
+                session. Every device is signed out at once.
+              </Step>
+              <Step lead="Delete the central copy.">
+                In Cloudflare, go to the D1 SQL database page and select the Sprinkles database. Select Settings, then Delete, and type
+                the database&apos;s name to confirm.
+              </Step>
+              <Step lead="Clear each device.">
+                On the iPad and iPhone, open Settings, then Apps, Safari, Advanced, Website Data, and remove sprinkles.marklummus.com.
+              </Step>
+            </Steps>
+          </div>
+        </Still>
+        <Still section={section} index={3} tag="Steps without a lead">
+          <div className="cp-w640">
+            <Steps>
+              <Step>Open Settings, then Apps, then Safari.</Step>
+              <Step>Select Advanced, then Website Data.</Step>
+              <Step>Remove sprinkles.marklummus.com.</Step>
+            </Steps>
+          </div>
+        </Still>
+      </div>
       <div className="cp-row">
         <Still section={section} index={8} tag="At rest">
           <ReadingLayout title="Privacy and network policy" date="Changed 30 Nov 2026" />

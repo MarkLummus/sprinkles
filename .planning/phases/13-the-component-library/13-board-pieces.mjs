@@ -88,7 +88,7 @@ export default {
     },
     {
       title: 'Reading layout · amendment, approved by Mark 2026-11-30',
-      cells: [8],
+      cells: [2, 3, 8],
       elements: '.sc-h1, .sc-date, .sc-steps, .sc-step, .sc-step__n, .sc-step__lead, .sc-body',
       skips: [
         {

@@ -9,6 +9,10 @@ Read at 2026-12-02T01:34:26Z from the executor's machine.
 - `dig +short CNAME sprinkles.marklummus.com` printed: (nothing, an empty line), exit 0.
 - `curl -s -m 15 https://sprinkles.marklummus.com/` exit code 6 (could not resolve host); no HTTP status, no body.
 
+Read again by plan 14-06 at 2026-12-02T03:38:36Z from the executor's machine:
+
+- `dig +short CNAME sprinkles.marklummus.com` printed: (nothing, an empty line), exit 0. `dig +short A` printed nothing too. No CNAME, as since Mark deleted the chatgpt.site record.
+
 Research (2026-11-30 and 12-01) saw the CNAME `custom-domains.chatgpt.site.` and a 403 with "error code: 1014". Mark deleted that record himself (reported 2026-12-02 UTC). The baseline now is no CNAME and a host that does not resolve.
 
 ## Mark's readings
@@ -25,6 +29,16 @@ Source: Mark's notes on the done rows todo-p14-cloudflare-access-and-zone and to
 | Worker named sprinkles existed before (yes or no) | no ("no worker named sprinkles exists") | 2026-12-02 |
 | API token created (Workers Admin, Workers Routes Write on marklummus.com) | yes; name sprinkles-deploy; the review screen Mark showed listed two policies: "Entire <account> account: Workers Admin" and "marklummus.com in <account>: Workers Routes Write"; no expiration; all IP addresses allowed | 2026-12-02 |
 | Keychain items sprinkles-cloudflare-api-token and sprinkles-cloudflare-account-id exist | present, both; existence only, no value read (orchestrator at 2026-12-02T03:34:48Z; executor at 2026-12-02T03:35:30Z) | 2026-12-02 |
+
+Recorded in the deploy (plan 14-06): `WORKERS_DEV_SUBDOMAIN = 'mark-fc5'` in app/scripts/deploy-checks.mjs, from the workers.dev reading above. The deploy's `recorded` gate now passes.
+
+No Worker named sprinkles existed, so the first deploy creates it and replaces nothing.
+
+Bot Fight Mode is off, so the deploy's main-address check should see the login, not a challenge.
+
+Open item carried to plan 14-07: Mark's Done on the Access row stands for the read-back, but no figures were written for the policy's session or the application's session (1 month). Plan 14-07's read-back before the deploy confirms them.
+
+First deploy: `npm --prefix app run deploy -- --placeholder`, then `npm --prefix app run deploy`. The account has the workers.dev subdomain mark-fc5, so the placeholder must create the Worker first: the deploy's alternates gate refuses the app until the Worker exists with workers.dev and Version URLs answering closed (plan 14-08).
 
 ## After the first deploy
 

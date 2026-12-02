@@ -6,8 +6,8 @@ export const MAIN_HOST = 'sprinkles.marklummus.com';
 export const TEAM_HOST = 'mark-fc5.cloudflareaccess.com';
 
 // The account's workers.dev subdomain as Mark reads it in the dashboard, or null when the
-// account has none. Recorded in plan 14-06; the deploy refuses while it is undefined.
-export const WORKERS_DEV_SUBDOMAIN = undefined;
+// account has none. Recorded from Mark's reading of 2026-12-02 in 14-dashboard-readings.md.
+export const WORKERS_DEV_SUBDOMAIN = 'mark-fc5';
 
 export const KEYCHAIN_TOKEN = 'sprinkles-cloudflare-api-token';
 export const KEYCHAIN_ACCOUNT = 'sprinkles-cloudflare-account-id';

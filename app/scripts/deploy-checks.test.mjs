@@ -1,6 +1,19 @@
 // Tests for the pure deploy checks (Phase 14, plan 14-04). No git, Keychain or network.
 import { describe, expect, it } from 'vitest';
-import { MAIN_HOST, TEAM_HOST, childEnv, classifyOutside, dirtyPaths, setupHint } from './deploy-checks.mjs';
+import {
+  MAIN_HOST,
+  POLICY_MARKER,
+  TEAM_HOST,
+  childEnv,
+  classifyOutside,
+  dirtyPaths,
+  fingerprintsOf,
+  holdsSecret,
+  outsideTargets,
+  scanDist,
+  setupHint,
+  versionIdsFrom,
+} from './deploy-checks.mjs';
 
 const nul = (...entries) => entries.join('\0') + '\0';
 
@@ -110,5 +123,224 @@ describe('setupHint', () => {
     expect(hint).toContain(' -U ');
     expect(hint.endsWith(' -w')).toBe(true);
     expect(hint).toContain('sprinkles-cloudflare-api-token');
+  });
+});
+
+const toLogin = `https://${TEAM_HOST}/cdn-cgi/access/login/${MAIN_HOST}`;
+const addressOf = (kind) => ({
+  kind,
+  url: kind === 'http' ? `http://${MAIN_HOST}/` : 'https://sprinkles.acct.workers.dev/',
+  teamHost: TEAM_HOST,
+  mainHost: MAIN_HOST,
+  fingerprints: ['id="root"', '<title>Sprinkles</title>'],
+});
+
+describe("classifyOutside, kind 'http'", () => {
+  const classify = (answer) => classifyOutside(answer, addressOf('http'));
+
+  it.each([
+    ['a 3xx to https on the main host', { status: 301, location: `https://${MAIN_HOST}/` }],
+    ['a 3xx to https on the team host', { status: 302, location: toLogin }],
+  ])('passes %s', (_name, answer) => {
+    expect(classify(answer).ok).toBe(true);
+  });
+
+  it.each([
+    ['a 2xx', { status: 200, body: '' }],
+    ['a 3xx to http on the main host', { status: 301, location: `http://${MAIN_HOST}/x` }],
+    ["a relative Location '/' (it resolves against the http request)", { status: 301, location: '/' }],
+    ['a 3xx to another host', { status: 302, location: 'https://example.invalid/' }],
+    ['a 403', { status: 403 }],
+    ['a 503', { status: 503 }],
+    ['ENOTFOUND (the main host must resolve)', { error: 'ENOTFOUND' }],
+    ['a timeout', { error: 'TimeoutError' }],
+  ])('fails %s without throwing', (_name, answer) => {
+    const verdict = classify(answer);
+    expect(verdict.ok).toBe(false);
+    expect(typeof verdict.why).toBe('string');
+  });
+});
+
+describe("classifyOutside, kind 'other'", () => {
+  const classify = (answer) => classifyOutside(answer, addressOf('other'));
+
+  it.each([
+    ['no such host (ENOTFOUND)', { error: 'ENOTFOUND' }],
+    ['a 404 without the app', { status: 404, body: 'not found' }],
+    ['a 410 without the app', { status: 410, body: '' }],
+    ['a 3xx to https on the team host', { status: 302, location: toLogin }],
+  ])('passes %s', (_name, answer) => {
+    expect(classify(answer).ok).toBe(true);
+  });
+
+  it.each([
+    ['a 2xx', { status: 200, body: '' }],
+    ['a fingerprint in a 404 body', { status: 404, body: '<div id="root"></div>' }],
+    ['a 403 (Browser Integrity Check answers 1010 as a 403 before the Worker runs)', { status: 403 }],
+    ['a 429', { status: 429 }],
+    ['a 5xx', { status: 522 }],
+    ["a mitigated value 'challenge'", { status: 404, mitigated: 'challenge' }],
+    ['ECONNREFUSED', { error: 'ECONNREFUSED' }],
+    ['a timeout', { error: 'UND_ERR_CONNECT_TIMEOUT' }],
+    ['a 3xx to another host', { status: 302, location: 'https://example.invalid/' }],
+    ['a 3xx to http on the team host', { status: 302, location: `http://${TEAM_HOST}/` }],
+    ['a 3xx with no usable Location', { status: 302, location: null }],
+  ])('fails %s without throwing', (_name, answer) => {
+    expect(classify(answer).ok).toBe(false);
+  });
+
+  it('says "the login could not be proven" for every failure that is not the app answering', () => {
+    for (const answer of [{ status: 403 }, { status: 429 }, { status: 522 }, { error: 'ECONNREFUSED' }, { status: 404, mitigated: 'challenge' }]) {
+      const verdict = classify(answer);
+      expect(verdict.appAnswered).toBe(false);
+      expect(verdict.why).toContain('the login could not be proven');
+    }
+    expect(classify({ status: 200, body: '' }).appAnswered).toBe(true);
+  });
+});
+
+describe('outsideTargets', () => {
+  const ids = Array.from({ length: 12 }, (_, i) => `${String(i).padStart(2, '0')}abcdef-0000`);
+
+  it('lists the main URLs, http, workers.dev and one URL per version id (twelve as readily as two)', () => {
+    const targets = outsideTargets({ mainHost: MAIN_HOST, subdomain: 'acct', versionIds: ids, assetPath: '/assets/index-abc.js' });
+    expect(targets.slice(0, 5)).toEqual([
+      { url: `https://${MAIN_HOST}/`, kind: 'main' },
+      { url: `https://${MAIN_HOST}/notebook/x`, kind: 'main' },
+      { url: `https://${MAIN_HOST}/privacy`, kind: 'main' },
+      { url: `https://${MAIN_HOST}/assets/index-abc.js`, kind: 'main' },
+      { url: `http://${MAIN_HOST}/`, kind: 'http' },
+    ]);
+    expect(targets[5]).toEqual({ url: 'https://sprinkles.acct.workers.dev/', kind: 'other' });
+    expect(targets).toHaveLength(5 + 1 + 12);
+    expect(targets[6]).toEqual({ url: 'https://00abcdef-sprinkles.acct.workers.dev/', kind: 'other' });
+    expect(targets[17]).toEqual({ url: 'https://11abcdef-sprinkles.acct.workers.dev/', kind: 'other' });
+  });
+
+  it('with no versions listed still has the main, http and workers.dev addresses', () => {
+    const targets = outsideTargets({ mainHost: MAIN_HOST, subdomain: 'acct', versionIds: [], assetPath: '/assets/a.js' });
+    expect(targets.map((t) => t.kind)).toEqual(['main', 'main', 'main', 'main', 'http', 'other']);
+  });
+
+  it('with a null subdomain has the main and http addresses only', () => {
+    const targets = outsideTargets({ mainHost: MAIN_HOST, subdomain: null, versionIds: ids, assetPath: '/assets/a.js' });
+    expect(targets.map((t) => t.kind)).toEqual(['main', 'main', 'main', 'main', 'http']);
+  });
+
+  it('with no assetPath has three main URLs, not four', () => {
+    const targets = outsideTargets({ mainHost: MAIN_HOST, subdomain: null, versionIds: [], assetPath: undefined });
+    expect(targets.filter((t) => t.kind === 'main')).toHaveLength(3);
+  });
+});
+
+describe('versionIdsFrom', () => {
+  it('gives the ids of an array of objects with a string id', () => {
+    expect(versionIdsFrom(JSON.stringify([{ id: 'a1' }, { id: 'b2', extra: 1 }]))).toEqual(['a1', 'b2']);
+    const twelve = Array.from({ length: 12 }, (_, i) => ({ id: `id${i}` }));
+    expect(versionIdsFrom(JSON.stringify(twelve))).toHaveLength(12);
+  });
+
+  it('gives [] for an empty array', () => {
+    expect(versionIdsFrom('[]')).toEqual([]);
+  });
+
+  it.each([
+    ['an object', '{"id":"a"}'],
+    ['an element with no id', '[{"name":"a"}]'],
+    ['an element with a numeric id', '[{"id":7}]'],
+    ['invalid JSON', 'not json'],
+  ])('throws on %s', (_name, input) => {
+    expect(() => versionIdsFrom(input)).toThrow();
+  });
+});
+
+describe('fingerprintsOf', () => {
+  it('holds id="root", the title and every /assets/ path the page names', () => {
+    const html = '<title>Sprinkles</title><div id="root"></div><script src="/assets/index-a.js"></script><link href="/assets/index-a.css">';
+    expect(fingerprintsOf(html)).toEqual(['id="root"', '<title>Sprinkles</title>', '/assets/index-a.js', '/assets/index-a.css']);
+  });
+});
+
+describe('scanDist', () => {
+  const html = '<!doctype html><title>Sprinkles</title><div id="root"></div><script type="module" src="/assets/index-a.js"></script><link rel="stylesheet" href="/assets/index-a.css">';
+  const clean = () => ({
+    indexHtml: html,
+    requirePolicy: true,
+    files: [
+      { name: 'index.html', text: html },
+      { name: 'assets/index-a.js', text: `x="${POLICY_MARKER}"` },
+      { name: 'assets/index-a.css', text: 'a{background:url(/fonts/a.woff2)}' },
+    ],
+  });
+  const withFile = (name, text) => {
+    const input = clean();
+    input.files = input.files.map((f) => (f.name === name ? { name, text } : f));
+    return input;
+  };
+
+  it('reports nothing for a clean fixture', () => {
+    expect(scanDist(clean())).toEqual([]);
+  });
+
+  it.each([
+    ['a script src holding a scheme', '<script src="https://cdn.example/a.js"></script>'],
+    ['a link href starting //', '<link href="//cdn.example/a.css">'],
+  ])('reports %s in index.html', (_name, extra) => {
+    const input = clean();
+    input.indexHtml = html + extra;
+    expect(scanDist(input).length).toBeGreaterThan(0);
+  });
+
+  it('reports a CSS url( holding a scheme or starting //', () => {
+    expect(scanDist(withFile('assets/index-a.css', 'a{background:url(https://x.example/a.png)}')).length).toBeGreaterThan(0);
+    expect(scanDist(withFile('assets/index-a.css', "a{background:url('//x.example/a.png')}")).length).toBeGreaterThan(0);
+  });
+
+  it('reports any @import', () => {
+    expect(scanDist(withFile('assets/index-a.css', '@import "a.css";')).length).toBeGreaterThan(0);
+  });
+
+  it('reports an /assets/ path index.html names that is not in the file list', () => {
+    const input = clean();
+    input.files = input.files.filter((f) => f.name !== 'assets/index-a.css');
+    expect(scanDist(input).join('\n')).toContain('/assets/index-a.css');
+  });
+
+  it('with requirePolicy, reports a build without the policy sentence in a .js file', () => {
+    expect(scanDist(withFile('assets/index-a.js', 'x=1')).join('\n')).toContain('policy');
+    const noPolicyOk = withFile('assets/index-a.js', 'x=1');
+    noPolicyOk.requirePolicy = false;
+    expect(scanDist(noPolicyOk)).toEqual([]);
+  });
+
+  it('does not take the sentence in a CSS file for the policy page', () => {
+    const input = withFile('assets/index-a.js', 'x=1');
+    input.files = input.files.map((f) => (f.name === 'assets/index-a.css' ? { name: f.name, text: `/* ${POLICY_MARKER} */` } : f));
+    expect(scanDist(input).join('\n')).toContain('policy');
+  });
+
+  it('reports any file holding the literal CLOUDFLARE_API_TOKEN', () => {
+    expect(scanDist(withFile('assets/index-a.js', `${POLICY_MARKER} CLOUDFLARE_API_TOKEN`)).length).toBeGreaterThan(0);
+  });
+});
+
+describe('holdsSecret', () => {
+  const files = [
+    { name: 'index.html', text: '<div></div>' },
+    { name: 'assets/a.js', text: 'k="SECRET-VALUE-1"' },
+  ];
+
+  it('names a file holding a secret and never returns the value', () => {
+    const hits = holdsSecret(files, ['SECRET-VALUE-1', 'other']);
+    expect(hits).toEqual(['assets/a.js']);
+    expect(JSON.stringify(hits)).not.toContain('SECRET-VALUE-1');
+  });
+
+  it('names none for a clean set', () => {
+    expect(holdsSecret(files, ['not-there'])).toEqual([]);
+  });
+
+  it('ignores an empty secret', () => {
+    expect(holdsSecret(files, [''])).toEqual([]);
   });
 });

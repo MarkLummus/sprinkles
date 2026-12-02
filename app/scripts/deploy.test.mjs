@@ -103,6 +103,7 @@ function makeRun(over = {}) {
     const entry = answers[url] ?? answers[new URL(url).origin] ?? over.defaultAnswer;
     if (entry === undefined) {
       if (new URL(url).host === MAIN && url.startsWith('https:')) return redirect(LOGIN)();
+      if (new URL(url).host === MAIN) return redirect(`https://${MAIN}/`, 301)();
       const error = new TypeError('fetch failed');
       error.cause = { code: 'ENOTFOUND' };
       throw error;
@@ -128,6 +129,7 @@ function makeRun(over = {}) {
 }
 
 const text = (run) => run.logs.join('\n');
+const ACCT = { mainHost: MAIN, teamHost: TEAM, workersDevSubdomain: 'acct' };
 
 describe('the full chain', () => {
   it('passes with every gate and every outside line passing', async () => {
@@ -135,11 +137,36 @@ describe('the full chain', () => {
     const code = await runDeploy(run.deps);
     expect(code).toBe(0);
     expect(run.logs.at(-1)).toBe('DEPLOY PASS');
-    expect(run.calls.filter((c) => c !== 'stage-list')).toEqual([
-      'git-top', 'git-branch', 'git-status', 'git-fetch', 'git-rev-main', 'git-rev-origin',
+    expect(run.calls).toEqual([
+      'git-top', 'git-branch', 'git-status', 'git-ls-files', 'git-fetch', 'git-rev-main', 'git-rev-origin',
       'keychain-check', 'keychain-check', 'tests',
-      'stage-make', 'git-show', 'stage-write', 'git-show', 'stage-write', 'build',
+      'stage-make', 'git-show', 'stage-write', 'git-show', 'stage-write', 'build', 'stage-list',
       'secret', 'secret', 'deploy', 'stage-remove',
+    ]);
+  });
+
+  it('with a subdomain, the order gains VERSIONS after the deploy and the outside check covers every address', async () => {
+    const run = makeRun({ config: ACCT });
+    expect(await runDeploy(run.deps)).toBe(0);
+    expect(run.calls.slice(-3)).toEqual(['deploy', 'versions', 'stage-remove']);
+    const versions = run.raw.find((r) => label(r.kind, r.cmd, r.args) === 'versions');
+    expect(versions.args).toEqual(['versions', 'list', '--json']);
+    expect(versions.opts.cwd).toBe('/stage');
+    expect(versions.opts.env.CLOUDFLARE_API_TOKEN).toBe(TOKEN);
+    expect(run.requested.map((r) => r.url)).toEqual([
+      `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`, `https://${MAIN}/assets/index-abc.js`,
+      `http://${MAIN}/`, 'https://sprinkles.acct.workers.dev/', 'https://abcdef01-sprinkles.acct.workers.dev/',
+    ]);
+    expect(run.logs.at(-1)).toBe('DEPLOY PASS');
+  });
+
+  it('with a null subdomain there is no versions call and the SKIP line is printed', async () => {
+    const run = makeRun();
+    expect(await runDeploy(run.deps)).toBe(0);
+    expect(run.calls).not.toContain('versions');
+    expect(text(run)).toContain('SKIP workers.dev and version addresses: the account has no workers.dev subdomain');
+    expect(run.requested.map((r) => r.url)).toEqual([
+      `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`, `https://${MAIN}/assets/index-abc.js`, `http://${MAIN}/`,
     ]);
   });
 
@@ -300,6 +327,104 @@ describe('the outside check', () => {
     expect(await runDeploy(run.deps)).toBe(1);
     expect(text(run).match(/OUTSIDE PASS/g)).toHaveLength(3);
     expect(run.logs.at(-1)).toContain('DEPLOY FAIL');
+  });
+});
+
+describe('every address, and the build checked before it leaves', () => {
+  it('a workers.dev 200 gives exit 2 and says the app answered', async () => {
+    const run = makeRun({ config: ACCT, answers: { 'https://sprinkles.acct.workers.dev/': () => new Response('<div id="root"></div>', { status: 200 }) } });
+    expect(await runDeploy(run.deps)).toBe(2);
+    expect(text(run)).toContain('OUTSIDE FAIL https://sprinkles.acct.workers.dev/');
+    expect(run.logs.at(-1)).toContain('the app answered');
+  });
+
+  it('a version address answering 403 gives exit 2 and says the login could not be proven', async () => {
+    const run = makeRun({ config: ACCT, answers: { 'https://abcdef01-sprinkles.acct.workers.dev/': () => new Response(null, { status: 403 }) } });
+    expect(await runDeploy(run.deps)).toBe(2);
+    expect(run.logs.at(-1)).toContain('the login could not be proven');
+  });
+
+  it('the http address answering 200 gives exit 2', async () => {
+    const run = makeRun({ answers: { [`http://${MAIN}/`]: () => new Response('hello', { status: 200 }) } });
+    expect(await runDeploy(run.deps)).toBe(2);
+  });
+
+  it('wrangler deploy succeeding and the versions listing exiting 1: the known addresses are still requested, VERSIONS FAIL prints, exit 2', async () => {
+    const run = makeRun({ config: ACCT, fail: { versions: 1 } });
+    expect(await runDeploy(run.deps)).toBe(2);
+    expect(text(run)).toContain('VERSIONS FAIL: the version addresses could not be listed');
+    const urls = run.requested.map((r) => r.url);
+    expect(urls).toContain(`https://${MAIN}/`);
+    expect(urls).toContain(`http://${MAIN}/`);
+    expect(urls).toContain('https://sprinkles.acct.workers.dev/');
+    expect(urls.some((u) => u.includes('abcdef01'))).toBe(false);
+  });
+
+  it('a versions listing that is not the expected shape is VERSIONS FAIL too', async () => {
+    const run = makeRun({ config: ACCT, versionsStdout: '{"versions":[]}' });
+    expect(await runDeploy(run.deps)).toBe(2);
+    expect(text(run)).toContain('VERSIONS FAIL');
+  });
+
+  it('wrangler deploy failing, the versions listing failing and every outside line passing: VERSIONS SKIP, exit 1', async () => {
+    const run = makeRun({ config: ACCT, fail: { deploy: 1, versions: 1 } });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toContain('VERSIONS SKIP: wrangler deploy failed, so no new version was made');
+    expect(text(run)).not.toContain('VERSIONS FAIL');
+  });
+
+  it('a tracked .env file stops at the env-files gate before any fetch', async () => {
+    const run = makeRun({ tracked: 'app/package.json\0app/.env.local\0' });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toContain('GATE FAIL env-files');
+    expect(run.calls).not.toContain('git-fetch');
+  });
+
+  it('a tracked .dev.vars file stops at the env-files gate', async () => {
+    const run = makeRun({ tracked: '.dev.vars\0' });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toContain('GATE FAIL env-files');
+  });
+
+  it('a build without the policy marker stops at DIST with exit 1 before any security -w call', async () => {
+    const run = makeRun({
+      distFiles: [
+        { name: 'index.html', bytes: Buffer.from('<title>Sprinkles</title><div id="root"></div><script src="/assets/a.js"></script>') },
+        { name: 'assets/a.js', bytes: Buffer.from('x=1') },
+      ],
+    });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toContain('DIST FAIL');
+    expect(run.calls).not.toContain('secret');
+    expect(run.calls).not.toContain('deploy');
+    expect(run.removed()).toBe(1);
+  });
+
+  it('a build naming an outside address stops at DIST', async () => {
+    const run = makeRun({
+      distFiles: [
+        { name: 'index.html', bytes: Buffer.from('<script src="https://cdn.example/a.js"></script><script src="/assets/a.js"></script>') },
+        { name: 'assets/a.js', bytes: Buffer.from('x="Signing in leaves cookies in the browser"') },
+      ],
+    });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toContain('DIST FAIL');
+    expect(run.calls).not.toContain('secret');
+  });
+
+  it('a build holding the sentinel token stops before wrangler deploy, and the sentinel is in no log line', async () => {
+    const run = makeRun({
+      distFiles: [
+        { name: 'index.html', bytes: Buffer.from('<div id="root"></div><script src="/assets/a.js"></script>') },
+        { name: 'assets/a.js', bytes: Buffer.from(`x="Signing in leaves cookies in the browser"; k="${TOKEN}"`) },
+      ],
+    });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toContain('DIST FAIL the build holds a Keychain value');
+    expect(run.calls).not.toContain('deploy');
+    expect(text(run)).not.toContain(TOKEN);
+    expect(text(run)).not.toContain(ACCOUNT);
+    expect(run.removed()).toBe(1);
   });
 });
 

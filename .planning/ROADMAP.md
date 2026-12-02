@@ -182,7 +182,7 @@ Plans:
   4. The hosted app is the build of `main` and changes only when Mark runs the one deploy command; no secret and no local environment file is in the repository, and nothing secret is in the browser bundle
   5. The privacy and network policy, in plain words and approved by Mark, can be read in the app from the first deploy and says what is sent, where it is kept, who can read it and how everything is removed; the hosted page loads no third-party script, font, analytics or error reporter, including anything Cloudflare could add to the page
 
-**Plans:** 2/8 plans executed in 5 waves
+**Plans:** 4/8 plans executed in 5 waves
 
 Plans:
 **Wave 1**
@@ -190,8 +190,8 @@ Plans:
 - [x] 14-03-PLAN.md — the hosting files in app/: wrangler.jsonc (workers.dev and previews off, one custom domain), the worker-first Worker (404 for missing files, no-transform on HTML), .gitignore env lines, wrangler 4.169.0 pinned
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 14-02-PLAN.md — the policy page at /privacy with the approved words (D-22 applied) and Home's one foot link, side by side with sketch 019 in WebKit
-- [ ] 14-04-PLAN.md — Mark's one deploy command: the D-09/D-21 gates, the Keychain token in wrangler's process only, the build staged from the gated commit, the dist checks, the outside-the-login check on every address
+- [x] 14-02-PLAN.md — the policy page at /privacy with the approved words (D-22 applied) and Home's one foot link, side by side with sketch 019 in WebKit
+- [x] 14-04-PLAN.md — Mark's one deploy command: the D-09/D-21 gates, the Keychain token in wrangler's process only, the build staged from the gated commit, the dist checks, the outside-the-login check on every address
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 14-05-PLAN.md — Mark's Cloudflare steps before any Worker exists: his CNAME answer recorded (deleted by Mark, 2026-12-02) and the name checked empty, the Access application "Sprinkles" with its policy's session read back, the per-host zone rule, the scoped token in the Keychain
@@ -286,7 +286,7 @@ Phases execute in numeric order: 13 → 14 → 15 → 16 → 17 → 18. Phase 14
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
 | 13. The component library | v2.1 | 11/11 | Complete    | 2026-11-30 |
-| 14. The hosted address behind the login | v2.1 | 2/8 | In Progress | - |
+| 14. The hosted address behind the login | v2.1 | 4/8 | In Progress | - |
 | 15. Sprinkles opens with no connection | v2.1 | 0/TBD | Not started | - |
 | 16. The central store and each device's first copy | v2.1 | 0/TBD | Not started | - |
 | 17. Changes travel between the devices | v2.1 | 0/TBD | Not started | - |

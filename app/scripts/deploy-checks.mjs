@@ -74,15 +74,99 @@ export function classifyOutside(answer, { kind, url, teamHost, mainHost, fingerp
     return fails(`a ${status} with no usable Location; the login could not be proven`);
   }
   const toTeam = target !== null && target.protocol === 'https:' && target.host === teamHost;
+  const toMain = target !== null && target.protocol === 'https:' && target.host === mainHost;
+  const pass = () => ({ ok: true, appAnswered: false, host: target?.host });
+  const unproven = (detail) => fails(`${detail}; the login could not be proven`);
+  const noLogin = () => {
+    if (error) return unproven(error);
+    if (isRedirect) return unproven(`a ${status} to ${target.protocol}//${target.host}`);
+    return unproven(`status ${status}`);
+  };
+
   if (kind === 'main') {
-    if (toTeam) return { ok: true, appAnswered: false, host: target.host };
-    if (error) return fails(`${error}; the login could not be proven`);
-    if (isRedirect) {
-      return fails(`a ${status} to ${target.protocol}//${target.host}, not the login; the login could not be proven`);
-    }
-    return fails(`status ${status}, not the login; the login could not be proven`);
+    // Must positively redirect to the login: this proves the Access application is attached.
+    return toTeam ? pass() : noLogin();
+  }
+  if (kind === 'http') {
+    // Plain http must send the visitor to https, on this host or on the login.
+    return toTeam || toMain ? pass() : noLogin();
+  }
+  if (kind === 'other') {
+    // workers.dev and version addresses: no such host, a 404 or 410 without the app, or the login.
+    if (error === 'ENOTFOUND') return pass();
+    if (status === 404 || status === 410) return pass();
+    return toTeam ? pass() : noLogin();
   }
   return fails(`unknown address kind ${kind}`);
+}
+
+export const POLICY_MARKER = 'Signing in leaves cookies in the browser';
+
+// What a body of the app would hold: the page's own markers and every /assets/ path it names.
+export function fingerprintsOf(indexHtml) {
+  const assets = [...indexHtml.matchAll(/\/assets\/[^"'\s>)]+/g)].map((m) => m[0]);
+  return ['id="root"', '<title>Sprinkles</title>', ...new Set(assets)];
+}
+
+export function outsideTargets({ mainHost, subdomain, versionIds, assetPath }) {
+  const targets = ['/', '/notebook/x', '/privacy', ...(assetPath ? [assetPath] : [])].map((p) => ({
+    url: `https://${mainHost}${p}`,
+    kind: 'main',
+  }));
+  targets.push({ url: `http://${mainHost}/`, kind: 'http' });
+  if (typeof subdomain === 'string') {
+    targets.push({ url: `https://sprinkles.${subdomain}.workers.dev/`, kind: 'other' });
+    for (const id of versionIds) {
+      targets.push({ url: `https://${id.slice(0, 8)}-sprinkles.${subdomain}.workers.dev/`, kind: 'other' });
+    }
+  }
+  return targets;
+}
+
+// The ids in the stdout of `wrangler versions list --json`. Any other shape throws, so a changed
+// shape fails loudly instead of quietly skipping the version addresses.
+export function versionIdsFrom(stdout) {
+  const parsed = JSON.parse(stdout);
+  if (!Array.isArray(parsed) || parsed.some((v) => v === null || typeof v !== 'object' || typeof v.id !== 'string')) {
+    throw new Error('wrangler versions list --json did not print an array of objects with an id');
+  }
+  return parsed.map((v) => v.id);
+}
+
+const NAMES_OUTSIDE = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
+// A data: URI carries its bytes inline and names no address.
+const isOutsideAddress = (value) => NAMES_OUTSIDE.test(value.trim()) && !/^data:/i.test(value.trim());
+
+// files: [{ name, text }] named relative to the dist folder with forward slashes and no leading
+// slash. Returns the problems found; a clean build gives [].
+export function scanDist({ indexHtml, files, requirePolicy }) {
+  const problems = [];
+  for (const m of indexHtml.matchAll(/\b(?:src|href)\s*=\s*["']([^"']*)["']/gi)) {
+    if (isOutsideAddress(m[1])) problems.push(`index.html names an outside address: ${m[1]}`);
+  }
+  const names = new Set(files.map((f) => f.name));
+  for (const asset of new Set([...indexHtml.matchAll(/\/assets\/[^"'\s>)]+/g)].map((m) => m[0]))) {
+    if (!names.has(asset.slice(1))) problems.push(`index.html names ${asset}, which is not in the build`);
+  }
+  for (const file of files.filter((f) => f.name.endsWith('.css'))) {
+    for (const m of file.text.matchAll(/url\(\s*["']?([^)"']*)["']?\s*\)/gi)) {
+      if (isOutsideAddress(m[1])) problems.push(`${file.name} names an outside address: ${m[1]}`);
+    }
+    if (/@import/i.test(file.text)) problems.push(`${file.name} holds an @import`);
+  }
+  if (requirePolicy && !files.some((f) => f.name.endsWith('.js') && f.text.includes(POLICY_MARKER))) {
+    problems.push('no built script holds the policy page; deploy the policy first (POLICY-01)');
+  }
+  for (const file of files) {
+    if (file.text.includes('CLOUDFLARE_API_TOKEN')) problems.push(`${file.name} holds the text CLOUDFLARE_API_TOKEN`);
+  }
+  return problems;
+}
+
+// The names of files that hold any of the secrets; never a value.
+export function holdsSecret(files, secrets) {
+  const real = secrets.filter((s) => typeof s === 'string' && s !== '');
+  return files.filter((f) => real.some((s) => f.text.includes(s))).map((f) => f.name);
 }
 
 // A copy of the parent's env without any CLOUDFLARE_ or CF_ key (wrangler also reads

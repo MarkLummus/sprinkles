@@ -301,7 +301,7 @@ describe('the outside check', () => {
     const run = makeRun();
     await runDeploy(run.deps);
     const urls = run.requested.map((r) => r.url);
-    expect(urls).toEqual([`https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`]);
+    expect(urls.slice(0, 3)).toEqual([`https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`]);
     for (const r of run.requested) {
       expect(r.opts.redirect).toBe('manual');
       expect(r.opts.headers['user-agent']).toBe('sprinkles-deploy-check/1');
@@ -325,7 +325,7 @@ describe('the outside check', () => {
   it('wrangler failing with main still redirecting gives exit 1, and the outside lines still print', async () => {
     const run = makeRun({ fail: { deploy: 1 } });
     expect(await runDeploy(run.deps)).toBe(1);
-    expect(text(run).match(/OUTSIDE PASS/g)).toHaveLength(3);
+    expect(text(run).match(/OUTSIDE PASS/g)).toHaveLength(5);
     expect(run.logs.at(-1)).toContain('DEPLOY FAIL');
   });
 });

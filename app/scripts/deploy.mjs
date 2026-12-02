@@ -21,12 +21,17 @@ import {
   childEnv,
   classifyOutside,
   dirtyPaths,
+  fingerprintsOf,
+  holdsSecret,
+  outsideTargets,
+  scanDist,
   setupHint,
+  versionIdsFrom,
 } from './deploy-checks.mjs';
 
 const SHELL_TOKEN_NAMES = ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_API_KEY', 'CF_API_TOKEN', 'CF_API_KEY'];
-const MAIN_FINGERPRINTS = ['id="root"', '<title>Sprinkles</title>'];
-const MAIN_PATHS = ['/', '/notebook/x', '/privacy'];
+const BINARY_FILE = /\.(woff2|woff|ttf|otf)$/i;
+const ENV_FILE = /(^|\/)\.(env|dev\.vars)/;
 
 // stdout exactly as the child wrote it; a call site trims only a one-line answer.
 function realExec(cmd, args, opts = {}) {
@@ -141,6 +146,13 @@ export async function runDeploy(deps = {}) {
   }
   log('GATE PASS clean');
 
+  // 4b. env-files (HOST-05): no .env* or .dev.vars* file is tracked.
+  const tracked = git('ls-files', '-z');
+  if (tracked.status !== 0) return gateFail('env-files', 'git ls-files failed');
+  const envFiles = tracked.stdout.split('\0').filter((p) => ENV_FILE.test(p));
+  if (envFiles.length > 0) return gateFail('env-files', `tracked: ${envFiles.join(', ')}`);
+  log('GATE PASS env-files');
+
   // 5. origin: main equals origin/main after a fetch.
   const fetched = d.exec('git', ['-C', root, 'fetch', 'origin', 'main'], {
     env: { ...d.env, GIT_TERMINAL_PROMPT: '0' },
@@ -213,6 +225,24 @@ export async function runDeploy(deps = {}) {
     }
     log('BUILD PASS');
 
+    // DIST (POLICY-01, POLICY-02): the build must hold the policy page, name no outside address,
+    // and miss no file index.html names. Binary fonts are skipped by extension.
+    const distFiles = d.stage
+      .list(path.join(stageDir, 'dist'))
+      .filter((f) => !BINARY_FILE.test(f.name))
+      .map((f) => ({ name: f.name, text: Buffer.from(f.bytes).toString('utf8') }));
+    const indexHtml = distFiles.find((f) => f.name === 'index.html')?.text;
+    if (indexHtml === undefined) {
+      log('DIST FAIL the build has no index.html');
+      return 1;
+    }
+    const problems = scanDist({ indexHtml, files: distFiles, requirePolicy: true });
+    if (problems.length > 0) {
+      for (const problem of problems) log(`DIST FAIL ${problem}`);
+      return 1;
+    }
+    log('DIST PASS');
+
     // 13. SECRETS: read at run time; print nothing the call returned.
     const secrets = {};
     for (const service of [KEYCHAIN_TOKEN, KEYCHAIN_ACCOUNT]) {
@@ -220,6 +250,10 @@ export async function runDeploy(deps = {}) {
       const value = got.status === 0 ? got.stdout.trim() : '';
       if (value === '') return gateFail('secrets', `the Keychain did not give ${service} (denied, cancelled or empty)`);
       secrets[service] = value;
+    }
+    if (holdsSecret(distFiles, [secrets[KEYCHAIN_TOKEN], secrets[KEYCHAIN_ACCOUNT]]).length > 0) {
+      log('DIST FAIL the build holds a Keychain value');
+      return 1;
     }
     const env = childEnv(d.env, { token: secrets[KEYCHAIN_TOKEN], accountId: secrets[KEYCHAIN_ACCOUNT] });
 
@@ -229,20 +263,46 @@ export async function runDeploy(deps = {}) {
     const deployFailed = Boolean(deployed.error) || deployed.status !== 0;
     if (deployFailed) log(`DEPLOY wrangler deploy failed (exit ${deployed.status ?? 'none'})`);
 
-    // 15. OUTSIDE.
+    // VERSIONS: only with a workers.dev subdomain. A listing that fails after a failed deploy is
+    // a skip, not an exposure alarm; after a successful deploy it ends the run with exit 2, but
+    // only after the known addresses below have been requested.
+    const subdomain = d.config.workersDevSubdomain;
+    let versionIds = [];
+    let versionsFailed = false;
+    if (typeof subdomain === 'string') {
+      const listed = d.exec(wrangler, ['versions', 'list', '--json'], { cwd: stageDir, env });
+      try {
+        if (listed.status !== 0) throw new Error('versions listing failed');
+        versionIds = versionIdsFrom(listed.stdout);
+      } catch {
+        if (deployFailed) {
+          log('VERSIONS SKIP: wrangler deploy failed, so no new version was made');
+        } else {
+          log('VERSIONS FAIL: the version addresses could not be listed');
+          versionsFailed = true;
+        }
+      }
+    } else {
+      log(
+        "SKIP workers.dev and version addresses: the account has no workers.dev subdomain (Mark's reading, .planning/phases/14-the-hosted-address-behind-the-login/14-dashboard-readings.md)",
+      );
+    }
+
+    // 15. OUTSIDE: every address the app has, whether or not the versions could be listed.
+    const assetPath = indexHtml.match(/src\s*=\s*["'](\/assets\/[^"']+\.js)["']/)?.[1];
+    const fingerprints = fingerprintsOf(indexHtml);
     const outside = [];
-    for (const p of MAIN_PATHS) {
-      const url = `https://${d.config.mainHost}${p}`;
+    for (const { url, kind } of outsideTargets({ mainHost: d.config.mainHost, subdomain, versionIds, assetPath })) {
       const answer = await probe(d.fetch, url);
       const verdict = classifyOutside(answer, {
-        kind: 'main',
+        kind,
         url,
         teamHost: d.config.teamHost,
         mainHost: d.config.mainHost,
-        fingerprints: MAIN_FINGERPRINTS,
+        fingerprints,
       });
       if (verdict.ok) {
-        log(`OUTSIDE PASS ${url} ${answer.status} -> ${verdict.host}`);
+        log(`OUTSIDE PASS ${url} ${answer.status ?? answer.error}${verdict.host ? ` -> ${verdict.host}` : ''}`);
       } else {
         log(`OUTSIDE FAIL ${url}: ${verdict.why}`);
         outside.push({ url, verdict });
@@ -250,6 +310,11 @@ export async function runDeploy(deps = {}) {
     }
 
     // 16. The last line says whether the app answered or the login could not be proven.
+    if (outside.length === 0 && versionsFailed) {
+      log('Check Workers & Pages > sprinkles > Settings > Domains & Routes (Version URLs), and the Access application.');
+      log('DEPLOY FAIL: the login could not be proven for the version addresses (they could not be listed)');
+      return 2;
+    }
     if (outside.length > 0) {
       const first = outside[0];
       log('Check Workers & Pages > sprinkles > Settings > Domains & Routes, and the Access application.');

@@ -1,5 +1,6 @@
 // Phase 14, D-09 / D-10 / D-11 / D-21: the pure checks behind `npm --prefix app run deploy`.
 // Pure so the tests need no git, Keychain or network. Node built-ins only.
+import { createHash } from 'node:crypto';
 
 export const MAIN_HOST = 'sprinkles.marklummus.com';
 export const TEAM_HOST = 'mark-fc5.cloudflareaccess.com';
@@ -176,6 +177,20 @@ export function scanDist({ indexHtml, files, requirePolicy }) {
     if (file.text.includes('CLOUDFLARE_API_TOKEN')) problems.push(`${file.name} holds the text CLOUDFLARE_API_TOKEN`);
   }
   return problems;
+}
+
+// A sha256 hex over the staged files, entries [{ name, bytes }] taken in name order, so the same
+// files in another order give the same digest. Each name and each byte count is length-framed, so
+// no name can run into its own bytes. Taken after the dist checks and compared right before
+// upload (RECHECK): what was checked is what goes up.
+export function stageDigest(entries) {
+  const hash = createHash('sha256');
+  for (const { name, bytes } of [...entries].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
+    const body = Buffer.from(bytes);
+    hash.update(`${Buffer.byteLength(name)}:${name}\0${body.length}:`);
+    hash.update(body);
+  }
+  return hash.digest('hex');
 }
 
 // The names of files that hold any of the secrets; never a value.

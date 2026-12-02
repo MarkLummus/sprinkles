@@ -7,7 +7,8 @@
 //
 // Exit codes: 0 deployed and every outside line passed; 1 refused with no address shown open, or
 // wrangler deploy failed while every outside line passed; 2 an address could not be shown to be
-// behind the login.
+// behind the login (after the upload, or, from the alternates gate, before it: then nothing was
+// uploaded).
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -29,6 +30,7 @@ import {
   outsideTargets,
   scanDist,
   setupHint,
+  stageDigest,
   versionIdsFrom,
 } from './deploy-checks.mjs';
 
@@ -255,6 +257,28 @@ export async function runDeploy(deps = {}) {
     }
     log('DIST PASS');
 
+    // DIGEST: the staged config, Worker and dist as they were checked; RECHECK compares it.
+    const digest = stageDigest(d.stage.list(stageDir));
+
+    // One request from outside, classified and logged; null when the address is closed.
+    const fingerprints = fingerprintsOf(indexHtml);
+    const checkAddress = async ({ url, kind }) => {
+      const answer = await probe(d.fetch, url);
+      const verdict = classifyOutside(answer, {
+        kind,
+        url,
+        teamHost: d.config.teamHost,
+        mainHost: d.config.mainHost,
+        fingerprints,
+      });
+      if (verdict.ok) {
+        log(`OUTSIDE PASS ${url} ${answer.status ?? answer.error}${verdict.host ? ` -> ${verdict.host}` : ''}`);
+        return null;
+      }
+      log(`OUTSIDE FAIL ${url}: ${verdict.why}`);
+      return { url, verdict };
+    };
+
     // 13. SECRETS: read at run time; print nothing the call returned.
     const secrets = {};
     for (const service of [KEYCHAIN_TOKEN, KEYCHAIN_ACCOUNT]) {
@@ -269,6 +293,56 @@ export async function runDeploy(deps = {}) {
     }
     const env = childEnv(d.env, { token: secrets[KEYCHAIN_TOKEN], accountId: secrets[KEYCHAIN_ACCOUNT] });
 
+    // ALTERNATES (HOST-04): the app is never the upload that creates the Worker, the one moment
+    // Cloudflare may open workers.dev. On an account with a workers.dev subdomain the Worker must
+    // already exist, and workers.dev and every version address must already answer closed.
+    const subdomain = d.config.workersDevSubdomain;
+    if (placeholder) {
+      log('SKIP alternates: the placeholder is the upload that creates the Worker');
+    } else if (typeof subdomain !== 'string') {
+      log('SKIP alternates: the account has no workers.dev subdomain');
+    } else {
+      const listing = d.exec(wrangler, ['versions', 'list', '--json'], { cwd: stageDir, env });
+      let known = [];
+      try {
+        if (listing.status !== 0) throw new Error('versions listing failed');
+        known = versionIdsFrom(listing.stdout);
+      } catch {
+        known = [];
+      }
+      if (known.length === 0) {
+        return gateFail(
+          'alternates',
+          'the Worker sprinkles could not be listed; if this is the first deploy, run npm --prefix app run deploy -- --placeholder first',
+        );
+      }
+      const open = [];
+      for (const target of outsideTargets({ mainHost: d.config.mainHost, subdomain, versionIds: known }).filter((t) => t.kind === 'other')) {
+        const failed = await checkAddress(target);
+        if (failed) open.push(failed);
+      }
+      if (open.length > 0) {
+        const first = open[0];
+        log('Check Workers & Pages > sprinkles > Settings > Domains & Routes, and the Access application.');
+        log(
+          `DEPLOY FAIL: before upload, ${first.url}: ${first.verdict.appAnswered ? 'the app answered' : 'the login could not be proven'}; nothing was uploaded`,
+        );
+        return 2;
+      }
+      log('GATE PASS alternates');
+    }
+
+    // RECHECK: right before upload the commit, the branch, the tree and the staged files must
+    // still be what the gates saw.
+    const changed = [];
+    if (git('rev-parse', 'HEAD').stdout.trim() !== commit) changed.push('the commit');
+    if (git('branch', '--show-current').stdout.trim() !== 'main') changed.push('the branch');
+    const again = git('status', '--porcelain=v1', '-z', '--untracked-files=all');
+    if (again.status !== 0 || dirtyPaths(again.stdout).length > 0) changed.push('the working tree');
+    if (stageDigest(d.stage.list(stageDir)) !== digest) changed.push('the staged files');
+    if (changed.length > 0) return gateFail('recheck', `${changed.join(' and ')} changed since the gates; nothing was uploaded`);
+    log('GATE PASS recheck');
+
     // 14. DEPLOY. From here the outside check always runs, whatever wrangler's exit.
     const deployed = d.spawn(wrangler, ['deploy'], { cwd: stageDir, env });
     deployRan = true;
@@ -278,7 +352,6 @@ export async function runDeploy(deps = {}) {
     // VERSIONS: only with a workers.dev subdomain. A listing that fails after a failed deploy is
     // a skip, not an exposure alarm; after a successful deploy it ends the run with exit 2, but
     // only after the known addresses below have been requested.
-    const subdomain = d.config.workersDevSubdomain;
     let versionIds = [];
     let versionsFailed = false;
     if (typeof subdomain === 'string') {
@@ -302,23 +375,10 @@ export async function runDeploy(deps = {}) {
 
     // 15. OUTSIDE: every address the app has, whether or not the versions could be listed.
     const assetPath = placeholder ? undefined : indexHtml.match(/src\s*=\s*["'](\/assets\/[^"']+\.js)["']/)?.[1];
-    const fingerprints = fingerprintsOf(indexHtml);
     const outside = [];
-    for (const { url, kind } of outsideTargets({ mainHost: d.config.mainHost, subdomain, versionIds, assetPath })) {
-      const answer = await probe(d.fetch, url);
-      const verdict = classifyOutside(answer, {
-        kind,
-        url,
-        teamHost: d.config.teamHost,
-        mainHost: d.config.mainHost,
-        fingerprints,
-      });
-      if (verdict.ok) {
-        log(`OUTSIDE PASS ${url} ${answer.status ?? answer.error}${verdict.host ? ` -> ${verdict.host}` : ''}`);
-      } else {
-        log(`OUTSIDE FAIL ${url}: ${verdict.why}`);
-        outside.push({ url, verdict });
-      }
+    for (const target of outsideTargets({ mainHost: d.config.mainHost, subdomain, versionIds, assetPath })) {
+      const failed = await checkAddress(target);
+      if (failed) outside.push(failed);
     }
 
     // 16. The last line says whether the app answered or the login could not be proven.

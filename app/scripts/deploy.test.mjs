@@ -452,7 +452,8 @@ describe('every address, and the build checked before it leaves', () => {
     const run = makeRun({ config: ACCT, versionsSeq: [{ status: 0, stdout: JSON.stringify([{ id: 'abcdef0123456789' }]) }, { status: 1 }] });
     expect(await runDeploy(run.deps)).toBe(2);
     expect(text(run)).toContain('VERSIONS FAIL: the version addresses could not be listed');
-    const urls = run.requested.map((r) => r.url);
+    // The version address was already shown closed before the upload; after it, only the known ones.
+    const urls = run.requested.slice(run.atDeploy().requestsBefore).map((r) => r.url);
     expect(urls).toContain(`https://${MAIN}/`);
     expect(urls).toContain(`http://${MAIN}/`);
     expect(urls).toContain('https://sprinkles.acct.workers.dev/');

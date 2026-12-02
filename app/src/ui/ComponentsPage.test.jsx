@@ -350,6 +350,32 @@ describe('the /components page', () => {
     unmount();
   });
 
+  it('draws the Reading layout amendment: Steps with leads, Steps without, and the title at rest, each under its board tag', () => {
+    const { container, unmount } = mountPage();
+    const key = (i) => `page-pieces/Reading layout · amendment, approved by Mark 2026-11-30/${i}`;
+    const cell = (i) => container.querySelector(`[data-board-cell="${key(i)}"]`);
+    const tag = (i) => cell(i).closest('.cp-cell').querySelector('.cp-tag').textContent;
+
+    expect(tag(2)).toBe('Steps, each led by its name');
+    expect([...cell(2).querySelectorAll('li.sc-step')]).toHaveLength(3);
+    expect([...cell(2).querySelectorAll('.sc-step__lead')].map((lead) => lead.textContent)).toEqual([
+      'End the sign-in.',
+      'Delete the central copy.',
+      'Clear each device.',
+    ]);
+
+    expect(tag(3)).toBe('Steps without a lead');
+    expect([...cell(3).querySelectorAll('li.sc-step')]).toHaveLength(3);
+    expect(cell(3).querySelector('.sc-step__lead')).toBeNull();
+
+    expect(tag(8)).toBe('At rest');
+    expect(cell(8).querySelectorAll('.sc-h1')).toHaveLength(1);
+    expect(cell(8).querySelector('.sc-h1').textContent).toBe('Privacy and network policy');
+    expect(cell(8).querySelector('.sc-date').textContent).toBe('Changed 30 Nov 2026');
+    expect(cell(8).querySelector('a')).toBeNull();
+    unmount();
+  });
+
   it('the live State panel and Reading layout sit outside any inert stage; the live Back link is a Tab stop', () => {
     const { container, unmount } = mountPage();
     const panel = container.querySelector('[data-live="panel-live"]');

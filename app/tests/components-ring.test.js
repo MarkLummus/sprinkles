@@ -246,6 +246,33 @@ describe('/components in WebKit at 1366 (D-18, CONTRACT sections 2 to 4)', () =>
     });
   }, 60_000);
 
+  it('sketch 018 decision 40: the reading-live Page title keeps 6px under it and its focus ring stands 2px clear of the date line', async () => {
+    await withContext({ hasTouch: true }, async (context) => {
+      const page = await openComponents(context);
+      // A key press first, so :focus-visible matches the script's focus by the heuristic.
+      await page.keyboard.press('Shift');
+      const seen = await page.evaluate(() => {
+        const title = document.querySelector('[data-live="reading-live"] .sc-h1');
+        const date = document.querySelector('[data-live="reading-live"] .sc-date');
+        if (!title || !date) return { missing: true };
+        title.focus();
+        const cs = getComputedStyle(title);
+        return {
+          focused: document.activeElement === title,
+          titleBottom: title.getBoundingClientRect().bottom,
+          dateTop: date.getBoundingClientRect().top,
+          outlineOffset: parseFloat(cs.outlineOffset),
+          outlineWidth: parseFloat(cs.outlineWidth),
+        };
+      });
+      expect(seen.missing, 'reading-live has a Page title and a date line').toBeUndefined();
+      expect(seen.focused, 'the title takes focus').toBe(true);
+      expect(Math.abs(seen.dateTop - seen.titleBottom - 6), `date top ${seen.dateTop} under title bottom ${seen.titleBottom}`).toBeLessThanOrEqual(0.5);
+      const ringBottom = seen.titleBottom + seen.outlineOffset + seen.outlineWidth;
+      expect(seen.dateTop - ringBottom, `ring bottom ${ringBottom} above the date line's top ${seen.dateTop}`).toBeGreaterThanOrEqual(1.99);
+    });
+  }, 60_000);
+
   it('every live Tab stop takes its ring: rounded in the App look, square in the Sheet look, and the stops are exactly the expected set', async () => {
     await withContext({ hasTouch: true }, async (context) => {
       const page = await openComponents(context);

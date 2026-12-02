@@ -20,6 +20,7 @@ import { EntryList, EntryRow } from './EntryRow.jsx';
 import { Body } from './Body.jsx';
 import { Button } from './Button.jsx';
 import { Heading } from './Heading.jsx';
+import { Steps, Step } from './Steps.jsx';
 import { TextLink } from './TextLink.jsx';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -402,6 +403,44 @@ describe('library ReadingLayout', () => {
     expect(read.getAttribute('style')).toBeNull();
     unmount();
   });
+
+  it('keeps 6px (--gap-xs) under the Page title: the second value of the title\'s margin-block (sketch 018 decision 40)', () => {
+    const css = readFileSync(path.join(HERE, 'ReadingLayout.css'), 'utf8');
+    expect(css).toMatch(/\.sc-read \.sc-h1\s*\{[^}]*margin-block:\s*var\(--gap-s\)\s+var\(--gap-xs\);/);
+  });
+
+  it('puts 12px (--gap-s) above a paragraph after a paragraph and above a Steps list before or after one (sketch 018 decision 38)', () => {
+    const css = readFileSync(path.join(HERE, 'ReadingLayout.css'), 'utf8');
+    const rule = css.match(/([^{}]*)\{\s*margin-top:\s*var\(--gap-s\);\s*\}/);
+    expect(rule).not.toBeNull();
+    const selectors = rule[1].split(',').map((part) => part.trim());
+    expect(selectors).toEqual(['.sc-read .sc-body + .sc-body', '.sc-read .sc-body + .sc-steps', '.sc-read .sc-steps + .sc-body']);
+  });
+
+  it('renders Body, Body, Steps, Body after the back link, title and date line, in the caller\'s order', () => {
+    const { container, unmount } = mount(
+      <ReadingLayout back={<TextLink variant="back" to="/x">This device</TextLink>} title="Policy" date="Changed 30 Nov 2026">
+        <Body>One.</Body>
+        <Body>Two.</Body>
+        <Steps>
+          <Step lead="First.">Words.</Step>
+          <Step>More words.</Step>
+        </Steps>
+        <Body>Three.</Body>
+      </ReadingLayout>,
+    );
+    const read = container.querySelector('div.sc-read');
+    expect([...read.children].map((part) => `${part.tagName}${part.className ? `.${part.className}` : ''}`).map((name) => name.replace(/\.sc-ring.*$/, ''))).toEqual([
+      'A',
+      'H1.sc-h1',
+      'P.sc-date',
+      'P.sc-body',
+      'P.sc-body',
+      'OL.sc-steps',
+      'P.sc-body',
+    ]);
+    unmount();
+  });
 });
 
 describe('the composites set a heading\'s vertical margins as margin-block (13-03 port rule 8)', () => {
@@ -417,7 +456,7 @@ describe('the composites set a heading\'s vertical margins as margin-block (13-0
 });
 
 describe('the new library files', () => {
-  it.each(['Actions', 'InPlaceChoice', 'EntryRow', 'StatePanel', 'ReadingLayout'])('%s.jsx imports its own stylesheet and no store, domain or old shared control', (name) => {
+  it.each(['Actions', 'InPlaceChoice', 'EntryRow', 'StatePanel', 'ReadingLayout', 'Steps'])('%s.jsx imports its own stylesheet and no store, domain or old shared control', (name) => {
     const source = readFileSync(path.join(HERE, `${name}.jsx`), 'utf8');
     expect(source).toContain(`import './${name}.css';`);
     expect(source).not.toMatch(/from '\.\.\/\.\.\/(store|domain)/);

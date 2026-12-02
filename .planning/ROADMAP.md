@@ -182,12 +182,12 @@ Plans:
   4. The hosted app is the build of `main` and changes only when Mark runs the one deploy command; no secret and no local environment file is in the repository, and nothing secret is in the browser bundle
   5. The privacy and network policy, in plain words and approved by Mark, can be read in the app from the first deploy and says what is sent, where it is kept, who can read it and how everything is removed; the hosted page loads no third-party script, font, analytics or error reporter, including anything Cloudflare could add to the page
 
-**Plans:** 8 plans in 5 waves
+**Plans:** 2/8 plans executed in 5 waves
 
 Plans:
 **Wave 1**
-- [ ] 14-01-PLAN.md — the library amendment first (D-19): 12px between Reading-layout blocks, the Steps piece, 6px under the Page title; shown on /components and held to sketch 018 in WebKit
-- [ ] 14-03-PLAN.md — the hosting files in app/: wrangler.jsonc (workers.dev and previews off, one custom domain), the worker-first Worker (404 for missing files, no-transform on HTML), .gitignore env lines, wrangler 4.169.0 pinned
+- [x] 14-01-PLAN.md — the library amendment first (D-19): 12px between Reading-layout blocks, the Steps piece, 6px under the Page title; shown on /components and held to sketch 018 in WebKit
+- [x] 14-03-PLAN.md — the hosting files in app/: wrangler.jsonc (workers.dev and previews off, one custom domain), the worker-first Worker (404 for missing files, no-transform on HTML), .gitignore env lines, wrangler 4.169.0 pinned
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 14-02-PLAN.md — the policy page at /privacy with the approved words (D-22 applied) and Home's one foot link, side by side with sketch 019 in WebKit
@@ -286,7 +286,7 @@ Phases execute in numeric order: 13 → 14 → 15 → 16 → 17 → 18. Phase 14
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
 | 13. The component library | v2.1 | 11/11 | Complete    | 2026-11-30 |
-| 14. The hosted address behind the login | v2.1 | 0/TBD | Not started | - |
+| 14. The hosted address behind the login | v2.1 | 2/8 | In Progress | - |
 | 15. Sprinkles opens with no connection | v2.1 | 0/TBD | Not started | - |
 | 16. The central store and each device's first copy | v2.1 | 0/TBD | Not started | - |
 | 17. Changes travel between the devices | v2.1 | 0/TBD | Not started | - |

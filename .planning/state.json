@@ -1,38 +1,43 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": "v2.0 — Recipe creation",
+  "milestone": "v2.1 — Central storage and hosting on Cloudflare",
   "phases": [
     {
-      "number": "8",
-      "name": "Split the recipe page along its jobs",
+      "number": "13",
+      "name": "The component library",
       "status": "complete"
     },
     {
-      "number": "9",
-      "name": "The library and the stored shapes, plus the two places",
-      "status": "complete"
+      "number": "14",
+      "name": "The hosted address behind the login",
+      "status": "pending"
     },
     {
-      "number": "10",
-      "name": "The creation editor, without Save",
-      "status": "complete"
+      "number": "15",
+      "name": "Sprinkles opens with no connection",
+      "status": "pending"
     },
     {
-      "number": "11",
-      "name": "Steps, structure, save and print",
-      "status": "complete"
+      "number": "16",
+      "name": "The central store and each device's first copy",
+      "status": "pending"
     },
     {
-      "number": "12",
-      "name": "Showing a recipe's own scales and problems, and the whole loop",
-      "status": "in_progress"
+      "number": "17",
+      "name": "Changes travel between the devices",
+      "status": "pending"
+    },
+    {
+      "number": "18",
+      "name": "Leaving a device, and the proof on Mark's devices",
+      "status": "pending"
     }
   ],
   "next": {
     "command": "/gsd-progress --next",
     "label": "Advance to the next step",
-    "reason": "Phase 5 of 5 · 80% · executing"
+    "reason": "Phase 2 of 6 · 17% · executing"
   },
-  "updated_at": "2026-11-21T22:28:23.476Z"
+  "updated_at": "2026-12-02T01:17:42.763Z"
 }

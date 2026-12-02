@@ -182,20 +182,26 @@ Plans:
   4. The hosted app is the build of `main` and changes only when Mark runs the one deploy command; no secret and no local environment file is in the repository, and nothing secret is in the browser bundle
   5. The privacy and network policy, in plain words and approved by Mark, can be read in the app from the first deploy and says what is sent, where it is kept, who can read it and how everything is removed; the hosted page loads no third-party script, font, analytics or error reporter, including anything Cloudflare could add to the page
 
-**Plans:** 6 plans in 3 waves
+**Plans:** 8 plans in 5 waves
 
 Plans:
 **Wave 1**
 - [ ] 14-01-PLAN.md — the library amendment first (D-19): 12px between Reading-layout blocks, the Steps piece, 6px under the Page title; shown on /components and held to sketch 018 in WebKit
 - [ ] 14-03-PLAN.md — the hosting files in app/: wrangler.jsonc (workers.dev and previews off, one custom domain), the worker-first Worker (404 for missing files, no-transform on HTML), .gitignore env lines, wrangler 4.169.0 pinned
-- [ ] 14-05-PLAN.md — Mark's Cloudflare steps before any Worker exists: the CNAME decision, the Access application "Sprinkles", the per-host zone rule, the scoped token in the Keychain
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 14-02-PLAN.md — the policy page at /privacy with the approved words (D-22 applied) and Home's one foot link, side by side with sketch 019 in WebKit
-- [ ] 14-04-PLAN.md — Mark's one deploy command: the D-09/D-21 gates, the Keychain token in wrangler's process only, the dist checks, the outside-the-login check on every address
+- [ ] 14-04-PLAN.md — Mark's one deploy command: the D-09/D-21 gates, the Keychain token in wrangler's process only, the build staged from the gated commit, the dist checks, the outside-the-login check on every address
 
-**Wave 3** *(blocked on Wave 2 completion and 14-05)*
-- [ ] 14-06-PLAN.md — Mark's readings recorded, the first deploy by Mark, the login confirmed from outside, the end-of-phase device rows written and walked in WebKit first
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 14-05-PLAN.md — Mark's Cloudflare steps before any Worker exists: his CNAME answer recorded (deleted by Mark, 2026-12-02) and the name checked empty, the Access application "Sprinkles" with its policy's session read back, the per-host zone rule, the scoped token in the Keychain
+- [ ] 14-08-PLAN.md — the deploy's first-upload guard: the placeholder run that creates the Worker, the alternates gate that keeps the app off until workers.dev and the version addresses answer closed, and the recheck of commit, tree and staged files right before upload
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 14-06-PLAN.md — Mark's readings recorded and the latch released, the app and the placeholder dry-run offline, the seven end-of-phase device rows written and walked in WebKit first
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 14-07-PLAN.md — the main checkout read as the deploy sees it, the first deploy by Mark (the placeholder first where workers.dev exists), the login confirmed from outside, the rows handed over
 
 **Design gate**: Round 2. The policy page in the app: where it is reached from and how it reads (POLICY-01), composed from Round 1's components. Approved by Mark 2026-11-30 and snapshotted into `.planning/sketches/019-policy-page/`, with a library amendment (sketch 018 decisions 38 to 40) built first. Cloudflare's login page is not drawn.
 **UI hint**: yes

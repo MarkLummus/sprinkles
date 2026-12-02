@@ -518,3 +518,8 @@
     min-height: var(--touch-min);
   }
 }
+
+/* Home's one link to the policy page, 32px under the body (sketch 019 home-link.html, D-12). */
+.home__foot {
+  margin: var(--gap-l) 0 0;
+}

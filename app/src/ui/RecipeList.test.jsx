@@ -1028,3 +1028,44 @@ describe('Home below 724 with a Next version draft kept (sketch 016 CONTRACT sec
     expect(ol).not.toContain('home__row-draft');
   });
 });
+
+// D-12 (Phase 14, sketch 019 home-link.html): the policy's one link, the library's Standalone Text link,
+// stands in a line of its own after Home's body, so it is there whatever Home shows. RecipeList's own
+// markup is the loading state here (renderToStaticMarkup runs no effects); HomeBody's is the body.
+describe("Home's foot link (Phase 14, D-12)", () => {
+  const loadingMarkup = () =>
+    renderToStaticMarkup(
+      <CatalogFixture>
+        <MemoryRouter>
+          <RecipeList />
+        </MemoryRouter>
+      </CatalogFixture>,
+    );
+
+  it('holds exactly one link to /privacy, in a p.home__foot, as the library Text link in the App look', () => {
+    const markup = loadingMarkup();
+    expect(markup.match(/href="\/privacy"/g) ?? []).toHaveLength(1);
+    const foot = markup.match(/<p class="home__foot">(.*?)<\/p>/);
+    expect(foot, 'expected a p.home__foot').toBeTruthy();
+    const anchor = foot[1].match(/<a\b[^>]*>(.*?)<\/a>/);
+    expect(anchor, 'expected the link inside the foot line').toBeTruthy();
+    expect(anchor[0]).toContain('href="/privacy"');
+    expect(anchor[0]).toMatch(/class="[^"]*\bsc-link\b/);
+    expect(anchor[0]).toContain('data-look="app"');
+    expect(anchor[0]).toContain('tabindex="0"');
+    expect(anchor[1]).toBe('Privacy and network policy');
+  });
+
+  it('stands after the loading line, inside div.home, so it follows Home\'s body whatever Home shows', () => {
+    const markup = loadingMarkup();
+    expect(markup.indexOf('home__foot')).toBeGreaterThan(markup.indexOf('home__loading'));
+    expect(markup).toMatch(/<div class="home">.*home__foot.*<\/div><\/div>$/);
+  });
+
+  it("does not put the link in HomeBody, with recipes or without", () => {
+    const empty = renderBody([]);
+    expect(empty).not.toContain('/privacy');
+    const withRecipes = renderBody([makeVersion()]);
+    expect(withRecipes).not.toContain('/privacy');
+  });
+});

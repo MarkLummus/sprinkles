@@ -20,3 +20,8 @@ graphify-out/
 
 # Local site copies (a served dist) — never committed
 sites/
+
+# Hosting (Phase 14, HOST-05): local env files and wrangler's local state, never committed
+.dev.vars*
+.env*
+.wrangler/

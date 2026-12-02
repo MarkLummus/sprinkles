@@ -1,0 +1,127 @@
+// 14-03: the Worker's routing table (HOST-03, POLICY-02) over a fake ASSETS binding. Node
+// environment, no DOM. Two sweeps keep the Worker and the app in step: every route in
+// src/router.jsx with each param set to a dotted id, and every folder in public/.
+import { readdirSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import worker from './index.js';
+
+const INDEX_BODY = '<div id="root"></div>';
+const FILES = {
+  '/': { body: INDEX_BODY, type: 'text/html' },
+  '/assets/a.js': { body: 'js', type: 'text/javascript', cache: 'public, max-age=31536000, immutable' },
+  '/cached.html': { body: '<p>x</p>', type: 'text/html', cache: 'public, max-age=0, must-revalidate' },
+};
+
+const env = {
+  ASSETS: {
+    async fetch(request) {
+      const file = FILES[new URL(request.url).pathname];
+      if (!file) return new Response(null, { status: 404 });
+      const headers = { 'content-type': file.type };
+      if (file.cache) headers['cache-control'] = file.cache;
+      return new Response(file.body, { headers });
+    },
+  },
+};
+
+const call = (path, headers = {}, method = 'GET') =>
+  worker.fetch(new Request(`https://x.test${path}`, { method, headers }), env);
+
+const PAGE = { accept: 'text/html' };
+const NAV = { accept: 'text/html', 'sec-fetch-mode': 'navigate' };
+
+describe('the app page for a page request to an app route', () => {
+  it('answers GET /notebook/a/b with the app page and no-transform', async () => {
+    const r = await call('/notebook/a/b', PAGE);
+    expect(r.status).toBe(200);
+    expect(await r.text()).toBe(INDEX_BODY);
+    expect(r.headers.get('cache-control')).toContain('no-transform');
+  });
+
+  it('answers HEAD /notebook/a/b with 200', async () => {
+    expect((await call('/notebook/a/b', PAGE, 'HEAD')).status).toBe(200);
+  });
+
+  it('answers /privacy/ (trailing slash) with the app page', async () => {
+    const r = await call('/privacy/', PAGE);
+    expect(r.status).toBe(200);
+    expect(await r.text()).toBe(INDEX_BODY);
+  });
+
+  it('reloads a record id holding a dot to its route', async () => {
+    const r = await call('/notebook/olive-oil-ice-cream/imported.v1', NAV);
+    expect(r.status).toBe(200);
+    expect(await r.text()).toBe(INDEX_BODY);
+  });
+});
+
+describe('what is not a page request to an app route stays 404', () => {
+  it('answers a POST to a route with 404', async () => {
+    expect((await call('/notebook/a/b', PAGE, 'POST')).status).toBe(404);
+  });
+
+  it('answers a GET to a route with no Accept with 404', async () => {
+    expect((await call('/notebook/a/b')).status).toBe(404);
+  });
+
+  it('answers a path whose percent escape does not decode with 404', async () => {
+    expect((await call('/notebook/%E0%A4%A', PAGE)).status).toBe(404);
+  });
+});
+
+describe('a missing file is 404 whatever its shape, a navigation included', () => {
+  it.each(['/assets/nope.js', '/assets/gone', '/assets/nope.js/', '/assets/gone%2Ejs', '/fonts/gone', '/nope.png', '/nope.png/', '/.well-known/x'])(
+    'answers %s with 404',
+    async (path) => {
+      expect((await call(path, NAV)).status).toBe(404);
+    },
+  );
+
+  it('answers a hashed file of an earlier build with 404, with and without Accept text/html', async () => {
+    expect((await call('/assets/index-OLDBUILD.js')).status).toBe(404);
+    expect((await call('/assets/index-OLDBUILD.js', PAGE)).status).toBe(404);
+    expect((await call('/assets/index-OLDBUILD.js', NAV)).status).toBe(404);
+  });
+});
+
+describe('headers', () => {
+  it('passes a script through with its cache-control unchanged', async () => {
+    const r = await call('/assets/a.js');
+    expect(r.status).toBe(200);
+    expect(r.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+  });
+
+  it('adds no-transform after the cache-control an HTML asset already has', async () => {
+    const r = await call('/cached.html', PAGE);
+    expect(r.headers.get('cache-control')).toBe('public, max-age=0, must-revalidate, no-transform');
+  });
+});
+
+describe('sweeps that keep the Worker and the app in step', () => {
+  const router = readFileSync(new URL('../src/router.jsx', import.meta.url), 'utf8');
+  const routes = [...router.matchAll(/path: '([^']+)'/g)].map((m) => m[1]);
+
+  it('finds the routes declared in router.jsx', () => {
+    expect(routes.length).toBeGreaterThanOrEqual(16);
+  });
+
+  it.each(routes)('route %s with every param set to imported.v1 answers the app page', async (route) => {
+    const path = route.replace(/:[A-Za-z]+/g, 'imported.v1');
+    const r = await call(path, NAV);
+    expect(r.status).toBe(200);
+    expect(await r.text()).toBe(INDEX_BODY);
+  });
+
+  const publicFolders = readdirSync(new URL('../public', import.meta.url), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+  const folders = ['assets', ...publicFolders];
+
+  it('checks at least two folders', () => {
+    expect(folders.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it.each(folders)('a navigation to /%s/gone answers 404 (a new app/public folder joins STATIC_FOLDERS)', async (folder) => {
+    expect((await call(`/${folder}/gone`, NAV)).status).toBe(404);
+  });
+});

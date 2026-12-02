@@ -13,6 +13,7 @@ import {
   outsideTargets,
   scanDist,
   setupHint,
+  stageDigest,
   versionIdsFrom,
 } from './deploy-checks.mjs';
 
@@ -365,5 +366,38 @@ describe('PLACEHOLDER_HTML', () => {
   it('a dist holding only it passes scanDist with the policy check off', () => {
     const files = [{ name: 'index.html', text: PLACEHOLDER_HTML }];
     expect(scanDist({ indexHtml: PLACEHOLDER_HTML, files, requirePolicy: false })).toEqual([]);
+  });
+});
+
+describe('stageDigest', () => {
+  const a = { name: 'wrangler.jsonc', bytes: Buffer.from('{}') };
+  const b = { name: 'worker/index.js', bytes: Buffer.from('export default {}') };
+  const c = { name: 'dist/index.html', bytes: Buffer.from('<p>x</p>') };
+
+  it('is a sha256 hex string', () => {
+    expect(stageDigest([a, b, c])).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('gives the same digest for the same entries in another order', () => {
+    expect(stageDigest([c, a, b])).toBe(stageDigest([a, b, c]));
+  });
+
+  it('changes when one byte changes', () => {
+    const changed = { ...c, bytes: Buffer.from('<p>y</p>') };
+    expect(stageDigest([a, b, changed])).not.toBe(stageDigest([a, b, c]));
+  });
+
+  it('changes when a file is renamed', () => {
+    expect(stageDigest([a, b, { ...c, name: 'dist/other.html' }])).not.toBe(stageDigest([a, b, c]));
+  });
+
+  it('changes when a file is added', () => {
+    expect(stageDigest([a, b, c, { name: 'dist/extra.txt', bytes: Buffer.from('') }])).not.toBe(stageDigest([a, b, c]));
+  });
+
+  it('does not confuse where one name ends and its bytes begin', () => {
+    const one = [{ name: 'ab', bytes: Buffer.from('c') }];
+    const two = [{ name: 'a', bytes: Buffer.from('bc') }];
+    expect(stageDigest(one)).not.toBe(stageDigest(two));
   });
 });

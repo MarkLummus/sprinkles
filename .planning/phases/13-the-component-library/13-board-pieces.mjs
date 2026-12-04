@@ -4,6 +4,18 @@
 export default {
   board: '.planning/sketches/018-control-library/page-pieces.html',
   stem: 'page-pieces',
+  // Phase 14.1 D-10: the /components Steps specimens quote the policy's step 3, whose host moved to
+  // sprinkl.es (D-07, Mark 2026-12-03). Sketch 018 stays as approved, so its words are substituted before
+  // measuring, as D-09 does for sketch 019. The count is how many times the board says the old host.
+  words: [
+    {
+      from: 'sprinkles.marklummus.com',
+      to: 'sprinkl.es',
+      count: 4,
+      reason:
+        "Phase 14.1 D-10: the /components Steps specimens quote the policy's step 3, whose host moved to sprinkl.es (D-07, Mark 2026-12-03); sketch 018 stays as approved, so its words are substituted before measuring, as D-09 does for sketch 019",
+    },
+  ],
   sections: [
     {
       title: 'Heading',

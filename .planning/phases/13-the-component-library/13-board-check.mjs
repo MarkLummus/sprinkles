@@ -12,6 +12,12 @@
 // self-tests (a) and (b)) and plan 13-11 (live hover, pressed and focus, self-test (c), --complete and
 // --evidence).
 //
+// A spec may carry `words: [{ from, to, count, reason }]` (Phase 14.1, D-10): after a board page has loaded
+// and before anything on it is measured, each `from` is counted in the page's text nodes; when it is there
+// exactly `count` times it is replaced by `to` in those text nodes (never textContent or innerHTML, so
+// elements and classes stay), and the line NOTE words <stem>: "<from>" -> "<to>" in <count> places: <reason>
+// is printed; otherwise the line FAIL spec <stem> board words moved: ... stops the run.
+//
 // Output lines: PASS <stem> "<title>" #<i> <tag>; PASS live <id> <state>; PASS selftest ...;
 // NOTE skip ...; NOTE selftest live ...; FAIL ...; the last line is BOARD PASS <n> cells, <m> live, else
 // BOARD FAIL. The build is read from PROBE_DIST and never written; no Vite server is started; the
@@ -114,6 +120,15 @@ for (const file of SPEC_FILES) {
       }
     }
   }
+  (spec.words ?? []).forEach((word, i) => {
+    const valid =
+      typeof word.from === 'string' && word.from !== '' && typeof word.to === 'string' &&
+      Number.isInteger(word.count) && word.count >= 1 && typeof word.reason === 'string' && word.reason !== '';
+    if (!valid) {
+      out(`FAIL spec ${spec.stem}: words entry ${i} needs from, to, count and reason`);
+      process.exit(1);
+    }
+  });
   specs.push(spec);
 }
 
@@ -377,6 +392,26 @@ for (const spec of specs) {
   const page = await stillContext.newPage();
   await page.goto(url, { waitUntil: 'load' });
   await barrier(page, url, false);
+  for (const word of spec.words ?? []) {
+    const found = await page.evaluate((from) => {
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      let n = 0;
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) n += node.nodeValue.split(from).length - 1;
+      return n;
+    }, word.from);
+    if (found !== word.count) {
+      out(`FAIL spec ${spec.stem} board words moved: "${word.from}" found ${found}, expected ${word.count}`);
+      await finish(true);
+    }
+    await page.evaluate(([from, to]) => {
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) nodes.push(node);
+      for (const node of nodes) if (node.nodeValue.includes(from)) node.nodeValue = node.nodeValue.replaceAll(from, to);
+    }, [word.from, word.to]);
+    await frames(page);
+    out(`NOTE words ${spec.stem}: "${word.from}" -> "${word.to}" in ${word.count} places: ${word.reason}`);
+  }
   boardPages.set(spec.stem, page);
 }
 

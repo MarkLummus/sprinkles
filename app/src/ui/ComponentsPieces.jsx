@@ -657,7 +657,7 @@ function ReadingAmendmentSection() {
                 the database&apos;s name to confirm.
               </Step>
               <Step lead="Clear each device.">
-                On the iPad and iPhone, open Settings, then Apps, Safari, Advanced, Website Data, and remove sprinkles.marklummus.com.
+                On the iPad and iPhone, open Settings, then Apps, Safari, Advanced, Website Data, and remove sprinkl.es.
               </Step>
             </Steps>
           </div>
@@ -667,7 +667,7 @@ function ReadingAmendmentSection() {
             <Steps>
               <Step>Open Settings, then Apps, then Safari.</Step>
               <Step>Select Advanced, then Website Data.</Step>
-              <Step>Remove sprinkles.marklummus.com.</Step>
+              <Step>Remove sprinkl.es.</Step>
             </Steps>
           </div>
         </Still>

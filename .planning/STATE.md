@@ -6,16 +6,16 @@ current_phase: 14
 current_phase_name: The hosted address behind the login
 status: executing
 stopped_at: Phase 14 context gathered
-last_updated: "2026-12-02T01:31:49.637Z"
+last_updated: "2026-12-04T01:44:32.766Z"
 last_activity: 2026-12-01
 last_activity_desc: Phase 14 execution started
-state_head: cdff0dbea5f261b044a7e3d9ed6a890ccec85340
+state_head: fbf21e3fc22d591c6930f8ba85f2f5fb7a4117b1
 progress:
-  total_phases: 6
+  total_phases: 7
   completed_phases: 1
   total_plans: 19
-  completed_plans: 11
-  percent: 17
+  completed_plans: 19
+  percent: 14
 ---
 
 # Project State
@@ -34,7 +34,7 @@ Plan: 1 of 8
 Status: Executing Phase 14
 Last activity: 2026-12-01 — Phase 14 execution started
 
-Progress: [██░░░░░░░░] 17%
+Progress: [█░░░░░░░░░] 14%
 
 
 ## Performance Metrics
@@ -323,6 +323,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 - v2.1 roadmap created (2026-11-29): Phase 13 The hosted address behind the login, Phase 14 Sprinkles opens with no connection, Phase 15 The central store and each device's first copy, Phase 16 Changes travel between the devices, Phase 17 Leaving a device, and the proof on Mark's devices. Numbering continues from v2.0's Phase 12. The offline shell is placed before the central store, for Mark to confirm or change
 - v2.1 roadmap revised (2026-11-29), before approval: Mark brought the shared component library into the milestone as a new first phase, so Phase 13 is The component library (COMP-01 to COMP-04) and the five other phases moved to 14 to 18 with their names and requirements unchanged; the design rounds became four, the first being the whole control library in one pass
 - v2.1 roadmap approved by Mark (2026-11-29), Phases 13 to 18 as revised, with the build order: the offline shell (Phase 15) before the central store (Phase 16)
+- Phase 14.1 inserted after Phase 14: Move to sprinkl.es (URGENT)
 
 ## Deferred Items
 

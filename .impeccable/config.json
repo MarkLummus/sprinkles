@@ -1,3 +1,27 @@
 {
-  "buildPath": "code"
+  "buildPath": "code",
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "\\s*var\\(--face-grotesk\\)/)",
+        "createdAt": "2026-11-23T14:03:44.040Z",
+        "reason": "Claude: home.test.js lines are regex assertions that CSS reads the font through the --face-grotesk token; a test pattern, not a font in use"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "x",
+        "createdAt": "2026-11-30T15:02:19.538Z",
+        "reason": "Sarge: test fixture string in app/src/ui/tabindex-scan.test.js (13-04, c9456121) feeds a placeholder @font-face to the CSS prelude reader; not a rendered font"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "\\s*var\\(--face-(text|hand)\\)/.test(rule.declarations))",
+        "createdAt": "2026-12-02T01:46:54.971Z",
+        "reason": "Claude: home.test.js regex assertion over --face-text/--face-hand tokens; a test pattern, not a font in use"
+      }
+    ]
+  }
 }

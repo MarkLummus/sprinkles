@@ -46,10 +46,10 @@ describe('PrivacyPage (/privacy)', () => {
     expect(first.getAttribute('href')).toBe('/');
   });
 
-  it('has the title and the date line (D-24: Changed 1 Dec 2026)', () => {
+  it('has the title and the date line (D-08: Changed 3 Dec 2026)', () => {
     const page = mountPage();
     expect(text(page.querySelector('h1'))).toBe('Privacy and network policy');
-    expect(text(page.querySelector('.sc-date'))).toBe('Changed 1 Dec 2026');
+    expect(text(page.querySelector('.sc-date'))).toBe('Changed 3 Dec 2026');
   });
 
   it('has the eight sections in the board order', () => {
@@ -81,6 +81,17 @@ describe('PrivacyPage (/privacy)', () => {
       'Delete the central copy.',
       'Clear each device.',
     ]);
+  });
+
+  it("says the removal step as D-07 words it, with the host twice and nowhere else", () => {
+    const page = mountPage();
+    const step = [...page.querySelectorAll('li.sc-step')].find(
+      (li) => text(li.querySelector('span.sc-step__lead')) === 'Clear each device.',
+    );
+    expect(text(step.querySelector('p.sc-body'))).toBe(
+      'Clear each device. On the iPad and iPhone, open Settings, then Apps, Safari, Advanced, Website Data, and remove sprinkl.es. On the Mac, in Safari, choose Safari, Settings, Privacy, Manage Website Data, select sprinkl.es and click Remove. In another browser, remove the site\'s data in its settings. If Sprinkles is on a Home Screen, delete it there too.',
+    );
+    expect(text(page).split('sprinkl.es').length - 1).toBe(2);
   });
 
   it("says the cookie sentence as D-22 words it, and not the board's older one", () => {

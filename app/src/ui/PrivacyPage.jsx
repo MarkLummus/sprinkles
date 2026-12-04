@@ -24,7 +24,7 @@ export function PrivacyPage() {
       }
       title="Privacy and network policy"
       titleRef={titleRef}
-      date="Changed 1 Dec 2026"
+      date="Changed 3 Dec 2026"
     >
       <Body>
         Sprinkles keeps your recipes on this device.
@@ -79,8 +79,8 @@ export function PrivacyPage() {
           If there is no Sprinkles database, skip this step.
         </Step>
         <Step lead="Clear each device.">
-          On the iPad and iPhone, open Settings, then Apps, Safari, Advanced, Website Data, and remove sprinkles.marklummus.com.
-          On the Mac, in Safari, choose Safari, Settings, Privacy, Manage Website Data, select sprinkles.marklummus.com and click Remove.
+          On the iPad and iPhone, open Settings, then Apps, Safari, Advanced, Website Data, and remove sprinkl.es.
+          On the Mac, in Safari, choose Safari, Settings, Privacy, Manage Website Data, select sprinkl.es and click Remove.
           In another browser, remove the site's data in its settings.
           If Sprinkles is on a Home Screen, delete it there too.
         </Step>

@@ -17,7 +17,7 @@ const TOKEN = 'SENTINEL-TOKEN-9f3a1c';
 const ACCOUNT = 'SENTINEL-ACCOUNT-77d2e0';
 const COMMIT = 'a'.repeat(40);
 const TEAM = 'mark-fc5.cloudflareaccess.com';
-const MAIN = 'sprinkles.marklummus.com';
+const MAIN = 'sprinkl.es';
 const LOGIN = `https://${TEAM}/cdn-cgi/access/login/${MAIN}`;
 
 function redirect(location, status = 302) {
@@ -135,6 +135,7 @@ function makeRun(over = {}) {
     if (entry === undefined) {
       if (new URL(url).host === MAIN && url.startsWith('https:')) return redirect(LOGIN)();
       if (new URL(url).host === MAIN) return redirect(`https://${MAIN}/`, 301)();
+      if (new URL(url).host === `www.${MAIN}`) return redirect(`https://${MAIN}/`, 301)();
       const error = new TypeError('fetch failed');
       error.cause = { code: 'ENOTFOUND' };
       throw error;
@@ -191,7 +192,8 @@ describe('the full chain', () => {
     expect(run.requested.map((r) => r.url)).toEqual([
       'https://sprinkles.acct.workers.dev/', 'https://abcdef01-sprinkles.acct.workers.dev/',
       `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`, `https://${MAIN}/assets/index-abc.js`,
-      `http://${MAIN}/`, 'https://sprinkles.acct.workers.dev/', 'https://abcdef01-sprinkles.acct.workers.dev/',
+      `http://${MAIN}/`, `https://www.${MAIN}/`, `http://www.${MAIN}/`,
+      'https://sprinkles.acct.workers.dev/', 'https://abcdef01-sprinkles.acct.workers.dev/',
     ]);
     expect(run.atDeploy().requestsBefore).toBe(2);
     expect(run.logs.at(-1)).toBe('DEPLOY PASS');
@@ -205,6 +207,7 @@ describe('the full chain', () => {
     expect(text(run)).toContain('SKIP workers.dev and version addresses: the account has no workers.dev subdomain');
     expect(run.requested.map((r) => r.url)).toEqual([
       `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`, `https://${MAIN}/assets/index-abc.js`, `http://${MAIN}/`,
+      `https://www.${MAIN}/`, `http://www.${MAIN}/`,
     ]);
   });
 
@@ -258,7 +261,8 @@ describe('--placeholder: the upload that creates the Worker holds nothing of the
     expect(run.calls.slice(-3)).toEqual(['deploy', 'versions', 'stage-remove']);
     expect(run.requested.map((r) => r.url)).toEqual([
       `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`,
-      `http://${MAIN}/`, 'https://sprinkles.acct.workers.dev/', 'https://abcdef01-sprinkles.acct.workers.dev/',
+      `http://${MAIN}/`, `https://www.${MAIN}/`, `http://www.${MAIN}/`,
+      'https://sprinkles.acct.workers.dev/', 'https://abcdef01-sprinkles.acct.workers.dev/',
     ]);
   });
 
@@ -412,7 +416,7 @@ describe('the outside check', () => {
   it('wrangler failing with main still redirecting gives exit 1, and the outside lines still print', async () => {
     const run = makeRun({ fail: { deploy: 1 } });
     expect(await runDeploy(run.deps)).toBe(1);
-    expect(text(run).match(/OUTSIDE PASS/g)).toHaveLength(5);
+    expect(text(run).match(/OUTSIDE PASS/g)).toHaveLength(7);
     expect(run.logs.at(-1)).toContain('DEPLOY FAIL');
   });
 });

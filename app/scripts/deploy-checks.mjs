@@ -2,7 +2,9 @@
 // Pure so the tests need no git, Keychain or network. Node built-ins only.
 import { createHash } from 'node:crypto';
 
-export const MAIN_HOST = 'sprinkles.marklummus.com';
+// The app's one address is the bare apex since Phase 14.1 (Mark, 2026-12-03). The deploy checks only this host;
+// the retired host is proved gone once, at retirement (D-13).
+export const MAIN_HOST = 'sprinkl.es';
 export const TEAM_HOST = 'mark-fc5.cloudflareaccess.com';
 
 // The account's workers.dev subdomain as Mark reads it in the dashboard, or null when the
@@ -98,6 +100,19 @@ export function classifyOutside(answer, { kind, url, teamHost, mainHost, fingerp
     if (status === 404 || status === 410) return pass();
     return toTeam ? pass() : noLogin();
   }
+  if (kind === 'www') {
+    // D-02: www in the app's zone must never answer with the app. It passes only on the one 301 to the
+    // apex (or, from plain http, a 301 to https www, which the https www check then holds), or the login.
+    const apex = target !== null && target.protocol === 'https:' && target.host === mainHost
+      && target.pathname === '/' && target.search === '';
+    const wwwHost = `www.${mainHost}`;
+    const toHttpsWww = new URL(url).protocol === 'http:' && target !== null && target.protocol === 'https:'
+      && target.host === wwwHost && target.pathname === '/' && target.search === '';
+    if (toTeam || (status === 301 && (apex || toHttpsWww))) return pass();
+    const got = error ?? status;
+    const where = target !== null ? ` to ${target.href}` : '';
+    return fails(`answered ${got}${where}; expected a 301 to https://${mainHost}/`);
+  }
   return fails(`unknown address kind ${kind}`);
 }
 
@@ -130,6 +145,8 @@ export function outsideTargets({ mainHost, subdomain, versionIds, assetPath }) {
     kind: 'main',
   }));
   targets.push({ url: `http://${mainHost}/`, kind: 'http' });
+  targets.push({ url: `https://www.${mainHost}/`, kind: 'www' });
+  targets.push({ url: `http://www.${mainHost}/`, kind: 'www' });
   if (typeof subdomain === 'string') {
     targets.push({ url: `https://sprinkles.${subdomain}.workers.dev/`, kind: 'other' });
     for (const id of versionIds) {

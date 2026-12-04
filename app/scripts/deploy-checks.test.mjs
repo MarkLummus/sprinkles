@@ -131,7 +131,7 @@ describe('setupHint', () => {
 const toLogin = `https://${TEAM_HOST}/cdn-cgi/access/login/${MAIN_HOST}`;
 const addressOf = (kind) => ({
   kind,
-  url: kind === 'http' ? `http://${MAIN_HOST}/` : 'https://sprinkles.acct.workers.dev/',
+  url: { http: `http://${MAIN_HOST}/`, www: `https://www.${MAIN_HOST}/` }[kind] ?? 'https://sprinkles.acct.workers.dev/',
   teamHost: TEAM_HOST,
   mainHost: MAIN_HOST,
   fingerprints: ['id="root"', '<title>Sprinkles</title>'],
@@ -204,29 +204,31 @@ describe("classifyOutside, kind 'other'", () => {
 describe('outsideTargets', () => {
   const ids = Array.from({ length: 12 }, (_, i) => `${String(i).padStart(2, '0')}abcdef-0000`);
 
-  it('lists the main URLs, http, workers.dev and one URL per version id (twelve as readily as two)', () => {
+  it('lists the main URLs, http, both www addresses, workers.dev and one URL per version id (twelve as readily as two)', () => {
     const targets = outsideTargets({ mainHost: MAIN_HOST, subdomain: 'acct', versionIds: ids, assetPath: '/assets/index-abc.js' });
-    expect(targets.slice(0, 5)).toEqual([
+    expect(targets.slice(0, 7)).toEqual([
       { url: `https://${MAIN_HOST}/`, kind: 'main' },
       { url: `https://${MAIN_HOST}/notebook/x`, kind: 'main' },
       { url: `https://${MAIN_HOST}/privacy`, kind: 'main' },
       { url: `https://${MAIN_HOST}/assets/index-abc.js`, kind: 'main' },
       { url: `http://${MAIN_HOST}/`, kind: 'http' },
+      { url: `https://www.${MAIN_HOST}/`, kind: 'www' },
+      { url: `http://www.${MAIN_HOST}/`, kind: 'www' },
     ]);
-    expect(targets[5]).toEqual({ url: 'https://sprinkles.acct.workers.dev/', kind: 'other' });
-    expect(targets).toHaveLength(5 + 1 + 12);
-    expect(targets[6]).toEqual({ url: 'https://00abcdef-sprinkles.acct.workers.dev/', kind: 'other' });
-    expect(targets[17]).toEqual({ url: 'https://11abcdef-sprinkles.acct.workers.dev/', kind: 'other' });
+    expect(targets[7]).toEqual({ url: 'https://sprinkles.acct.workers.dev/', kind: 'other' });
+    expect(targets).toHaveLength(7 + 1 + 12);
+    expect(targets[8]).toEqual({ url: 'https://00abcdef-sprinkles.acct.workers.dev/', kind: 'other' });
+    expect(targets[19]).toEqual({ url: 'https://11abcdef-sprinkles.acct.workers.dev/', kind: 'other' });
   });
 
-  it('with no versions listed still has the main, http and workers.dev addresses', () => {
+  it('with no versions listed still has the main, http, www and workers.dev addresses', () => {
     const targets = outsideTargets({ mainHost: MAIN_HOST, subdomain: 'acct', versionIds: [], assetPath: '/assets/a.js' });
-    expect(targets.map((t) => t.kind)).toEqual(['main', 'main', 'main', 'main', 'http', 'other']);
+    expect(targets.map((t) => t.kind)).toEqual(['main', 'main', 'main', 'main', 'http', 'www', 'www', 'other']);
   });
 
-  it('with a null subdomain has the main and http addresses only', () => {
+  it('with a null subdomain has the main, http and www addresses only', () => {
     const targets = outsideTargets({ mainHost: MAIN_HOST, subdomain: null, versionIds: ids, assetPath: '/assets/a.js' });
-    expect(targets.map((t) => t.kind)).toEqual(['main', 'main', 'main', 'main', 'http']);
+    expect(targets.map((t) => t.kind)).toEqual(['main', 'main', 'main', 'main', 'http', 'www', 'www']);
   });
 
   it('with no assetPath has three main URLs, not four', () => {

@@ -29,7 +29,7 @@ const EXPECTED_CONFIG = {
   compatibility_date: '2026-11-30',
   workers_dev: false,
   preview_urls: false,
-  routes: [{ pattern: 'sprinkles.marklummus.com', custom_domain: true }],
+  routes: [{ pattern: 'sprinkl.es', custom_domain: true }],
   assets: { directory: './dist', binding: 'ASSETS', run_worker_first: true },
 };
 

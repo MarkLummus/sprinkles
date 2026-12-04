@@ -68,18 +68,20 @@ export function classifyOutside(answer, { kind, url, teamHost, mainHost, fingerp
   if (fingerprints.some((f) => bodyText.includes(f))) {
     return fails('the body holds part of the app', true);
   }
+  // D-02: a www address names the redirect it expected, not the login, whenever it fails without the app answering.
+  const unproven = (detail) =>
+    fails(kind === 'www' ? `${detail}; expected a 301 to https://${mainHost}/` : `${detail}; the login could not be proven`);
   if (mitigated) {
-    return fails(`a Cloudflare ${mitigated} answered; the login could not be proven`);
+    return unproven(`a Cloudflare ${mitigated} answered`);
   }
   const isRedirect = typeof status === 'number' && status >= 300 && status < 400;
   const target = isRedirect ? parseLocation(location, url) : null;
   if (isRedirect && target === null) {
-    return fails(`a ${status} with no usable Location; the login could not be proven`);
+    return unproven(`a ${status} with no usable Location`);
   }
   const toTeam = target !== null && target.protocol === 'https:' && target.host === teamHost;
   const toMain = target !== null && target.protocol === 'https:' && target.host === mainHost;
   const pass = () => ({ ok: true, appAnswered: false, host: target?.host });
-  const unproven = (detail) => fails(`${detail}; the login could not be proven`);
   const noLogin = () => {
     if (error) return unproven(error);
     if (isRedirect) return unproven(`a ${status} to ${target.protocol}//${target.host}`);

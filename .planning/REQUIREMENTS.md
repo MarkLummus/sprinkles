@@ -11,7 +11,7 @@ Requirement authority is `product-requirements/04-requirements.md` (TRUST-01, UX
 
 ### Hosting
 
-- [ ] **HOST-01**: The maker opens Sprinkles at one fixed HTTPS address on Cloudflare from the Mac, the iPad and the iPhone: `sprinkles.marklummus.com`, a subdomain of the domain Mark already has on Cloudflare (Mark, 2026-11-29). The portfolio site at `www.marklummus.com` is not touched. A subdomain is chosen over `marklummus.com/sprinkles` because a path would share the portfolio's origin, and with it its cookies, browser storage and service worker scope.
+- [x] **HOST-01**: The maker opens Sprinkles at one fixed HTTPS address on Cloudflare from the Mac, the iPad and the iPhone: `sprinkles.marklummus.com`, a subdomain of the domain Mark already has on Cloudflare (Mark, 2026-11-29). The portfolio site at `www.marklummus.com` is not touched. A subdomain is chosen over `marklummus.com/sprinkles` because a path would share the portfolio's origin, and with it its cookies, browser storage and service worker scope.
 - [x] **HOST-02**: The hosted app is the build of `main`, and it changes only when Mark runs one deploy command (Mark, 2026-11-29).
 - [x] **HOST-03**: Opening or reloading any app route directly at the hosted address shows that route, and a missing file is reported as missing, never answered with the app page.
 - [x] **HOST-04**: No Cloudflare address for the app (the main address, workers.dev, preview and version addresses) returns any part of the app or its data to someone who is not signed in. The login exists before the first deploy.
@@ -19,7 +19,7 @@ Requirement authority is `product-requirements/04-requirements.md` (TRUST-01, UX
 
 ### Sign in
 
-- [ ] **SIGN-01**: The maker signs in with a one-time code sent by email. Only an email on the allow list gets in; this milestone the list holds Mark's email only.
+- [x] **SIGN-01**: The maker signs in with a one-time code sent by email. Only an email on the allow list gets in; this milestone the list holds Mark's email only.
 - [ ] **SIGN-02**: The data API checks the sign-in itself on every request and refuses any request it cannot verify.
 - [ ] **SIGN-03**: Every central record belongs to the signed-in maker, taken from the verified sign-in, so a person invited later sees only their own records.
 - [ ] **SIGN-04**: When the sign-in has run out, the app says "Sign in again", which reads differently from "offline"; signing in returns the maker to where they were and no waiting change is lost.
@@ -61,7 +61,7 @@ Requirement authority is `product-requirements/04-requirements.md` (TRUST-01, UX
 ### Policy and decision record
 
 - [x] **POLICY-01**: A plain-words privacy and network policy can be read in the app. It says what is sent, where it is kept, who can read it and how everything is removed. Mark approves it, and it is published before the app makes its first network request (TRUST-01).
-- [ ] **POLICY-02**: The hosted app loads no third-party script, font, analytics or error reporter.
+- [x] **POLICY-02**: The hosted app loads no third-party script, font, analytics or error reporter.
 - [ ] **POLICY-03**: D16 (storage and synchronization) is settled in the decision register in wording Mark approves, and the "provisional" label on persistence is removed from the project record.
 
 ### Device proof
@@ -112,12 +112,12 @@ Filled in 2026-11-29 when the roadmap was created, and revised the same day when
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| HOST-01 | Phase 14 | Pending |
+| HOST-01 | Phase 14 | Complete |
 | HOST-02 | Phase 14 | Complete |
 | HOST-03 | Phase 14 | Complete |
 | HOST-04 | Phase 14 | Complete |
 | HOST-05 | Phase 14 | Complete |
-| SIGN-01 | Phase 14 | Pending |
+| SIGN-01 | Phase 14 | Complete |
 | SIGN-02 | Phase 16 | Pending |
 | SIGN-03 | Phase 16 | Pending |
 | SIGN-04 | Phase 17 | Pending |
@@ -144,7 +144,7 @@ Filled in 2026-11-29 when the roadmap was created, and revised the same day when
 | OFFL-02 | Phase 15 | Pending |
 | OFFL-03 | Phase 15 | Pending |
 | POLICY-01 | Phase 14 | Complete |
-| POLICY-02 | Phase 14 | Pending |
+| POLICY-02 | Phase 14 | Complete |
 | POLICY-03 | Phase 16 | Pending |
 | DEVICE-01 | Phase 18 | Pending |
 | COMP-01 | Phase 13 | Complete |

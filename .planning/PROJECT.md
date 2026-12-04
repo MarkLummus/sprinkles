@@ -62,12 +62,13 @@ Candidates Mark has named for after v2.1, none of them decided:
 
 - ✓ A created recipe's whole loop: the record pen, the reading and the printed log show a recipe's own scales (each in its kind) and problems from the batch's snapshot; a created recipe round-trips through print, batch, export and import with the same Sheet code and figures; the printed logs start clear of a clipboard; below 724 the desk's jobs are left out and kept work says so; the creation editor's step controls stand in two groups; creation checked on the iPad from the production build — TASTE-04, PROOF-01, PROOF-02, LOG-01, PHONE-01, STRUCT-05 — Phase 12 (v2.0)
 - ✓ The component library: every control a page new in v2.1 needs exists once under `app/src/ui/library/`, owns its look and takes Sheet or App as its only switch, and is shown in all its states on `/components` (checked against the sketch 018 boards); a scan test stops a new page from using a raw control; every existing destination looks and works as it did. Tab walk and touch checked on the iPad — COMP-01 to COMP-04 — Phase 13 (v2.1)
+- ✓ The hosted address behind the login: Sprinkles opens at `sprinkles.marklummus.com` on the Mac, the iPad and the iPhone, served by one Worker with static assets built from `main` and deployed by one gated command; Cloudflare Access lets in only Mark's email by one-time code; every app route reloads to itself and a missing file is a 404; workers.dev and version addresses are closed; the privacy and network policy is readable at `/privacy` and the page loads nothing third-party or injected. Checked by Mark on all three devices — HOST-01 to HOST-05, SIGN-01, POLICY-01, POLICY-02 — Phase 14 (v2.1). The address moves to `sprinkl.es` in Phase 14.1; narrowing the deploy token waits for that move
 
 ### Active
 
 v2.1 Central storage and hosting on Cloudflare (see Current Milestone). The requirements with their ids are in `.planning/REQUIREMENTS.md` once defined:
 
-- [ ] The app is hosted on Cloudflare at a fixed address, behind a login for one maker
+- [ ] The app is hosted on Cloudflare at a fixed address, behind a login for one maker (built in Phase 14 at `sprinkles.marklummus.com`; moving to `sprinkl.es` in Phase 14.1)
 - [ ] Cloudflare holds the central store; each device works fully offline and syncs when it can
 - [ ] The central store starts fresh from the seed
 - [ ] A written privacy and network policy (TRUST-01), and D16 settled in the decision register
@@ -194,6 +195,9 @@ Boundaries come from the accepted decisions; reasons are recorded so they are no
 | Phone work is deferred until central storage exists; Import and Export are not a way to carry working data between devices | Each device has its own store, so the phone's one job has no real batch to work on (Mark, 2026-11-27) | — Pending — raised for the next milestone |
 | A control's look is set by where it sits, not by what it is; shared controls that own their look are planned as a phase after v2.0 | The From batch menu took the square Sheet look by sitting outside the wrappers that hand out the App look; a sweep found 35 placement-dependent rules (Mark, 2026-11-28) | ⚠️ Revisit — next milestone; evidence in `.planning/notes/2026-11-28-field-chrome-sweep/` |
 | Validation (`/gsd-validate-phase`, VALIDATION.md) stays off | Mark, 2026-11-28; verification per phase and the milestone audit are the gates | ✓ Good |
+| Hosting is one Cloudflare Worker with static assets, worker-first: the app page answers only a page request that names no file, every missing file is a 404, HTML carries no-transform | A missing file answered with the app page would hide broken builds; no-transform keeps Cloudflare from injecting into the page (POLICY-02) | ✓ Good — Phase 14, checked by Mark on the Mac |
+| One deploy command (`npm --prefix app run deploy`) gates the commit, runs the suite, stages the build from the gated commit, and checks from outside that every address answers the login or 404; a positive answer is the only proof of closed | The login exists before the first deploy (HOST-04); the Keychain token reaches only wrangler | ✓ Good — Phase 14 |
+| The app moves to the bare apex `sprinkl.es`, and the old host is retired, not redirected | Mark, 2026-12-03: a short dedicated domain; nothing points at the old address yet | — Pending — Phase 14.1 |
 
 ## Evolution
 
@@ -213,4 +217,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-01 after Phase 13 (The component library)*
+*Last updated: 2026-12-03 after Phase 14 (The hosted address behind the login)*

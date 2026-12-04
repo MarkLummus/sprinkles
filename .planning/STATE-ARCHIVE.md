@@ -449,3 +449,13 @@ Copied whole from STATE.md before `milestone complete --archive-quick` cleared i
 | 261128-fav | From batch menu in the Next version pen gets the App corner radius (bug-p12-from-batch-menu-square-corners); corners only, device-unverified | 2026-11-28 | b1ee18e5 | [261128-fav-from-batch-menu-square-corners-in-the-ne](./quick/261128-fav-from-batch-menu-square-corners-in-the-ne/) |
 | 261128-g9l | From batch menu takes the pen fields' border, background and padding (bug-p12-from-batch-menu-square-corners); device-unverified | 2026-11-28 | d4f1b6a5 | [261128-g9l-from-batch-menu-takes-the-pen-field-look](./quick/261128-g9l-from-batch-menu-takes-the-pen-field-look/) |
 | 265 | From batch menu text is ink like Version name (da2d8301); device-unverified | 2026-11-28 | da2d8301 | — |
+
+## Pruned 2026-11-29 (phases 1-10, kept recent 3)
+
+### Decisions
+
+- [Phase 10, 2026-10-21]: Phase 10 verified and closed: the creation editor at /notebook/new without Save (12 plans, 3728 tests, strict walk MATCH 94, five sketch 013 boards 2660 PASS, iPad check passed after quick 261021-07s moved the page notice sticky beside Import). Open from its reviews: WR-01 to WR-03 and IN-01 to IN-08 in 10-REVIEW-DISPOSITION.md; Sid's P1 (the "Every recipe" cue face) and the P10_Scales canvas republish wait on Sid; DESIGN.md's notice placement line is stale. 33 threats closed in 10-SECURITY.md.
+
+### Performance Metrics
+
+| 10 | 12 | - | - |

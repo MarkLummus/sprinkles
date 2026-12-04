@@ -2,46 +2,46 @@
 gsd_state_version: "1.0"
 milestone: v2.1
 milestone_name: Central storage and hosting on Cloudflare
-current_phase: 14
-current_phase_name: The hosted address behind the login
-status: executing
-stopped_at: Phase 14 context gathered
-last_updated: "2026-12-04T01:44:32.766Z"
-last_activity: 2026-12-01
-last_activity_desc: Phase 14 execution started
-state_head: fbf21e3fc22d591c6930f8ba85f2f5fb7a4117b1
+current_phase: "14.1"
+current_phase_name: Move to sprinkl.es
+status: planning
+stopped_at: Phase 14 complete, ready to plan Phase 14.1
+last_updated: "2026-12-04T02:11:32.558Z"
+last_activity: 2026-12-03
+last_activity_desc: Phase 14 complete, transitioned to Phase 14.1
+state_head: a134e7799100fc8bd4a77ab5c4db9c47e7556743
 progress:
   total_phases: 7
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 19
   completed_plans: 19
-  percent: 14
+  percent: 29
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-01)
+See: .planning/PROJECT.md (updated 2026-12-03)
 
 **Core value:** Make something you like, understand how it turned out, and know what to keep or change next time.
-**Current focus:** Phase 14 — The hosted address behind the login
+**Current focus:** Phase 14.1 — Move to sprinkl.es
 
 ## Current Position
 
-Phase: 14 (The hosted address behind the login) — EXECUTING
-Plan: 1 of 8
-Status: Executing Phase 14
-Last activity: 2026-12-01 — Phase 14 execution started
+Phase: 14.1 — Move to sprinkl.es
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-03 — Phase 14 complete, transitioned to Phase 14.1
 
-Progress: [█░░░░░░░░░] 14%
+Progress: [███░░░░░░░] 29%
 
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 130
+- Total plans completed: 138
 - Average duration: —
 - Total execution time: —
 
@@ -62,6 +62,7 @@ Progress: [█░░░░░░░░░] 14%
 | 11 | 14 | - | - |
 | 12 | 16 | - | - |
 | 13 | 11 | - | - |
+| 14 | 8 | - | - |
 
 **Recent Trend:**
 
@@ -248,6 +249,8 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 
 - [v2.1 → Phase 16] Anything made at the hosted address before a device's first sign-in to the central store is replaced at that sign-in (SYNC-02). The export-first row goes on Mark's List before Phase 16's first deploy. The devices' current copies, at the address the preview build is served from, are a different origin and nothing in v2.1 touches them.
 - [v2.1 → Phases 15 to 18] Device checks of the shell and of sync run on the hosted address after a deploy: a service worker registers only over HTTPS, and from Phase 16 the data API exists only where the Worker runs. Screen-only checks, Phase 13's included, can still use the production build over the LAN.
+- [Phase 14 → 14.1] Security: T-14-24 (medium, non-blocking) stays open until the deploy token is narrowed; Mark's List row run-p14-narrow-token-and-redeploy waits for the move, because the token needs Workers Routes on the sprinkl.es zone (14-UAT.md test 5, deferred).
+- [Phase 14 → 14.1] The policy's removal steps name sprinkles.marklummus.com; Phase 14.1 rewords them for sprinkl.es and practises them once more.
 - [v2.1 → Phase 17] No build that sends records to the central store is deployed until CLASH-01 to CLASH-03 and SYNC-06 are in it.
 - [Phase 03.4 → 4, UX-01] On iPadOS Safari with Full Keyboard Access off, Tab skips every button, checkbox and radio without an explicit tabindex (38 sites, 11 in the recipe page's reading view); the recipe page is unreachable by keyboard past the running head. Deferred by Mark to a shared Button component: `.planning/todos/pending/2026-09-22-shared-button-component-carries-tabindex-for-webkit.md`, debug `.planning/debug/ipad-recipe-page-tab-skips-controls.md`. Phase 4 verifies UX-01 end to end, so it must land or be re-ruled there.
 - [Phase 03.4 → 4] Code review WR-01/WR-02 (03.4-REVIEW.md, carried): Shell.jsx's tab-row comment claims focus returns to the summary in both cases but the route-change effect only closes More; shell.css has no rule suppressing summary::-webkit-details-marker on the More disclosure.
@@ -346,14 +349,12 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-01T02:25:55.060Z
-Stopped at: Phase 14 context gathered
-Resume file: .planning/phases/14-the-hosted-address-behind-the-login/14-CONTEXT.md
+Last session: 2026-12-04T02:12:07.000Z
+Stopped at: Phase 14 complete, ready to plan Phase 14.1
+Resume file: None
 
 ## Operator Next Steps
 
-
-- Phase 13 complete 2026-12-01 (UAT 2/2 on the iPad, verification passed 5/5)
-- Before Phase 14 is planned: decision 13 (what the policy says about removal, and whether it names the Cloudflare account and the sign-in logs) and design round 2 (the policy page)
-- Before a library Button sits in a form (Phase 14 onward): fix WR-01, a busy type="submit" Button still submits (13-VERIFICATION.md)
-- Then /gsd-discuss-phase 14
+- Phase 14 complete 2026-12-03 (UAT 5 passed, 1 deferred to 14.1; verification passed; SECURITY threats_open 0)
+- Phase 14.1 has no CONTEXT.md yet: /gsd-discuss-phase 14.1
+- Still open from Phase 13: fix WR-01 before a library Button sits in a form (a busy type="submit" Button still submits)

@@ -218,7 +218,6 @@ Plans:
 **Plans:** 6 plans
 
 Plans:
-
 **Wave 1**
 - [ ] 14.1-01-PLAN.md — the route and MAIN_HOST move to sprinkl.es, and every deploy checks both www addresses for the 301 to the apex (D-02, D-13); bundled offline with the pinned wrangler; not deployed
 - [ ] 14.1-02-PLAN.md — the policy's step 3 and date in Mark's approved words (D-07, D-08), the /components specimen following (D-10), both side-by-side checks substituting the host in the boards as approved (D-09)

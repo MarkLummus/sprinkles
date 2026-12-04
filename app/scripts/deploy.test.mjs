@@ -452,6 +452,19 @@ describe('every address, and the build checked before it leaves', () => {
     expect(await runDeploy(run.deps)).toBe(2);
   });
 
+  it('the https www address answering 200 gives exit 2 and says the app answered there', async () => {
+    const run = makeRun({ answers: { [`https://www.${MAIN}/`]: () => new Response('<div id="root"></div>', { status: 200 }) } });
+    expect(await runDeploy(run.deps)).toBe(2);
+    expect(text(run)).toContain(`OUTSIDE FAIL https://www.${MAIN}/`);
+    expect(run.logs.at(-1)).toContain(`DEPLOY FAIL: the app answered at https://www.${MAIN}/`);
+  });
+
+  it('the http www address answering a 302 to the apex gives exit 2', async () => {
+    const run = makeRun({ answers: { [`http://www.${MAIN}/`]: () => new Response(null, { status: 302, headers: { location: `https://${MAIN}/` } }) } });
+    expect(await runDeploy(run.deps)).toBe(2);
+    expect(text(run)).toContain(`OUTSIDE FAIL http://www.${MAIN}/`);
+  });
+
   it('wrangler deploy succeeding and the versions listing exiting 1: the known addresses are still requested, VERSIONS FAIL prints, exit 2', async () => {
     const run = makeRun({ config: ACCT, versionsSeq: [{ status: 0, stdout: JSON.stringify([{ id: 'abcdef0123456789' }]) }, { status: 1 }] });
     expect(await runDeploy(run.deps)).toBe(2);

@@ -201,6 +201,73 @@ describe("classifyOutside, kind 'other'", () => {
   });
 });
 
+describe("classifyOutside, kind 'www'", () => {
+  const httpsWww = `https://www.${MAIN_HOST}/`;
+  const httpWww = `http://www.${MAIN_HOST}/`;
+  const classify = (answer) => classifyOutside(answer, addressOf('www'));
+  const classifyHttp = (answer) => classifyOutside(answer, { ...addressOf('www'), url: httpWww });
+  const apex = `https://${MAIN_HOST}/`;
+
+  it.each([
+    ['a 301 to the apex from https www', classify, { status: 301, location: apex }],
+    ['a 301 to the apex from http www', classifyHttp, { status: 301, location: apex }],
+    ['a 301 to https www from http www', classifyHttp, { status: 301, location: httpsWww }],
+    ['a 302 to the login on the team host from https www', classify, { status: 302, location: toLogin }],
+    ['a 301 to the login on the team host from http www', classifyHttp, { status: 301, location: toLogin }],
+  ])('passes %s', (_name, run, answer) => {
+    expect(run(answer).ok).toBe(true);
+  });
+
+  it.each([
+    ['a 302 to the apex', classify, { status: 302, location: apex }],
+    ['a 307 to the apex', classify, { status: 307, location: apex }],
+    ['a 308 to the apex', classify, { status: 308, location: apex }],
+    ['a 301 to another path on the apex', classify, { status: 301, location: `https://${MAIN_HOST}/x` }],
+    ['a 301 to the apex with a query', classify, { status: 301, location: `https://${MAIN_HOST}/?a=1` }],
+    ['a 301 to http on the apex', classify, { status: 301, location: `http://${MAIN_HOST}/` }],
+    ['a 301 to another host', classify, { status: 301, location: 'https://example.invalid/' }],
+    ['a 301 from https www to itself', classify, { status: 301, location: httpsWww }],
+    ['a 301 from http www to http www', classifyHttp, { status: 301, location: httpWww }],
+    ['a 302 from http www to https www', classifyHttp, { status: 302, location: httpsWww }],
+    ['a relative Location', classify, { status: 301, location: '/' }],
+    ['a 301 with no Location', classify, { status: 301, location: null }],
+    ['a 403', classify, { status: 403 }],
+    ["a mitigated value 'challenge'", classify, { status: 301, location: apex, mitigated: 'challenge' }],
+    ['no such host (ENOTFOUND)', classify, { error: 'ENOTFOUND' }],
+    ['a timeout', classify, { error: 'UND_ERR_CONNECT_TIMEOUT' }],
+  ])('fails %s without throwing', (_name, run, answer) => {
+    const verdict = run(answer);
+    expect(verdict.ok).toBe(false);
+    expect(typeof verdict.why).toBe('string');
+  });
+
+  it('says appAnswered for a 200 and for a fingerprint in a 404 body, from either www url', () => {
+    for (const run of [classify, classifyHttp]) {
+      expect(run({ status: 200, body: '' }).appAnswered).toBe(true);
+      expect(run({ status: 404, body: '<div id="root"></div>' }).appAnswered).toBe(true);
+    }
+  });
+
+  it(`names "expected a 301 to https://${MAIN_HOST}/" for every failure that is not the app answering`, () => {
+    const answers = [
+      { status: 302, location: apex },
+      { status: 301, location: `https://${MAIN_HOST}/x` },
+      { status: 301, location: httpsWww },
+      { status: 403 },
+      { status: 301, location: null },
+      { status: 301, location: apex, mitigated: 'challenge' },
+      { error: 'ENOTFOUND' },
+      { error: 'UND_ERR_CONNECT_TIMEOUT' },
+    ];
+    for (const answer of answers) {
+      const verdict = classify(answer);
+      expect(verdict.ok).toBe(false);
+      expect(verdict.appAnswered).toBe(false);
+      expect(verdict.why).toContain(`expected a 301 to https://${MAIN_HOST}/`);
+    }
+  });
+});
+
 describe('outsideTargets', () => {
   const ids = Array.from({ length: 12 }, (_, i) => `${String(i).padStart(2, '0')}abcdef-0000`);
 

@@ -6,10 +6,10 @@ current_phase: "14.1"
 current_phase_name: Move to sprinkl.es
 status: executing
 stopped_at: Phase 14.1 context gathered
-last_updated: "2026-12-04T03:46:03.192Z"
+last_updated: "2026-12-04T03:56:24.110Z"
 last_activity: 2026-12-03
 last_activity_desc: Phase 14.1 execution started
-state_head: 401b0afb1cb57e0de6ea5efba92672bc18a75b28
+state_head: c01032aee06dd4e86014b404d3dcdbdf093401bb
 progress:
   total_phases: 7
   completed_phases: 2
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: 14.1 (Move to sprinkl.es) — EXECUTING
-Plan: 1 of 6
+Plan: 14.1-03 waiting on Mark's zone rows (01 and 02 complete)
 Status: Executing Phase 14.1
 Last activity: 2026-12-03 — Phase 14.1 execution started
 

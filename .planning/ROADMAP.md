@@ -57,7 +57,7 @@ Full phase detail, plans and progress: `.planning/milestones/v2.0-ROADMAP.md`.
 
 ### 🚧 v2.1 Central storage and hosting on Cloudflare (In Progress)
 
-**Milestone Goal:** One Sprinkles at one address, `sprinkles.marklummus.com`, behind a login, with one set of data across the Mac, the iPad and the iPhone that still works with no connection; every page new in v2.1 is built from shared components that own their look.
+**Milestone Goal:** One Sprinkles at one address, `sprinkl.es`, behind a login, with one set of data across the Mac, the iPad and the iPhone that still works with no connection; every page new in v2.1 is built from shared components that own their look.
 
 - [x] **Phase 13: The component library** - The controls v2.1's new pages use exist once, as shared components that own their look with Sheet or App as their only switch, shown on a page of their own; a scan test stops a new page using a raw control; existing destinations are unchanged (completed 2026-11-30)
 - [x] **Phase 14: The hosted address behind the login** - Sprinkles opens at `sprinkles.marklummus.com` on every device, only Mark's email gets in, and the privacy and network policy can be read in the app from the first deploy; each device still keeps its own data (completed 2026-12-03)
@@ -88,7 +88,7 @@ The cost is that the central store waits one phase. Neither phase needs the othe
 | # | Decision | Answer | Applies in |
 |---|----------|--------|------------|
 | 1 | What happens when two devices change the same thing while offline | DECIDED (Mark, 2026-11-29, `decide-v21-clash-rule`): when they change different parts of one batch, both changes land; when they change the same part, the save that reaches the store last wins, the other copy is kept, and the app tells the maker, with no new screen (CLASH-02) | Phase 17 |
-| 2 | The address | DECIDED (Mark, 2026-11-29, `decide-v21-address`): `sprinkles.marklummus.com`, a subdomain, not a path under the portfolio's origin (HOST-01) | Phase 14 |
+| 2 | The address | DECIDED (Mark, 2026-11-29, `decide-v21-address`): `sprinkles.marklummus.com`, a subdomain, not a path under the portfolio's origin (HOST-01). Moved to the bare apex `sprinkl.es` (Mark, 2026-12-03); the first address retired with no redirect. | Phase 14, 14.1 |
 | 3 | When the hosted app changes | DECIDED (Mark, 2026-11-29, `decide-v21-deploys`): only when Mark runs one deploy command; nothing deploys on a push (HOST-02) | Phase 14 |
 | 4 | A device's first sign-in when it already holds data | DECIDED (Mark, 2026-11-29): the central copy replaces whatever is on the device and never merges; there is no Export prompt (SYNC-02) | Phase 16 |
 | 5 | Kept drafts | DECIDED (Mark agreed, 2026-11-29): they stay on the device and are never synced | Phases 16 and 17 |

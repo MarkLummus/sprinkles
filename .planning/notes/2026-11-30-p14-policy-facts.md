@@ -65,7 +65,7 @@ Not read by Mark on 2026-11-29: whether Bot Fight Mode is on for `marklummus.com
 | iPad and iPhone: Settings > Apps > Safari > Advanced > Website Data. Apple's page describes only "Remove All Website Data" there; removing one site from that list is not described. | HIGH for the path; MEDIUM for one site | https://support.apple.com/en-us/105082 |
 | Deleting a Home Screen web app removes its storage. | LOW: not found | (none) |
 
-The wording names the path and "remove sprinkles.marklummus.com", and says "if Sprinkles is on a Home Screen, delete it there too" as a step, not as a claim about what that removes. Mark walks these once in the D-01 practice; they are not device-verified.
+The wording names the path and "remove sprinkl.es" (the host changed in Phase 14.1, D-07, Mark 2026-12-03), and says "if Sprinkles is on a Home Screen, delete it there too" as a step, not as a claim about what that removes. Mark walks these once in the D-01 practice; they are not device-verified.
 
 ## Left out of the wording because not confirmed
 

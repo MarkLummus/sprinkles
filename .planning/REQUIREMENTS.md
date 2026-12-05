@@ -11,7 +11,7 @@ Requirement authority is `product-requirements/04-requirements.md` (TRUST-01, UX
 
 ### Hosting
 
-- [x] **HOST-01**: The maker opens Sprinkles at one fixed HTTPS address on Cloudflare from the Mac, the iPad and the iPhone: `sprinkles.marklummus.com`, a subdomain of the domain Mark already has on Cloudflare (Mark, 2026-11-29). The portfolio site at `www.marklummus.com` is not touched. A subdomain is chosen over `marklummus.com/sprinkles` because a path would share the portfolio's origin, and with it its cookies, browser storage and service worker scope.
+- [x] **HOST-01**: The maker opens Sprinkles at one fixed HTTPS address on Cloudflare from the Mac, the iPad and the iPhone: `sprinkl.es`, the bare apex of its own domain, its zone on Cloudflare and its registration at INWX (Mark, 2026-12-03). It replaced `sprinkles.marklummus.com` (Mark, 2026-11-29), retired in Phase 14.1 with no redirect. The portfolio site at `www.marklummus.com` is not touched. An address of its own is chosen over `marklummus.com/sprinkles` because a path would share the portfolio's origin, and with it its cookies, browser storage and service worker scope.
 - [x] **HOST-02**: The hosted app is the build of `main`, and it changes only when Mark runs one deploy command (Mark, 2026-11-29).
 - [x] **HOST-03**: Opening or reloading any app route directly at the hosted address shows that route, and a missing file is reported as missing, never answered with the app page.
 - [x] **HOST-04**: No Cloudflare address for the app (the main address, workers.dev, preview and version addresses) returns any part of the app or its data to someone who is not signed in. The login exists before the first deploy.

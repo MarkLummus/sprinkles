@@ -276,7 +276,7 @@ export async function runDeploy(deps = {}) {
         return null;
       }
       log(`OUTSIDE FAIL ${url}: ${verdict.why}`);
-      return { url, verdict };
+      return { url, kind, verdict };
     };
 
     // 13. SECRETS: read at run time; print nothing the call returned.
@@ -381,7 +381,7 @@ export async function runDeploy(deps = {}) {
       if (failed) outside.push(failed);
     }
 
-    // 16. The last line says whether the app answered or the login could not be proven.
+    // 16. The last line says whether the app answered, a www address did not redirect, or the login could not be proven.
     if (outside.length === 0 && versionsFailed) {
       log('Check Workers & Pages > sprinkles > Settings > Domains & Routes (Version URLs), and the Access application.');
       log('DEPLOY FAIL: the login could not be proven for the version addresses (they could not be listed)');
@@ -389,11 +389,18 @@ export async function runDeploy(deps = {}) {
     }
     if (outside.length > 0) {
       const first = outside[0];
-      log('Check Workers & Pages > sprinkles > Settings > Domains & Routes, and the Access application.');
+      const redirectFailed = first.kind === 'www' && !first.verdict.appAnswered;
+      log(
+        redirectFailed
+          ? `Check the www redirect in ${d.config.mainHost} > Rules > Redirect Rules.`
+          : 'Check Workers & Pages > sprinkles > Settings > Domains & Routes, and the Access application.',
+      );
       log(
         first.verdict.appAnswered
           ? `DEPLOY FAIL: the app answered at ${first.url}`
-          : `DEPLOY FAIL: the login could not be proven at ${first.url}`,
+          : redirectFailed
+            ? `DEPLOY FAIL: ${first.url} did not redirect to https://${d.config.mainHost}/`
+            : `DEPLOY FAIL: the login could not be proven at ${first.url}`,
       );
       return 2;
     }

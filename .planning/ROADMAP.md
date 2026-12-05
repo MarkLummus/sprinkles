@@ -215,7 +215,7 @@ Plans:
 **Decided (Mark, 2026-12-03):** the bare apex `sprinkl.es`, not a subdomain; the zone runs on Cloudflare, the registration stays at INWX; the old address is retired, not redirected, because it was set up the same week and nothing points at it. Phase 14's order holds: the zone, then Access on the new host, then the custom domain, then the deploy and its outside check. Retiring removes the old custom domain, its Access application and its per-host Configuration Rule, and leaves the marklummus.com zone and the portfolio alone. Each device's data belongs to its address, so every device starts with a fresh seed at `sprinkl.es`. Phase 14's rows run-p14-narrow-token-and-redeploy and check-p14-removal-practice wait for this phase: the token needs Workers Routes on the new zone, and the policy's removal steps name the host.
 **Requirements**: TBD
 **Depends on:** Phase 14; must land before Phase 16, whose central-store login is tied to the hostname
-**Plans:** 5/6 plans executed
+**Plans:** 6/6 plans executed
 
 Plans:
 **Wave 1**
@@ -230,7 +230,7 @@ Plans:
 - [x] 14.1-05-PLAN.md — the iPad path and the policy walked on a build of main, then Mark's four device rows at sprinkl.es; retirement waits for them (D-11)
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 14.1-06-PLAN.md — the old address retired in D-12's order and cleared from the devices, proved gone from its own nameservers (D-13), and the records moved to sprinkl.es
+- [x] 14.1-06-PLAN.md — the old address retired in D-12's order and cleared from the devices, proved gone from its own nameservers (D-13), and the records moved to sprinkl.es
 
 ### Phase 15: Sprinkles opens with no connection
 

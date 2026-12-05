@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: 14.1 (Move to sprinkl.es) — EXECUTING
-Plan: 14.1-06 next, retire the old address; 01 to 05 complete (retirement released)
+Plan: 6 of 6 complete; phase verification next (sprinkl.es is the only address, old address retired)
 Status: Executing Phase 14.1
 Last activity: 2026-12-03 — Phase 14.1 execution started
 
@@ -249,8 +249,6 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 
 - [v2.1 → Phase 16] Anything made at the hosted address before a device's first sign-in to the central store is replaced at that sign-in (SYNC-02). The export-first row goes on Mark's List before Phase 16's first deploy. The devices' current copies, at the address the preview build is served from, are a different origin and nothing in v2.1 touches them.
 - [v2.1 → Phases 15 to 18] Device checks of the shell and of sync run on the hosted address after a deploy: a service worker registers only over HTTPS, and from Phase 16 the data API exists only where the Worker runs. Screen-only checks, Phase 13's included, can still use the production build over the LAN.
-- [Phase 14 → 14.1] Security: T-14-24 (medium, non-blocking) stays open until the deploy token is narrowed; Mark's List row run-p14-narrow-token-and-redeploy waits for the move, because the token needs Workers Routes on the sprinkl.es zone (14-UAT.md test 5, deferred).
-- [Phase 14 → 14.1] The policy's removal steps name sprinkles.marklummus.com; Phase 14.1 rewords them for sprinkl.es and practises them once more.
 - [v2.1 → Phase 17] No build that sends records to the central store is deployed until CLASH-01 to CLASH-03 and SYNC-06 are in it.
 - [Phase 03.4 → 4, UX-01] On iPadOS Safari with Full Keyboard Access off, Tab skips every button, checkbox and radio without an explicit tabindex (38 sites, 11 in the recipe page's reading view); the recipe page is unreachable by keyboard past the running head. Deferred by Mark to a shared Button component: `.planning/todos/pending/2026-09-22-shared-button-component-carries-tabindex-for-webkit.md`, debug `.planning/debug/ipad-recipe-page-tab-skips-controls.md`. Phase 4 verifies UX-01 end to end, so it must land or be re-ruled there.
 - [Phase 03.4 → 4] Code review WR-01/WR-02 (03.4-REVIEW.md, carried): Shell.jsx's tab-row comment claims focus returns to the summary in both cases but the route-change effect only closes More; shell.css has no rule suppressing summary::-webkit-details-marker on the More disclosure.

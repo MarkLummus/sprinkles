@@ -215,13 +215,13 @@ Plans:
 **Decided (Mark, 2026-12-03):** the bare apex `sprinkl.es`, not a subdomain; the zone runs on Cloudflare, the registration stays at INWX; the old address is retired, not redirected, because it was set up the same week and nothing points at it. Phase 14's order holds: the zone, then Access on the new host, then the custom domain, then the deploy and its outside check. Retiring removes the old custom domain, its Access application and its per-host Configuration Rule, and leaves the marklummus.com zone and the portfolio alone. Each device's data belongs to its address, so every device starts with a fresh seed at `sprinkl.es`. Phase 14's rows run-p14-narrow-token-and-redeploy and check-p14-removal-practice wait for this phase: the token needs Workers Routes on the new zone, and the policy's removal steps name the host.
 **Requirements**: TBD
 **Depends on:** Phase 14; must land before Phase 16, whose central-store login is tied to the hostname
-**Plans:** 2/6 plans executed
+**Plans:** 3/6 plans executed
 
 Plans:
 **Wave 1**
 - [x] 14.1-01-PLAN.md — the route and MAIN_HOST move to sprinkl.es, and every deploy checks both www addresses for the 301 to the apex (D-02, D-13); bundled offline with the pinned wrangler; not deployed
 - [x] 14.1-02-PLAN.md — the policy's step 3 and date in Mark's approved words (D-07, D-08), the /components specimen following (D-10), both side-by-side checks substituting the host in the boards as approved (D-09)
-- [ ] 14.1-03-PLAN.md — Mark's zone work before any deploy: the zone and nameservers, the zone switches, www and no-mail records, the Access hostname, the narrowed token; read from outside at named nameservers
+- [x] 14.1-03-PLAN.md — Mark's zone work before any deploy: the zone and nameservers, the zone switches, www and no-mail records, the Access hostname, the narrowed token; read from outside at named nameservers
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 14.1-04-PLAN.md — the main checkout and the zone read as the deploy meets them, Mark's first sprinkl.es deploy with the new token, the Q1 outcome recorded, the old token deleted

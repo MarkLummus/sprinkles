@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: 14.1 (Move to sprinkl.es) — EXECUTING
-Plan: 14.1-04 next, the first sprinkl.es deploy (Mark runs it); 01 to 03 complete
+Plan: 14.1-05 next, the device checks; 01 to 04 complete (sprinkl.es live behind the login)
 Status: Executing Phase 14.1
 Last activity: 2026-12-03 — Phase 14.1 execution started
 

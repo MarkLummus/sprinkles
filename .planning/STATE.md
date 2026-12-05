@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-03)
 ## Current Position
 
 Phase: 14.1 (Move to sprinkl.es) — EXECUTING
-Plan: 14.1-05 next, the device checks; 01 to 04 complete (sprinkl.es live behind the login)
+Plan: 14.1-06 next, retire the old address; 01 to 05 complete (retirement released)
 Status: Executing Phase 14.1
 Last activity: 2026-12-03 — Phase 14.1 execution started
 

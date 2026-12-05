@@ -243,7 +243,7 @@ Plans:
   3. The app asks the browser to keep its storage and shows whether that was granted; in a Safari tab on the iPad or the iPhone it tells the maker to add Sprinkles to the Home Screen and says why
   4. With the service worker in place, Phase 14's rules still hold: the sign-in still completes, a missing file is still reported as missing, and a sign-in page is never kept and shown in place of the app
 
-**Plans:** 11 plans
+**Plans:** 12 plans
 
 Plans:
 **Wave 1**
@@ -259,14 +259,15 @@ Plans:
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 15-06-PLAN.md — Mark's answer to decision 12 recorded with the words that ship (D-01, D-04)
-- [ ] 15-07-PLAN.md — the Update offer: it waits, never reloads a tab by itself, keeps every kept draft across the new build, and is left out below 724
+- [ ] 15-07-PLAN.md — the Update offer: it waits, never reloads a tab by itself, writes every kept draft before the new build takes over, and is left out below 724
 - [ ] 15-08-PLAN.md — asking the browser to keep the storage, and the policy page's line saying whether it was granted
 
 **Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 15-09-PLAN.md — the Home Screen advice in Mark's words, at Home's foot and on the policy page, in a Safari tab on the iPad or the iPhone only (runs only if decision 12 is advise)
+- [ ] 15-12-PLAN.md — every draft kind kept across Update in a real reload of a production build (D-05), and a second spike deploy of one commit as a new build for the device check
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 15-10-PLAN.md — one command checks the phase, the end-of-phase device rows, and the spike's last run: a new build waiting behind a run-out session
+- [ ] 15-10-PLAN.md — one command checks the phase, the end-of-phase device rows, and the spike's last runs: a new build waiting behind a run-out session, and a pen kept across Update on the iPad
 
 **Wave 7** *(blocked on Wave 6 completion)*
 - [ ] 15-11-PLAN.md — the spike's code removed and the spike host taken down by Mark, proved gone from outside (D-02)

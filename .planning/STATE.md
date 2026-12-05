@@ -2,19 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v2.1
 milestone_name: Central storage and hosting on Cloudflare
-current_phase: "14.1"
-current_phase_name: Move to sprinkl.es
-status: executing
-stopped_at: Phase 14.1 context gathered
-last_updated: "2026-12-04T03:56:24.110Z"
-last_activity: 2026-12-03
-last_activity_desc: Phase 14.1 execution started
-state_head: c01032aee06dd4e86014b404d3dcdbdf093401bb
+current_phase: 15
+current_phase_name: Sprinkles opens with no connection
+status: planning
+stopped_at: Phase 14.1 complete, ready to plan Phase 15
+last_updated: "2026-12-05T17:54:09.155Z"
+last_activity: 2026-12-05
+last_activity_desc: Phase 14.1 complete, transitioned to Phase 15
+state_head: b9422f154008571782bca77901deb672c3cc4907
 progress:
   total_phases: 7
   completed_phases: 2
   total_plans: 25
-  completed_plans: 19
+  completed_plans: 25
   percent: 29
 ---
 
@@ -22,26 +22,26 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-03)
+See: .planning/PROJECT.md (updated 2026-12-05)
 
 **Core value:** Make something you like, understand how it turned out, and know what to keep or change next time.
-**Current focus:** Phase 14.1 — Move to sprinkl.es
+**Current focus:** Phase 15 — Sprinkles opens with no connection
 
 ## Current Position
 
-Phase: 14.1 (Move to sprinkl.es) — EXECUTING
-Plan: 6 of 6 complete; phase verification next (sprinkl.es is the only address, old address retired)
-Status: Executing Phase 14.1
-Last activity: 2026-12-03 — Phase 14.1 execution started
+Phase: 15 — Sprinkles opens with no connection
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-05 — Phase 14.1 complete, transitioned to Phase 15
 
-Progress: [███░░░░░░░] 29%
+Progress: [████░░░░░░] 43% (3 of 7 v2.1 phases)
 
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 138
+- Total plans completed: 144
 - Average duration: —
 - Total execution time: —
 
@@ -63,6 +63,7 @@ Progress: [███░░░░░░░] 29%
 | 12 | 16 | - | - |
 | 13 | 11 | - | - |
 | 14 | 8 | - | - |
+| 14.1 | 6 | - | - |
 
 **Recent Trend:**
 
@@ -347,9 +348,9 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-04T02:29:16.583Z
-Stopped at: Phase 14.1 context gathered
-Resume file: .planning/phases/14.1-move-to-sprinkl-es/14.1-CONTEXT.md
+Last session: 2026-12-05T17:54:38.000Z
+Stopped at: Phase 14.1 complete, ready to plan Phase 15
+Resume file: None
 
 ## Operator Next Steps
 

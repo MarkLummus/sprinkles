@@ -197,7 +197,7 @@ Boundaries come from the accepted decisions; reasons are recorded so they are no
 | Validation (`/gsd-validate-phase`, VALIDATION.md) stays off | Mark, 2026-11-28; verification per phase and the milestone audit are the gates | ✓ Good |
 | Hosting is one Cloudflare Worker with static assets, worker-first: the app page answers only a page request that names no file, every missing file is a 404, HTML carries no-transform | A missing file answered with the app page would hide broken builds; no-transform keeps Cloudflare from injecting into the page (POLICY-02) | ✓ Good — Phase 14, checked by Mark on the Mac |
 | One deploy command (`npm --prefix app run deploy`) gates the commit, runs the suite, stages the build from the gated commit, and checks from outside that every address answers the login or 404; a positive answer is the only proof of closed | The login exists before the first deploy (HOST-04); the Keychain token reaches only wrangler | ✓ Good — Phase 14 |
-| The app moves to the bare apex `sprinkl.es`, and the old host is retired, not redirected | Mark, 2026-12-03: a short dedicated domain; nothing points at the old address yet | — Pending — Phase 14.1 |
+| The app moves to the bare apex `sprinkl.es`, and the old host is retired, not redirected | Mark, 2026-12-03: a short dedicated domain; nothing points at the old address yet | ✓ Done — Phase 14.1: live at `sprinkl.es` on all three devices (2026-12-05); the old host is gone from its own nameservers |
 
 ## Evolution
 
@@ -217,4 +217,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-03 after Phase 14 (The hosted address behind the login)*
+*Last updated: 2026-12-05 after Phase 14.1 (Move to sprinkl.es)*

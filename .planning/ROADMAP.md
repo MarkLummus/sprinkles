@@ -61,7 +61,7 @@ Full phase detail, plans and progress: `.planning/milestones/v2.0-ROADMAP.md`.
 
 - [x] **Phase 13: The component library** - The controls v2.1's new pages use exist once, as shared components that own their look with Sheet or App as their only switch, shown on a page of their own; a scan test stops a new page using a raw control; existing destinations are unchanged (completed 2026-11-30)
 - [x] **Phase 14: The hosted address behind the login** - Sprinkles opens at `sprinkles.marklummus.com` on every device, only Mark's email gets in, and the privacy and network policy can be read in the app from the first deploy; each device still keeps its own data (completed 2026-12-03)
-- [ ] **Phase 14.1: Move to sprinkl.es**
+- [x] **Phase 14.1: Move to sprinkl.es** (completed 2026-12-05)
 - [ ] **Phase 15: Sprinkles opens with no connection** - After one visit, every route opens with no connection on the Mac, the iPad and the iPhone; a new build is offered and never reloads under the maker; the app asks the browser to keep its storage
 - [ ] **Phase 16: The central store and each device's first copy** - D16 is settled; Cloudflare holds the central store, started once from the seed and open only to a verified sign-in; a device's first sign-in replaces its copy with the central one
 - [ ] **Phase 17: Changes travel between the devices** - A save made with or without a connection reaches the other devices, the sync state is always shown in words, a clash never loses a change silently, and nothing that arrives destroys work in progress
@@ -213,9 +213,9 @@ Plans:
 
 **Goal:** Mark finds Sprinkles at the bare address `sprinkl.es`, behind the same login, from the Mac, the iPad and the iPhone; `sprinkles.marklummus.com` is retired with no redirect
 **Decided (Mark, 2026-12-03):** the bare apex `sprinkl.es`, not a subdomain; the zone runs on Cloudflare, the registration stays at INWX; the old address is retired, not redirected, because it was set up the same week and nothing points at it. Phase 14's order holds: the zone, then Access on the new host, then the custom domain, then the deploy and its outside check. Retiring removes the old custom domain, its Access application and its per-host Configuration Rule, and leaves the marklummus.com zone and the portfolio alone. Each device's data belongs to its address, so every device starts with a fresh seed at `sprinkl.es`. Phase 14's rows run-p14-narrow-token-and-redeploy and check-p14-removal-practice wait for this phase: the token needs Workers Routes on the new zone, and the policy's removal steps name the host.
-**Requirements**: TBD
+**Requirements**: HOST-01 to HOST-05, SIGN-01, POLICY-01, POLICY-02, proved again at `sprinkl.es`
 **Depends on:** Phase 14; must land before Phase 16, whose central-store login is tied to the hostname
-**Plans:** 6/6 plans executed
+**Plans:** 6/6 plans complete
 
 Plans:
 **Wave 1**

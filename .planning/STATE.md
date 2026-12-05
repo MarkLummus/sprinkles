@@ -5,11 +5,11 @@ milestone_name: Central storage and hosting on Cloudflare
 current_phase: 15
 current_phase_name: Sprinkles opens with no connection
 status: planning
-stopped_at: "Paused at Phase 15 pre-planning: brief Sid for design round 3"
-last_updated: "2026-12-05T18:50:13.112Z"
+stopped_at: Session resumed, proceeding to resume
+last_updated: "2026-12-05T22:00:02.437Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase 14.1 complete, transitioned to Phase 15
-state_head: 75ffe13c5871d4d8d4d916a3c6086085876ff2cd
+state_head: fe7b59e302d649b20b876089d22c3e29639817c9
 progress:
   total_phases: 7
   completed_phases: 2
@@ -305,6 +305,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 15 | Session-start check on Mark's List skips parked rows (CLAUDE.md) | 2026-11-30 | e44c94c4 | — |
 | 16 | Entry list hold cleanup after Bishop's r3z review: test L8, stale 500 ms wording, INVENTORY entry | 2026-11-30 | 2f015561 | — |
 | 261205-i56 | Fix the deploy www failure wording (Phase 14.1 review WR-01) | 2026-12-05 | 225bde12 | [261205-i56-fix-the-deploy-www-failure-wording](./quick/261205-i56-fix-the-deploy-www-failure-wording/) |
+| 18 | Record round 3 approval and the below-724 answer in 15-CONTEXT (D-15, D-16) and sketch 018 (decisions 41 to 43 approved) | 2026-12-05 | fe7b59e3 | — |
 
 ### Roadmap Evolution
 
@@ -349,8 +350,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T18:50:12.886Z
-Stopped at: Paused at Phase 15 pre-planning: brief Sid for design round 3
+Last session: 2026-12-05T18:52:38.116Z
+Stopped at: Session resumed, proceeding to resume
 Resume file: .planning/phases/15-sprinkles-opens-with-no-connection/15-CONTEXT.md
 
 ## Operator Next Steps

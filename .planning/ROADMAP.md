@@ -243,7 +243,34 @@ Plans:
   3. The app asks the browser to keep its storage and shows whether that was granted; in a Safari tab on the iPad or the iPhone it tells the maker to add Sprinkles to the Home Screen and says why
   4. With the service worker in place, Phase 14's rules still hold: the sign-in still completes, a missing file is still reported as missing, and a sign-in page is never kept and shown in place of the app
 
-**Plans**: TBD
+**Plans:** 11 plans
+
+Plans:
+**Wave 1**
+- [ ] 15-01-PLAN.md — the service worker on a production build: prompt updates, the app-route matcher held equal to the Worker's and refusing /api/ and /cdn-cgi/, a login page kept out of the precache, sw.js and index.html not cached; walked with no connection in WebKit and Chromium
+- [ ] 15-02-PLAN.md — the spike's instruments: a spike deploy to try.sprinkl.es through every production gate, the deploy's outside checks gaining the worker and the manifest, and the probe page
+- [ ] 15-03-PLAN.md — the library first: the bar button and its /components specimen, the titled-block rule, focus on a section heading on arrival, and decision 15's hover and pressed on Search, Import and Export
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 15-04-PLAN.md — the spike's set-up: the local probe walk and the spike record, Mark's answers on the token, the Mac's browser and the clean pen, then his spike Worker, token, login and first spike deploy
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 15-05-PLAN.md — the spike on the Mac, the iPad and the iPhone (Safari tab and Home Screen app, a run-out session, the per-application revoke), the findings, and the decide rows for decision 12 and the manifest and icon
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 15-06-PLAN.md — Mark's answer to decision 12 recorded with the words that ship (D-01, D-04)
+- [ ] 15-07-PLAN.md — the Update offer: it waits, never reloads a tab by itself, keeps every kept draft across the new build, and is left out below 724
+- [ ] 15-08-PLAN.md — asking the browser to keep the storage, and the policy page's line saying whether it was granted
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 15-09-PLAN.md — the Home Screen advice in Mark's words, at Home's foot and on the policy page, in a Safari tab on the iPad or the iPhone only (runs only if decision 12 is advise)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 15-10-PLAN.md — one command checks the phase, the end-of-phase device rows, and the spike's last run: a new build waiting behind a run-out session
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 15-11-PLAN.md — the spike's code removed and the spike host taken down by Mark, proved gone from outside (D-02)
+
 **Design gate**: Round 3. The new-build offer that waits for the maker (OFFL-02); the line saying whether the browser keeps the storage, and the Home Screen advice with its reason for a Safari tab on the iPad and the iPhone (OFFL-03), at 1366, composed from Round 1's components. Not drawn yet. Decision 12 sets the advice's wording.
 **UI hint**: yes
 **Spikes**: high risk; run on the devices first. Whether the login completes inside a Home Screen app on the iPad and the iPhone and returns to the app (low confidence; the evidence for decision 12); what a service worker update does when the session has run out (it must keep the old worker and fail cleanly); that the login's return path is never answered with the app page; that the app's manifest loads behind the login; what a script request receives once the session has run out on iPad Safari, and whether it can be told apart from being offline (its answer is an input to SIGN-04 in Phase 17); whether asking to keep the storage lifts Safari's removal of an unused site's storage after seven days; `vite-plugin-pwa` 2.0.0's option names with Vite 8.

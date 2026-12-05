@@ -1,7 +1,7 @@
 # Phase 15: Sprinkles opens with no connection - Context
 
 **Gathered:** 2026-12-05
-**Status:** Waiting on design round 3 (planning starts after Mark approves the board; D-13)
+**Status:** Ready to plan (design round 3 approved by Mark 2026-12-05; D-15, D-16)
 
 <domain>
 ## Phase Boundary
@@ -43,6 +43,8 @@ After one visit with a connection, Sprinkles opens on the Mac, the iPad and the 
 ### Design round 3 and planning order
 - **D-13:** **The gate stays as written.** Sid draws round 3 at 1366, composed from round 1's components: the offer in the bar, the storage line on the policy page, and the advice on Home's foot and on the policy page. Mark approves the board, and then `/gsd-plan-phase 15` runs. In execution the spike (D-01) still comes first, and the advice board may be redrawn after it and after decision 12.
 - **D-14:** **Sid drafts the words on the board**, using only checked facts: the offer, the storage line in each of its states, and the advice. Mark's approval of the board approves the words that ship, as with the policy in Phase 14 (D-14). The advice's words are marked provisional until decision 12 is answered.
+- **D-15:** **Round 3 is approved.** Mark approved the four boards on 2026-12-05 (`look-p15-round3-offline-shell`, "looks good"): `R3_Offer`, `R3_Library`, `R3_Privacy` and `R3_Home` on the canvas page "v2.1 round 3: offline shell". The approval covers the words on the boards (D-14; the advice's words stay provisional until decision 12), sketch 018 decisions 41 to 43 (the Bar button, a titled block in a Reading layout, arriving at a section), and bringing decision 15 (library hover and pressed on Search, Import and Export) forward from Phase 17 to Phase 15. The library amendment is built before the screens that need it. The approved boards are not yet snapshotted into `.planning/sketches/`; planning takes that snapshot first.
+- **D-16:** **Below 724 there is no Update** (Mark, 2026-12-05, `decide-p15-below-724-offer-and-advice`, option `upright-left-out`). A new build starts on the next open (D-08). On the iPhone the advice keeps the Add to Home Screen steps and leaves out Export and Import. It says the Home Screen app starts with the recipes Sprinkles comes with, and this tab keeps its own. No 393 board is drawn (phone work is deferred).
 
 ### Claude's Discretion
 - The spike host's name, and how its build is deployed (for example a separate Worker or environment). Whether the D-09 main-only gate applies to spike builds is for the plan to propose and Mark to confirm, since spike builds may not be `main`. The D-10 outside check applies to the spike host either way.

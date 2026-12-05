@@ -459,10 +459,12 @@ describe('every address, and the build checked before it leaves', () => {
     expect(run.logs.at(-1)).toContain(`DEPLOY FAIL: the app answered at https://www.${MAIN}/`);
   });
 
-  it('the http www address answering a 302 to the apex gives exit 2', async () => {
+  it('the http www address answering a 302 to the apex gives exit 2 and says it did not redirect to the apex', async () => {
     const run = makeRun({ answers: { [`http://www.${MAIN}/`]: () => new Response(null, { status: 302, headers: { location: `https://${MAIN}/` } }) } });
     expect(await runDeploy(run.deps)).toBe(2);
     expect(text(run)).toContain(`OUTSIDE FAIL http://www.${MAIN}/`);
+    expect(run.logs.at(-2)).toBe(`Check the www redirect in ${MAIN} > Rules > Redirect Rules.`);
+    expect(run.logs.at(-1)).toBe(`DEPLOY FAIL: http://www.${MAIN}/ did not redirect to https://${MAIN}/`);
   });
 
   it('wrangler deploy succeeding and the versions listing exiting 1: the known addresses are still requested, VERSIONS FAIL prints, exit 2', async () => {

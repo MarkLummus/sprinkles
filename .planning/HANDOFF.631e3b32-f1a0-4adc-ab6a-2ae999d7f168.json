@@ -1,0 +1,94 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-05T18:49:49.526Z",
+  "session_id": "631e3b32-f1a0-4adc-ab6a-2ae999d7f168",
+  "role": null,
+  "role_id": null,
+  "phase": "15",
+  "phase_name": "Sprinkles opens with no connection",
+  "phase_dir": ".planning/phases/15-sprinkles-opens-with-no-connection",
+  "plan": null,
+  "task": null,
+  "total_tasks": null,
+  "status": "paused",
+  "completed_tasks": [
+    {
+      "id": 1,
+      "name": "Discuss phase 15 (/gsd-discuss-phase 15): 15-CONTEXT.md and 15-DISCUSSION-LOG.md",
+      "status": "done",
+      "commit": "be37b567"
+    },
+    {
+      "id": 2,
+      "name": "Record the phase 15 context session in STATE.md",
+      "status": "done",
+      "commit": "75ffe13c"
+    }
+  ],
+  "remaining_tasks": [
+    {
+      "id": 3,
+      "name": "Brief Sid to draw design round 3 at 1366: the new-build offer in the shell bar (one control, Update, no dismiss), the live storage line on /privacy, the Home Screen advice at Home's foot and on /privacy (words provisional until decision 12); any library gap is drawn as a sketch 018 amendment first",
+      "status": "not_started"
+    },
+    {
+      "id": 4,
+      "name": "Mark looks at and approves the round 3 board (a look row on Mark's List when Sid publishes it)",
+      "status": "not_started"
+    },
+    {
+      "id": 5,
+      "name": "/gsd-plan-phase 15 (plan 1 = device spike on a temporary spike host with its own short-session Access app)",
+      "status": "not_started"
+    }
+  ],
+  "blockers": [
+    {
+      "description": "Planning waits for design round 3 approval (D-13, gate as written)",
+      "type": "human_action",
+      "workaround": "none; Sid draws first"
+    },
+    {
+      "description": "Decision 12 (Home Screen advised or required) stays open until the plan-1 spike reports; the advice is built only after Mark answers",
+      "type": "human_action",
+      "workaround": "per D-04, if the login fails in a Home Screen app the shell, offer and storage line still ship and the advice is held back"
+    }
+  ],
+  "async_jobs": [],
+  "human_actions_pending": [],
+  "decisions": [
+    {
+      "decision": "Decision 12 is evidence first: plan 1 is the device spike",
+      "rationale": "Home Screen login is LOW confidence in research",
+      "phase": "15"
+    },
+    {
+      "decision": "Spikes run on a temporary spike host with its own Access app (short ~15 min session) plus one hand-revoke run",
+      "rationale": "a bad worker cannot stick on sprinkl.es; expiry on demand",
+      "phase": "15"
+    },
+    {
+      "decision": "New-build offer in the shell bar, shown anytime, one Update control, no dismiss; taking it flushes the kept draft then reloads",
+      "rationale": "existing kept-draft restore brings an open pen back",
+      "phase": "15"
+    },
+    {
+      "decision": "Storage line lives on /privacy; persist() asked silently on every open until granted",
+      "rationale": "answer can change after a Home Screen install",
+      "phase": "15"
+    },
+    {
+      "decision": "Home Screen advice only in a Safari tab on iPad/iPhone: Home foot line plus full steps on /privacy; says Export in the tab, Import in the app",
+      "rationale": "a Home Screen app starts with its own copy",
+      "phase": "15"
+    },
+    {
+      "decision": "Design gate as written: Sid draws round 3, Mark approves, then planning; Sid writes the words on the board",
+      "rationale": "Mark's choice",
+      "phase": "15"
+    }
+  ],
+  "uncommitted_files": [],
+  "next_action": "Ask Mark whether to brief Sid for design round 3 now (he was offered it at the end of the discussion); if yes, spawn Sid with 15-CONTEXT.md D-05 to D-14 as the brief.",
+  "context_notes": "Discussion finished cleanly. Mark's List had no touched or open non-parked rows at session start. No row was added: the round 3 look row is Sid's to add when the board is published, and the decision 12 decide row comes after the spike."
+}

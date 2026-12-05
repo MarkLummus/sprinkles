@@ -6,10 +6,10 @@ current_phase: 15
 current_phase_name: Sprinkles opens with no connection
 status: planning
 stopped_at: Phase 14.1 complete, ready to plan Phase 15
-last_updated: "2026-12-05T17:54:09.155Z"
+last_updated: "2026-12-05T18:12:17.726Z"
 last_activity: 2026-12-05
 last_activity_desc: Phase 14.1 complete, transitioned to Phase 15
-state_head: b9422f154008571782bca77901deb672c3cc4907
+state_head: 225bde12459e43097dc5f1680c0f42df3878d5c6
 progress:
   total_phases: 7
   completed_phases: 2
@@ -32,9 +32,9 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 Phase: 15 — Sprinkles opens with no connection
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-05 — Phase 14.1 complete, transitioned to Phase 15
+Last activity: 2026-12-05 - Completed quick task 261205-i56: Fix the deploy www failure wording (Phase 14.1 review WR-01)
 
-Progress: [████░░░░░░] 43% (3 of 7 v2.1 phases)
+Progress: [███░░░░░░░] 29% (3 of 7 v2.1 phases)
 
 
 ## Performance Metrics
@@ -304,6 +304,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 261130-r3z | Entry list holds only a second press at the same spot (350 ms, 22 px): presses on other rows and at a deliberate pace each clear their row | 2026-11-30 | baf0af1e | [261130-r3z-entry-list-hold-swallows-quick-presses-o](./quick/261130-r3z-entry-list-hold-swallows-quick-presses-o/) |
 | 15 | Session-start check on Mark's List skips parked rows (CLAUDE.md) | 2026-11-30 | e44c94c4 | — |
 | 16 | Entry list hold cleanup after Bishop's r3z review: test L8, stale 500 ms wording, INVENTORY entry | 2026-11-30 | 2f015561 | — |
+| 261205-i56 | Fix the deploy www failure wording (Phase 14.1 review WR-01) | 2026-12-05 | 225bde12 | [261205-i56-fix-the-deploy-www-failure-wording](./quick/261205-i56-fix-the-deploy-www-failure-wording/) |
 
 ### Roadmap Evolution
 

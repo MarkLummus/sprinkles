@@ -13,6 +13,12 @@
 // The Worker reads only the method, the path and Accept; it reads no body and no cookie, and it
 // logs nothing. Phase 16 adds its /api branch here.
 const STATIC_FOLDERS = ['assets', 'fonts'];
+// First segments that are never app routes either, so neither is ever answered with the app page.
+// Access answers /cdn-cgi/access/* at the edge, and should one ever reach the Worker it must not get
+// the app page (the sign-in's return path is /cdn-cgi/access/authorized). Phase 16's /api branch goes
+// before the fallback below. app/sw/routes.js holds the same two lists; the parity sweep in
+// sw/routes.test.js keeps them equal.
+const NEVER_APP_FOLDERS = ['api', 'cdn-cgi'];
 
 function namesFile(pathname) {
   let decoded;
@@ -23,7 +29,7 @@ function namesFile(pathname) {
   }
   const parts = decoded.split('/').filter(Boolean);
   if (parts.length === 0) return false;
-  if (STATIC_FOLDERS.includes(parts[0])) return true;
+  if (STATIC_FOLDERS.includes(parts[0]) || NEVER_APP_FOLDERS.includes(parts[0])) return true;
   if (parts[0].startsWith('.')) return true;
   return parts.length === 1 && /\.[A-Za-z0-9]+$/.test(parts[0]);
 }

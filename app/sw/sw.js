@@ -12,9 +12,13 @@
 //
 // The navigation route sends an app route to the precached app page, and only an app route
 // (routes.js): a missing file stays missing, and the sign-in's return path reaches the Worker.
-import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching';
+import { addPlugins, cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching';
 import { registerRoute } from 'workbox-routing';
-import { isAppRoute } from './routes.js';
+import { isAppRoute, precacheGuard } from './routes.js';
+
+// The guard runs on the raw network response of every precache fetch (routes.js): a login page, a
+// cross-origin answer or a file of the wrong kind fails the install, and the old worker keeps serving.
+addPlugins([{ fetchDidSucceed: precacheGuard }]);
 
 cleanupOutdatedCaches();
 

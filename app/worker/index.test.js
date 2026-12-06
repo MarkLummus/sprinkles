@@ -84,6 +84,20 @@ describe('a missing file is 404 whatever its shape, a navigation included', () =
   });
 });
 
+// 15-01: Access answers /cdn-cgi/access/* at the edge, and /api belongs to the next phase's Worker
+// branch. Should either reach the Worker with nothing to serve, it is a file shape, never the app page.
+describe('api and cdn-cgi are never the app page', () => {
+  it.each(['/cdn-cgi/access/authorized', '/cdn-cgi/x', '/api/x', '/api'])('answers a page request to %s with 404', async (path) => {
+    const r = await call(path, NAV);
+    expect(r.status).toBe(404);
+    expect(await r.text()).not.toBe(INDEX_BODY);
+  });
+
+  it('still answers /apis (a recipe-shaped name) with the app page', async () => {
+    expect((await call('/apis', NAV)).status).toBe(200);
+  });
+});
+
 describe('headers', () => {
   it('passes a script through with its cache-control unchanged', async () => {
     const r = await call('/assets/a.js');

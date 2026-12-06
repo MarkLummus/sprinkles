@@ -22,3 +22,28 @@ export function isAppRoute(pathname) {
   if (parts[0].startsWith('.')) return false;
   return !(parts.length === 1 && /\.[A-Za-z0-9]+$/.test(parts[0]));
 }
+
+// Success criterion 4: a sign-in page is never kept in place of the app. This is the Workbox
+// fetchDidSucceed callback that sw.js adds with addPlugins, so it runs on the raw network response of
+// every precache fetch; a throw fails the install, and the previous worker keeps serving (Pitfall 4).
+//
+// It decides whether a page was wanted from the REQUEST's pathname (exactly /index.html, the query
+// ignored), never the response's: Cloudflare answers /index.html with a redirect to /, so the
+// response's own url is /. Only that one file is the app page createHandlerBoundToURL serves; any other
+// file answered with text/html is the wrong kind of file.
+export async function precacheGuard({ request, response, origin = globalThis.location?.origin }) {
+  let sameOrigin = false;
+  try {
+    sameOrigin = response.type === 'basic' && new URL(response.url).origin === origin;
+  } catch {
+    sameOrigin = false;
+  }
+  if (!sameOrigin) throw new Error('precache: not this origin');
+  const wantsPage = new URL(request.url).pathname === '/index.html';
+  const isHtml = (response.headers.get('content-type') ?? '').startsWith('text/html');
+  if (wantsPage !== isHtml) throw new Error('precache: wrong kind of file');
+  if (wantsPage && !(await response.clone().text()).includes('id="root"')) {
+    throw new Error('precache: not the app page');
+  }
+  return response;
+}

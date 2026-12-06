@@ -17,7 +17,7 @@
 // Output lines: PASS <engine> ...; FAIL <engine> ...; the last line is WALK PASS <n> checks, else
 // WALK FAIL <m> lines. Exit 0 or 1 to match. Plan 15-07 adds an update mode to this file.
 import { spawn } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -224,6 +224,22 @@ const readStores = (page) =>
       }),
   );
 
+// A copy of the build whose index.html is a login-like page (no id="root") and whose sw.js differs in the
+// index.html entry's revision, so the browser sees a new worker that must refetch /index.html. PROBE_DIST
+// itself is never written.
+function failedInstallCopy(engine) {
+  const copy = path.join(SCRATCH, `dist-failed-${engine}`);
+  rmSync(copy, { recursive: true, force: true });
+  cpSync(DIST, copy, { recursive: true });
+  writeFileSync(path.join(copy, 'index.html'), '<!doctype html><html><head><title>Sign in</title></head><body><form>Sign in</form></body></html>\n');
+  const swPath = path.join(copy, 'sw.js');
+  const sw = readFileSync(swPath, 'utf8');
+  const entry = sw.match(/\{[^{}]*"url":"index\.html"[^{}]*\}/);
+  if (!entry) throw new Error('no index.html entry found in the built sw.js to change');
+  writeFileSync(swPath, sw.replace(entry[0], entry[0].replace(/"revision":"[^"]*"/, '"revision":"failed-install-0000"')));
+  return copy;
+}
+
 async function walkEngine(engine, launcher, launchOptions) {
   const tag = (line) => `${engine} ${line}`;
   const port = await freePort();
@@ -260,18 +276,22 @@ async function walkEngine(engine, launcher, launchOptions) {
     await server.stop();
     server = null;
 
-    // The offline pass: nothing is serving.
-    const offlinePass = async () => {
+    // The offline pass: nothing is serving. Returns how many lines failed.
+    const offlinePass = async (prefix = '') => {
+      let bad = 0;
       for (const [route, target] of targets) {
         const want = recorded.get(route);
         try {
           const got = await visit(page, base, target);
           const same = got.pathname === want.pathname && got.heading === want.heading;
-          check(same, tag(`route ${route} -> ${got.pathname}`), `wanted ${want.pathname} "${want.heading}", got ${got.pathname} "${got.heading}"`);
+          if (!same) bad += 1;
+          check(same, tag(`${prefix}route ${route} -> ${got.pathname}`), `wanted ${want.pathname} "${want.heading}", got ${got.pathname} "${got.heading}"`);
         } catch (error) {
-          fail(tag(`route ${route} did not open offline: ${error.message.split('\n')[0]}`));
+          bad += 1;
+          fail(tag(`${prefix}route ${route} did not open offline: ${error.message.split('\n')[0]}`));
         }
       }
+      return bad;
     };
     await offlinePass();
 
@@ -293,6 +313,60 @@ async function walkEngine(engine, launcher, launchOptions) {
       }
       check(!answeredWithShell, tag(`not answered ${target}`), 'the app page came back');
     }
+
+    // The failed install: build A is installed and controlling. The same address then serves a copy of A
+    // whose sw.js differs and whose index.html is a login-like page without id="root". The new install
+    // must end redundant, nothing may be waiting, the old worker must still control, and every route must
+    // still reach what it reached for A. Workbox writes entries one by one during an install, so this
+    // checks what the old worker serves, not the cache's bytes.
+    const copy = failedInstallCopy(engine);
+    server = await startServer(`${engine}-b`, copy, port);
+    let broken = 0;
+    await page.goto(`${base}/`, { waitUntil: 'load', timeout: 20000 });
+    await page.waitForSelector('.shell', { timeout: 20000 });
+    const outcome = await page.evaluate(async () => {
+      const reg = await navigator.serviceWorker.getRegistration();
+      const activeBefore = reg.active;
+      const controllerBefore = navigator.serviceWorker.controller;
+      const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      let found = reg.installing ?? null;
+      reg.addEventListener('updatefound', () => {
+        found = reg.installing ?? found;
+      });
+      for (let attempt = 0; attempt < 3 && !(found && found.state === 'redundant'); attempt += 1) {
+        await reg.update().catch(() => {});
+        for (let i = 0; i < 100 && !found; i += 1) await wait(100);
+        for (let i = 0; i < 150 && found && found.state !== 'redundant'; i += 1) await wait(100);
+      }
+      // Another attempt (the page's own registration check) may still be running: let every one end.
+      for (let i = 0; i < 150 && reg.installing; i += 1) await wait(100);
+      return {
+        sawNewWorker: Boolean(found),
+        newState: found ? found.state : 'none',
+        waiting: Boolean(reg.waiting),
+        installing: Boolean(reg.installing),
+        sameActive: reg.active === activeBefore,
+        sameController: navigator.serviceWorker.controller === controllerBefore && controllerBefore !== null,
+      };
+    });
+    const sub = (ok, what) => {
+      if (!ok) {
+        broken += 1;
+        fail(tag(`failed install: ${what}`));
+      }
+    };
+    sub(outcome.sawNewWorker, 'no new worker was tried (the changed sw.js was not picked up)');
+    sub(outcome.newState === 'redundant', `the new install ended ${outcome.newState}, not redundant`);
+    sub(!outcome.waiting && !outcome.installing, 'a worker is waiting or installing');
+    sub(outcome.sameActive && outcome.sameController, 'the active worker or the controller changed');
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForSelector('.shell', { timeout: 20000 });
+    const names = (await visit(page, base, '/')).names;
+    sub(JSON.stringify(names) === JSON.stringify(homeOnline.names), `Home showed ${JSON.stringify(names)}, not the seeded recipes`);
+    await server.stop();
+    server = null;
+    broken += await offlinePass('after the failed install: ');
+    if (broken === 0) pass(tag('failed install keeps the old worker serving'));
   } catch (error) {
     fail(tag(`walk threw: ${error.message}`));
   } finally {

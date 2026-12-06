@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 15 (Sprinkles opens with no connection) — EXECUTING
-Plan: 1 of 13
+Plan: 6 of 13 (wave 4: 15-05)
 Status: Executing Phase 15
-Last activity: 2026-12-06 — Phase 15 execution started
+Last activity: 2026-12-06 — wave 3 merged (15-04: spike host try.sprinkl.es live behind its own login, DEPLOY PASS)
 
 Progress: [███░░░░░░░] 29% (3 of 7 v2.1 phases)
 

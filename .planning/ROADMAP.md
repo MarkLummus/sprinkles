@@ -243,7 +243,7 @@ Plans:
   3. The app asks the browser to keep its storage and shows whether that was granted; in a Safari tab on the iPad or the iPhone it tells the maker to add Sprinkles to the Home Screen and says why
   4. With the service worker in place, Phase 14's rules still hold: the sign-in still completes, a missing file is still reported as missing, and a sign-in page is never kept and shown in place of the app
 
-**Plans:** 5/13 plans executed
+**Plans:** 6/13 plans executed
 
 Plans:
 **Wave 1**
@@ -258,7 +258,7 @@ Plans:
 - [x] 15-04-PLAN.md — the spike's set-up: the local probe walk, the row check and the spike record, Mark's answers on the token, the Mac's browser and the clean pen, then his spike Worker, token, login and first spike deploy
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 15-05-PLAN.md — the spike on the Mac, the iPad and the iPhone (Safari tab and Home Screen app, a run-out session, the per-application revoke), the findings, and the decide rows for decision 12 and the manifest and icon
+- [x] 15-05-PLAN.md — the spike on the Mac, the iPad and the iPhone (Safari tab and Home Screen app, a run-out session, the per-application revoke), the findings, and the decide rows for decision 12 and the manifest and icon
 
 **Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 15-06-PLAN.md — Mark's answer to decision 12 recorded with the words that ship and one outcome line (D-01, D-04)
@@ -342,7 +342,7 @@ Phases execute in numeric order: 13 → 14 → 15 → 16 → 17 → 18. Phase 14
 |-------|-----------|----------------|--------|-----------|
 | 13. The component library | v2.1 | 11/11 | Complete    | 2026-11-30 |
 | 14. The hosted address behind the login | v2.1 | 8/8 | Complete    | 2026-12-03 |
-| 15. Sprinkles opens with no connection | v2.1 | 5/13 | In Progress | - |
+| 15. Sprinkles opens with no connection | v2.1 | 6/13 | In Progress | - |
 | 16. The central store and each device's first copy | v2.1 | 0/TBD | Not started | - |
 | 17. Changes travel between the devices | v2.1 | 0/TBD | Not started | - |
 | 18. Leaving a device, and the proof on Mark's devices | v2.1 | 0/TBD | Not started | - |

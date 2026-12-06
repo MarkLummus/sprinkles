@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 15 (Sprinkles opens with no connection) — EXECUTING
-Plan: 6 of 13 (wave 4: 15-05)
+Plan: 7 of 13 (wave 5: 15-06, 15-07, 15-08)
 Status: Executing Phase 15
-Last activity: 2026-12-06 — wave 3 merged (15-04: spike host try.sprinkl.es live behind its own login, DEPLOY PASS)
+Last activity: 2026-12-06 — wave 4 merged (15-05: spike runs on the Mac and iPad, findings and D-04; decide-home-screen-advice and decide-manifest-and-icon on the List)
 
 Progress: [███░░░░░░░] 29% (3 of 7 v2.1 phases)
 

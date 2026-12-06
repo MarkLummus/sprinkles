@@ -9,6 +9,10 @@
 // wrangler deploy failed while every outside line passed; 2 an address could not be shown to be
 // behind the login (after the upload, or, from the alternates gate, before it: then nothing was
 // uploaded).
+//
+// The site it deploys is a dep, `site`, whose default is production (the Worker sprinkles on
+// sprinkl.es). Only deploy-spike.mjs passes another, the temporary spike host of Phase 15 (D-02);
+// plan 15-11 removes the seam with the spike. Every gate, the suite and every check runs for any site.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -105,6 +109,20 @@ async function probe(fetchFn, url) {
   }
 }
 
+// What a deploy names: the config file read from the gated commit (app/<configFile>, staged as
+// wrangler.jsonc), the Worker, the command Mark runs (for the hints), the Keychain item holding the
+// token, whether the zone has a www record, extra outside-check paths, and files staged into the
+// build's dist from the gated commit ({ from: path in the commit, to: path in dist }).
+const PRODUCTION_SITE = {
+  configFile: 'wrangler.jsonc',
+  workerName: 'sprinkles',
+  command: 'npm --prefix app run deploy --',
+  keychainToken: KEYCHAIN_TOKEN,
+  www: true,
+  extraPaths: [],
+  extraDist: [],
+};
+
 export async function runDeploy(deps = {}) {
   const d = {
     argv: process.argv.slice(2),
@@ -120,6 +138,7 @@ export async function runDeploy(deps = {}) {
     log: console.log,
     ...deps,
   };
+  const site = { ...PRODUCTION_SITE, ...deps.site };
   const { log } = d;
   const gateFail = (name, reason) => {
     log(`GATE FAIL ${name}: ${reason}`);
@@ -192,7 +211,7 @@ export async function runDeploy(deps = {}) {
   log('GATE PASS wrangler');
 
   // 9. keychain: both items exist (no -w, so no secret is read).
-  for (const service of [KEYCHAIN_TOKEN, KEYCHAIN_ACCOUNT]) {
+  for (const service of [site.keychainToken, KEYCHAIN_ACCOUNT]) {
     const found = d.exec('security', ['find-generic-password', '-s', service, '-a', d.user]);
     if (found.status !== 0) return gateFail('keychain', `${service} is missing; run: ${setupHint(service)}`);
   }
@@ -206,19 +225,31 @@ export async function runDeploy(deps = {}) {
   let stageDir;
   let deployRan = false;
   try {
-    // 11. STAGE: the gated commit's own wrangler.jsonc and Worker, never the working tree's.
+    // 11. STAGE: the gated commit's own config and Worker, never the working tree's. The site's
+    // config is staged as wrangler.jsonc; its extra dist files are read now, so a file missing from
+    // the commit stops here before anything is built, and written into dist after the build. The
+    // placeholder holds nothing of the app, so it takes no extra file.
     stageDir = d.stage.make();
     const staged = [
-      { file: 'wrangler.jsonc', spec: `${commit}:app/wrangler.jsonc` },
-      { file: 'worker/index.js', spec: `${commit}:app/worker/index.js` },
+      { file: 'wrangler.jsonc', from: `app/${site.configFile}` },
+      { file: 'worker/index.js', from: 'app/worker/index.js' },
     ];
-    for (const { file, spec } of staged) {
-      const shown = git('show', spec);
+    for (const { file, from } of staged) {
+      const shown = git('show', `${commit}:${from}`);
       if (shown.status !== 0) {
-        log(`STAGE FAIL app/${file} is not in commit ${commit.slice(0, 8)}`);
+        log(`STAGE FAIL ${from} is not in commit ${commit.slice(0, 8)}`);
         return 1;
       }
       d.stage.write(stageDir, file, shown.stdout);
+    }
+    const extraDist = [];
+    for (const { from, to } of placeholder ? [] : site.extraDist) {
+      const shown = git('show', `${commit}:${from}`);
+      if (shown.status !== 0) {
+        log(`STAGE FAIL ${from} is not in commit ${commit.slice(0, 8)}`);
+        return 1;
+      }
+      extraDist.push({ to, text: shown.stdout });
     }
     log('STAGE PASS');
 
@@ -236,6 +267,7 @@ export async function runDeploy(deps = {}) {
         return 1;
       }
       log('BUILD PASS');
+      for (const { to, text } of extraDist) d.stage.write(stageDir, `dist/${to}`, text);
     }
 
     // DIST (POLICY-01, POLICY-02): the build must hold the policy page, name no outside address,
@@ -281,22 +313,23 @@ export async function runDeploy(deps = {}) {
 
     // 13. SECRETS: read at run time; print nothing the call returned.
     const secrets = {};
-    for (const service of [KEYCHAIN_TOKEN, KEYCHAIN_ACCOUNT]) {
+    for (const service of [site.keychainToken, KEYCHAIN_ACCOUNT]) {
       const got = d.exec('security', ['find-generic-password', '-s', service, '-a', d.user, '-w']);
       const value = got.status === 0 ? got.stdout.trim() : '';
       if (value === '') return gateFail('secrets', `the Keychain did not give ${service} (denied, cancelled or empty)`);
       secrets[service] = value;
     }
-    if (holdsSecret(distFiles, [secrets[KEYCHAIN_TOKEN], secrets[KEYCHAIN_ACCOUNT]]).length > 0) {
+    if (holdsSecret(distFiles, [secrets[site.keychainToken], secrets[KEYCHAIN_ACCOUNT]]).length > 0) {
       log('DIST FAIL the build holds a Keychain value');
       return 1;
     }
-    const env = childEnv(d.env, { token: secrets[KEYCHAIN_TOKEN], accountId: secrets[KEYCHAIN_ACCOUNT] });
+    const env = childEnv(d.env, { token: secrets[site.keychainToken], accountId: secrets[KEYCHAIN_ACCOUNT] });
 
     // ALTERNATES (HOST-04): the app is never the upload that creates the Worker, the one moment
     // Cloudflare may open workers.dev. On an account with a workers.dev subdomain the Worker must
     // already exist, and workers.dev and every version address must already answer closed.
     const subdomain = d.config.workersDevSubdomain;
+    const siteTargets = { workerName: site.workerName, www: site.www, extraPaths: site.extraPaths };
     if (placeholder) {
       log('SKIP alternates: the placeholder is the upload that creates the Worker');
     } else if (typeof subdomain !== 'string') {
@@ -313,17 +346,17 @@ export async function runDeploy(deps = {}) {
       if (known.length === 0) {
         return gateFail(
           'alternates',
-          'the Worker sprinkles could not be listed; if this is the first deploy, run npm --prefix app run deploy -- --placeholder first',
+          `the Worker ${site.workerName} could not be listed; if this is the first deploy, run ${site.command} --placeholder first`,
         );
       }
       const open = [];
-      for (const target of outsideTargets({ mainHost: d.config.mainHost, subdomain, versionIds: known }).filter((t) => t.kind === 'other')) {
+      for (const target of outsideTargets({ ...siteTargets, mainHost: d.config.mainHost, subdomain, versionIds: known }).filter((t) => t.kind === 'other')) {
         const failed = await checkAddress(target);
         if (failed) open.push(failed);
       }
       if (open.length > 0) {
         const first = open[0];
-        log('Check Workers & Pages > sprinkles > Settings > Domains & Routes, and the Access application.');
+        log(`Check Workers & Pages > ${site.workerName} > Settings > Domains & Routes, and the Access application.`);
         log(
           `DEPLOY FAIL: before upload, ${first.url}: ${first.verdict.appAnswered ? 'the app answered' : 'the login could not be proven'}; nothing was uploaded`,
         );
@@ -376,14 +409,14 @@ export async function runDeploy(deps = {}) {
     // 15. OUTSIDE: every address the app has, whether or not the versions could be listed.
     const assetPath = placeholder ? undefined : indexHtml.match(/src\s*=\s*["'](\/assets\/[^"']+\.js)["']/)?.[1];
     const outside = [];
-    for (const target of outsideTargets({ mainHost: d.config.mainHost, subdomain, versionIds, assetPath })) {
+    for (const target of outsideTargets({ ...siteTargets, mainHost: d.config.mainHost, subdomain, versionIds, assetPath })) {
       const failed = await checkAddress(target);
       if (failed) outside.push(failed);
     }
 
     // 16. The last line says whether the app answered, a www address did not redirect, or the login could not be proven.
     if (outside.length === 0 && versionsFailed) {
-      log('Check Workers & Pages > sprinkles > Settings > Domains & Routes (Version URLs), and the Access application.');
+      log(`Check Workers & Pages > ${site.workerName} > Settings > Domains & Routes (Version URLs), and the Access application.`);
       log('DEPLOY FAIL: the login could not be proven for the version addresses (they could not be listed)');
       return 2;
     }
@@ -393,7 +426,7 @@ export async function runDeploy(deps = {}) {
       log(
         redirectFailed
           ? `Check the www redirect in ${d.config.mainHost} > Rules > Redirect Rules.`
-          : 'Check Workers & Pages > sprinkles > Settings > Domains & Routes, and the Access application.',
+          : `Check Workers & Pages > ${site.workerName} > Settings > Domains & Routes, and the Access application.`,
       );
       log(
         first.verdict.appAnswered

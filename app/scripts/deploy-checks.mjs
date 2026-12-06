@@ -141,18 +141,22 @@ export function fingerprintsOf(indexHtml) {
   return ['id="root"', '<title>Sprinkles</title>', ...new Set(assets)];
 }
 
-export function outsideTargets({ mainHost, subdomain, versionIds, assetPath }) {
-  const targets = ['/', '/notebook/x', '/privacy', ...(assetPath ? [assetPath] : [])].map((p) => ({
+// workerName, www and extraPaths default to the production site. The spike host (Phase 15, D-02) names its own
+// Worker, has no www record, and adds the probe's path; extraPaths come after the standard paths and before the asset path.
+export function outsideTargets({ mainHost, subdomain, versionIds, assetPath, workerName = 'sprinkles', www = true, extraPaths = [] }) {
+  const targets = ['/', '/notebook/x', '/privacy', ...extraPaths, ...(assetPath ? [assetPath] : [])].map((p) => ({
     url: `https://${mainHost}${p}`,
     kind: 'main',
   }));
   targets.push({ url: `http://${mainHost}/`, kind: 'http' });
-  targets.push({ url: `https://www.${mainHost}/`, kind: 'www' });
-  targets.push({ url: `http://www.${mainHost}/`, kind: 'www' });
+  if (www) {
+    targets.push({ url: `https://www.${mainHost}/`, kind: 'www' });
+    targets.push({ url: `http://www.${mainHost}/`, kind: 'www' });
+  }
   if (typeof subdomain === 'string') {
-    targets.push({ url: `https://sprinkles.${subdomain}.workers.dev/`, kind: 'other' });
+    targets.push({ url: `https://${workerName}.${subdomain}.workers.dev/`, kind: 'other' });
     for (const id of versionIds) {
-      targets.push({ url: `https://${id.slice(0, 8)}-sprinkles.${subdomain}.workers.dev/`, kind: 'other' });
+      targets.push({ url: `https://${id.slice(0, 8)}-${workerName}.${subdomain}.workers.dev/`, kind: 'other' });
     }
   }
   return targets;

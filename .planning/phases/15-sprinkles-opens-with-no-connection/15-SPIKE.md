@@ -42,6 +42,26 @@ Plans 15-05 and 15-10 wait 15 plus 5 = 20 minutes from a sign-in time Mark notes
 
 Mark also saw, loading https://try.sprinkl.es in his browser, the Cloudflare Access login page. He did not sign in, so no service worker was installed in his browser for the spike.
 
+### Outside readings before the device runs (executor's, plan 15-05)
+
+Executor's reading, 2026-12-06T22:00Z, from the Mac that runs the plan: `curl -sS -m 20 -o /dev/null -w '%{http_code} %{redirect_url}'` against each address on `https://try.sprinkl.es`, with no cookie. The redirect address's query string (a key id and a signed hint) is left out here.
+
+| Path | Answer |
+|------|--------|
+| `/` | 302 to `mark-fc5.cloudflareaccess.com/cdn-cgi/access/login/try.sprinkl.es` |
+| `/notebook/x` | 302, the same login |
+| `/privacy` | 302, the same login |
+| `/sw.js` | 302, the same login |
+| `/manifest.webmanifest` | 302, the same login |
+| `/assets/probe` | 302, the same login |
+| `/assets/probe.html` | 302, the same login |
+| `/nope.js` | 302, the same login |
+| `/cdn-cgi/access/authorized` | 400, Cloudflare Access's own error page (title "Error", `server: cloudflare`), not the app and not a 200; the path answers a call with no sign-in code |
+
+No path answered 200, and none answered with the app page. Every path the app owns answers the login first.
+
+Probe walk, run again on a fresh scratch build of this plan's base (`ca84f038`, 6 precache entries, 922.29 KiB), executor's reading, 2026-12-06: `15-probe-walk.mjs`, last line `PROBE PASS 15 checks`. The walk covers the probe's buttons, an offline Ping and the probe opening under the worker; it is Playwright WebKit on the Mac, not the iPad, and has no Access in front, so the sign-in, the Home Screen and Airplane Mode are walked only by Mark's rows.
+
 ## Deploy
 
 Run by Claude (the orchestrator) from the main checkout at `cf0556a6`, clean outside `.planning/`, after `npm --prefix app install` (decide-spike-deploy-runner; row `run-spike-deploy`). No account id or email appears below; the workers.dev subdomain and the team host are the ones the repo already names.

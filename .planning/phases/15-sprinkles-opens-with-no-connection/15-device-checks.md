@@ -8,6 +8,8 @@ Order: rows 1 to 3 were answered first (second-token, safari, accept). Row 4 and
 
 Check with `node .planning/phases/15-sprinkles-opens-with-no-connection/15-row-check.mjs` before handing any row to the orchestrator.
 
+Plan 15-05's device runs are rows 7 to 13. Hand over rows 7, 8, 9, 12 and 13 as one batch, in that order. Rows 10 and 11 (the iPhone) are written only if Mark lifts his phone deferral of 2026-11-27 for Phase 15; the orchestrator asks him before the first of them. Every wait is 20 minutes (Session minutes 15, plus 5). Rows 14 and 15 (the decisions) are added by the same plan after Mark's pastes are in.
+
 ## 1. decide-spike-token
 
 - id: `decide-spike-token`
@@ -155,4 +157,224 @@ Expect: GATE PASS lines, the build, then DEPLOY PASS as the last line.
 4. If a line says DEPLOY FAIL with ENOTFOUND for try.sprinkl.es, wait 30 minutes and repeat step 2. If it still fails, Mark flushes the Mac's DNS cache (a sudo password, his hands): sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder. Then repeat step 2. The flush helps only after the router's own cached answer has expired (the router holds it first, for the zone's negative TTL, 1800 seconds); flushing before that changes nothing.
 5. Record every line of the last run in 15-SPIKE.md Deploy; where a Cloudflare address holds an account id, write <account> in its place.
 Pass: the last line is DEPLOY PASS.
+```
+
+## 7. check-spike-mac
+
+- id: `check-spike-mac`
+- kind: `check`
+- owner: `mark`
+- needs: `hands`
+- phase: `15`
+- title: Spike host on the Mac, with and without Wi-Fi
+- where.label: Safari on the Mac
+- source: Plan 15-05 for D-01 and OFFL-01. Walked in Playwright WebKit (15-probe-walk.mjs, PROBE PASS 15 checks): the probe's buttons, a missing file reported missing, an offline Ping. Not walkable there: the sign-in and Wi-Fi off.
+
+detail:
+
+```text
+1. In Safari, open https://try.sprinkl.es/ and sign in with the code sent to your email.
+Expect: Sprinkles' Home, with the recipes Sprinkles comes with.
+2. Reload the page once.
+Expect: Home again.
+3. In a new tab, open https://try.sprinkl.es/nope.js
+Expect: a not-found page, not Sprinkles.
+4. In a new tab, open https://try.sprinkl.es/assets/probe
+Expect: a page titled Sprinkles spike probe, not Sprinkles.
+5. On the probe tab, tap Ask to keep storage, Check for update, Ping and Read manifest, one after the other.
+6. Tap Copy results and paste them on this row.
+7. Turn Wi-Fi off. In a new tab, open https://try.sprinkl.es/privacy
+Expect: the policy page opens.
+8. On the probe tab, tap Ping.
+9. Tap Copy results and paste them on this row.
+10. Turn Wi-Fi on.
+Pass: both pastes are on this row and steps 1 to 4 and 7 say what showed.
+```
+
+## 8. check-spike-ipad-tab
+
+- id: `check-spike-ipad-tab`
+- kind: `check`
+- owner: `mark`
+- needs: `hands`
+- phase: `15`
+- title: Spike host in a Safari tab on the iPad
+- where.label: Safari on the iPad
+- source: Plan 15-05 for D-01, OFFL-01 and OFFL-03. Walked in Playwright WebKit (15-probe-walk.mjs, PROBE PASS 15 checks): the probe's buttons, a missing file reported missing, an offline Ping. Not walkable there: the sign-in, the iPad itself and Airplane Mode.
+
+detail:
+
+```text
+If the first address does not open at all, not even a sign-in page, write that on this row and stop: the router may not know the name yet.
+1. In Safari, open https://try.sprinkl.es/ and sign in with the code sent to your email.
+Expect: Sprinkles' Home, with the recipes Sprinkles comes with.
+2. Reload the page once.
+Expect: Home again.
+3. In a new tab, open https://try.sprinkl.es/nope.js
+Expect: a not-found page, not Sprinkles.
+4. In a new tab, open https://try.sprinkl.es/assets/probe
+Expect: a page titled Sprinkles spike probe, not Sprinkles.
+5. On the probe tab, tap Ask to keep storage, Check for update, Ping and Read manifest, one after the other.
+6. Tap Copy results and paste them on this row.
+7. Close every try.sprinkl.es tab, then turn on Airplane Mode.
+8. Open a new Safari tab and go to try.sprinkl.es
+Expect: Sprinkles opens with its recipes.
+9. Turn Airplane Mode off.
+Pass: the paste is on this row and steps 1 to 4 and 8 say what showed.
+```
+
+## 9. check-spike-ipad-home-screen
+
+- id: `check-spike-ipad-home-screen`
+- kind: `check`
+- owner: `mark`
+- needs: `hands`
+- phase: `15`
+- title: Spike host as a Home Screen app on the iPad, signing in inside it
+- where.label: The iPad, Home Screen
+- source: Plan 15-05 for D-01, D-04, OFFL-01 and OFFL-03. Do this after row 8, so you are signed in in Safari. Sprinkles' Home Screen app is left unopened for the wait so its first load has to pass the login. Not walkable in WebKit: the Home Screen, the sign-in inside an app and Airplane Mode.
+
+detail:
+
+```text
+Sprinkles' Home Screen app and the probe's are separate apps, each with its own sign-in and storage.
+1. In Safari at https://try.sprinkl.es/, tap Share, then View More, then Add to Home Screen. Turn on Open as Web App, then tap Add. Do not open it yet.
+Expect: the new icon is named Sprinkles.
+2. In Safari at https://try.sprinkl.es/assets/probe, add it to the Home Screen the same way, open it from the Home Screen, and sign in if asked.
+3. In the probe app, tap Register worker and wait for its answer, then tap Ask to keep storage, Check for update, Ping and Read manifest.
+4. Tap Copy results and paste them on this row.
+5. Write the time now, then leave Sprinkles' Home Screen app unopened for 20 minutes.
+6. Open Sprinkles from the Home Screen.
+Expect: a sign-in page inside the app.
+Write which you saw: a sign-in page inside the app, Safari opening, or Sprinkles with no sign-in.
+7. Sign in with the code sent to your email, if asked.
+Expect: Sprinkles' Home inside the app, not Safari.
+Write whether a code was asked for.
+8. Wait one minute on Home, close Sprinkles, turn on Airplane Mode, and open Sprinkles from the Home Screen.
+Expect: it opens with its recipes.
+9. Turn Airplane Mode off.
+Pass: step 6 showed a sign-in page inside the app and step 7 came back to Sprinkles inside it. If step 6 showed Sprinkles with no sign-in, write that; the login inside the app then counts as not seen.
+```
+
+## 10. check-spike-iphone-tab
+
+- id: `check-spike-iphone-tab`
+- kind: `check`
+- owner: `mark`
+- needs: `hands`
+- phase: `15`
+- title: Spike host in a Safari tab on the iPhone
+- where.label: Safari on the iPhone
+- source: Plan 15-05 for D-01, OFFL-01 and OFFL-03. Walked in Playwright WebKit (15-probe-walk.mjs, PROBE PASS 15 checks): the probe's buttons, a missing file reported missing, an offline Ping. Not walkable there: the sign-in, the iPhone itself and Airplane Mode. Written to Mark's List only if he lifts the phone deferral for Phase 15.
+
+detail:
+
+```text
+If the first address does not open at all, not even a sign-in page, write that on this row and stop: the router may not know the name yet.
+1. In Safari, open https://try.sprinkl.es/ and sign in with the code sent to your email.
+Expect: Sprinkles' Home, with the recipes Sprinkles comes with.
+2. Reload the page once.
+Expect: Home again.
+3. In a new tab, open https://try.sprinkl.es/nope.js
+Expect: a not-found page, not Sprinkles.
+4. In a new tab, open https://try.sprinkl.es/assets/probe
+Expect: a page titled Sprinkles spike probe, not Sprinkles.
+5. On the probe tab, tap Ask to keep storage, Check for update, Ping and Read manifest, one after the other.
+6. Tap Copy results and paste them on this row.
+7. Close every try.sprinkl.es tab, then turn on Airplane Mode.
+8. Open a new Safari tab and go to try.sprinkl.es
+Expect: Sprinkles opens with its recipes.
+9. Turn Airplane Mode off.
+Pass: the paste is on this row and steps 1 to 4 and 8 say what showed.
+```
+
+## 11. check-spike-iphone-home-screen
+
+- id: `check-spike-iphone-home-screen`
+- kind: `check`
+- owner: `mark`
+- needs: `hands`
+- phase: `15`
+- title: Spike host as a Home Screen app on the iPhone, signing in inside it
+- where.label: The iPhone, Home Screen
+- source: Plan 15-05 for D-01, D-04, OFFL-01 and OFFL-03. Do this after row 10, so you are signed in in Safari. Sprinkles' Home Screen app is left unopened for the wait so its first load has to pass the login. Not walkable in WebKit: the Home Screen, the sign-in inside an app and Airplane Mode. Written to Mark's List only if he lifts the phone deferral for Phase 15.
+
+detail:
+
+```text
+Sprinkles' Home Screen app and the probe's are separate apps, each with its own sign-in and storage.
+1. In Safari at https://try.sprinkl.es/, tap the Page Menu button, then Share. Scroll down and tap Add to Home Screen. Turn on Open as Web App, then tap Add. Do not open it yet.
+Expect: the new icon is named Sprinkles.
+2. In Safari at https://try.sprinkl.es/assets/probe, add it to the Home Screen the same way, open it from the Home Screen, and sign in if asked.
+3. In the probe app, tap Register worker and wait for its answer, then tap Ask to keep storage, Check for update, Ping and Read manifest.
+4. Tap Copy results and paste them on this row.
+5. Write the time now, then leave Sprinkles' Home Screen app unopened for 20 minutes.
+6. Open Sprinkles from the Home Screen.
+Expect: a sign-in page inside the app.
+Write which you saw: a sign-in page inside the app, Safari opening, or Sprinkles with no sign-in.
+7. Sign in with the code sent to your email, if asked.
+Expect: Sprinkles' Home inside the app, not Safari.
+Write whether a code was asked for.
+8. Wait one minute on Home, close Sprinkles, turn on Airplane Mode, and open Sprinkles from the Home Screen.
+Expect: it opens with its recipes.
+9. Turn Airplane Mode off.
+Pass: step 6 showed a sign-in page inside the app and step 7 came back to Sprinkles inside it. If step 6 showed Sprinkles with no sign-in, write that; the login inside the app then counts as not seen.
+```
+
+## 12. check-spike-run-out
+
+- id: `check-spike-run-out`
+- kind: `check`
+- owner: `mark`
+- needs: `hands`
+- phase: `15`
+- title: Spike session left to run out, on the iPad
+- where.label: Safari on the iPad
+- source: Plan 15-05 for D-01, D-03 and SIGN-04. The order matters. The first paste (step 3) reads the run-out before any page can renew the session. /privacy (step 4) is an app route, so this device's own copy answers it and it never reaches the login. The probe's address with a query (step 5) is not an app route and is not kept on the device, so only it reaches the login and its return to the address asked for. Not walkable in WebKit: the wait, the sign-in and Airplane Mode.
+
+detail:
+
+```text
+After row 8, with https://try.sprinkl.es/assets/probe open in a Safari tab.
+1. Write the time now, then leave the iPad for 20 minutes. Open nothing on try.sprinkl.es meanwhile.
+2. On the probe tab, tap Ping, then Check for update.
+3. Tap Copy results and paste them on this row.
+4. In a new tab, open https://try.sprinkl.es/privacy
+Expect: the policy page, with no sign-in.
+Write what showed.
+5. In a new tab, open https://try.sprinkl.es/assets/probe?after=1
+Expect: a sign-in page.
+Write which you saw: a sign-in page, or the probe with no sign-in.
+6. If a sign-in page showed, sign in with the code sent to your email.
+Expect: the probe, at the address from step 5, not Sprinkles' Home.
+7. Turn on Airplane Mode, then tap Ping on this probe tab.
+8. Tap Copy results and paste them on this row.
+9. Turn Airplane Mode off.
+Pass: both pastes are on this row and steps 4 to 6 say what showed.
+```
+
+## 13. check-spike-revoke
+
+- id: `check-spike-revoke`
+- kind: `check`
+- owner: `mark`
+- needs: `hands`
+- phase: `15`
+- title: Spike sessions revoked, on the iPad
+- where.label: Zero Trust on the Mac, then the iPad
+- source: Plan 15-05 for D-03, SIGN-04 and T-15-15. The per-application revoke ends the spike's sessions only; the user-level revoke would sign you out of sprinkl.es everywhere, so this row never uses it. Do this after row 12, while its probe tab is still open. Not walkable in WebKit: the dashboard and the iPad.
+
+detail:
+
+```text
+This ends the spike's sessions only. Never use Users, then Revoke, in Zero Trust: that signs you out of sprinkl.es on every device.
+1. With https://try.sprinkl.es/assets/probe open on the iPad, open Zero Trust on the Mac, then Access, then Applications, then Sprinkles spike, and choose Revoke existing tokens.
+Expect: it names Sprinkles spike only.
+2. On the iPad, on the probe tab, tap Ping, then Check for update.
+3. Tap Copy results and paste them on this row.
+4. On the iPad, open try.sprinkl.es in a new tab and write what shows.
+5. On the iPad, open https://sprinkl.es/ in a new tab.
+Expect: Sprinkles opens without asking you to sign in.
+If it asks you to sign in, write that.
+Pass: the paste is on this row, step 4 says what showed, and step 5 opened Sprinkles without a sign-in.
 ```

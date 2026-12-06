@@ -37,10 +37,13 @@ let roots = [];
 // controls[versionId]: what the page of that writer can do.
 let controls = {};
 
-function Harness({ versionId }) {
+// `clean`: a name whose draft equals what the version already says, so typing it
+// leaves no record to keep and the stored one is deleted (an edit, D-23).
+function Harness({ versionId, clean = null }) {
   const writer = useDraftWriter(versionId, 'create');
   const [createDraft, setCreateDraft] = useState(() => blankCreateDraft({ recipeId: 'r-' + versionId, versionId, name: '' }));
   const penOpenedAtRef = useRef(null);
+  const [cleanPayload] = useState(() => (clean === null ? null : blankCreateDraft({ recipeId: 'r-' + versionId, versionId, name: clean })));
   useKeptDraft({
     writer,
     versionId,
@@ -60,6 +63,7 @@ function Harness({ versionId }) {
     onRestorePlan: () => {},
     onRestoreRecord: () => {},
     creating: true,
+    cleanPayload,
     createDraft,
     onRestoreCreate: setCreateDraft,
     onPageStatus: () => {},
@@ -85,6 +89,10 @@ async function settleMicrotasks() {
 
 // Mounts one writer per id, side by side, and lets each restore (nothing stored).
 async function mount(...ids) {
+  return mountWith({}, ...ids);
+}
+
+async function mountWith(props, ...ids) {
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -93,7 +101,7 @@ async function mount(...ids) {
     root.render(
       <StrictMode>
         {ids.map((id) => (
-          <Harness key={id} versionId={id} />
+          <Harness key={id} versionId={id} {...props} />
         ))}
       </StrictMode>,
     );
@@ -178,6 +186,14 @@ afterEach(async () => {
     // eslint-disable-next-line no-await-in-loop
     await unmount(root);
   }
+  // The unmount flushes may have started writes. Settle every write and delete
+  // still out, so no module-level promise outlives the test that made it.
+  for (let pass = 0; pass < 3; pass += 1) {
+    for (const write of writes) write.resolve(true);
+    for (const d of deletes) d.resolve(true);
+    // eslint-disable-next-line no-await-in-loop
+    await settleMicrotasks();
+  }
   vi.useRealTimers();
 });
 
@@ -247,5 +263,277 @@ describe('flushAllKeptDrafts waits for a write that is already out (T-15-42)', (
     await settle(writes[0], true);
     expect(writes).toHaveLength(2);
     expect(writes[1].record.payload.name).toBe('Lemon');
+  });
+});
+
+describe('a refused or failed record stays retryable (T-15-42)', () => {
+  it('writes the same record again on the next flush, with no new typing, after a refusal', async () => {
+    await mount('v-a');
+    await debounce();
+    const first = startFlushAll();
+    await settle(writes[0], false);
+    expect(first.value).toBe(false);
+
+    const second = startFlushAll();
+    await settleMicrotasks();
+    expect(writes).toHaveLength(2);
+    expect(writes[1].record).toBe(writes[0].record);
+    expect(second.done).toBe(false);
+
+    await settle(writes[1], true);
+    expect(second.value).toBe(true);
+  });
+
+  it('writes the same record again after a failed write too', async () => {
+    await mount('v-a');
+    await debounce();
+    const first = startFlushAll();
+    await settle(writes[0], 'reject');
+    expect(first.value).toBe(false);
+
+    const second = startFlushAll();
+    await settleMicrotasks();
+    expect(writes).toHaveLength(2);
+    expect(writes[1].record).toBe(writes[0].record);
+    await settle(writes[1], true);
+    expect(second.value).toBe(true);
+  });
+
+  it('never goes backwards: a newer record that arrived while the write was out is the one retried', async () => {
+    await mount('v-a');
+    await debounce();
+    await type('v-a', 'Lemon');
+    await settle(writes[0], false);
+    // The refused record is older than 'Lemon', so it is not put back.
+    const flush = startFlushAll();
+    await settleMicrotasks();
+    expect(writes).toHaveLength(2);
+    expect(writes[1].record.payload.name).toBe('Lemon');
+    await settle(writes[1], true);
+    expect(flush.value).toBe(true);
+    // Nothing older is left waiting.
+    await expect(flushAllKeptDrafts()).resolves.toBe(true);
+    expect(writes).toHaveLength(2);
+  });
+});
+
+describe('a refused record is not put back over a draft that went clean (T-15-42)', () => {
+  it('writes nothing older once the page cleared the draft while the write was out', async () => {
+    await mountWith({ clean: 'Base' }, 'v-a');
+    await type('v-a', 'Lemon');
+    await debounce();
+    expect(writes).toHaveLength(1);
+    // The maker types back to what the version already says: the stored draft is deleted.
+    await type('v-a', 'Base');
+    await settle(writes[0], false);
+
+    const flush = startFlushAll();
+    await settleMicrotasks();
+    expect(writes).toHaveLength(1);
+    expect(flush.value).toBe(true);
+  });
+});
+
+describe('typing during a flush is drained (T-15-42)', () => {
+  it('writes a record handed over while the first round was out, in a second round', async () => {
+    await mount('v-a');
+    await debounce();
+    const flush = startFlushAll();
+    await settleMicrotasks();
+    await type('v-a', 'Lemon');
+    await settle(writes[0], true);
+    // The first round ended with a newer record handed over: a second round writes it.
+    expect(flush.done).toBe(false);
+    expect(writes).toHaveLength(2);
+    expect(writes[1].record.payload.name).toBe('Lemon');
+
+    await settle(writes[1], true);
+    expect(flush.value).toBe(true);
+    expect(repo.saveDraft.mock.calls.at(-1)[0].payload.name).toBe('Lemon');
+  });
+
+  it('resolves false when the typing never stops for five rounds', async () => {
+    await mount('v-a');
+    await debounce();
+    const flush = startFlushAll();
+    await settleMicrotasks();
+    for (let round = 1; round <= 5; round += 1) {
+      // eslint-disable-next-line no-await-in-loop
+      await type('v-a', `Lemon ${round}`);
+      // eslint-disable-next-line no-await-in-loop
+      await settle(writes[round - 1], true);
+    }
+    expect(writes).toHaveLength(5);
+    expect(flush.done).toBe(true);
+    expect(flush.value).toBe(false);
+  });
+});
+
+describe('an ended writer is accounted for (T-15-43)', () => {
+  it('waits for a save in progress, and resolves true when the save succeeded and owns the record', async () => {
+    await mount('v-a');
+    await type('v-a', 'Lemon');
+    const save = deferred();
+    await act(async () => {
+      controls['v-a'].endDraft(save.promise);
+    });
+
+    const flush = startFlushAll();
+    await settleMicrotasks();
+    expect(flush.done).toBe(false);
+
+    await act(async () => {
+      save.resolve({ saved: true });
+    });
+    await settleMicrotasks();
+    expect(flush.value).toBe(true);
+    expect(writes).toHaveLength(0);
+  });
+
+  it('after a refused save, resolves with the result of writing the held record back', async () => {
+    await mount('v-a');
+    await type('v-a', 'Lemon');
+    const save = deferred();
+    await act(async () => {
+      controls['v-a'].endDraft(save.promise);
+      // The page's own continuation after its await, as CreationPage has it.
+      save.promise.then(() => controls['v-a'].resumeDraft());
+    });
+
+    const flush = startFlushAll();
+    await settleMicrotasks();
+    expect(flush.done).toBe(false);
+
+    await act(async () => {
+      save.resolve({ saved: false });
+    });
+    await settleMicrotasks();
+    expect(writes).toHaveLength(1);
+    expect(writes[0].record.payload.name).toBe('Lemon');
+    expect(flush.done).toBe(false);
+
+    await settle(writes[0], false);
+    expect(flush.value).toBe(false);
+  });
+
+  it('after a refused save whose write-back succeeds, resolves true', async () => {
+    await mount('v-a');
+    await type('v-a', 'Lemon');
+    const save = deferred();
+    await act(async () => {
+      controls['v-a'].endDraft(save.promise);
+      save.promise.then(() => controls['v-a'].resumeDraft());
+    });
+    const flush = startFlushAll();
+    await act(async () => {
+      save.resolve({ saved: false });
+    });
+    await settleMicrotasks();
+    await settle(writes[0], true);
+    expect(flush.value).toBe(true);
+  });
+
+  it('after a failed save resolves false, never true', async () => {
+    await mount('v-a');
+    await type('v-a', 'Lemon');
+    const save = deferred();
+    await act(async () => {
+      controls['v-a'].endDraft(save.promise);
+      save.promise.catch(() => {});
+    });
+    const flush = startFlushAll();
+    await act(async () => {
+      save.reject(new Error('store down'));
+    });
+    await settleMicrotasks();
+    expect(flush.value).toBe(false);
+  });
+
+  it('an end with no save promise is never read as written', async () => {
+    await mount('v-a');
+    await type('v-a', 'Lemon');
+    await act(async () => {
+      controls['v-a'].endDraft();
+    });
+    await expect(flushAllKeptDrafts()).resolves.toBe(false);
+  });
+
+  it('waits for a final discard’s delete, and resolves true when it succeeded', async () => {
+    await mount('v-a');
+    await type('v-a', 'Lemon');
+    await act(async () => {
+      controls['v-a'].discardDraft({ final: true });
+    });
+    const flush = startFlushAll();
+    await settleMicrotasks();
+    expect(flush.done).toBe(false);
+
+    await act(async () => {
+      deletes.at(-1).resolve(true);
+    });
+    await settleMicrotasks();
+    expect(flush.value).toBe(true);
+    expect(writes).toHaveLength(0);
+  });
+
+  it('when the final discard’s delete failed, writes the record back and resolves with that write’s result', async () => {
+    await mount('v-a');
+    await type('v-a', 'Lemon');
+    await act(async () => {
+      controls['v-a'].discardDraft({ final: true }).catch(() => {});
+    });
+    const flush = startFlushAll();
+    await settleMicrotasks();
+
+    await act(async () => {
+      deletes.at(-1).reject(new Error('store down'));
+    });
+    await settleMicrotasks();
+    expect(writes).toHaveLength(1);
+    expect(writes[0].record.payload.name).toBe('Lemon');
+    expect(flush.done).toBe(false);
+
+    await settle(writes[0], true);
+    expect(flush.value).toBe(true);
+  });
+});
+
+describe('a writer that unmounts is still waited for (T-15-42)', () => {
+  it('flushAllKeptDrafts waits for the final write of a writer that just unmounted', async () => {
+    const root = await mount('v-a');
+    await type('v-a', 'Lemon');
+    await unmount(root);
+    expect(writes).toHaveLength(1);
+    expect(writes[0].record.payload.name).toBe('Lemon');
+
+    const flush = startFlushAll();
+    await settleMicrotasks();
+    expect(flush.done).toBe(false);
+
+    await settle(writes[0], true);
+    expect(flush.value).toBe(true);
+  });
+});
+
+describe('several writers share one answer (T-15-42)', () => {
+  it('resolves false when one of two writers is refused', async () => {
+    await mount('v-a', 'v-b');
+    await debounce();
+    expect(writes).toHaveLength(2);
+
+    const flush = startFlushAll();
+    await settle(writes[0], true);
+    expect(flush.done).toBe(false);
+    await settle(writes[1], false);
+    expect(flush.value).toBe(false);
+  });
+
+  it('resolves true when both are written', async () => {
+    await mount('v-a', 'v-b');
+    await debounce();
+    const flush = startFlushAll();
+    await settle(writes[0], true);
+    await settle(writes[1], true);
+    expect(flush.value).toBe(true);
   });
 });

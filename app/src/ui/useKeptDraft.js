@@ -43,6 +43,15 @@ export function useDraftWriter(versionId, family = 'pen') {
   //    never rejects), or null. Each write starts after the one before it has
   //    settled, so a flush can wait for the whole chain.
   const inflightRef = useRef(null);
+  //  - generationRef: how many times the persist effect has told the writer what
+  //    the store should hold. A write that was refused or failed goes back to
+  //    waiting only if that count has not moved since it started, so a record
+  //    typed or cleared meanwhile is never overwritten by an older one.
+  //  - endWaitRef: while the writer is ended, a promise that settles true when
+  //    the end succeeded (the save or the final discard's delete) and false when
+  //    it failed, so a flush can wait for it; null when the end names no promise.
+  const generationRef = useRef(0);
+  const endWaitRef = useRef(null);
 
   // Writes the record waiting out the debounce at once. Reads refs only, so
   // the listener below can hold the first render's copy for the page's life.
@@ -50,26 +59,47 @@ export function useDraftWriter(versionId, family = 'pen') {
   // record (or there was nothing to write), false when the write was refused
   // (saveDraft resolved false) or failed (it rejected). With nothing waiting it
   // answers with the write already out, so a write the debounce or a hidden tab
-  // started a moment ago is never reported as done while it is still out.
+  // started a moment ago is never reported as done while it is still out. A
+  // refused or failed record goes back to waiting, so the next flush retries it
+  // with no new typing. An ended writer's flush waits for the end (15-13).
   function flushPendingDraft() {
-    if (endedRef.current) return Promise.resolve(false);
+    if (endedRef.current) return waitForEnd();
     if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
     draftTimerRef.current = null;
     const record = pendingDraftRef.current;
     if (!record) return inflightRef.current ?? Promise.resolve(true);
     pendingDraftRef.current = null;
     draftStoredRef.current = true;
+    const generation = generationRef.current;
     const write = (inflightRef.current ?? Promise.resolve())
       .then(() => repository.saveDraft(record))
       .then(
         (stored) => stored !== false,
         () => false,
-      );
+      )
+      .then((written) => {
+        if (!written && generationRef.current === generation) {
+          if (endedRef.current) heldRef.current = heldRef.current ?? record;
+          else pendingDraftRef.current = pendingDraftRef.current ?? record;
+        }
+        return written;
+      });
     inflightRef.current = write;
     write.then(() => {
       if (inflightRef.current === write) inflightRef.current = null;
     });
     return write;
+  }
+
+  // The flush of an ended writer: wait for the end to settle. If the writer is
+  // still ended the save or the delete succeeded and owns the record (true); a
+  // failed end, or one that names no promise, is never read as written (false).
+  // If the page gave the writer back meanwhile (resumeDraft, or the failed
+  // delete's write-back) the answer is the result of the write that followed.
+  function waitForEnd() {
+    const wait = endWaitRef.current;
+    if (!wait) return Promise.resolve(false);
+    return wait.then((succeeded) => (endedRef.current ? succeeded : flushPendingDraft()));
   }
 
   // Save and Cancel end a draft: drop whatever is waiting to be written, so a
@@ -95,6 +125,10 @@ export function useDraftWriter(versionId, family = 'pen') {
     if (final) endedRef.current = true;
     const deleted = Promise.resolve().then(() => repository.deleteDraft(versionId, family));
     if (final) {
+      endWaitRef.current = deleted.then(
+        () => true,
+        () => false,
+      );
       deleted.then(
         () => {
           pendingDraftRef.current = null;
@@ -117,8 +151,18 @@ export function useDraftWriter(versionId, family = 'pen') {
   // it was. Until then nothing may write the record back, or a pending write
   // would put it in the store after the transaction deleted it (RESEARCH
   // G-10): the timer is cleared, the waiting record is held aside, and endedRef
-  // makes the persist effect and the unmount flush write nothing.
-  function endDraft() {
+  // makes the persist effect and the unmount flush write nothing. `until` is the
+  // save's own promise: a flush while ended waits for it (true when the save
+  // succeeded and owns the record, false when it failed), and a flush during a
+  // refused save waits for the write-back resumeDraft starts. Without it the end
+  // is of unknown outcome, so a flush answers false.
+  function endDraft(until) {
+    endWaitRef.current = until
+      ? Promise.resolve(until).then(
+          () => true,
+          () => false,
+        )
+      : null;
     if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
     draftTimerRef.current = null;
     heldRef.current = pendingDraftRef.current ?? heldRef.current;
@@ -134,10 +178,11 @@ export function useDraftWriter(versionId, family = 'pen') {
     draftStoredRef.current = true;
     pendingDraftRef.current = pendingDraftRef.current ?? heldRef.current;
     heldRef.current = null;
+    endWaitRef.current = null;
     flushPendingDraft();
   }
 
-  return { draftStoredRef, pendingDraftRef, draftTimerRef, endedRef, inflightRef, flushPendingDraft, discardDraft, endDraft, resumeDraft };
+  return { draftStoredRef, pendingDraftRef, draftTimerRef, endedRef, inflightRef, generationRef, flushPendingDraft, discardDraft, endDraft, resumeDraft };
 }
 
 // Every mounted kept-draft writer, and every final flush of a writer that has
@@ -150,11 +195,26 @@ const keptWriters = new Set();
 const unmountWrites = new Set();
 
 // Flushes every mounted writer and every write still settling from one that
-// just unmounted, and resolves true only when each of those writes is true.
+// just unmounted, and waits for them all. Typing can land while a round is out,
+// so it repeats while any writer's generation moved, a writer came or went, or a
+// record is waiting, up to five rounds. It resolves true only when a round ends
+// with every write true and nothing moved, and false otherwise. The last check
+// and the caller's reload run in one continuation of this promise with no task
+// between them, so no keystroke can land after the check.
 export async function flushAllKeptDrafts() {
-  const writers = [...keptWriters];
-  const results = await Promise.allSettled([...writers.map((entry) => entry.flush()), ...unmountWrites]);
-  return results.every((result) => result.status === 'fulfilled' && result.value === true);
+  for (let round = 0; round < 5; round += 1) {
+    const writers = [...keptWriters];
+    const generations = writers.map((entry) => entry.generation());
+    // eslint-disable-next-line no-await-in-loop
+    const results = await Promise.allSettled([...writers.map((entry) => entry.flush()), ...unmountWrites]);
+    if (!results.every((result) => result.status === 'fulfilled' && result.value === true)) return false;
+    const now = [...keptWriters];
+    const settled =
+      now.length === writers.length &&
+      now.every((entry, i) => entry === writers[i] && entry.generation() === generations[i] && !entry.waiting());
+    if (settled) return true;
+  }
+  return false;
 }
 
 // The kept-draft effects (Phase 8 cut 6, EDIT-05, D-08, D-10). `catalog` is the
@@ -216,7 +276,7 @@ export function useKeptDraft({
   onPageStatus,
   navigate,
 }) {
-  const { draftStoredRef, pendingDraftRef, draftTimerRef, endedRef, flushPendingDraft } = writer;
+  const { draftStoredRef, pendingDraftRef, draftTimerRef, endedRef, inflightRef, generationRef, flushPendingDraft } = writer;
   // Whose draft this page keeps: the pens' ('pen'), or the creation's own kind.
   const family = creating ? creationKind : 'pen';
 
@@ -428,6 +488,9 @@ export function useKeptDraft({
         now: new Date().toISOString(),
       });
     }
+    // Counted whether it hands over a record or clears one: flushAllKeptDrafts
+    // and a refused write both read it to tell that the page moved on.
+    generationRef.current += 1;
     if (!record) {
       if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
       draftTimerRef.current = null;
@@ -460,7 +523,11 @@ export function useKeptDraft({
     }
     window.addEventListener('pagehide', flushPendingDraft);
     document.addEventListener('visibilitychange', handleVisibilityChange);
-    const entry = { flush: flushPendingDraft };
+    const entry = {
+      flush: flushPendingDraft,
+      generation: () => generationRef.current,
+      waiting: () => inflightRef.current !== null || (!endedRef.current && pendingDraftRef.current !== null),
+    };
     keptWriters.add(entry);
     return () => {
       window.removeEventListener('pagehide', flushPendingDraft);

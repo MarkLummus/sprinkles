@@ -747,9 +747,13 @@ export function CreationPage({ record, justStarted = false, mode = 'create', cle
         // version, written in one transaction that re-checks, inside itself,
         // that the version still may be edited and is still what this page read.
         const { recipe, version } = applyEditToVersion({ ...stored, draft: createDraft, libraryById, styles: catalog.styles });
-        writer.endDraft();
+        // The save starts in a deferred call so endDraft, which is handed the
+        // save's own promise, still runs ahead of it: a flush during the save
+        // waits for it (15-13, T-15-43).
+        const savePromise = Promise.resolve().then(() => repository.saveFirstVersionOver({ recipe, version, expected: stored }));
+        writer.endDraft(savePromise);
         ended = true;
-        const result = await repository.saveFirstVersionOver({ recipe, version, expected: stored });
+        const result = await savePromise;
         if (!result.saved) {
           // Nothing was written and the draft is kept (D-06): give the writer
           // back and say why under Save. Cancel discards it.
@@ -772,9 +776,10 @@ export function CreationPage({ record, justStarted = false, mode = 'create', cle
         styles: catalog.styles,
         now: new Date().toISOString(),
       });
-      writer.endDraft();
+      const savePromise = Promise.resolve().then(() => repository.createRecipeWithVersion({ recipe, version }));
+      writer.endDraft(savePromise);
       ended = true;
-      await repository.createRecipeWithVersion({ recipe, version });
+      await savePromise;
       if (mountedRef.current) {
         navigate(notebookPath(recipe.id, version.id), { replace: true, state: { focusVersion: true, saved: 'created' } });
       }

@@ -273,6 +273,22 @@ async function walkEngine(engine, launcher, launchOptions) {
     const homeOnline = recorded.get('/');
     check(homeOnline.names.length > 0, tag('home lists seeded recipes online'), 'no recipe names on Home');
 
+    // What the Worker sends for the worker's own files, against the real asset service: sw.js and the
+    // manifest revalidate, /index.html's redirect is no-cache, and a 304 comes back as a 304 with no body.
+    const sw = await fetch(`${base}/sw.js`);
+    check(sw.headers.get('cache-control') === 'no-cache', tag('/sw.js carries Cache-Control no-cache'), `got ${sw.headers.get('cache-control')}`);
+    const manifest = await fetch(`${base}/manifest.webmanifest`);
+    check(manifest.headers.get('cache-control') === 'no-cache', tag('/manifest.webmanifest carries Cache-Control no-cache'), `got ${manifest.headers.get('cache-control')}`);
+    const index = await fetch(`${base}/index.html`, { redirect: 'manual' });
+    check(index.headers.get('cache-control')?.startsWith('no-cache'), tag(`/index.html (${index.status}) carries Cache-Control no-cache`), `got ${index.headers.get('cache-control')}`);
+    const etag = sw.headers.get('etag');
+    if (etag) {
+      const again = await fetch(`${base}/sw.js`, { headers: { 'if-none-match': etag } });
+      check(again.status === 304 && again.headers.get('cache-control') === 'no-cache', tag('a revalidated /sw.js is a 304 with no-cache'), `got ${again.status} ${again.headers.get('cache-control')}`);
+    }
+    const appPage = await fetch(`${base}/notebook/a/b`, { headers: { accept: 'text/html' } });
+    check(appPage.headers.get('cache-control') === 'no-cache, no-transform', tag('an app route carries no-cache, no-transform'), `got ${appPage.headers.get('cache-control')}`);
+
     await server.stop();
     server = null;
 

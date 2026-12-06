@@ -10,13 +10,21 @@ const FILES = {
   '/': { body: INDEX_BODY, type: 'text/html' },
   '/assets/a.js': { body: 'js', type: 'text/javascript', cache: 'public, max-age=31536000, immutable' },
   '/cached.html': { body: '<p>x</p>', type: 'text/html', cache: 'public, max-age=0, must-revalidate' },
+  '/sw.js': { body: 'sw', type: 'text/javascript', cache: 'public, max-age=0, must-revalidate', revalidates: true },
+  '/manifest.webmanifest': { body: '{}', type: 'application/manifest+json', cache: 'public, max-age=0, must-revalidate' },
 };
 
 const env = {
   ASSETS: {
     async fetch(request) {
-      const file = FILES[new URL(request.url).pathname];
+      const { pathname } = new URL(request.url);
+      // Cloudflare answers /index.html with a redirect to /, which carries no content type.
+      if (pathname === '/index.html') return new Response(null, { status: 307, headers: { location: '/' } });
+      const file = FILES[pathname];
       if (!file) return new Response(null, { status: 404 });
+      if (file.revalidates && request.headers.get('if-none-match')) {
+        return new Response(null, { status: 304, headers: { 'cache-control': file.cache } });
+      }
       const headers = { 'content-type': file.type };
       if (file.cache) headers['cache-control'] = file.cache;
       return new Response(file.body, { headers });
@@ -105,9 +113,34 @@ describe('headers', () => {
     expect(r.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
   });
 
-  it('adds no-transform after the cache-control an HTML asset already has', async () => {
+  it('answers every HTML response with no-cache, no-transform, whatever cache-control the asset had', async () => {
     const r = await call('/cached.html', PAGE);
-    expect(r.headers.get('cache-control')).toBe('public, max-age=0, must-revalidate, no-transform');
+    expect(r.headers.get('cache-control')).toBe('no-cache, no-transform');
+  });
+
+  it('answers the app page for a route with no-cache, no-transform', async () => {
+    const r = await call('/notebook/a/b', PAGE);
+    expect(r.headers.get('cache-control')).toBe('no-cache, no-transform');
+  });
+
+  it.each(['/sw.js', '/manifest.webmanifest'])('answers %s with cache-control exactly no-cache', async (path) => {
+    const r = await call(path);
+    expect(r.status).toBe(200);
+    expect(r.headers.get('cache-control')).toBe('no-cache');
+  });
+
+  it('answers /index.html (the redirect Workbox follows during an install) with no-cache', async () => {
+    const r = await call('/index.html?__WB_REVISION__=abc');
+    expect(r.status).toBe(307);
+    expect(r.headers.get('location')).toBe('/');
+    expect(r.headers.get('cache-control')).toBe('no-cache');
+  });
+
+  it('passes a 304 for /sw.js through with its status, no body and no-cache', async () => {
+    const r = await call('/sw.js', { 'if-none-match': '"abc"' });
+    expect(r.status).toBe(304);
+    expect(r.body).toBeNull();
+    expect(r.headers.get('cache-control')).toBe('no-cache');
   });
 });
 

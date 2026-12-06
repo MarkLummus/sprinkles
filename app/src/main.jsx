@@ -13,6 +13,8 @@ import { firstDamagedTable, bootDamagedLine } from './store/seedTables.js';
 import { readSeedTables, catalogFrom } from './store/catalog.js';
 import { CatalogProvider } from './ui/CatalogContext.jsx';
 import { App } from './router.jsx';
+import { registerSW } from 'virtual:pwa-register';
+import { startNewBuildWatch } from './offline/newBuild.js';
 
 const root = createRoot(document.getElementById('root'));
 
@@ -20,6 +22,9 @@ const root = createRoot(document.getElementById('root'));
 const STORE_BLOCKED_LINE = 'Close other Sprinkles tabs to finish updating.';
 
 root.render(<p className="app-boot">Opening your recipes…</p>);
+
+// The worker registers whatever the store does; a waiting build is offered by plan 15-07's Update.
+startNewBuildWatch(registerSW);
 
 // Another tab on an older database version holds the upgrade up (WR-08): say
 // what to do. The open then finishes on its own once that tab closes.

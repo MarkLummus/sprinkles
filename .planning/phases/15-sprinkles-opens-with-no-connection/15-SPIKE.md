@@ -25,13 +25,73 @@ Who runs the spike deploy: **Claude (the orchestrator)**, from the main checkout
 
 ## Spike host
 
-Not yet created.
+Created by Mark on 2026-12-06 from rows `todo-spike-worker-and-token` and `todo-spike-access` (both written to his List at 2026-12-06T20:17:40Z, both marked done by him).
 
-Session minutes: not yet read.
+- The Worker `sprinkles-spike`, with workers.dev and previews off (the first spike deploy replaced its Hello World). Row 4 changed once after it was written: the dashboard now says Create application and asks where the app comes from, so the orchestrator changed the row on Mark's List (version 2, 2026-12-06T20:47:38Z) to "Create application, then Start with Hello World, name it sprinkles-spike, and Deploy", with the line "Expect: never Git, a template or static files". 15-device-checks.md row 4 mirrors that.
+- The token, in its own Keychain item (never read or printed).
+- An Access application for try.sprinkl.es alone, with a short session; sprinkl.es's application was read back and left alone.
+
+Mark's readings, quoted exactly as he wrote them on the rows:
+
+- `todo-spike-worker-and-token`: "individual workers editor for sprinkles-spike worker\nWorkers Routes Write for sprinkl.es" (the two permissions as the summary showed them; neither names the Worker sprinkles; neither says Admin).
+- `todo-spike-access`: "15 minutes".
+
+Session minutes: 15
+
+Plans 15-05 and 15-10 wait 15 plus 5 = 20 minutes from a sign-in time Mark notes.
+
+Mark also saw, loading https://try.sprinkl.es in his browser, the Cloudflare Access login page. He did not sign in, so no service worker was installed in his browser for the spike.
 
 ## Deploy
 
-Not yet run.
+Run by Claude (the orchestrator) from the main checkout at `cf0556a6`, clean outside `.planning/`, after `npm --prefix app install` (decide-spike-deploy-runner; row `run-spike-deploy`). No account id or email appears below; the workers.dev subdomain and the team host are the ones the repo already names.
+
+**Run 1, 2026-12-06 about 20:58Z (orchestrator's reading): DEPLOY FAIL.** Every gate passed, BUILD PASS, DIST PASS. wrangler uploaded `sprinkles-spike` (version `15c312f7-daab-4c97-82ff-197b400fe106`) and attached `try.sprinkl.es` as a custom domain. Then OUTSIDE FAIL ENOTFOUND on all eight try.sprinkl.es addresses (the workers.dev addresses answered 404). Last line: `DEPLOY FAIL: the login could not be proven at https://try.sprinkl.es/`.
+
+Cause, found by the orchestrator: public DNS (1.1.1.1) already had the name. The home router (192.168.1.254) had cached NXDOMAIN with the zone's negative TTL (SOA minimum 1800 s). After that expired (about 21:29Z, 31 minutes) macOS's own cache still held it. Row 6's step 3 and step 4 applied: wait 30 minutes, then Mark ran the DNS flush (`sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder`) at about 21:36Z. Nothing was retried on Mark's behalf before then.
+
+**Run 2, 2026-12-06 about 21:37Z (orchestrator's reading): exit 0, last line `DEPLOY PASS`.** Its lines from the gates on:
+
+```text
+GATE PASS args
+GATE PASS main
+GATE PASS clean
+GATE PASS env-files
+GATE PASS origin
+GATE PASS shell-env
+GATE PASS recorded
+GATE PASS wrangler
+GATE PASS keychain
+GATE PASS tests
+BUILD PASS
+DIST PASS
+OUTSIDE PASS https://sprinkles-spike.mark-fc5.workers.dev/ 404
+OUTSIDE PASS https://6e82cc29-sprinkles-spike.mark-fc5.workers.dev/ 404
+OUTSIDE PASS https://15c312f7-sprinkles-spike.mark-fc5.workers.dev/ 404
+GATE PASS alternates
+GATE PASS recheck
+Uploaded sprinkles-spike (2.32 sec)
+Deployed sprinkles-spike triggers (1.20 sec)
+  try.sprinkl.es (custom domain)
+Current Version ID: 15fae076-b4c2-417d-9f73-5cecb728b555
+OUTSIDE PASS https://try.sprinkl.es/ 302 -> mark-fc5.cloudflareaccess.com
+OUTSIDE PASS https://try.sprinkl.es/notebook/x 302 -> mark-fc5.cloudflareaccess.com
+OUTSIDE PASS https://try.sprinkl.es/privacy 302 -> mark-fc5.cloudflareaccess.com
+OUTSIDE PASS https://try.sprinkl.es/sw.js 302 -> mark-fc5.cloudflareaccess.com
+OUTSIDE PASS https://try.sprinkl.es/manifest.webmanifest 302 -> mark-fc5.cloudflareaccess.com
+OUTSIDE PASS https://try.sprinkl.es/assets/probe 302 -> mark-fc5.cloudflareaccess.com
+OUTSIDE PASS https://try.sprinkl.es/assets/index-fV3S4jR2.js 302 -> mark-fc5.cloudflareaccess.com
+OUTSIDE PASS http://try.sprinkl.es/ 301 -> try.sprinkl.es
+OUTSIDE PASS https://sprinkles-spike.mark-fc5.workers.dev/ 404
+OUTSIDE PASS https://6e82cc29-sprinkles-spike.mark-fc5.workers.dev/ 404
+OUTSIDE PASS https://15c312f7-sprinkles-spike.mark-fc5.workers.dev/ 404
+OUTSIDE PASS https://15fae076-sprinkles-spike.mark-fc5.workers.dev/ 404
+DEPLOY PASS
+```
+
+The deploy's outside check proved every spike path (the page, an app route, the privacy page, `/sw.js`, the manifest, the probe, a hashed script) answers the login from outside, and the workers.dev addresses answer 404.
+
+**Finding for plan 15-05 (orchestrator's reading):** a new name on this LAN needs about 30 minutes plus a Mac DNS flush before the Mac resolves it; 1.1.1.1 had it at once. The router's cached answer is what holds it first, for the zone's negative TTL of 1800 s; the flush helps only after that has expired. Plan 15-05's iPad and iPhone runs on this Wi-Fi may be affected the same way for any further new name; try.sprinkl.es itself now resolves.
 
 ## Runs
 

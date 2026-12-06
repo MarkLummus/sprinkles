@@ -87,8 +87,8 @@ Success criterion 2 says an open pen is still there.
 detail:
 
 ```text
-After you answer decide-spike-token.
-1. In Cloudflare, open Workers & Pages, choose Create, then Create Worker, name it sprinkles-spike, and deploy the starter.
+1. In Cloudflare, open Workers & Pages, choose Create application, then Start with Hello World, name it sprinkles-spike, and Deploy.
+Expect: never Git, a template or static files; the first spike deploy replaces Hello World.
 2. Open sprinkles-spike, then Settings, then Domains & Routes, and turn off workers.dev and Preview URLs.
 Expect: no address listed for sprinkles-spike.
 3. Open Manage Account, then Account API Tokens, choose Create Token, then Custom token, and name it sprinkles-spike-deploy.
@@ -152,7 +152,7 @@ Expect: it finishes with no error, from the committed lockfile.
 2. Run: node app/scripts/deploy-spike.mjs
 Expect: GATE PASS lines, the build, then DEPLOY PASS as the last line.
 3. If a line says DEPLOY FAIL with a certificate, TLS or handshake error, wait 2 minutes and repeat step 2 only.
-4. If a line says DEPLOY FAIL with ENOTFOUND for try.sprinkl.es, wait 30 minutes and repeat step 2. If it still fails, Mark flushes the Mac's DNS cache (a sudo password, his hands): sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder. Then repeat step 2.
+4. If a line says DEPLOY FAIL with ENOTFOUND for try.sprinkl.es, wait 30 minutes and repeat step 2. If it still fails, Mark flushes the Mac's DNS cache (a sudo password, his hands): sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder. Then repeat step 2. The flush helps only after the router's own cached answer has expired (the router holds it first, for the zone's negative TTL, 1800 seconds); flushing before that changes nothing.
 5. Record every line of the last run in 15-SPIKE.md Deploy; where a Cloudflare address holds an account id, write <account> in its place.
 Pass: the last line is DEPLOY PASS.
 ```

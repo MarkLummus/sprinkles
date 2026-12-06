@@ -6,15 +6,15 @@ current_phase: 15
 current_phase_name: Sprinkles opens with no connection
 status: executing
 stopped_at: Session resumed, proceeding to resume
-last_updated: "2026-12-06T17:26:11.258Z"
+last_updated: "2026-12-06T20:15:31.578Z"
 last_activity: 2026-12-06
 last_activity_desc: Phase 15 execution started
-state_head: d870b3f83ecdc325ab3b8750a6fc2eb6b1b0d7c4
+state_head: 0aca4d77c8c0ed8c6ef8986a1f45a523a22e960b
 progress:
   total_phases: 7
   completed_phases: 2
   total_plans: 38
-  completed_plans: 25
+  completed_plans: 29
   percent: 29
 ---
 
@@ -235,6 +235,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 - [Phase 13]: 13-09: the board engine's elements selector now applies to the board cell as well as the page (Page notice stills compare .page-status on both)
 - [Phase 13]: 13-10: the expected Tab stops on /components are computed from the DOM (tabIndex 0 or more, non-empty box, no inert ancestor, closest data-live) and the ring test and Tab walk must reach exactly that set in page order (31 today)
 - [Phase 13]: 13-10: PHASE13 PASS (13-check.sh) is the automated gate only; the phase is accepted when Mark passes check-p13-components-tab-walk and check-p13-components-taps from 13-ipad-rows.md
+- [Phase 15]: Mark, 2026-12-06: Claude runs the deploys, for the spike host (deploy-spike.mjs, its own token sprinkles-spike-cloudflare-api-token) and for production sprinkl.es (deploy.mjs, the existing production token), after a wave Claude reports safe to ship. Reverses Phase 14 decision 3 (only Mark runs the deploy command); D-11 stands (scoped tokens in the Keychain, no wrangler login, no token in a shell profile). Answers on Mark's List: decide-spike-token second-token, decide-mac-browser safari, decide-clean-pen accept.
 
 ### Pending Todos
 

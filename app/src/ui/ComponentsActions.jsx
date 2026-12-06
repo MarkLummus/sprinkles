@@ -9,16 +9,19 @@ import { Heading } from './library/Heading.jsx';
 import { TextLink } from './library/TextLink.jsx';
 import { StatusMark } from './library/StatusMark.jsx';
 import { BarStatusItem } from './library/BarStatusItem.jsx';
+import { BarButton } from './library/BarButton.jsx';
 
 const BOARD = 'actions-and-places';
+// The round-3 amendment's board (sketch 018, Phase 15): the Bar button, decision 41.
+const AMENDMENT = 'round-3-amendment';
 // The board's two no-break spaces between buttons in a row of real words.
 const GAP = '  ';
 
-function Still({ section, index, tag, children }) {
+function Still({ section, index, tag, board = BOARD, children }) {
   return (
     <div className="cp-cell">
       <span className="cp-tag">{tag}</span>
-      <div className="cp-stage" inert data-board-cell={`${BOARD}/${section}/${index}`}>
+      <div className="cp-stage" inert data-board-cell={`${board}/${section}/${index}`}>
         {children}
       </div>
     </div>
@@ -337,10 +340,51 @@ function StatusSection() {
   );
 }
 
+// The round-3 amendment's Bar button section (sketch 018 decision 41): the board's cells 0 to 4, each state
+// forced through data-state as every specimen is. Cell 5 (the icon drawn at 40px for reading) and cell 6
+// (the bar's right end, held by the built bar's own conformance) are not drawn. The words are the board's.
+// The board stands each button in a plain block inside its flex stage, so the button keeps its own
+// inline-flex display; a plain div does the same here.
+function BarButtonSection() {
+  const section = '41 · Bar button · proposed';
+  const still = (index, tag, props, words = 'Update') => (
+    <Still board={AMENDMENT} section={section} index={index} tag={tag}>
+      <div>
+        <BarButton icon="update" {...props}>{words}</BarButton>
+      </div>
+    </Still>
+  );
+  return (
+    <section className="cp-sec" data-board-sec={section}>
+      <Heading kind="block">{section}</Heading>
+      <div className="cp-row">
+        {still(0, 'Rest')}
+        {still(1, 'Hover · fine pointer only', { 'data-state': 'hover' })}
+        {still(2, 'Pressed', { 'data-state': 'pressed' })}
+        {still(3, 'Focus', { 'data-state': 'focus' })}
+        {still(4, 'Busy', { busy: true }, 'Updating')}
+      </div>
+      <div className="cp-row">
+        <Live>
+          <div>
+            <BarButton icon="update" data-live="barbtn">Update</BarButton>
+          </div>
+        </Live>
+        <Live tag="Live busy">
+          <div>
+            <BarButton icon="update" data-live="barbtn-busy" busy>Updating</BarButton>
+          </div>
+        </Live>
+      </div>
+    </section>
+  );
+}
+
 export function ComponentsActions() {
   const filled = 'Button · Filled';
   const outline = 'Button · Outline';
   return (
+    <>
     <section className="cp-board" data-board={BOARD}>
       <Heading kind="section">Actions and places</Heading>
       <section className="cp-sec" data-board-sec={filled}>
@@ -404,5 +448,10 @@ export function ComponentsActions() {
       <LinkSection />
       <StatusSection />
     </section>
+    <section className="cp-board" data-board={AMENDMENT}>
+      <Heading kind="section">Round 3 amendment</Heading>
+      <BarButtonSection />
+    </section>
+    </>
   );
 }

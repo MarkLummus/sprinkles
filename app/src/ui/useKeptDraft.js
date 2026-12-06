@@ -23,6 +23,10 @@ export const DRAFT_KEPT_STATUS = 'Draft kept. Cancel discards it.';
 // every delete it makes names its family. So another tab's batch save, whose
 // record pen discards its own draft afterwards, can never delete a kept edit
 // draft, and an edit's Cancel can never delete a pen's (T-11-55).
+//
+// A flush's answer is true only when the store holds the newest record the page
+// has handed the writer (or there was nothing to write), and false when a write
+// was refused, failed or has no known outcome (plan 15-13, OFFL-02).
 export function useDraftWriter(versionId, family = 'pen') {
   //  - draftStoredRef: whether a record may be sitting in the store for this
   //    version, so a pen that goes clean deletes it and a pen that was never

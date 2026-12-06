@@ -31,3 +31,18 @@
 .sc-read .sc-h2 {
   margin-block: var(--gap-l) var(--gap-xs);
 }
+
+/* Decision 42 of sketch 018 (round 3, approved 2026-12-05, D-15): a titled block (the Result line's
+   .sc-advice) stands --gap-m below a paragraph, a Steps list or another titled block, and a paragraph or
+   Steps list after a titled block stands --gap-s below it. Measured on the board: paragraph to block 20,
+   block to block 20, block to Steps 12. No new token. */
+.sc-read .sc-body + .sc-advice,
+.sc-read .sc-steps + .sc-advice,
+.sc-read .sc-advice + .sc-advice {
+  margin-top: var(--gap-m);
+}
+
+.sc-read .sc-advice + .sc-body,
+.sc-read .sc-advice + .sc-steps {
+  margin-top: var(--gap-s);
+}

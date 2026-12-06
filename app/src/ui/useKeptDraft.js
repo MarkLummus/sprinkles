@@ -39,18 +39,37 @@ export function useDraftWriter(versionId, family = 'pen') {
   //  - heldRef: the record endDraft set aside, so resumeDraft can write it back
   //    if the save that ended the draft fails.
   const heldRef = useRef(null);
+  //  - inflightRef: the newest write still out (a promise of true or false that
+  //    never rejects), or null. Each write starts after the one before it has
+  //    settled, so a flush can wait for the whole chain.
+  const inflightRef = useRef(null);
 
   // Writes the record waiting out the debounce at once. Reads refs only, so
   // the listener below can hold the first render's copy for the page's life.
+  // Returns a promise that never rejects: true once the store holds the newest
+  // record (or there was nothing to write), false when the write was refused
+  // (saveDraft resolved false) or failed (it rejected). With nothing waiting it
+  // answers with the write already out, so a write the debounce or a hidden tab
+  // started a moment ago is never reported as done while it is still out.
   function flushPendingDraft() {
-    if (endedRef.current) return;
+    if (endedRef.current) return Promise.resolve(false);
     if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
     draftTimerRef.current = null;
     const record = pendingDraftRef.current;
-    if (!record) return;
+    if (!record) return inflightRef.current ?? Promise.resolve(true);
     pendingDraftRef.current = null;
     draftStoredRef.current = true;
-    Promise.resolve().then(() => repository.saveDraft(record)).catch(() => {});
+    const write = (inflightRef.current ?? Promise.resolve())
+      .then(() => repository.saveDraft(record))
+      .then(
+        (stored) => stored !== false,
+        () => false,
+      );
+    inflightRef.current = write;
+    write.then(() => {
+      if (inflightRef.current === write) inflightRef.current = null;
+    });
+    return write;
   }
 
   // Save and Cancel end a draft: drop whatever is waiting to be written, so a
@@ -118,7 +137,24 @@ export function useDraftWriter(versionId, family = 'pen') {
     flushPendingDraft();
   }
 
-  return { draftStoredRef, pendingDraftRef, draftTimerRef, endedRef, flushPendingDraft, discardDraft, endDraft, resumeDraft };
+  return { draftStoredRef, pendingDraftRef, draftTimerRef, endedRef, inflightRef, flushPendingDraft, discardDraft, endDraft, resumeDraft };
+}
+
+// Every mounted kept-draft writer, and every final flush of a writer that has
+// just unmounted until it settles. The Shell's Update cannot reach a page's
+// writer any other way (RESEARCH finding 1), and it reloads the page only when
+// flushAllKeptDrafts() says every kept draft is in the store (D-05, OFFL-02).
+// useKeptDraft registers its writer here from its pagehide effect, never from
+// useDraftWriter, which declares no effect.
+const keptWriters = new Set();
+const unmountWrites = new Set();
+
+// Flushes every mounted writer and every write still settling from one that
+// just unmounted, and resolves true only when each of those writes is true.
+export async function flushAllKeptDrafts() {
+  const writers = [...keptWriters];
+  const results = await Promise.allSettled([...writers.map((entry) => entry.flush()), ...unmountWrites]);
+  return results.every((result) => result.status === 'fulfilled' && result.value === true);
 }
 
 // The kept-draft effects (Phase 8 cut 6, EDIT-05, D-08, D-10). `catalog` is the
@@ -424,10 +460,15 @@ export function useKeptDraft({
     }
     window.addEventListener('pagehide', flushPendingDraft);
     document.addEventListener('visibilitychange', handleVisibilityChange);
+    const entry = { flush: flushPendingDraft };
+    keptWriters.add(entry);
     return () => {
       window.removeEventListener('pagehide', flushPendingDraft);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      flushPendingDraft();
+      keptWriters.delete(entry);
+      const last = flushPendingDraft();
+      unmountWrites.add(last);
+      last.then(() => unmountWrites.delete(last));
     };
   }, []);
 

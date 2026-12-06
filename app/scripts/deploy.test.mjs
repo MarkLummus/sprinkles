@@ -45,11 +45,15 @@ function label(kind, cmd, args) {
   return `${kind}-${cmd}`;
 }
 
+// The worker's precache list as the build writes it: JSON with quoted keys, urls without a leading slash.
+const SW_TEXT = 'var o=[{"revision":"r1","url":"index.html"},{"revision":null,"url":"assets/index-abc.js"},{"revision":null,"url":"assets/index-abc.css"}];';
+
 const DEFAULT_DIST = [
   { name: 'index.html', bytes: Buffer.from('<!doctype html><title>Sprinkles</title><div id="root"></div><script type="module" src="/assets/index-abc.js"></script><link rel="stylesheet" href="/assets/index-abc.css">') },
   { name: 'assets/index-abc.js', bytes: Buffer.from('x="Signing in leaves cookies in the browser"') },
   { name: 'assets/index-abc.css', bytes: Buffer.from('body{background:url(/fonts/a.woff2)}') },
   { name: 'fonts/a.woff2', bytes: Buffer.from([0, 1, 2, 3]) },
+  { name: 'sw.js', bytes: Buffer.from(SW_TEXT) },
 ];
 
 // A fake run in which every step passes. `over` replaces any part of it.
@@ -198,7 +202,8 @@ describe('the full chain', () => {
     expect(versions.opts.env.CLOUDFLARE_API_TOKEN).toBe(TOKEN);
     expect(run.requested.map((r) => r.url)).toEqual([
       'https://sprinkles.acct.workers.dev/', 'https://abcdef01-sprinkles.acct.workers.dev/',
-      `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`, `https://${MAIN}/assets/index-abc.js`,
+      `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`, `https://${MAIN}/sw.js`, `https://${MAIN}/manifest.webmanifest`,
+      `https://${MAIN}/assets/index-abc.js`,
       `http://${MAIN}/`, `https://www.${MAIN}/`, `http://www.${MAIN}/`,
       'https://sprinkles.acct.workers.dev/', 'https://abcdef01-sprinkles.acct.workers.dev/',
     ]);
@@ -213,7 +218,8 @@ describe('the full chain', () => {
     expect(text(run)).toContain('SKIP alternates: the account has no workers.dev subdomain');
     expect(text(run)).toContain('SKIP workers.dev and version addresses: the account has no workers.dev subdomain');
     expect(run.requested.map((r) => r.url)).toEqual([
-      `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`, `https://${MAIN}/assets/index-abc.js`, `http://${MAIN}/`,
+      `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`, `https://${MAIN}/sw.js`, `https://${MAIN}/manifest.webmanifest`,
+      `https://${MAIN}/assets/index-abc.js`, `http://${MAIN}/`,
       `https://www.${MAIN}/`, `http://www.${MAIN}/`,
     ]);
   });
@@ -262,12 +268,12 @@ describe('--placeholder: the upload that creates the Worker holds nothing of the
     expect(run.logs.at(-1)).toBe('DEPLOY PASS');
   });
 
-  it('then runs VERSIONS and the outside check with the three main URLs and no asset path', async () => {
+  it('then runs VERSIONS and the outside check with the five main URLs and no asset path', async () => {
     const run = makeRun({ argv: ['--placeholder'], config: ACCT });
     await runDeploy(run.deps);
     expect(run.calls.slice(-3)).toEqual(['deploy', 'versions', 'stage-remove']);
     expect(run.requested.map((r) => r.url)).toEqual([
-      `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`,
+      `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`, `https://${MAIN}/sw.js`, `https://${MAIN}/manifest.webmanifest`,
       `http://${MAIN}/`, `https://www.${MAIN}/`, `http://www.${MAIN}/`,
       'https://sprinkles.acct.workers.dev/', 'https://abcdef01-sprinkles.acct.workers.dev/',
     ]);
@@ -423,7 +429,7 @@ describe('the outside check', () => {
   it('wrangler failing with main still redirecting gives exit 1, and the outside lines still print', async () => {
     const run = makeRun({ fail: { deploy: 1 } });
     expect(await runDeploy(run.deps)).toBe(1);
-    expect(text(run).match(/OUTSIDE PASS/g)).toHaveLength(7);
+    expect(text(run).match(/OUTSIDE PASS/g)).toHaveLength(9);
     expect(run.logs.at(-1)).toContain('DEPLOY FAIL');
   });
 });
@@ -538,11 +544,32 @@ describe('every address, and the build checked before it leaves', () => {
     expect(run.calls).not.toContain('secret');
   });
 
+  it('a build without sw.js stops at DIST with exit 1 before any security -w call, and a placeholder run still passes', async () => {
+    const run = makeRun({ distFiles: DEFAULT_DIST.filter((f) => f.name !== 'sw.js') });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toContain("DIST FAIL the build has no sw.js; Phase 15's worker is missing");
+    expect(run.calls).not.toContain('secret');
+    expect(run.calls).not.toContain('deploy');
+    expect(run.removed()).toBe(1);
+    const placeholder = makeRun({ argv: ['--placeholder'] });
+    expect(await runDeploy(placeholder.deps)).toBe(0);
+  });
+
+  it('an sw.js that does not precache a file index.html names stops at DIST', async () => {
+    const run = makeRun({
+      distFiles: DEFAULT_DIST.map((f) => (f.name === 'sw.js' ? { name: 'sw.js', bytes: Buffer.from('var o=[{"revision":"r1","url":"index.html"}];') } : f)),
+    });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toContain('DIST FAIL sw.js does not precache assets/index-abc.js');
+    expect(run.calls).not.toContain('deploy');
+  });
+
   it('a build holding the sentinel token stops before wrangler deploy, and the sentinel is in no log line', async () => {
     const run = makeRun({
       distFiles: [
         { name: 'index.html', bytes: Buffer.from('<div id="root"></div><script src="/assets/a.js"></script>') },
         { name: 'assets/a.js', bytes: Buffer.from(`x="Signing in leaves cookies in the browser"; k="${TOKEN}"`) },
+        { name: 'sw.js', bytes: Buffer.from('var o=[{"revision":"r1","url":"index.html"},{"revision":null,"url":"assets/a.js"}];') },
       ],
     });
     expect(await runDeploy(run.deps)).toBe(1);
@@ -756,7 +783,7 @@ describe('the spike site', () => {
     expect(run.requested.map((r) => r.url)).toEqual([
       'https://sprinkles-spike.acct.workers.dev/', 'https://abcdef01-sprinkles-spike.acct.workers.dev/',
       `https://${SPIKE_HOST}/`, `https://${SPIKE_HOST}/notebook/x`, `https://${SPIKE_HOST}/privacy`,
-      `https://${SPIKE_HOST}/assets/probe`, `https://${SPIKE_HOST}/assets/index-abc.js`,
+      `https://${SPIKE_HOST}/sw.js`, `https://${SPIKE_HOST}/manifest.webmanifest`, `https://${SPIKE_HOST}/assets/probe`, `https://${SPIKE_HOST}/assets/index-abc.js`,
       `http://${SPIKE_HOST}/`,
       'https://sprinkles-spike.acct.workers.dev/', 'https://abcdef01-sprinkles-spike.acct.workers.dev/',
     ]);

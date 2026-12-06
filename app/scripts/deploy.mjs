@@ -270,9 +270,10 @@ export async function runDeploy(deps = {}) {
       for (const { to, text } of extraDist) d.stage.write(stageDir, `dist/${to}`, text);
     }
 
-    // DIST (POLICY-01, POLICY-02): the build must hold the policy page, name no outside address,
-    // and miss no file index.html names. Binary fonts are skipped by extension. The placeholder
-    // holds no part of the app, so it alone is checked without the policy marker.
+    // DIST (POLICY-01, POLICY-02, OFFL-01): the build must hold the policy page and the worker
+    // (sw.js, precaching index.html and every /assets/ file it names), name no outside address, and
+    // miss no file index.html names. Binary fonts are skipped by extension. The placeholder holds no
+    // part of the app, so it alone is checked without the policy marker or the worker.
     const distFiles = d.stage
       .list(path.join(stageDir, 'dist'))
       .filter((f) => !BINARY_FILE.test(f.name))
@@ -282,7 +283,7 @@ export async function runDeploy(deps = {}) {
       log('DIST FAIL the build has no index.html');
       return 1;
     }
-    const problems = scanDist({ indexHtml, files: distFiles, requirePolicy: !placeholder });
+    const problems = scanDist({ indexHtml, files: distFiles, requirePolicy: !placeholder, requireWorker: !placeholder });
     if (problems.length > 0) {
       for (const problem of problems) log(`DIST FAIL ${problem}`);
       return 1;

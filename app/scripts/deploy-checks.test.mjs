@@ -273,39 +273,43 @@ describe('outsideTargets', () => {
 
   it('lists the main URLs, http, both www addresses, workers.dev and one URL per version id (twelve as readily as two)', () => {
     const targets = outsideTargets({ mainHost: MAIN_HOST, subdomain: 'acct', versionIds: ids, assetPath: '/assets/index-abc.js' });
-    expect(targets.slice(0, 7)).toEqual([
+    expect(targets.slice(0, 9)).toEqual([
       { url: `https://${MAIN_HOST}/`, kind: 'main' },
       { url: `https://${MAIN_HOST}/notebook/x`, kind: 'main' },
       { url: `https://${MAIN_HOST}/privacy`, kind: 'main' },
+      { url: `https://${MAIN_HOST}/sw.js`, kind: 'main' },
+      { url: `https://${MAIN_HOST}/manifest.webmanifest`, kind: 'main' },
       { url: `https://${MAIN_HOST}/assets/index-abc.js`, kind: 'main' },
       { url: `http://${MAIN_HOST}/`, kind: 'http' },
       { url: `https://www.${MAIN_HOST}/`, kind: 'www' },
       { url: `http://www.${MAIN_HOST}/`, kind: 'www' },
     ]);
-    expect(targets[7]).toEqual({ url: 'https://sprinkles.acct.workers.dev/', kind: 'other' });
-    expect(targets).toHaveLength(7 + 1 + 12);
-    expect(targets[8]).toEqual({ url: 'https://00abcdef-sprinkles.acct.workers.dev/', kind: 'other' });
-    expect(targets[19]).toEqual({ url: 'https://11abcdef-sprinkles.acct.workers.dev/', kind: 'other' });
+    expect(targets[9]).toEqual({ url: 'https://sprinkles.acct.workers.dev/', kind: 'other' });
+    expect(targets).toHaveLength(9 + 1 + 12);
+    expect(targets[10]).toEqual({ url: 'https://00abcdef-sprinkles.acct.workers.dev/', kind: 'other' });
+    expect(targets[21]).toEqual({ url: 'https://11abcdef-sprinkles.acct.workers.dev/', kind: 'other' });
   });
 
   it('with no versions listed still has the main, http, www and workers.dev addresses', () => {
     const targets = outsideTargets({ mainHost: MAIN_HOST, subdomain: 'acct', versionIds: [], assetPath: '/assets/a.js' });
-    expect(targets.map((t) => t.kind)).toEqual(['main', 'main', 'main', 'main', 'http', 'www', 'www', 'other']);
+    expect(targets.map((t) => t.kind)).toEqual(['main', 'main', 'main', 'main', 'main', 'main', 'http', 'www', 'www', 'other']);
   });
 
   it('with a null subdomain has the main, http and www addresses only', () => {
     const targets = outsideTargets({ mainHost: MAIN_HOST, subdomain: null, versionIds: ids, assetPath: '/assets/a.js' });
-    expect(targets.map((t) => t.kind)).toEqual(['main', 'main', 'main', 'main', 'http', 'www', 'www']);
+    expect(targets.map((t) => t.kind)).toEqual(['main', 'main', 'main', 'main', 'main', 'main', 'http', 'www', 'www']);
   });
 
-  it('with no assetPath has three main URLs, not four', () => {
+  it('with no assetPath has five main URLs, not six: the worker and the manifest answer the login like the rest', () => {
     const targets = outsideTargets({ mainHost: MAIN_HOST, subdomain: null, versionIds: [], assetPath: undefined });
-    expect(targets.filter((t) => t.kind === 'main')).toHaveLength(3);
+    expect(targets.filter((t) => t.kind === 'main')).toHaveLength(5);
+    expect(targets.map((t) => t.url)).toContain(`https://${MAIN_HOST}/sw.js`);
+    expect(targets.map((t) => t.url)).toContain(`https://${MAIN_HOST}/manifest.webmanifest`);
   });
 
   it('with www false has no www target and keeps the rest', () => {
     const targets = outsideTargets({ mainHost: MAIN_HOST, subdomain: 'acct', versionIds: ['abcdef01-0000'], assetPath: '/assets/a.js', www: false });
-    expect(targets.map((t) => t.kind)).toEqual(['main', 'main', 'main', 'main', 'http', 'other', 'other']);
+    expect(targets.map((t) => t.kind)).toEqual(['main', 'main', 'main', 'main', 'main', 'main', 'http', 'other', 'other']);
     expect(targets.some((t) => t.url.includes('www.'))).toBe(false);
   });
 
@@ -319,6 +323,7 @@ describe('outsideTargets', () => {
     const targets = outsideTargets({ mainHost: MAIN_HOST, subdomain: null, versionIds: [], assetPath: '/assets/a.js', extraPaths: ['/assets/probe'] });
     expect(targets.filter((t) => t.kind === 'main').map((t) => t.url)).toEqual([
       `https://${MAIN_HOST}/`, `https://${MAIN_HOST}/notebook/x`, `https://${MAIN_HOST}/privacy`,
+      `https://${MAIN_HOST}/sw.js`, `https://${MAIN_HOST}/manifest.webmanifest`,
       `https://${MAIN_HOST}/assets/probe`, `https://${MAIN_HOST}/assets/a.js`,
     ]);
   });
@@ -412,6 +417,58 @@ describe('scanDist', () => {
 
   it('reports any file holding the literal CLOUDFLARE_API_TOKEN', () => {
     expect(scanDist(withFile('assets/index-a.js', `${POLICY_MARKER} CLOUDFLARE_API_TOKEN`)).length).toBeGreaterThan(0);
+  });
+
+  describe('requireWorker (Phase 15): the build holds the worker and precaches the page and every asset it names', () => {
+    // The precache list as the build writes it (read from a real build): JSON with quoted keys, urls without a leading slash.
+    const precache = (...names) => `var o=[${names.map((n) => `{"revision":null,"url":"${n}"}`).join(',')}];`;
+    const FULL = precache('index.html', 'assets/index-a.js', 'assets/index-a.css');
+    const withWorker = (swText, indexHtml = html) => {
+      const input = clean();
+      input.requireWorker = true;
+      input.indexHtml = indexHtml;
+      input.files = [...input.files.map((f) => (f.name === 'index.html' ? { name: f.name, text: indexHtml } : f)), { name: 'sw.js', text: swText }];
+      return input;
+    };
+
+    it('reports nothing when sw.js precaches index.html and the script and stylesheet index.html names', () => {
+      expect(scanDist(withWorker(FULL))).toEqual([]);
+    });
+
+    it('reports a build with no sw.js', () => {
+      const input = clean();
+      input.requireWorker = true;
+      expect(scanDist(input)).toEqual(["the build has no sw.js; Phase 15's worker is missing"]);
+    });
+
+    it('reports an sw.js that does not precache index.html', () => {
+      expect(scanDist(withWorker(precache('assets/index-a.js', 'assets/index-a.css')))).toEqual(['sw.js does not precache index.html']);
+    });
+
+    it('reports an sw.js that does not precache a script or a stylesheet index.html names', () => {
+      expect(scanDist(withWorker(precache('index.html', 'assets/index-a.css')))).toEqual(['sw.js does not precache assets/index-a.js']);
+      expect(scanDist(withWorker(precache('index.html', 'assets/index-a.js')))).toEqual(['sw.js does not precache assets/index-a.css']);
+    });
+
+    it('reports a modulepreload link sw.js does not name', () => {
+      const indexHtml = `${html}<link rel="modulepreload" href="/assets/chunk-x.js">`;
+      const input = withWorker(FULL, indexHtml);
+      input.files.push({ name: 'assets/chunk-x.js', text: 'y=1' });
+      expect(scanDist(input)).toEqual(['sw.js does not precache assets/chunk-x.js']);
+      input.files = input.files.map((f) => (f.name === 'sw.js' ? { name: 'sw.js', text: precache('index.html', 'assets/index-a.js', 'assets/index-a.css', 'assets/chunk-x.js') } : f));
+      expect(scanDist(input)).toEqual([]);
+    });
+
+    it('does not take a longer name for the shorter one', () => {
+      expect(scanDist(withWorker(precache('index.html', 'assets/index-a.js.map', 'assets/index-a.css')))).toEqual(['sw.js does not precache assets/index-a.js']);
+    });
+
+    it('with requireWorker false (the placeholder) none of it is checked', () => {
+      const input = clean();
+      input.requireWorker = false;
+      expect(scanDist(input)).toEqual([]);
+      expect(scanDist(clean())).toEqual([]);
+    });
   });
 });
 

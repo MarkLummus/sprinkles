@@ -46,6 +46,9 @@ const PHONE_MEDIA = '(max-width: 723.98px)';
 const PLACES_COLUMN_MEDIA = '(max-width: 1099.98px)';
 const PLACES_PHONE_MEDIA = '(max-width: 759.98px)';
 const COARSE_MEDIA = '(pointer: coarse)';
+// The bar tools' hover (sketch 018 decision 15, brought forward to Phase 15 by D-15): the library's hover
+// for Search, Import and Export, under a fine pointer only.
+const HOVER_MEDIA = '(hover: hover)';
 
 describe('shell.css — no visual literal, every value a var() read', () => {
   test('no declaration contains a hex colour', () => {
@@ -87,12 +90,28 @@ describe('shell.css — no visual literal, every value a var() read', () => {
   });
 
   // The shell's two conditions, the rail's cut (1589.98, derived) and the
-  // phone cut (723.98, a rung the ladder already has), and the places' three.
-  test('the only @media conditions allowed in shell.css are the fly-out cut, the phone cut and the places\' three', () => {
+  // phone cut (723.98, a rung the ladder already has), the places' three, and
+  // the bar tools' hover.
+  test('the only @media conditions allowed in shell.css are the fly-out cut, the phone cut, the places\' three and the bar tools\' hover', () => {
     const mediaConditions = new Set(rules.filter((rule) => rule.media !== undefined).map((rule) => rule.media));
     expect([...mediaConditions].sort()).toEqual(
-      [FLYOUT_MEDIA, PHONE_MEDIA, PLACES_COLUMN_MEDIA, PLACES_PHONE_MEDIA, COARSE_MEDIA].sort(),
+      [FLYOUT_MEDIA, PHONE_MEDIA, PLACES_COLUMN_MEDIA, PLACES_PHONE_MEDIA, COARSE_MEDIA, HOVER_MEDIA].sort(),
     );
+  });
+
+  // The hover condition is written for the three bar tools alone: a fine pointer
+  // gets the library's hover surface on Search, Import and Export, nothing else.
+  test('the (hover: hover) block holds the one .shell__tools > .shell__place:hover rule and nothing else', () => {
+    const hoverRules = rules.filter((rule) => rule.media === HOVER_MEDIA);
+    expect(hoverRules.map((rule) => rule.selector)).toEqual(['.shell__tools > .shell__place:hover']);
+    expect(hoverRules[0].declarations.replace(/\s+/g, ' ').trim()).toBe('background: var(--app-surface-subtle);');
+  });
+
+  test('the bar tools\' pressed rule is .shell__tools > .shell__place:active on --app-surface-pressed, outside any media query', () => {
+    const pressed = rules.filter((rule) => rule.selector === '.shell__tools > .shell__place:active');
+    expect(pressed).toHaveLength(1);
+    expect(pressed[0].media).toBeUndefined();
+    expect(pressed[0].declarations.replace(/\s+/g, ' ').trim()).toBe('background: var(--app-surface-pressed);');
   });
 
   // The places' conditions are Home's own cuts and the touch floor, written for
@@ -139,8 +158,8 @@ describe('the rail reads board 170\'s own edge (G-03.4-7, board 170 line 30)', (
 });
 
 describe('the bottom tab row (D-16, 03.4-03 Task 3)', () => {
-  test('shell.css carries exactly five @media blocks, the fly-out before the phone and 1099.98 before 759.98, so the narrower wins later', () => {
-    expect(shellCssSource.match(/@media/g)).toHaveLength(5);
+  test('shell.css carries exactly six @media blocks, the fly-out before the phone and 1099.98 before 759.98, so the narrower wins later', () => {
+    expect(shellCssSource.match(/@media/g)).toHaveLength(6);
     const flyoutAt = shellCssSource.indexOf(`@media ${FLYOUT_MEDIA}`);
     const phoneAt = shellCssSource.indexOf(`@media ${PHONE_MEDIA}`);
     expect(flyoutAt).toBeGreaterThan(-1);
@@ -850,7 +869,7 @@ describe('the ultra-wide frame: one block capped at --app-frame-max and centred 
     }
     const conditions = [...new Set(rules.filter((r) => r.media !== undefined).map((r) => r.media))].sort();
     expect(conditions).toEqual(
-      [PLACES_COLUMN_MEDIA, PLACES_PHONE_MEDIA, COARSE_MEDIA, FLYOUT_MEDIA, PHONE_MEDIA].sort(),
+      [PLACES_COLUMN_MEDIA, PLACES_PHONE_MEDIA, COARSE_MEDIA, FLYOUT_MEDIA, PHONE_MEDIA, HOVER_MEDIA].sort(),
     );
   });
 });

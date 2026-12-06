@@ -141,18 +141,23 @@ export function fingerprintsOf(indexHtml) {
   return ['id="root"', '<title>Sprinkles</title>', ...new Set(assets)];
 }
 
-export function outsideTargets({ mainHost, subdomain, versionIds, assetPath }) {
-  const targets = ['/', '/notebook/x', '/privacy', ...(assetPath ? [assetPath] : [])].map((p) => ({
+// workerName, www and extraPaths default to the production site. The spike host (Phase 15, D-02) names its own
+// Worker, has no www record, and adds the probe's path; extraPaths come after the standard paths and before the asset path.
+export function outsideTargets({ mainHost, subdomain, versionIds, assetPath, workerName = 'sprinkles', www = true, extraPaths = [] }) {
+  // The worker's script and the manifest must answer the login to a stranger, like every other file (Phase 15).
+  const targets = ['/', '/notebook/x', '/privacy', '/sw.js', '/manifest.webmanifest', ...extraPaths, ...(assetPath ? [assetPath] : [])].map((p) => ({
     url: `https://${mainHost}${p}`,
     kind: 'main',
   }));
   targets.push({ url: `http://${mainHost}/`, kind: 'http' });
-  targets.push({ url: `https://www.${mainHost}/`, kind: 'www' });
-  targets.push({ url: `http://www.${mainHost}/`, kind: 'www' });
+  if (www) {
+    targets.push({ url: `https://www.${mainHost}/`, kind: 'www' });
+    targets.push({ url: `http://www.${mainHost}/`, kind: 'www' });
+  }
   if (typeof subdomain === 'string') {
-    targets.push({ url: `https://sprinkles.${subdomain}.workers.dev/`, kind: 'other' });
+    targets.push({ url: `https://${workerName}.${subdomain}.workers.dev/`, kind: 'other' });
     for (const id of versionIds) {
-      targets.push({ url: `https://${id.slice(0, 8)}-sprinkles.${subdomain}.workers.dev/`, kind: 'other' });
+      targets.push({ url: `https://${id.slice(0, 8)}-${workerName}.${subdomain}.workers.dev/`, kind: 'other' });
     }
   }
   return targets;
@@ -172,16 +177,36 @@ const NAMES_OUTSIDE = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
 // A data: URI carries its bytes inline and names no address.
 const isOutsideAddress = (value) => NAMES_OUTSIDE.test(value.trim()) && !/^data:/i.test(value.trim());
 
+const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Whether the worker's text lists `name` as a precache url, in the form the build writes (read from a
+// real build): a quoted key and a quoted value with no leading slash, as in {"revision":null,"url":"index.html"}.
+// The closing quote is part of the match, so assets/a.js.map is never taken for assets/a.js.
+const precaches = (swText, name) => new RegExp(`["'\`]?url["'\`]?\\s*:\\s*["'\`]${escapeRegExp(name)}["'\`]`).test(swText);
+
 // files: [{ name, text }] named relative to the dist folder with forward slashes and no leading
-// slash. Returns the problems found; a clean build gives [].
-export function scanDist({ indexHtml, files, requirePolicy }) {
+// slash. Returns the problems found; a clean build gives []. requireWorker (every deploy but the
+// placeholder, Phase 15): the build holds sw.js and it precaches index.html and every /assets/ file
+// index.html names, a script, a stylesheet or a modulepreload link alike.
+export function scanDist({ indexHtml, files, requirePolicy, requireWorker }) {
   const problems = [];
   for (const m of indexHtml.matchAll(/\b(?:src|href)\s*=\s*["']([^"']*)["']/gi)) {
     if (isOutsideAddress(m[1])) problems.push(`index.html names an outside address: ${m[1]}`);
   }
   const names = new Set(files.map((f) => f.name));
-  for (const asset of new Set([...indexHtml.matchAll(/\/assets\/[^"'\s>)]+/g)].map((m) => m[0]))) {
+  const namedAssets = [...new Set([...indexHtml.matchAll(/\/assets\/[^"'\s>)]+/g)].map((m) => m[0]))];
+  for (const asset of namedAssets) {
     if (!names.has(asset.slice(1))) problems.push(`index.html names ${asset}, which is not in the build`);
+  }
+  if (requireWorker) {
+    const sw = files.find((f) => f.name === 'sw.js');
+    if (sw === undefined) {
+      problems.push("the build has no sw.js; Phase 15's worker is missing");
+    } else {
+      for (const name of ['index.html', ...namedAssets.map((a) => a.slice(1))]) {
+        if (!precaches(sw.text, name)) problems.push(`sw.js does not precache ${name}`);
+      }
+    }
   }
   for (const file of files.filter((f) => f.name.endsWith('.css'))) {
     for (const m of file.text.matchAll(/url\(\s*["']?([^)"']*)["']?\s*\)/gi)) {

@@ -1,0 +1,13 @@
+// The spike host's config (Phase 15, D-02): the temporary Worker sprinkles-spike on try.sprinkl.es.
+// deploy-spike.mjs stages it as wrangler.jsonc beside the Worker; it is never the production config.
+// Plan 15-11 deletes this file with the spike.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "sprinkles-spike",
+  "main": "./worker/index.js",
+  "compatibility_date": "2026-11-30",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "try.sprinkl.es", "custom_domain": true }],
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": true }
+}

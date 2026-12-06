@@ -4,7 +4,7 @@ Written by plan 15-04 on 2026-12-06 (UTC). The orchestrator writes each row to M
 
 Row ids carry no phase (the phase goes in the `phase` field). The two rows already on the list from discussion, `decide-p15-below-724-offer-and-advice` and `look-p15-round3-offline-shell`, keep their ids and are not in this file.
 
-Order: rows 1 to 3 first, all three before any dashboard step. Row 4 after row 1 is answered (one version of its detail stays: the one row 1's answer names). Row 5 any time after that. Row 6 only after rows 4 and 5, with main pushed to origin.
+Order: rows 1 to 3 were answered first (second-token, safari, accept). Row 4 and row 5 are Mark's hands in the dashboard and the Keychain prompt; write rows 4 and 5 only. Row 6 is run by Claude, not written to Mark's List, and only after rows 4 and 5 are done with main pushed to origin.
 
 Check with `node .planning/phases/15-sprinkles-opens-with-no-connection/15-row-check.mjs` before handing any row to the orchestrator.
 
@@ -82,11 +82,9 @@ Success criterion 2 says an open pen is still there.
 - phase: `15`
 - title: Run: spike Worker and its token
 - where.label: Cloudflare dashboard and Terminal on the Mac
-- source: Plan 15-04 for D-02, research Q5. Two versions below; the version your answer on decide-spike-token does not name is deleted before this row reaches your list.
+- source: Plan 15-04 for D-02, research Q5. Your answer on decide-spike-token was second-token, so this is the second-token version.
 
 detail:
-
-If second-token
 
 ```text
 After you answer decide-spike-token.
@@ -104,20 +102,6 @@ Expect: a password prompt; paste the token there, never on the command line. Run
 Expect: ok.
 9. Reply on this row with the two permissions as the summary showed them. Never paste the token anywhere.
 Pass: the spike token is in its own Keychain item and names neither the Worker sprinkles nor Admin.
-```
-
-If widen
-
-```text
-After you answer decide-spike-token.
-1. In Cloudflare, open Workers & Pages, choose Create, then Create Worker, name it sprinkles-spike, and deploy the starter.
-2. Open sprinkles-spike, then Settings, then Domains & Routes, and turn off workers.dev and Preview URLs.
-Expect: no address listed for sprinkles-spike.
-3. Open Manage Account, then Account API Tokens, and edit sprinkles-deploy-sprinkl-es.
-4. Add the Worker sprinkles-spike to its Individual Workers Editor permission.
-Expect: Workers Routes Write still for sprinkl.es only, and no Admin.
-5. Save, and reply on this row with the permissions as the summary showed them.
-Pass: the deploy token can deploy sprinkles-spike and names no Admin.
 ```
 
 ## 5. todo-spike-access
@@ -148,26 +132,27 @@ Pass: try.sprinkl.es has its own application with a short session, and Sprinkles
 
 ## 6. run-spike-deploy
 
+NOT written to Mark's List. Mark chose on decide-spike-deploy-runner that Claude runs the deploys, so this is the orchestrator's run, with Mark's hands needed only if step 4 asks for the DNS flush. It stays in this file so plan 15-05 and the record cite one set of steps.
+
 - id: `run-spike-deploy`
 - kind: `todo`
-- owner: `mark`
-- needs: `hands`
+- owner: `claude`
+- needs: `none`
 - phase: `15`
-- title: Run: first spike deploy
-- where.label: Terminal on the Mac, in the main checkout
-- source: Plan 15-04 for D-02 and OFFL-03. Spike deploys keep every production gate, so main must be pushed and clean outside .planning/.
+- title: First spike deploy, run by Claude
+- where.label: The main checkout, run by the orchestrator
+- source: Plan 15-04 for D-02 and OFFL-03, with decide-spike-deploy-runner. Spike deploys keep every production gate, so main must be pushed and clean outside .planning/. The token is read from its own Keychain item by the script and is never printed.
 
 detail:
 
 ```text
-Set-up: after the two rows above, in the main checkout, with main pushed and nothing uncommitted outside .planning/.
+Set-up: after todo-spike-worker-and-token and todo-spike-access are both done by Mark and the Keychain item sprinkles-spike-cloudflare-api-token exists, in the main checkout, with main pushed and nothing uncommitted outside .planning/.
 1. Run: npm --prefix app install
-Expect: it finishes with no error.
-2. Run: sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder
-Expect: a sudo password prompt, then nothing.
-3. Run: node app/scripts/deploy-spike.mjs
+Expect: it finishes with no error, from the committed lockfile.
+2. Run: node app/scripts/deploy-spike.mjs
 Expect: GATE PASS lines, the build, then DEPLOY PASS as the last line.
-4. If a line says DEPLOY FAIL with ENOTFOUND for try.sprinkl.es, wait 30 minutes, then repeat steps 2 and 3. If it names a certificate, TLS or handshake error instead, wait 2 minutes and repeat step 3 only.
-5. Paste every line of step 3 on this row; where a Cloudflare address holds your account id, put <account> in its place.
+3. If a line says DEPLOY FAIL with a certificate, TLS or handshake error, wait 2 minutes and repeat step 2 only.
+4. If a line says DEPLOY FAIL with ENOTFOUND for try.sprinkl.es, wait 30 minutes and repeat step 2. If it still fails, Mark flushes the Mac's DNS cache (a sudo password, his hands): sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder. Then repeat step 2.
+5. Record every line of the last run in 15-SPIKE.md Deploy; where a Cloudflare address holds an account id, write <account> in its place.
 Pass: the last line is DEPLOY PASS.
 ```

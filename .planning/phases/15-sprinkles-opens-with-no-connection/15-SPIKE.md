@@ -14,7 +14,14 @@ Executor's readings, 2026-12-06 (UTC), before any device run.
 
 ## Decisions before the spike
 
-Not yet answered. Rows `decide-spike-token`, `decide-mac-browser` and `decide-clean-pen` are written for Mark's List by the orchestrator; Task 3 of plan 15-04 quotes each answer here with its option id.
+Mark's answers on his List, read by the orchestrator and relayed to plan 15-04's continuation (2026-12-06). Mark wrote no note on any of them.
+
+- `decide-spike-token`: **`second-token`.** A second token with Individual Workers Editor on sprinkles-spike and Workers Routes Write on sprinkl.es, in its own Keychain item `sprinkles-spike-cloudflare-api-token`, deleted with the spike host. His deploy token does not change, so `SPIKE_SITE.keychainToken` stays as plan 15-02 wrote it and no code changed.
+- `decide-mac-browser`: **`safari`.** Every Mac check in this phase names Safari.
+- `decide-clean-pen`: **`accept`.** A recipe-page pen opened with nothing typed comes back closed after Update; the device check is worded "a pen holding ink". No gap plan; plan 15-07's precondition is met.
+- `decide-spike-deploy-runner` (a row the orchestrator added, not in this plan's file): Mark chose that **Claude runs the deploys**, the spike's (`node app/scripts/deploy-spike.mjs`, its own Keychain item) and production's (`node app/scripts/deploy.mjs`). Recorded in `.planning/STATE.md` on main as commit `cf0556a6`. It reverses Phase 14 decision 3; D-11 stands (tokens only in the Keychain, never printed, no wrangler login). Mark's hands are needed for the dashboard (the Worker, the token, the Access application) and the device checks only.
+
+Who runs the spike deploy: **Claude (the orchestrator)**, from the main checkout once main is pushed and rows `todo-spike-worker-and-token` and `todo-spike-access` are done. Row `run-spike-deploy` in 15-device-checks.md holds the steps and is not written to Mark's List.
 
 ## Spike host
 

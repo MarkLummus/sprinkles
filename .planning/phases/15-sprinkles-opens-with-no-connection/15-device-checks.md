@@ -232,7 +232,7 @@ Pass: the paste is on this row and steps 1 to 4 and 8 say what showed.
 - phase: `15`
 - title: Spike host as a Home Screen app on the iPad, signing in inside it
 - where.label: The iPad, Home Screen
-- source: Plan 15-05 for D-01, D-04, OFFL-01 and OFFL-03. Do this after row 8, so you are signed in in Safari. Sprinkles' Home Screen app is left unopened for the wait so its first load has to pass the login. Not walkable in WebKit: the Home Screen, the sign-in inside an app and Airplane Mode.
+- source: Plan 15-05 for D-01, D-04, OFFL-01 and OFFL-03. Do this after check-spike-ipad-tab, so you are signed in in Safari. Sprinkles' Home Screen app is left unopened for the wait so its first load has to pass the login. Not walkable in WebKit: the Home Screen, the sign-in inside an app and Airplane Mode.
 
 detail:
 
@@ -297,13 +297,13 @@ Pass: the paste is on this row and steps 1 to 4 and 8 say what showed.
 - phase: `15`
 - title: Spike host as a Home Screen app on the iPhone, signing in inside it
 - where.label: The iPhone, Home Screen
-- source: Plan 15-05 for D-01, D-04, OFFL-01 and OFFL-03. Do this after row 10, so you are signed in in Safari. Sprinkles' Home Screen app is left unopened for the wait so its first load has to pass the login. Not walkable in WebKit: the Home Screen, the sign-in inside an app and Airplane Mode. Written to Mark's List only if he lifts the phone deferral for Phase 15.
+- source: Plan 15-05 for D-01, D-04, OFFL-01 and OFFL-03. Do this after check-spike-iphone-tab, so you are signed in in Safari. Sprinkles' Home Screen app is left unopened for the wait so its first load has to pass the login. Not walkable in WebKit: the Home Screen, the sign-in inside an app and Airplane Mode. Written to Mark's List only if he lifts the phone deferral for Phase 15.
 
 detail:
 
 ```text
 Sprinkles' Home Screen app and the probe's are separate apps, each with its own sign-in and storage.
-1. In Safari at https://try.sprinkl.es/, tap the Page Menu button, then Share. Scroll down and tap Add to Home Screen. Turn on Open as Web App, then tap Add. Do not open it yet.
+1. In Safari, go to https://try.sprinkl.es/. Tap the Page Menu button, then Share. Scroll down and tap Add to Home Screen. Turn on Open as Web App, then tap Add. Do not open it yet.
 Expect: the new icon is named Sprinkles.
 2. In Safari at https://try.sprinkl.es/assets/probe, add it to the Home Screen the same way, open it from the Home Screen, and sign in if asked.
 3. In the probe app, tap Register worker and wait for its answer, then tap Ask to keep storage, Check for update, Ping and Read manifest.
@@ -335,7 +335,7 @@ Pass: step 6 showed a sign-in page inside the app and step 7 came back to Sprink
 detail:
 
 ```text
-After row 8, with https://try.sprinkl.es/assets/probe open in a Safari tab.
+After check-spike-ipad-tab, with https://try.sprinkl.es/assets/probe open in a Safari tab.
 1. Write the time now, then leave the iPad for 20 minutes. Open nothing on try.sprinkl.es meanwhile.
 2. On the probe tab, tap Ping, then Check for update.
 3. Tap Copy results and paste them on this row.
@@ -362,7 +362,7 @@ Pass: both pastes are on this row and steps 4 to 6 say what showed.
 - phase: `15`
 - title: Spike sessions revoked, on the iPad
 - where.label: Zero Trust on the Mac, then the iPad
-- source: Plan 15-05 for D-03, SIGN-04 and T-15-15. The per-application revoke ends the spike's sessions only; the user-level revoke would sign you out of sprinkl.es everywhere, so this row never uses it. Do this after row 12, while its probe tab is still open. Not walkable in WebKit: the dashboard and the iPad.
+- source: Plan 15-05 for D-03, SIGN-04 and T-15-15. The per-application revoke ends the spike's sessions only; the user-level revoke would sign you out of sprinkl.es everywhere, so this row never uses it. Do this after check-spike-run-out, while its probe tab is still open. Not walkable in WebKit: the dashboard and the iPad.
 
 detail:
 
@@ -377,4 +377,69 @@ Expect: it names Sprinkles spike only.
 Expect: Sprinkles opens without asking you to sign in.
 If it asks you to sign in, write that.
 Pass: the paste is on this row, step 4 says what showed, and step 5 opened Sprinkles without a sign-in.
+```
+
+## 14. decide-home-screen-advice
+
+- id: `decide-home-screen-advice`
+- kind: `decide`
+- owner: `mark`
+- needs: `answer`
+- phase: `15`
+- title: Decision 12: Home Screen advice
+- where.label: Mark's List
+- source: Plan 15-05 for D-01, D-04 and D-16, resting on 15-SPIKE.md Findings and D-04; the iPad's words are sketch 020's "The Home Screen advice"; the iPhone's are D-16's, worded here.
+- options:
+  - `advise`: Advise it: build the advice on Home's foot and the policy page, iPad and iPhone, with these words, the two proposed sentences included, and any change you write; to change or drop either, say so in your answer. (recommended)
+  - `hold`: Hold the advice back (D-04): ship the offline shell, Update and the storage line; the Safari-tab line already says Safari may clear an unused site after about a week; no advice is built, so the sentence on clearing website data is not shipped either; OFFL-03 is reworded to: The app asks the browser to keep its storage and shows whether that was granted. In a Safari tab it says plainly that Safari may clear a site that has not been used for about a week. Write any change to that wording in your answer.
+  - `require`: Require it: a new design round decides what a Safari tab shows, the proposed sentences with it; nothing for it is built until that round is done, and Phase 15 stays open until it is built, unless you move that part of OFFL-03 to a later phase in your answer.
+
+detail:
+
+```text
+What the spike showed (15-SPIKE.md, Findings and D-04). On the iPad, Sprinkles added to the Home Screen showed a sign-in page inside the app, asked for a code, and came back to Sprinkles inside the app; it then opened with its recipes with no connection. A Safari tab on the Mac and on the iPad was refused when it asked the browser to keep its storage; the Home Screen app was granted. That is one device: the iPhone was not tried (phone work is deferred), so it rests on the iPad alone. Not tested: a week without use, which is what the first sentence of the advice rests on (WebKit's published rule, with the grant seen here). Also seen: the Home Screen app asked for its own sign-in code on its first open, although the iPad's Safari tab was already signed in; the words below do not say so.
+
+The advice on the iPad as it would ship (provisional, from sketch 020):
+Title: Add Sprinkles to Home Screen
+"A Home Screen app is not cleared after a week without use. It starts with its own copy, holding only the recipes Sprinkles comes with, so bring yours across with a file."
+Step 1: Export. In this Safari tab, tap Export in the bar.
+Step 2: Add to Home Screen. Tap Share, then View More, then Add to Home Screen. Turn on Open as Web App, then tap Add.
+Step 3: Import. Open Sprinkles from the Home Screen, tap Import in the bar, and choose the file you exported.
+Closing sentence: "The Home Screen app and this tab keep separate copies: what you save in one does not show in the other."
+
+The advice on the iPhone (proposed, per D-16: it keeps the Add to Home Screen step and leaves out Export and Import):
+Title: Add Sprinkles to Home Screen
+"A Home Screen app is not cleared after a week without use. It starts with its own copy, holding only the recipes Sprinkles comes with, and this tab keeps its own."
+Step: Add to Home Screen. Tap the Page Menu button, then Share. Scroll down and tap Add to Home Screen. Turn on Open as Web App, then tap Add.
+
+Proposed, new: not on the approved board. As its own paragraph after the closing sentence on the iPad and after the step on the iPhone: "If you clear Sprinkles' website data in Safari's settings, this tab's copy goes with it, and Sprinkles needs a connection to open again."
+Why: clearing a site's data removes the service worker and the device's copy together, and the advice should say so where it matters (15-CONTEXT carries that rule forward).
+
+Proposed, new: for an iPad window narrower than 724 points. It shows on the iPad only in such a window, before the steps: "In a narrow window the bar leaves out Export and Import. Make this window wider first."
+Why: below 724 the bar leaves out Export and Import, so in Split View the iPad's steps name tools that are not there.
+
+Write any change to these words in your answer, and say there whether to keep each proposed sentence, change it (with your words) or drop it.
+Recommended: advise. The login completed and came back inside the Home Screen app on the iPad, the one device observed; the iPhone is not covered.
+```
+
+## 15. decide-manifest-and-icon
+
+- id: `decide-manifest-and-icon`
+- kind: `decide`
+- owner: `mark`
+- needs: `answer`
+- phase: `15`
+- title: Home Screen name, colour and icon
+- where.label: Mark's List
+- source: Plan 15-05, research open question 1 and Pitfall 9; the build's manifest in app/vite.config.js.
+- options:
+  - `as-proposed`: Sprinkles, white, no icon in this phase; an icon is drawn in a later design round. (recommended)
+  - `change-words`: Change the name or colour: write them in your answer.
+  - `icon-first`: Sid draws an icon first, and the advice waits for it.
+
+detail:
+
+```text
+When Sprinkles is added to the Home Screen it takes its name and colours from the build: name and short name "Sprinkles", theme and background white (the app's background). There is no icon, so the Home Screen shows a picture of the page.
+On the iPad the icon was added to the Home Screen, but what it was named and what it showed was not written on the row, so this is as built, not as seen.
 ```

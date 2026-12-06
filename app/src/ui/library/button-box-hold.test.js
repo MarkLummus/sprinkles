@@ -18,6 +18,7 @@ const APP_CSS = path.join(LIBRARY_DIR, '..', '..', 'styles', 'app.css');
 const rulesOf = (file) => readAllRules(readFileSync(file, 'utf8'));
 const BUTTON_RULES = rulesOf(path.join(LIBRARY_DIR, 'Button.css'));
 const TEXTLINK_RULES = rulesOf(path.join(LIBRARY_DIR, 'TextLink.css'));
+const BARBUTTON_RULES = rulesOf(path.join(LIBRARY_DIR, 'BarButton.css'));
 const APP_RULES = rulesOf(APP_CSS);
 
 // "prop: value; prop: value" to { prop: value }, whitespace in a value collapsed.
@@ -183,5 +184,52 @@ describe('a library Button keeps its rest box when :hover lingers after a tap (b
       }
     }
     expect(offences).toEqual([]);
+  });
+});
+
+describe('the Bar button keeps its rest box when :hover lingers after a tap (Phase 15, decision 41)', () => {
+  const stateless = BARBUTTON_RULES.filter((r) => !r.media && partsOf(r.selector).some((part) => /^(\.sc-barbtn){2,}$/.test(part)));
+
+  it('a stateless .sc-barbtn.sc-barbtn rule outside any media query restates border-width and padding above button:hover', () => {
+    const hover = appButtonHover();
+    const rest = BARBUTTON_RULES.find((r) => !r.media && r.selector === '.sc-barbtn');
+    expect(rest, 'BarButton.css has no .sc-barbtn rule').toBeDefined();
+    const restPadding = declarationMap(rest).padding;
+    expect(stateless).toHaveLength(1);
+    const hold = declarationMap(stateless[0]);
+    const part = partsOf(stateless[0].selector)[0];
+    expect(noState(part)).toBe(true);
+    expect(compareSpecificity(specificity(part), hover.spec)).toBeGreaterThan(0);
+    expect(hold['border-width']).toBe('0');
+    expect(hold.padding).toBe(restPadding);
+  });
+
+  it('pressed, held and busy are one rule on the repeated class, with background var(--app-surface-pressed)', () => {
+    const rule = BARBUTTON_RULES.find((r) => !r.media && partsOf(r.selector).some((part) => part.includes(':active')));
+    expect(rule, 'BarButton.css has no :active rule').toBeDefined();
+    expect(partsOf(rule.selector)).toEqual([
+      '.sc-barbtn.sc-barbtn:active',
+      '.sc-barbtn.sc-barbtn[data-state="pressed"]',
+      '.sc-barbtn.sc-barbtn[aria-busy="true"]',
+    ]);
+    expect(declarationMap(rule)).toEqual({ background: 'var(--app-surface-pressed)' });
+  });
+
+  it('the pressed parts outrank the hover rule, whatever order they stand in', () => {
+    const hoverRule = BARBUTTON_RULES.find((r) => r.media && r.selector === '.sc-barbtn:hover');
+    expect(hoverRule, 'BarButton.css has no .sc-barbtn:hover rule in a media query').toBeDefined();
+    expect(hoverRule.media).toBe('(hover: hover)');
+    const rule = BARBUTTON_RULES.find((r) => !r.media && partsOf(r.selector).some((part) => part.includes(':active')));
+    for (const part of partsOf(rule.selector)) {
+      expect(specificity(part)).toEqual([0, 3, 0]);
+      expect(compareSpecificity(specificity(part), specificity('.sc-barbtn:hover'))).toBeGreaterThan(0);
+    }
+  });
+
+  it('no hover rule of the Bar button sets padding or a border width, so the hold above is all it needs', () => {
+    for (const rule of BARBUTTON_RULES.filter((r) => partsOf(r.selector).some((part) => part.includes(':hover')))) {
+      const decl = declarationMap(rule);
+      expect('padding' in decl || 'border-width' in decl || 'border' in decl).toBe(false);
+    }
   });
 });

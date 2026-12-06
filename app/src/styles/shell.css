@@ -999,13 +999,29 @@ button.shell__place {
    reads the App's own text colour rather than the Sheet ink the global
    rule uses, because this rule lives in the App's world (D-02, D-03); the
    two resolve to the same value today and are free to move apart. No
-   media condition is added here — shell.css carries exactly two, and its
-   own suite asserts that. Accepted cost, open for Mark at UAT: a mouse
+   media condition is added here — shell.css's own suite pins the set of
+   them. Accepted cost, open for Mark at UAT: a mouse
    click on one of these stops also leaves the ring showing until focus
    moves elsewhere. */
 .shell__place:focus {
   outline: var(--focus-outline-width) solid var(--app-text);
   outline-offset: var(--focus-outline-offset);
+}
+
+/* The bar tools take the library's hover and pressed (sketch 018 decision 15, Mark 2026-11-29), brought
+   forward to Phase 15 by D-15: Update is the first library piece in the bar, so Search, Import and Export
+   behave as it does. Hover is the subtle surface under a fine pointer only (the iPad has no hover);
+   pressed is the pressed surface on every pointer. Each selector is two classes and a pseudo-class,
+   specificity (0,3,0), so it outranks button.shell__place's background reset at (0,1,1). Nothing changes
+   at rest, and neither rule touches the box. */
+@media (hover: hover) {
+  .shell__tools > .shell__place:hover {
+    background: var(--app-surface-subtle);
+  }
+}
+
+.shell__tools > .shell__place:active {
+  background: var(--app-surface-pressed);
 }
 
 /* A hairline between the rail's two groups (Home / Notebook, Recipe book,

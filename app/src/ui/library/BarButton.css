@@ -1,0 +1,59 @@
+/* The Bar button (Phase 15, sketch 018 decision 41). Ported rule for rule from the round-3 amendment board
+   (round-3-amendment.html, the .sc-barbtn rules), the .sc ancestor dropped; every value reads a token.
+
+   It is the Bar status item's drawing as a <button>: its hover and pressed are the status item's (decision 9).
+   app.css's button:hover (specificity 0,1,1) sets border-width and padding on every button, and a single
+   class (0,1,0) loses to it. The repeated class restates border-width and padding at (0,2,0), so the box
+   keeps its size from rest to hover to pressed even where the iPad leaves :hover on after a tap. Pressed and
+   busy repeat the class once more (0,3,0), so they outrank the hover rule's (0,2,0) whatever the order. The
+   [data-state] rules are the library's specimen convention (/components forces a state through them). */
+.sc-barbtn {
+  box-sizing: border-box;
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-xs);
+  min-height: var(--touch-min);
+  margin: 0;
+  padding: var(--gap-s) var(--gap-m);
+  border: 0 solid transparent;
+  border-radius: var(--app-radius-control);
+  background: none;
+  color: var(--app-text);
+  font-family: var(--face-grotesk);
+  font-size: var(--app-size-meta);
+  font-weight: 400;
+  line-height: normal;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sc-barbtn.sc-barbtn {
+  border-width: 0;
+  padding: var(--gap-s) var(--gap-m);
+}
+
+.sc-barbtn__icon {
+  flex: none;
+  width: var(--app-size-icon);
+  height: var(--app-size-icon);
+}
+
+/* Hover: the subtle surface, under a fine pointer only. */
+@media (hover: hover) {
+  .sc-barbtn:hover {
+    background: var(--app-surface-subtle);
+  }
+}
+
+.sc-barbtn[data-state="hover"] {
+  background: var(--app-surface-subtle);
+}
+
+/* Pressed on every pointer, and busy, which is the pressed look held. */
+.sc-barbtn.sc-barbtn:active,
+.sc-barbtn.sc-barbtn[data-state="pressed"],
+.sc-barbtn.sc-barbtn[aria-busy="true"] {
+  background: var(--app-surface-pressed);
+}

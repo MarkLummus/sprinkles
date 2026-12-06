@@ -169,7 +169,10 @@ const MEASURE = (arg) => {
   const describe = (el, origin) => {
     const r = el.getBoundingClientRect();
     const cs = getComputedStyle(el);
-    const classes = libClasses(el).filter((c) => !(arg.isPage && c === 'sc-ring'));
+    // sc-ring is the focus ring's class (base.css), not part of a piece's drawing. The app's controls carry
+    // it and the older boards' markup does not, so the page side always left it out; the round-3 amendment's
+    // markup (Phase 15) is written as the built component writes it, so the board side leaves it out too.
+    const classes = libClasses(el).filter((c) => c !== 'sc-ring');
     const props = {};
     for (const name of PROPS) props[name] = cs.getPropertyValue(name);
     const d = {

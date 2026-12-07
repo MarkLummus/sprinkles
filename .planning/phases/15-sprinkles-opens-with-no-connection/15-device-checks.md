@@ -443,3 +443,402 @@ detail:
 When Sprinkles is added to the Home Screen it takes its name and colours from the build: name and short name "Sprinkles", theme and background white (the app's background). There is no icon, so the Home Screen shows a picture of the page.
 On the iPad the icon was added to the Home Screen, but what it was named and what it showed was not written on the row, so this is as built, not as seen.
 ```
+
+Plan 15-10's rows are 16 to 29, written on 2026-12-07 (UTC). Rows 16, 25 and 27 are deploys run by Claude (Mark's decision of 2026-12-06 that Claude runs the deploys) and are not written to Mark's List. Row 16 is already done: the orchestrator ran it between waves and its readings are in the row. Rows 19 and 21 are the iPhone's and are not written to Mark's List unless he lifts the phone deferral for Phase 15 (it stood at plan 15-05). Row 20 is written because decision 12 is advise. Hand rows 26, 28 and 29 over first, in that order (plan 15-10's checkpoint, before the spike host comes down); rows 17, 18, 20, 22, 23 and 24 are the end-of-phase rows. Every wait is 20 minutes (Session minutes 15, plus 5). Each source line says which steps a script has already walked and in which engine: Playwright WebKit and desktop Chrome are not the iPad or the Mac's Safari, and nothing here runs against the real login.
+
+## 16. run-offline-shell-deploy
+
+- id: `run-offline-shell-deploy`
+- kind: `todo`
+- owner: `claude`
+- needs: `none`
+- phase: `15`
+- title: Deploy Phase 15 to sprinkl.es, run by Claude
+- where.label: The main checkout, run by the orchestrator
+- source: Plan 15-10, with Mark's decision of 2026-12-06 that Claude runs the deploys (the Keychain item only, no wrangler login). NOT written to Mark's List. DONE: the orchestrator ran it on 2026-12-07 from main at feec9a53 (wave 6 merged, every check passing).
+
+detail:
+
+```text
+Set-up: when the build is safe to deploy, in the main checkout.
+1. Run: npm --prefix app install
+Expect: it finishes with no error, from the committed lockfile.
+2. Run: npm --prefix app run deploy
+Expect: DEPLOY PASS as the last line.
+3. Record the lines in the phase's record; where a Cloudflare address holds an account id, write <account> in its place.
+Pass: the last line is DEPLOY PASS.
+Reading, 2026-12-07 (Claude): done from main at feec9a53. Last line DEPLOY PASS; Worker version 9ea17f7b-3c90-43c3-aab2-e66b4cf33a1b. Every outside check passed: every sprinkl.es path answered 302 to the login, http and www answered 301 to sprinkl.es, and every workers.dev address answered 404. sprinkl.es now runs a build with Update.
+```
+
+## 17. check-mac-cold-start-offline
+
+- id: `check-mac-cold-start-offline`
+- kind: `check`
+- owner: `mark`
+- needs: `hands`
+- phase: `15`
+- title: Sprinkles opens on the Mac with no connection
+- where.label: Safari on the Mac
+- source: Plan 15-10 for success criterion 1 (OFFL-01), and criterion 4 for the missing file. Do this after the deploy (run-offline-shell-deploy, done). Walked in Playwright WebKit and desktop Chrome (15-offline-walk.mjs): every route of the app opened online, then opened again with the server really stopped, reaching the same address and words from the worker's copy and the browser's own records; a missing file, /api/ and /cdn-cgi/ not answered by the worker. Not walkable there: Safari itself, the real sign-in, quitting the browser, Wi-Fi off. The policy page's four storage lines were compared with the board in WebKit and Chrome (15-policy-conform.mjs); which of them the Mac's Safari shows is read here.
+
+detail:
+
+```text
+1. In Safari, open https://sprinkl.es/ and sign in with the code sent to your email, if asked.
+Expect: Home with your recipes.
+2. Reload the page once.
+Expect: Home again.
+3. Open a recipe version, then its print page (Print sheet), then the policy page (Privacy and network policy, at Home's foot).
+Expect: each opens.
+4. In a new tab, open https://sprinkl.es/nope.js
+Expect: a not-found page, not Sprinkles.
+5. Quit Safari, turn Wi-Fi off, open Safari and go to sprinkl.es
+Expect: Home with your recipes.
+6. Open a recipe version, its print page and the policy page (Privacy and network policy, at Home's foot).
+Expect: each opens.
+7. On the policy page, read the block titled "Kept on this device?" and write its words on this row.
+Expect: "Not promised. Safari may clear Sprinkles' copy after about a week without use. If it does, Sprinkles needs a connection to open again."
+8. Turn Wi-Fi on.
+Pass: steps 1, 5 and 6 show your recipes and each page opens with no connection, step 4 is a not-found page, and step 7's words are written on this row.
+```
+
+## 18. check-ipad-tab-cold-start-offline
+
+- id: `check-ipad-tab-cold-start-offline`
+- kind: `check`
+- owner: `mark`
+- needs: `hands`
+- phase: `15`
+- title: Sprinkles opens in an iPad Safari tab with no connection
+- where.label: Safari on the iPad
+- source: Plan 15-10 for success criterion 1 (OFFL-01), criterion 3 for the storage line, and criterion 4 for the missing file. Walked in Playwright WebKit and desktop Chrome (15-offline-walk.mjs, 15-policy-conform.mjs) as for check-mac-cold-start-offline. Not walkable there: the iPad, its real Safari, Airplane Mode and the sign-in.
+
+detail:
+
+```text
+1. In a Safari tab, open https://sprinkl.es/ and sign in with the code sent to your email, if asked.
+Expect: Home with your recipes.
+2. Reload the page once.
+Expect: Home again.
+3. Open a recipe version, then its print page (Print sheet), then the policy page (Privacy and network policy, at Home's foot).
+Expect: each opens.
+4. In a new tab, open https://sprinkl.es/nope.js
+Expect: a not-found page, not Sprinkles.
+5. Close every Sprinkles tab, then turn on Airplane Mode. Open a new tab and go to sprinkl.es
+Expect: Home with your recipes.
+6. Open a recipe version, its print page and the policy page (Privacy and network policy, at Home's foot).
+Expect: each opens.
+7. On the policy page, read the block titled "Kept on this device?" and write its words on this row.
+Expect: "Not promised. Safari may clear Sprinkles' copy after about a week without use. If it does, Sprinkles needs a connection to open again."
+8. Turn Airplane Mode off.
+Pass: steps 1, 5 and 6 show your recipes and each page opens with no connection, step 4 is a not-found page, and step 7's words are written on this row.
+```
+
+## 19. check-iphone-tab-cold-start-offline
+
+- id: `check-iphone-tab-cold-start-offline`
+- kind: `check`
+- owner: `mark`
+- needs: `hands`
+- phase: `15`
+- title: Sprinkles opens in an iPhone Safari tab with no connection
+- where.label: Safari on the iPhone
+- source: Plan 15-10 for success criterion 1 (OFFL-01), criterion 3 for the storage line, and criterion 4 for the missing file. Walked in Playwright WebKit and desktop Chrome (15-offline-walk.mjs, 15-policy-conform.mjs) as for check-mac-cold-start-offline. Not walkable there: the iPhone, its real Safari, Airplane Mode and the sign-in. Written to Mark's List only if he lifts the phone deferral for Phase 15.
+
+detail:
+
+```text
+1. In a Safari tab, open https://sprinkl.es/ and sign in with the code sent to your email, if asked.
+Expect: Home with your recipes.
+2. Reload the page once.
+Expect: Home again.
+3. Open a recipe version, then its print page (Print sheet), then the policy page (Privacy and network policy, at Home's foot).
+Expect: each opens.
+4. In a new tab, open https://sprinkl.es/nope.js
+Expect: a not-found page, not Sprinkles.
+5. Close every Sprinkles tab, then turn on Airplane Mode. Open a new tab and go to sprinkl.es
+Expect: Home with your recipes.
+6. Open a recipe version, its print page and the policy page (Privacy and network policy, at Home's foot).
+Expect: each opens.
+7. On the policy page, read the block titled "Kept on this device?" and write its words on this row.
+Expect: "Not promised. Safari may clear Sprinkles' copy after about a week without use. If it does, Sprinkles needs a connection to open again."
+8. Turn Airplane Mode off.
+Pass: steps 1, 5 and 6 show your recipes and each page opens with no connection, step 4 is a not-found page, and step 7's words are written on this row.
+```
+
+## 20. check-ipad-advice-and-home-screen
+
+- id: `check-ipad-advice-and-home-screen`
+- kind: `check`
+- owner: `mark`
+- needs: `hands`
+- phase: `15`
+- title: The Home Screen advice on the iPad, and the Home Screen app it leads to
+- where.label: Safari and the Home Screen on the iPad
+- source: Plan 15-10 for success criterion 3 (OFFL-03) and criterion 1 in a Home Screen app. Decision 12 is advise. Do this after check-ipad-tab-cold-start-offline, so you are signed in in Safari. Walked in Playwright WebKit and desktop Chrome (15-policy-conform.mjs): Home's foot line and the advice against sketch 020's boards, the arrival at "What stays on this device", the line left out of a page that is not a Safari tab on the iPad. Not walkable there: the iPad, Export, Share, Add to Home Screen, Import into the Home Screen app, the sign-in inside it and Airplane Mode.
+
+detail:
+
+```text
+1. In your iPad Safari tab at https://sprinkl.es/, scroll to Home's foot and tap "Add Sprinkles to Home Screen".
+Expect: the policy page at "What stays on this device", with the advice after the storage line.
+2. Follow the advice's steps exactly as written on the page: Export, Add to Home Screen, then Import.
+3. Open Sprinkles from the Home Screen and sign in with the code sent to your email, if asked.
+Expect: Sprinkles with your recipes after Import.
+4. On Home, look at the foot.
+Expect: no "Add Sprinkles to Home Screen".
+5. On the policy page, read the block titled "Kept on this device?" and write its words on this row.
+6. Close the app, turn on Airplane Mode, and open Sprinkles from the Home Screen.
+Expect: Home with your recipes.
+7. Turn Airplane Mode off.
+Pass: step 1 reached the advice, step 3 showed your recipes, step 4 had no advice link, step 6 opened with your recipes, and step 5's words are written on this row.
+```
+
+## 21. check-iphone-advice-and-home-screen
+
+- id: `check-iphone-advice-and-home-screen`
+- kind: `check`
+- owner: `mark`
+- needs: `hands`
+- phase: `15`
+- title: The Home Screen advice on the iPhone, and the Home Screen app it leads to
+- where.label: Safari and the Home Screen on the iPhone
+- source: Plan 15-10 for success criterion 3 (OFFL-03) and criterion 1 in a Home Screen app. Decision 12 is advise; the iPhone's advice has the one step and no Export or Import (D-16). Do this after check-iphone-tab-cold-start-offline. Walked in Playwright WebKit and desktop Chrome (15-policy-conform.mjs) as for check-ipad-advice-and-home-screen. Not walkable there: the iPhone, Share, Add to Home Screen, the sign-in inside the app and Airplane Mode. Written to Mark's List only if he lifts the phone deferral for Phase 15.
+
+detail:
+
+```text
+1. In your iPhone Safari tab at https://sprinkl.es/, scroll to Home's foot and tap "Add Sprinkles to Home Screen".
+Expect: the policy page at "What stays on this device", with the advice after the storage line.
+2. Follow the advice's one step exactly as written on the page.
+3. Open Sprinkles from the Home Screen and sign in with the code sent to your email, if asked.
+Expect: Sprinkles with the recipes Sprinkles comes with.
+4. On Home, look at the foot.
+Expect: no "Add Sprinkles to Home Screen".
+5. Close the app, turn on Airplane Mode, and open Sprinkles from the Home Screen.
+Expect: Home with the recipes Sprinkles comes with.
+6. Turn Airplane Mode off.
+Pass: step 1 reached the advice, step 3 showed the recipes Sprinkles comes with, step 4 had no advice link and step 5 opened with them.
+```
+
+## 22. check-ipad-tab-order
+
+- id: `check-ipad-tab-order`
+- kind: `check`
+- owner: `mark`
+- needs: `hands`
+- phase: `15`
+- title: Tab order on the iPad
+- where.label: Safari on the iPad
+- source: Plan 15-10 for success criteria 2 and 3 (the bar and Home's foot reached by the keyboard). Full Keyboard Access stays off; tap the page, then use Tab on the Magic Keyboard. Walked in Playwright WebKit and desktop Chrome (15-offer-conform.mjs: the Tab order Places, Sprinkles, Update, Search, Import, Export with a build waiting; 15-policy-conform.mjs: the foot's links and the arrival at "What stays on this device"). Not walkable there: the iPad's hardware Tab. Update is not reached here because no build waits on sprinkl.es right after a deploy; check-spike-update-with-pen reaches it on the spike host.
+
+detail:
+
+```text
+Set-up: Full Keyboard Access stays off. Tap the page, then use Tab on the Magic Keyboard.
+1. On Home, tap the page and press Tab until the ring is on Export.
+Expect: the ring on Places, Sprinkles, Search, Import and Export in turn, with Update between Sprinkles and Search only when it shows.
+2. Press Tab on to Home's foot.
+Expect: the ring on "Privacy and network policy", then on "Add Sprinkles to Home Screen" when it shows.
+3. Press Return on "Add Sprinkles to Home Screen".
+Expect: the policy page, with the ring on "What stays on this device".
+Pass: the order in step 1 and step 2 and the arrival in step 3.
+```
+
+## 23. check-update-across-deploys
+
+- id: `check-update-across-deploys`
+- kind: `check`
+- owner: `mark`
+- needs: `hands`
+- phase: `15`
+- title: Update with a pen holding ink
+- where.label: Safari on the iPad
+- source: Plan 15-10 for success criterion 2 (OFFL-02). Success criterion 2's device proof is check-spike-update-with-pen on the spike host; this row confirms it on sprinkl.es and may wait past the phase. Walked in Playwright WebKit (15-offline-walk.mjs --pens: six pens, each kept across a real reload into a newer build) and, for the offer, its press and a second tab, in WebKit and Chrome (--update). Not walkable there: the iPad, the real login, a real deploy.
+
+detail:
+
+```text
+Set-up: the first time sprinkl.es runs a build with Update and main holds a newer one that is not yet deployed (the next deployed change after the 2026-12-07 deploy). Claude says when.
+1. On the iPad, in a Safari tab, open a recipe version, tap Record another, and type a line.
+2. Open a second tab on https://sprinkl.es/ and leave it on Home.
+3. Ask Claude to deploy (Claude runs npm --prefix app run deploy). Wait for Claude's DEPLOY PASS.
+4. In the first tab, switch to another app and back to Safari.
+Expect: Update in the bar, left of Search.
+5. Type one more word and tap Update at once.
+Expect: "Updating", then the page reloads.
+6. Read the pen.
+Expect: the batch pen is back with both lines and "Draft kept. Cancel discards it.", and no Update.
+7. Go to the second tab.
+Expect: it did not reload and still shows Update.
+Pass: the line and the word came back after Update, and the second tab waited for its own press.
+```
+
+## 24. check-sign-in-with-the-worker
+
+- id: `check-sign-in-with-the-worker`
+- kind: `check`
+- owner: `mark`
+- needs: `hands`
+- phase: `15`
+- title: Sign-in still completes with Sprinkles installed
+- where.label: Safari on the Mac
+- source: Plan 15-10 for success criterion 4 (the sign-in still completes). After check-mac-cold-start-offline, in the same Mac Safari, where Sprinkles' worker is already installed; not a private window, which has no worker. The worker never answers /cdn-cgi/ or a file address (plan 15-01's isAppRoute), so the sign-in's return through /cdn-cgi/access/authorized reaches Cloudflare with the worker in place. Walked in Playwright WebKit and desktop Chrome (15-offline-walk.mjs, against wrangler dev with no login): a file address, /api/ and /cdn-cgi/ not answered by the worker. Not walkable there: Cloudflare's login, the logout address and the return. Rests on Cloudflare's documented logout address ending the application's session; if it does not sign you out, write that on step 1.
+
+detail:
+
+```text
+Set-up: after check-mac-cold-start-offline, in the same Mac Safari, not a private window.
+1. Open https://sprinkl.es/cdn-cgi/access/logout
+Expect: a Cloudflare page saying you are signed out, not Sprinkles.
+2. Open https://sprinkl.es/
+Expect: Home with your recipes, from this device's copy, with no sign-in.
+3. Open https://sprinkl.es/nope.js
+Expect: the sign-in page.
+4. Sign in with the code sent to your email.
+Expect: a not-found page, not the sign-in page again and not a blank page.
+5. Write the address the sign-in returned you to.
+6. Open https://sprinkl.es/privacy
+Expect: the policy page.
+Pass: steps 1 to 4 and 6 show what they expect, and step 5's address is written.
+```
+
+## 25. run-spike-deploy-2
+
+- id: `run-spike-deploy-2`
+- kind: `todo`
+- owner: `claude`
+- needs: `none`
+- phase: `15`
+- title: Second spike deploy, run by Claude
+- where.label: The main checkout, run by the orchestrator
+- source: Plan 15-10 Task 3, with Mark's decision of 2026-12-06 that Claude runs the deploys. NOT written to Mark's List. The same steps as run-spike-deploy; it is a new build because main has moved since the first spike deploy. Every production gate applies.
+
+detail:
+
+```text
+Set-up: when check-spike-new-build step 2 says, in the main checkout, with main pushed and nothing uncommitted outside .planning/.
+1. Run: npm --prefix app install
+Expect: it finishes with no error, from the committed lockfile.
+2. Run: node app/scripts/deploy-spike.mjs
+Expect: GATE PASS lines, the build, then DEPLOY PASS as the last line.
+3. Record every line of step 2 in 15-SPIKE.md Deploy; where a Cloudflare address holds an account id, write <account> in its place.
+Pass: the last line is DEPLOY PASS.
+```
+
+## 26. check-spike-new-build
+
+- id: `check-spike-new-build`
+- kind: `check`
+- owner: `mark`
+- needs: `hands`
+- phase: `15`
+- title: New build waiting before the session runs out, on the iPad
+- where.label: Safari on the iPad
+- source: Plan 15-10 Task 3, case (a) for the spike's concurrency item and D-08. The first spike build has no check of its own when Safari comes back, so the wait is proved through the probe's navigation while the session is fresh. Not walkable in WebKit: the real login, the session running out, the iPad. Mark's readings go in 15-SPIKE.md. Needed before the spike host comes down; a failing run blocks the word safe until it is fixed or you waive it in your own words.
+
+detail:
+
+```text
+Set-up: the spike host is up and its session lasts 15 minutes.
+1. In a Safari tab open https://try.sprinkl.es/, sign in if asked, then reload the page once.
+Expect: Home; its policy page has no "Kept on this device?" (the first spike build).
+2. Leave that tab open and ask Claude to run the second spike deploy (run-spike-deploy-2).
+Expect: Claude says DEPLOY PASS.
+3. On the iPad open https://try.sprinkl.es/assets/probe in a new tab, sign in if asked, tap Check for update, then Read again.
+Expect: the update resolved, and a waiting worker in the results.
+4. Tap Copy results, paste them on this row, and close the probe tab.
+5. Write the time now, then leave the iPad for 20 minutes.
+6. Go back to the first tab, switch to another app and back to Safari. On Home, scroll to the foot and tap Privacy and network policy.
+Expect: it opens with no "Kept on this device?", and the tab did not reload by itself.
+7. Close every try.sprinkl.es tab.
+8. Open a new tab and go to try.sprinkl.es
+Expect: Sprinkles, or a sign-in page; write which.
+9. Sign in if asked, then on Home tap Privacy and network policy at the foot.
+Expect: "Kept on this device?" with a sentence: the second build.
+Pass: the probe showed the second build waiting before the session ran out, the old build kept working over the run-out session, and the second build ran only after every tab was closed.
+```
+
+## 27. run-spike-deploy-3
+
+- id: `run-spike-deploy-3`
+- kind: `todo`
+- owner: `claude`
+- needs: `none`
+- phase: `15`
+- title: Third spike deploy as a new build, run by Claude
+- where.label: The main checkout, run by the orchestrator
+- source: Plan 15-10 Task 3, with Mark's decision of 2026-12-06 that Claude runs the deploys. NOT written to Mark's List. Two deploys of one commit are one build, so --next-build marks this one as new (plan 15-12).
+
+detail:
+
+```text
+Set-up: when check-spike-update-after-run-out step 5 says, in the main checkout, with main pushed and nothing uncommitted outside .planning/.
+1. Run: npm --prefix app install
+Expect: it finishes with no error, from the committed lockfile.
+2. Run: node app/scripts/deploy-spike.mjs --next-build
+Expect: GATE PASS lines, a line starting BUILD next-build, BUILD PASS, then DEPLOY PASS as the last line.
+3. Record every line of step 2 in 15-SPIKE.md Deploy; where a Cloudflare address holds an account id, write <account> in its place.
+Pass: the last line is DEPLOY PASS and a BUILD next-build line is shown.
+```
+
+## 28. check-spike-update-after-run-out
+
+- id: `check-spike-update-after-run-out`
+- kind: `check`
+- owner: `mark`
+- needs: `hands`
+- phase: `15`
+- title: New build deployed after the session ran out, on the iPad
+- where.label: Safari on the iPad
+- source: Plan 15-10 Task 3, case (b) for the spike's concurrency item and D-08. Update's check fails quietly while the session is out (research Pitfall 7, seen on the iPad at check-spike-run-out). Not walkable in WebKit: the real login, the session running out, the iPad. Mark's readings go in 15-SPIKE.md. Needed before the spike host comes down; a failing run blocks the word safe until it is fixed or you waive it in your own words.
+
+detail:
+
+```text
+Set-up: after check-spike-new-build, on the iPad in Safari. The second spike build checks for a new build each time Safari comes back.
+1. Close every try.sprinkl.es tab, open https://try.sprinkl.es/ in a new tab, sign in if asked, then reload the page once.
+Expect: Home with the recipes Sprinkles comes with.
+2. Open a second tab on https://try.sprinkl.es/ and leave it on Home.
+3. In the first tab, open a recipe version, tap Record another and type a line.
+4. Write the time now, then leave the iPad for 20 minutes, touching nothing on it.
+5. Ask Claude to run the third spike deploy (run-spike-deploy-3).
+Expect: Claude says DEPLOY PASS.
+6. On the iPad, switch to another app and back to Safari.
+Expect: no Update in the bar, no reload, and your line still in the pen.
+7. Open https://try.sprinkl.es/assets/probe in a new tab.
+Expect: the sign-in page. Sign in.
+8. On the probe tap Read again, then Copy results, and paste them on this row.
+Expect: a waiting worker in the results.
+9. Close the probe tab, go back to the first tab, then switch to another app and back to Safari.
+Expect: Update in the bar, left of Search.
+Pass: with the session run out the tab showed no Update and kept working, and after signing in the third build waited and Update appeared.
+```
+
+## 29. check-spike-update-with-pen
+
+- id: `check-spike-update-with-pen`
+- kind: `check`
+- owner: `mark`
+- needs: `hands`
+- phase: `15`
+- title: Pen kept across Update on the spike host, on the iPad
+- where.label: Safari on the iPad
+- source: Plan 15-10 Task 3, success criterion 2 on the device (15-CONTEXT Specifics). Steps 1 and 2 were walked in WebKit by plan 15-12's pens mode (the record entry) and step 3 by plan 15-07's other-tab pass, in WebKit and Chrome; step 4 is the bar button's hardware Tab-walk, which check-ipad-tab-order cannot do because no build waits on sprinkl.es right after a deploy. Not walkable there: the iPad and its keyboard. Needed before the spike host comes down; a failing run blocks the word safe until it is fixed or you waive it in your own words.
+
+detail:
+
+```text
+Set-up: straight after check-spike-update-after-run-out, with its two tabs open and Update showing.
+1. In the first tab, type one more word in the pen and tap Update at once.
+Expect: "Updating", then the page reloads.
+2. Read the pen.
+Expect: the batch pen is back with your line and the word, "Draft kept. Cancel discards it." shows, and there is no Update.
+3. Go to the second tab.
+Expect: it did not reload by itself and still shows Update.
+4. On Home, tap the page and press Tab on the Magic Keyboard until Export.
+Expect: the ring on Places, Sprinkles, Update, Search, Import and Export in turn.
+5. Press Shift-Tab until the ring is on Update, then press Return.
+Expect: "Updating", then the page reloads and Update is gone.
+Pass: the line and the last word came back after Update, the second tab waited for its own press, and Tab reached Update.
+```

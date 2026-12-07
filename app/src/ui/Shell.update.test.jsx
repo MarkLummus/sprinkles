@@ -1,0 +1,389 @@
+// @vitest-environment jsdom
+//
+// 15-07 (OFFL-02, D-05 to D-08, D-14, D-16): the new-build offer in the Shell. Update stands first in the
+// bar's tools from 724 up when a build waits, "Update ready." is said once through a polite region that
+// is mounted at every width, pressing it holds the pressed look ("Updating", aria-busy) while the kept
+// drafts are written, and below 724 there is no Update and nothing is announced (D-16, decided in the
+// code, not by CSS). The store is driven through startNewBuildWatch over a fake registerSW; the writes
+// are promises the test settles by hand (plan 15-13's fake repository).
+import { StrictMode, act, useRef, useState } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createRoot } from 'react-dom/client';
+import { MemoryRouter, Routes, Route } from 'react-router';
+
+const repo = vi.hoisted(() => ({
+  listDrafts: vi.fn(),
+  getDraft: vi.fn(),
+  saveDraft: vi.fn(),
+  deleteDraft: vi.fn(),
+}));
+
+vi.mock('../store/repository.js', () => ({ repository: repo }));
+
+import { startNewBuildWatch } from '../offline/newBuild.js';
+import { blankCreateDraft } from '../domain/draft.js';
+import { Shell } from './Shell.jsx';
+import { CatalogFixture } from './catalog.fixtures.jsx';
+import { useDraftWriter, useKeptDraft } from './useKeptDraft.js';
+import { useNewBuild } from './useNewBuild.js';
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+// The same window width behind matchMedia as Shell.flyout.test.jsx.
+let width = 1366;
+let lists = [];
+let originalMatchMedia;
+
+function evaluate(query) {
+  const max = query.match(/max-width:\s*([\d.]+)px/);
+  const min = query.match(/min-width:\s*([\d.]+)px/);
+  if (max) return width <= Number(max[1]);
+  if (min) return width >= Number(min[1]);
+  return false;
+}
+
+function installMatchMedia(initialWidth) {
+  width = initialWidth;
+  lists = [];
+  originalMatchMedia = window.matchMedia;
+  window.matchMedia = (query) => {
+    const list = {
+      media: query,
+      listeners: new Set(),
+      last: evaluate(query),
+      get matches() {
+        return evaluate(query);
+      },
+      addEventListener(type, fn) {
+        if (type === 'change') list.listeners.add(fn);
+      },
+      removeEventListener(type, fn) {
+        if (type === 'change') list.listeners.delete(fn);
+      },
+    };
+    lists.push(list);
+    return list;
+  };
+}
+
+async function setWidth(next) {
+  width = next;
+  await act(async () => {
+    for (const list of lists) {
+      const now = evaluate(list.media);
+      if (now !== list.last) {
+        list.last = now;
+        for (const fn of [...list.listeners]) fn({ matches: now, media: list.media });
+      }
+    }
+  });
+}
+
+let current = null;
+let fake;
+let stopWatch;
+
+async function mountShellAt(initialWidth) {
+  installMatchMedia(initialWidth);
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  current = { container, root };
+  await act(async () => {
+    root.render(
+      <CatalogFixture>
+        <MemoryRouter initialEntries={['/']}>
+          <Routes>
+            <Route element={<Shell />}>
+              <Route path="/" element={<p>Home page</p>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </CatalogFixture>,
+    );
+  });
+  return container;
+}
+
+// The page's own check found a build: the waiting worker's event.
+async function buildWaits() {
+  await act(async () => {
+    fake.calls[0].onNeedRefresh();
+  });
+}
+
+const region = (container) => container.querySelector('.shell > p.visually-hidden[role="status"]');
+const updateButton = (container) => container.querySelector('.shell__tools > button.sc-barbtn');
+
+beforeEach(() => {
+  repo.listDrafts.mockReset();
+  repo.getDraft.mockReset();
+  repo.saveDraft.mockReset();
+  repo.deleteDraft.mockReset();
+  repo.listDrafts.mockResolvedValue([]);
+  repo.getDraft.mockResolvedValue(null);
+  repo.saveDraft.mockResolvedValue(true);
+  repo.deleteDraft.mockResolvedValue(true);
+  const calls = [];
+  const update = vi.fn();
+  fake = { calls, update, registerSW: (options) => (calls.push(options), update) };
+  stopWatch = startNewBuildWatch(fake.registerSW, { doc: new EventTarget(), win: new EventTarget() });
+});
+
+afterEach(async () => {
+  if (current) {
+    await act(async () => current.root.unmount());
+    current.container.remove();
+    current = null;
+  }
+  // The unmount flush may have started a write: settle every write still out, so no module-level
+  // promise of useKeptDraft outlives the test that made it (the next flush would wait on it).
+  for (let pass = 0; pass < 3; pass += 1) {
+    for (const write of writes) write.resolve(true);
+    // eslint-disable-next-line no-await-in-loop
+    await settleMicrotasks();
+  }
+  writes = [];
+  stopWatch();
+  vi.useRealTimers();
+  if (originalMatchMedia === undefined) delete window.matchMedia;
+  else window.matchMedia = originalMatchMedia;
+  originalMatchMedia = undefined;
+});
+
+describe('the Shell at 1366 (D-05, D-06, D-14)', () => {
+  it('shows no Update while nothing waits, with the polite region present and empty', async () => {
+    const container = await mountShellAt(1366);
+    expect(updateButton(container)).toBeNull();
+    expect(region(container)).not.toBeNull();
+    expect(region(container).textContent).toBe('');
+  });
+
+  it('shows Update first in the tools, before Search, with "Update ready." in the polite region', async () => {
+    const container = await mountShellAt(1366);
+    await buildWaits();
+    const tools = container.querySelector('.shell__tools');
+    expect(tools.children[0]).toBe(updateButton(container));
+    expect(updateButton(container).textContent).toBe('Update');
+    expect(tools.children[1].textContent).toBe('Search');
+    expect(region(container).textContent).toBe('Update ready.');
+    expect(region(container).getAttribute('aria-live')).toBe('polite');
+    expect(region(container).hasAttribute('tabindex')).toBe(false);
+  });
+
+  it('keeps the one tabindex="-1" the hidden file input carries, with Update showing', async () => {
+    const container = await mountShellAt(1366);
+    await buildWaits();
+    expect(container.innerHTML.match(/tabindex="-1"/g)).toHaveLength(1);
+    expect(container.querySelector('input[type="file"]').getAttribute('tabindex')).toBe('-1');
+    expect(updateButton(container).getAttribute('tabindex')).toBe('0');
+  });
+
+  it('shows Update whether or not a pen is open: it needs nothing from the page', async () => {
+    const container = await mountShellAt(1366);
+    await buildWaits();
+    expect(updateButton(container)).not.toBeNull();
+    expect(container.querySelector('dialog')).toBeNull();
+  });
+
+  it('pressing Update shows "Updating" with aria-busy while the takeover is out', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const container = await mountShellAt(1366);
+    await buildWaits();
+    await act(async () => {
+      updateButton(container).click();
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    const button = updateButton(container);
+    expect(button.textContent).toBe('Updating');
+    expect(button.getAttribute('aria-busy')).toBe('true');
+    expect(fake.update).toHaveBeenCalledTimes(1);
+    // A second press while busy does nothing.
+    await act(async () => {
+      button.click();
+    });
+    expect(fake.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('a build another tab took over still offers Update here, and says it', async () => {
+    const container = await mountShellAt(1366);
+    await act(async () => {
+      fake.calls[0].onNeedReload();
+    });
+    expect(updateButton(container)).not.toBeNull();
+    expect(region(container).textContent).toBe('Update ready.');
+  });
+});
+
+describe('below 724 (D-16)', () => {
+  it('shows no Update and says nothing, but the polite region is in the markup, empty', async () => {
+    const container = await mountShellAt(700);
+    await buildWaits();
+    expect(updateButton(container)).toBeNull();
+    expect(container.textContent).not.toContain('Update ready.');
+    expect(container.textContent).not.toContain('Update');
+    expect(region(container)).not.toBeNull();
+    expect(region(container).textContent).toBe('');
+  });
+
+  it('widening from 700 to 1366 with a build waiting puts "Update ready." into the same region element', async () => {
+    const container = await mountShellAt(700);
+    await buildWaits();
+    const before = region(container);
+    expect(before.textContent).toBe('');
+    await setWidth(1366);
+    expect(region(container)).toBe(before);
+    expect(before.textContent).toBe('Update ready.');
+    expect(updateButton(container)).not.toBeNull();
+  });
+
+  it('narrowing from 1366 to 700 takes Update away and empties the same region', async () => {
+    const container = await mountShellAt(1366);
+    await buildWaits();
+    const before = region(container);
+    await setWidth(700);
+    expect(region(container)).toBe(before);
+    expect(before.textContent).toBe('');
+    expect(updateButton(container)).toBeNull();
+  });
+});
+
+// ---- the hook over the real flush and a mounted writer (plan 15-13's fake repository) ----
+
+let writes = [];
+let controls = null;
+let probe = null;
+
+function Writer() {
+  const writer = useDraftWriter('v-a', 'create');
+  const [createDraft, setCreateDraft] = useState(() => blankCreateDraft({ recipeId: 'r-a', versionId: 'v-a', name: '' }));
+  const penOpenedAtRef = useRef(null);
+  useKeptDraft({
+    writer,
+    versionId: 'v-a',
+    recipeId: 'r-a',
+    batchId: undefined,
+    version: null,
+    batches: [],
+    batchesLoaded: false,
+    loadFailed: false,
+    mode: 'reading',
+    amendingBatchId: null,
+    penDraft: null,
+    draft: null,
+    amendBaseline: null,
+    amendOpener: null,
+    penOpenedAtRef,
+    onRestorePlan: () => {},
+    onRestoreRecord: () => {},
+    creating: true,
+    cleanPayload: null,
+    createDraft,
+    onRestoreCreate: setCreateDraft,
+    onPageStatus: () => {},
+    navigate: () => {},
+  });
+  controls = { type: (name) => setCreateDraft(blankCreateDraft({ recipeId: 'r-a', versionId: 'v-a', name })) };
+  return null;
+}
+
+function Probe() {
+  probe = useNewBuild();
+  return null;
+}
+
+async function settleMicrotasks() {
+  for (let i = 0; i < 10; i += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    await act(async () => {
+      await Promise.resolve();
+    });
+  }
+}
+
+describe('useNewBuild over the real flush (T-15-19)', () => {
+  async function mountWriterAndProbe() {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    writes = [];
+    repo.saveDraft.mockImplementation(
+      (record) =>
+        new Promise((resolve, reject) => {
+          writes.push({ record, resolve, reject });
+        }),
+    );
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    current = { container, root };
+    await act(async () => {
+      root.render(
+        <StrictMode>
+          <Writer />
+          <Probe />
+        </StrictMode>,
+      );
+    });
+    await settleMicrotasks();
+    await act(async () => {
+      controls.type('Olive oil, bowl frozen overnight');
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(250);
+    });
+    await settleMicrotasks();
+    expect(writes).toHaveLength(1);
+    await buildWaits();
+    expect(probe.offered).toBe(true);
+  }
+
+  it('take() leaves busy set and asks for nothing while a write is out, then goes on when it lands', async () => {
+    await mountWriterAndProbe();
+    await act(async () => {
+      probe.take();
+    });
+    await settleMicrotasks();
+    expect(probe.busy).toBe(true);
+    expect(fake.update).not.toHaveBeenCalled();
+
+    await act(async () => {
+      writes[0].resolve(true);
+    });
+    await settleMicrotasks();
+    expect(fake.update).toHaveBeenCalledTimes(1);
+    expect(probe.busy).toBe(true);
+  });
+
+  it('a refused write returns busy to false, keeps the offer, and takes nothing over', async () => {
+    await mountWriterAndProbe();
+    await act(async () => {
+      probe.take();
+    });
+    await settleMicrotasks();
+    expect(probe.busy).toBe(true);
+
+    await act(async () => {
+      writes[0].resolve(false);
+    });
+    await settleMicrotasks();
+    expect(probe.busy).toBe(false);
+    expect(probe.offered).toBe(true);
+    expect(fake.update).not.toHaveBeenCalled();
+  });
+
+  it('a failed write does the same', async () => {
+    await mountWriterAndProbe();
+    await act(async () => {
+      probe.take();
+    });
+    await settleMicrotasks();
+    await act(async () => {
+      writes[0].reject(new Error('store down'));
+    });
+    await settleMicrotasks();
+    expect(probe.busy).toBe(false);
+    expect(probe.offered).toBe(true);
+    expect(fake.update).not.toHaveBeenCalled();
+  });
+});

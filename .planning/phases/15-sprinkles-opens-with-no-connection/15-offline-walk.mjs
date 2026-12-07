@@ -12,10 +12,26 @@
 //
 // Usage from the repo root:
 //   PROBE_DIST=<scratch build> WRANGLER=<path to a wrangler 4.169.0 binary> \
-//     node .planning/phases/15-sprinkles-opens-with-no-connection/15-offline-walk.mjs
+//     node .planning/phases/15-sprinkles-opens-with-no-connection/15-offline-walk.mjs [--update]
 //
 // Output lines: PASS <engine> ...; FAIL <engine> ...; the last line is WALK PASS <n> checks, else
-// WALK FAIL <m> lines. Exit 0 or 1 to match. Plan 15-07 adds an update mode to this file.
+// WALK FAIL <m> lines. Exit 0 or 1 to match.
+//
+// 15-07 adds --update (OFFL-02, D-05 to D-08): build A is installed and controlling, the server is
+// swapped to a build B (the same build with a marker in index.html and a new precache revision for it),
+// and the page's own visibility check finds B. Update shows in the bar before Search with "Update ready."
+// said once in the polite region; pressing it writes the kept drafts, the new worker takes over and the
+// page reloads into B. A second tab that did not press keeps its offer and its page until its own press;
+// closing every tab starts B with no press at all. Only --update runs when asked; the offline walk runs
+// otherwise. Its lines, each followed by the engine in brackets:
+//   PASS update offered, PASS update ready announced, PASS update reloads into build B,
+//   PASS offer gone after the reload, PASS other tab not reloaded,
+//   PASS other tab takes the build on its own press, PASS closing every tab starts build B.
+//
+// This file also exports what plan 15-12's --pens mode and 15-offer-conform.mjs share: the scratch
+// site and its wrangler server (startServer, freePort), build B (makeBuildB), a page on build A under
+// its worker (openControlled), the visibility check (nudge) and the wait for Update (waitForUpdate).
+// Importing it runs nothing; only running it as the script does.
 import { spawn } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
@@ -37,7 +53,7 @@ if (!process.env.WRANGLER) {
   console.log('FAIL WRANGLER is not set: point it at a wrangler 4.169.0 binary');
   process.exit(1);
 }
-const DIST = path.resolve(process.env.PROBE_DIST);
+export const DIST = path.resolve(process.env.PROBE_DIST);
 const WRANGLER = path.resolve(process.env.WRANGLER);
 if (DIST === path.join(APP, 'dist')) {
   console.log('FAIL PROBE_DIST is app/dist: build to a scratch --outDir instead');
@@ -54,24 +70,25 @@ if (!existsSync(WRANGLER)) {
   process.exit(1);
 }
 
-const SCRATCH = path.resolve(os.tmpdir(), 'sprinkles-15');
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const within = (ms, promise, what) =>
+export const SCRATCH = path.resolve(os.tmpdir(), 'sprinkles-15');
+export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+export const within = (ms, promise, what) =>
   Promise.race([promise, sleep(ms).then(() => Promise.reject(new Error(`${what} did not finish within ${ms / 1000} s`)))]);
 
 let passes = 0;
 let failures = 0;
-const pass = (line) => {
+export const tally = () => ({ passes, failures });
+export const pass = (line) => {
   passes += 1;
   console.log(`PASS ${line}`);
 };
-const fail = (line) => {
+export const fail = (line) => {
   failures += 1;
   console.log(`FAIL ${line}`);
 };
-const check = (ok, label, detail = '') => (ok ? pass(label) : fail(`${label} ${detail}`.trim()));
+export const check = (ok, label, detail = '') => (ok ? pass(label) : fail(`${label} ${detail}`.trim()));
 
-const freePort = () =>
+export const freePort = () =>
   new Promise((resolve, reject) => {
     const server = net.createServer();
     server.once('error', reject);
@@ -96,7 +113,7 @@ const accepts = (port) =>
 // A scratch site: copies of the committed config and Worker beside a symlink to the build, so the
 // config's relative paths resolve and nothing is written into app/.
 const running = new Set();
-async function startServer(label, dist, port) {
+export async function startServer(label, dist, port) {
   const site = path.join(SCRATCH, `walk-site-${label}`);
   rmSync(site, { recursive: true, force: true });
   mkdirSync(path.join(site, 'worker'), { recursive: true });
@@ -238,6 +255,166 @@ function failedInstallCopy(engine) {
   if (!entry) throw new Error('no index.html entry found in the built sw.js to change');
   writeFileSync(swPath, sw.replace(entry[0], entry[0].replace(/"revision":"[^"]*"/, '"revision":"failed-install-0000"')));
   return copy;
+}
+
+// ---- helpers shared with 15-offer-conform.mjs and plan 15-12's --pens mode (15-07) ----
+
+// Build B, made from A in the scratch folder: index.html gains a marker meta tag, and in sw.js the
+// index.html precache entry gets a new revision, so the browser sees a new worker that fetches the new
+// index.html. PROBE_DIST itself is never written.
+export const BUILD_B_MARK = 'sprinkles-walk-build';
+export function makeBuildB(label = 'b') {
+  const copy = path.join(SCRATCH, `dist-build-${label}`);
+  rmSync(copy, { recursive: true, force: true });
+  cpSync(DIST, copy, { recursive: true });
+  const indexPath = path.join(copy, 'index.html');
+  const html = readFileSync(indexPath, 'utf8');
+  if (!html.includes('</head>')) throw new Error('index.html has no </head> to put the build marker before');
+  writeFileSync(indexPath, html.replace('</head>', `<meta name="${BUILD_B_MARK}" content="B"></head>`));
+  const swPath = path.join(copy, 'sw.js');
+  const sw = readFileSync(swPath, 'utf8');
+  const entry = sw.match(/\{[^{}]*"url":"index\.html"[^{}]*\}/);
+  if (!entry) throw new Error('no index.html entry found in the built sw.js to change');
+  writeFileSync(swPath, sw.replace(entry[0], entry[0].replace(/"revision":"[^"]*"/, `"revision":"build-b-${label}-0000"`)));
+  return copy;
+}
+
+// A page on build A, controlled by its worker (one visit, one reload), in a context of its own at 1366.
+export async function openControlled(browser, base, contextOptions = {}) {
+  const context = await browser.newContext({ viewport: { width: 1366, height: 1024 }, ...contextOptions });
+  const page = await context.newPage();
+  await page.goto(`${base}/`, { waitUntil: 'load', timeout: 20000 });
+  await page.waitForSelector('.shell', { timeout: 20000 });
+  await within(30000, page.evaluate(() => navigator.serviceWorker.ready.then(() => true)), 'the worker becoming ready');
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 15000 });
+  await page.waitForSelector('.shell', { timeout: 20000 });
+  return { context, page };
+}
+
+// The app's own check for a new build runs when the tab becomes visible: say so, as the browser would.
+export const nudge = (page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+
+// Waits for Update in the bar's tools and reports where it stands: first, before Search.
+export async function waitForUpdate(page, timeout = 10000) {
+  await page.waitForSelector('.shell__tools > button.sc-barbtn', { timeout });
+  return page.evaluate(() => {
+    const tools = document.querySelector('.shell__tools');
+    const names = [...tools.children].map((el) => el.textContent.trim());
+    return { first: tools.children[0].matches('button.sc-barbtn'), names };
+  });
+}
+
+export const announcement = (page) => page.evaluate(() => document.querySelector('.shell > p.visually-hidden[role="status"]')?.textContent ?? null);
+export const hasUpdate = (page) => page.evaluate(() => document.querySelector('.shell__tools > button.sc-barbtn') !== null);
+export const onBuildB = (page) => page.evaluate((name) => document.querySelector(`meta[name="${name}"]`)?.content === 'B', BUILD_B_MARK);
+
+// Wait until a page that carried window.__walkOld has reloaded into build B (the marker is gone and
+// index.html B's meta tag is there), then until the app has drawn.
+async function reloadedIntoB(page, timeout = 20000) {
+  await page.waitForFunction((name) => !window.__walkOld && document.querySelector(`meta[name="${name}"]`)?.content === 'B', BUILD_B_MARK, { timeout });
+  await page.waitForSelector('.shell', { timeout: 20000 });
+}
+
+// ---- the update walk (15-07) ----
+
+async function updateEngine(engine, launcher, launchOptions, distB) {
+  // Update lines read `PASS <what> (<engine>)`, the names the plan fixes.
+  const tag = (line) => `${line} (${engine})`;
+  const port = await freePort();
+  const base = `http://127.0.0.1:${port}`;
+  let server = await startServer(`${engine}-ua`, DIST, port);
+  const browser = await launcher.launch(launchOptions);
+  try {
+    // Three contexts, each its own storage and worker registration, all on build A: one tab; two tabs
+    // of one context (they share the worker); one tab to be closed.
+    const one = await openControlled(browser, base);
+    const two = await openControlled(browser, base);
+    const twoSecond = await two.context.newPage();
+    await twoSecond.goto(`${base}/`, { waitUntil: 'load', timeout: 20000 });
+    await twoSecond.waitForSelector('.shell', { timeout: 20000 });
+    await twoSecond.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 15000 });
+    const three = await openControlled(browser, base);
+    await server.stop();
+    server = await startServer(`${engine}-ub`, distB, port);
+
+    // One tab: find build B through the visibility check, offer, press, reload into B.
+    const p1 = one.page;
+    check(!(await hasUpdate(p1)), tag('no Update while no new build waits'));
+    await p1.evaluate(() => {
+      window.__walkOld = true;
+    });
+    await nudge(p1);
+    const where = await waitForUpdate(p1);
+    check(where.first && where.names[1]?.startsWith('Search'), tag('update offered'), JSON.stringify(where));
+    await p1.waitForFunction(() => document.querySelector('.shell > p.visually-hidden[role="status"]')?.textContent === 'Update ready.', null, { timeout: 5000 }).catch(() => {});
+    check((await announcement(p1)) === 'Update ready.', tag('update ready announced'), `got ${JSON.stringify(await announcement(p1))}`);
+    check(await p1.evaluate(() => window.__walkOld === true), tag('nothing reloaded while the offer stood'));
+
+    await p1.click('.shell__tools > button.sc-barbtn');
+    await reloadedIntoB(p1);
+    check(await onBuildB(p1), tag('update reloads into build B'));
+    await p1.waitForTimeout(500);
+    check(!(await hasUpdate(p1)) && (await announcement(p1)) === '', tag('offer gone after the reload'), `update ${await hasUpdate(p1)} region ${JSON.stringify(await announcement(p1))}`);
+    await one.context.close();
+
+    // Two tabs: both find build B and both offer it. Pressing in the first reloads the first alone;
+    // the second keeps its page (a value set on its window survives) and its offer, and takes the
+    // build only on its own press (D-05, D-08, T-15-20).
+    const a = two.page;
+    const b = twoSecond;
+    for (const page of [a, b]) {
+      await page.evaluate(() => {
+        window.__walkOld = true;
+      });
+    }
+    await nudge(a);
+    await waitForUpdate(a);
+    // The second tab was not nudged: the shared registration's own events reach it.
+    let bOffered = true;
+    try {
+      await waitForUpdate(b, 10000);
+    } catch {
+      bOffered = false;
+    }
+    check(bOffered, tag('other tab offered the same build'));
+    await a.click('.shell__tools > button.sc-barbtn');
+    await reloadedIntoB(a);
+    await b.waitForTimeout(2500);
+    const stayed = await b.evaluate(() => window.__walkOld === true);
+    const stillOffered = await hasUpdate(b);
+    check(stayed && stillOffered, tag('other tab not reloaded'), `kept its page ${stayed}, kept Update ${stillOffered}`);
+    await b.click('.shell__tools > button.sc-barbtn');
+    await reloadedIntoB(b);
+    check(await onBuildB(b), tag('other tab takes the build on its own press'));
+    await two.context.close();
+
+    // Closing every tab: build B waits next to A in the third context; every page is closed, a new one
+    // is opened, and it is B with no press. The browser may take a moment to count the closed tabs
+    // out, so a few openings are allowed; each one is a fresh visit with nothing pressed.
+    const c = three.page;
+    await nudge(c);
+    await waitForUpdate(c);
+    await c.close();
+    let started = false;
+    let opened = 0;
+    for (let attempt = 0; attempt < 4 && !started; attempt += 1) {
+      await sleep(1500);
+      const fresh = await three.context.newPage();
+      opened += 1;
+      await fresh.goto(`${base}/`, { waitUntil: 'load', timeout: 20000 });
+      await fresh.waitForSelector('.shell', { timeout: 20000 });
+      started = await onBuildB(fresh);
+      await fresh.close();
+    }
+    check(started, tag('closing every tab starts build B'), `build A was still served after ${opened} openings`);
+    await three.context.close();
+  } catch (error) {
+    fail(tag(`update walk threw: ${error.message}`));
+  } finally {
+    await browser.close().catch(() => {});
+    if (server) await server.stop().catch((error) => fail(tag(error.message)));
+  }
 }
 
 async function walkEngine(engine, launcher, launchOptions) {
@@ -391,16 +568,27 @@ async function walkEngine(engine, launcher, launchOptions) {
   }
 }
 
-try {
-  await walkEngine('webkit', webkit, {});
-  await walkEngine('chrome', chromium, { channel: 'chrome' });
-} catch (error) {
-  fail(`walk threw: ${error.message}`);
-}
+const UPDATE_MODE = process.argv.includes('--update');
+const isScript = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
-if (failures === 0) {
-  console.log(`WALK PASS ${passes} checks`);
-  process.exit(0);
+if (isScript) {
+  try {
+    if (UPDATE_MODE) {
+      const distB = makeBuildB('walk');
+      await updateEngine('webkit', webkit, {}, distB);
+      await updateEngine('chrome', chromium, { channel: 'chrome' }, distB);
+    } else {
+      await walkEngine('webkit', webkit, {});
+      await walkEngine('chrome', chromium, { channel: 'chrome' });
+    }
+  } catch (error) {
+    fail(`walk threw: ${error.message}`);
+  }
+
+  if (failures === 0) {
+    console.log(`WALK PASS ${passes} checks`);
+    process.exit(0);
+  }
+  console.log(`WALK FAIL ${failures} lines`);
+  process.exit(1);
 }
-console.log(`WALK FAIL ${failures} lines`);
-process.exit(1);

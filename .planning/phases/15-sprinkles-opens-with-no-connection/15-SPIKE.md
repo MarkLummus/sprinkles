@@ -673,4 +673,19 @@ The same words once more for plan 15-09 to copy, each step's lead keeping its tr
 
 ## Teardown
 
-Not yet run.
+Plan 15-11 (D-02: the host is removed once the spikes are done). The precondition held: the quoted readings of `check-spike-new-build`, `check-spike-update-after-run-out` and `check-spike-update-with-pen` (plan 15-10, above) are each marked Pass by Mark, so no `decide-spike-teardown` row was needed.
+
+### The way back
+
+Executor's record, 2026-12-07, written before any spike file was deleted. The last commit that holds every spike file (`app/spike/`, `app/wrangler.spike.jsonc`, `app/scripts/deploy-spike.mjs` with `--next-build`, `app/scripts/deploy-spike.test.mjs`, and `deploy.mjs` and `deploy-checks.mjs` with the `site` seam) is:
+
+`ec1e156ff517aeb4485d0972a01a440a8b6ca242`
+
+To restore the spike's code and deploy it again, from a clean main checkout:
+
+```text
+git checkout ec1e156ff517aeb4485d0972a01a440a8b6ca242 -- app/spike app/wrangler.spike.jsonc app/scripts/deploy-spike.mjs app/scripts/deploy-spike.test.mjs app/scripts/deploy.mjs app/scripts/deploy-checks.mjs
+node app/scripts/deploy-spike.mjs
+```
+
+The first command also brings back the two production scripts as they were with the `site` seam, and their tests would need `git checkout` of `app/scripts/deploy.test.mjs` and `app/scripts/deploy-checks.test.mjs` from the same commit to match; commit the restored files before the deploy (every production gate applies to the spike, including a clean tree on main and main equal to origin/main). The Cloudflare pieces (the custom domain try.sprinkl.es, the Worker `sprinkles-spike`, the Access application Sprinkles spike, and a spike token in the Keychain item `sprinkles-spike-cloudflare-api-token`) would need making again as plan 15-04's rows made them.

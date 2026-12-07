@@ -393,7 +393,85 @@ D-04's branch: if the login does not complete inside a Home Screen app, the phas
 
 ## Decision 12
 
-Not yet run.
+Rows: `decide-home-screen-advice` (row 14 of 15-device-checks.md) and `decide-manifest-and-icon` (row 15). Both are answered by Mark on his List, on the spike's evidence above (Findings and D-04), and the answers are quoted below by plan 15-06.
+
+Answer: Mark answered both rows on his List, read back by the orchestrator and relayed to plan 15-06's continuation (recorded 2026-12-07T00:00:25Z). He wrote no words on either row; there is no note on either.
+
+- `decide-home-screen-advice`: **`advise`**, resolved 2026-12-06T23:58:40.171Z. The option he chose reads: "Advise it: build the advice on Home's foot and the policy page, iPad and iPhone, with these words, the two proposed sentences included, and any change you write; to change or drop either, say so in your answer." He wrote no change, so the words are the row's as proposed.
+- `decide-manifest-and-icon`: **`as-proposed`**, resolved 2026-12-06T23:59:10.335Z. The option he chose reads: "Sprinkles, white, no icon in this phase; an icon is drawn in a later design round." He wrote no words, so the manifest and its test stay as built.
+
+Outcome: implemented
+
+Plan 15-09 runs and builds the advice with the words under "Words that ship"; the phase's OFFL-03 stands as written in REQUIREMENTS.md. The advice rests on the iPad alone, as the row said: the iPhone was not tried (phone work deferred), so its words are the proposed ones from D-16, built on Mark's `advise` and not on a device reading. The manifest answer changes nothing in the build, and plan 15-09 does not wait for an icon.
+
+What each answer leads to (one outcome each):
+
+| Row | Answer | Outcome | What follows |
+|-----|--------|---------|--------------|
+| `decide-home-screen-advice` | `advise` | implemented | Plan 15-09 builds the advice, with the words under "Words that ship". |
+| `decide-home-screen-advice` | `hold` | accepted scope change | OFFL-03 takes the wording Mark approved in his answer (D-04). Plan 15-09 is skipped and plan 15-06 writes its skip record. |
+| `decide-home-screen-advice` | `require` | blocked pending design | Nothing is built for it in this phase. The orchestrator raises a design round and a gap plan. OFFL-03 stays unmet and the phase cannot be accepted until that work is built, unless Mark's answer moves that part of OFFL-03 to a later phase, which is then an approved scope change. Plan 15-09 is skipped and plan 15-06 writes its skip record. |
+| `decide-manifest-and-icon` | `as-proposed` | no change | The manifest stays as built: Sprinkles, white, no icon. |
+| `decide-manifest-and-icon` | `change-words` | no change to the plan | Plan 15-06 Task 3 puts Mark's values in `app/vite.config.js` and `app/tests/pwa-config.test.js`. |
+| `decide-manifest-and-icon` | `icon-first` | waiting for an icon | Plan 15-09 waits until Sid's icon is drawn and approved; the orchestrator raises it. |
+
+### Words that ship
+
+Decision 12 is `advise` (resolved 2026-12-06T23:58:40.171Z), with no words written. The advice ships exactly as row 14 proposed it; **no sentence changed**.
+
+What Mark answered on each proposed sentence: nothing, and his chosen option names both as included ("the two proposed sentences included, and any change you write; to change or drop either, say so in your answer"). With no change written, both ship as proposed:
+
+- The sentence on clearing website data (the carried-forward rule in 15-CONTEXT): kept as proposed. It ships as its own paragraph after the closing sentence on the iPad and after the step on the iPhone.
+- The iPad's narrow-window sentence: kept as proposed. It shows on the iPad only in a window narrower than 724 points, before the steps.
+
+The iPad advice, as it will be built:
+
+- Title: Add Sprinkles to Home Screen
+- Sentence: "A Home Screen app is not cleared after a week without use. It starts with its own copy, holding only the recipes Sprinkles comes with, so bring yours across with a file."
+- Narrow window only, before the steps: "In a narrow window the bar leaves out Export and Import. Make this window wider first."
+- Step 1, lead "Export.": "In this Safari tab, tap Export in the bar."
+- Step 2, lead "Add to Home Screen.": "Tap Share, then View More, then Add to Home Screen. Turn on Open as Web App, then tap Add."
+- Step 3, lead "Import.": "Open Sprinkles from the Home Screen, tap Import in the bar, and choose the file you exported."
+- Closing sentence: "The Home Screen app and this tab keep separate copies: what you save in one does not show in the other."
+- Clearing paragraph, after the closing sentence: "If you clear Sprinkles' website data in Safari's settings, this tab's copy goes with it, and Sprinkles needs a connection to open again."
+
+The iPhone advice, as it will be built (D-16: it keeps the Add to Home Screen step and leaves out Export and Import; no closing sentence and no narrow-window sentence):
+
+- Title: Add Sprinkles to Home Screen
+- Sentence: "A Home Screen app is not cleared after a week without use. It starts with its own copy, holding only the recipes Sprinkles comes with, and this tab keeps its own."
+- Step, lead "Add to Home Screen.": "Tap the Page Menu button, then Share. Scroll down and tap Add to Home Screen. Turn on Open as Web App, then tap Add."
+- Clearing paragraph, after the step: "If you clear Sprinkles' website data in Safari's settings, this tab's copy goes with it, and Sprinkles needs a connection to open again."
+
+The same words once more for plan 15-09 to copy, each step's lead keeping its trailing full stop as the board and the policy page carry it:
+
+<!-- words-that-ship:start -->
+```json
+{
+  "ipad": {
+    "title": "Add Sprinkles to Home Screen",
+    "sentence": "A Home Screen app is not cleared after a week without use. It starts with its own copy, holding only the recipes Sprinkles comes with, so bring yours across with a file.",
+    "steps": [
+      { "lead": "Export.", "text": "In this Safari tab, tap Export in the bar." },
+      { "lead": "Add to Home Screen.", "text": "Tap Share, then View More, then Add to Home Screen. Turn on Open as Web App, then tap Add." },
+      { "lead": "Import.", "text": "Open Sprinkles from the Home Screen, tap Import in the bar, and choose the file you exported." }
+    ],
+    "closing": "The Home Screen app and this tab keep separate copies: what you save in one does not show in the other.",
+    "clearing": "If you clear Sprinkles' website data in Safari's settings, this tab's copy goes with it, and Sprinkles needs a connection to open again.",
+    "narrow": "In a narrow window the bar leaves out Export and Import. Make this window wider first."
+  },
+  "iphone": {
+    "title": "Add Sprinkles to Home Screen",
+    "sentence": "A Home Screen app is not cleared after a week without use. It starts with its own copy, holding only the recipes Sprinkles comes with, and this tab keeps its own.",
+    "steps": [
+      { "lead": "Add to Home Screen.", "text": "Tap the Page Menu button, then Share. Scroll down and tap Add to Home Screen. Turn on Open as Web App, then tap Add." }
+    ],
+    "closing": null,
+    "clearing": "If you clear Sprinkles' website data in Safari's settings, this tab's copy goes with it, and Sprinkles needs a connection to open again.",
+    "narrow": null
+  }
+}
+```
+<!-- words-that-ship:end -->
 
 ## Teardown
 

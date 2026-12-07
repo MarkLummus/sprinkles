@@ -3,18 +3,51 @@
 // (COMP-01): Reading layout, Heading, Body, Steps and the Back link. The words are the board's, with D-22's
 // cookie sentence and D-24's date line; every other word ships as drawn (D-14). Words render as text,
 // never as markup. On arrival the Page title takes focus once (sketch 018 decision 30).
-import { useEffect, useRef } from 'react';
+//
+// Phase 15 (OFFL-03, D-09, sketch 020): under the approved paragraph of "What stays on this device" the
+// Result line's Advice, "Kept on this device?", says whether this browser has agreed to keep Sprinkles'
+// copy, in the words sketch 020 approved (decision 42: the block stands 20px below the paragraph). While
+// the first answer is awaited the block is left out of the markup. Arriving at /privacy#what-stays,
+// on first load or by a hash change while the page is open, scrolls that section heading to the top
+// under the bar and focuses it (decision 43); arriving without the hash focuses the Page title (decision 30).
+import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useLocation } from 'react-router';
 import { ReadingLayout } from './library/ReadingLayout.jsx';
 import { Heading } from './library/Heading.jsx';
 import { Body } from './library/Body.jsx';
+import { ResultLine } from './library/ResultLine.jsx';
 import { TextLink } from './library/TextLink.jsx';
 import { Steps, Step } from './library/Steps.jsx';
+import { subscribeKeptAnswer, keptAnswerSnapshot, storageLineState } from '../offline/persistence.js';
+import { readDevice, isSafariTab } from '../offline/safariTab.js';
+
+// Sketch 020's README table, the words that ship (D-09, D-14), keyed by storageLineState.
+const KEPT_WORDS = {
+  yes: "Yes. This browser has agreed to keep Sprinkles' copy, so it will not clear it to make room.",
+  'not-promised':
+    "Not promised. This browser may clear Sprinkles' copy if this device runs short of space. Sprinkles asks it again each time it opens.",
+  safari:
+    "Not promised. Safari may clear Sprinkles' copy after about a week without use. If it does, Sprinkles needs a connection to open again.",
+  'no-answer': "No answer. This browser does not say whether it will keep Sprinkles' copy.",
+};
 
 export function PrivacyPage() {
   const titleRef = useRef(null);
+  const staysRef = useRef(null);
+  const { hash } = useLocation();
+  const answer = useSyncExternalStore(subscribeKeptAnswer, keptAnswerSnapshot);
+  const state = storageLineState(answer, isSafariTab(readDevice()));
   useEffect(() => {
-    titleRef.current?.focus();
-  }, []);
+    const heading = hash === '#what-stays' ? staysRef.current : null;
+    if (!heading) {
+      titleRef.current?.focus();
+      return;
+    }
+    // focus() alone would not move a heading already in view, and the board draws it under the bar:
+    // scrollIntoView honours shell.css's scroll-padding-top. jsdom has no scrollIntoView.
+    if (typeof heading.scrollIntoView === 'function') heading.scrollIntoView({ block: 'start' });
+    heading.focus({ preventScroll: true });
+  }, [hash]);
   return (
     <ReadingLayout
       back={
@@ -42,11 +75,16 @@ export function PrivacyPage() {
         A device sends your recipes only when you open Sprinkles, come back to it, come back online, save, or ask it to send.
         It never sends on a timer, and never while Sprinkles is closed.
       </Body>
-      <Heading kind="section">What stays on this device</Heading>
+      <Heading kind="section" id="what-stays" ref={staysRef}>
+        What stays on this device
+      </Heading>
       <Body>
         Drafts, the files you export, and the lists Sprinkles comes with: ingredients, machines, styles, scales and problems.
         None of these is sent.
       </Body>
+      <ResultLine variant="advice" title="Kept on this device?">
+        {state ? KEPT_WORDS[state] : null}
+      </ResultLine>
       <Heading kind="section">Where it is kept</Heading>
       <Body>
         On each device, in the browser's own storage.

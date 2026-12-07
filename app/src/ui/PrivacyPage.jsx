@@ -83,10 +83,18 @@ export function PrivacyPage() {
       titleRef.current?.focus();
       return;
     }
+    // The browser keeps the scroll-restoration mode on the current history entry, so 'manual' here stops Back
+    // and Forward from restoring this entry's old scroll position after the scroll below (audit 2026-12-07,
+    // claim 6). A pushState copies the mode onto the next entry, and after Forward onto this entry the mode is
+    // already 'manual'. So the cleanup writes 'auto', the mode every other route uses, never a value read here.
+    window.history.scrollRestoration = 'manual';
     // focus() alone would not move a heading already in view, and the board draws it under the bar:
     // scrollIntoView honours shell.css's scroll-padding-top. jsdom has no scrollIntoView.
     if (typeof heading.scrollIntoView === 'function') heading.scrollIntoView({ block: 'start' });
     heading.focus({ preventScroll: true });
+    return () => {
+      window.history.scrollRestoration = 'auto';
+    };
   }, [hash]);
   return (
     <ReadingLayout

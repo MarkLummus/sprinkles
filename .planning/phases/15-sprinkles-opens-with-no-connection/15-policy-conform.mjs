@@ -867,6 +867,9 @@ async function checkEngine(engineName, launcher, launchOptions, servers) {
     return homeBoardPage.evaluate(MEASURE_FOOT, '[data-conform-foot]');
   };
   const boardFootRest = await boardCell('Rest');
+  const boardFootPressed = await boardCell('Pressed · underline 2px');
+  const boardFootFocus = await boardCell('Focus · ink ring, 4px corner');
+  const boardFootWithout = await boardCell('Mac, Home Screen app, any other browser · as approved');
   const boardFootStage = await homeBoardPage.evaluate(MEASURE_FOOT, '[data-measure="home"] p.home__foot');
   await homeBoardPage.close();
 
@@ -912,6 +915,67 @@ async function checkEngine(engineName, launcher, launchOptions, servers) {
     await page.close();
   }
 
+  // ---- 6. the line pressed and focused, against the board's Pressed and Focus cells ----
+  const homeOpts = { storage: 'refused', safari: true, appSelector: '.home__foot', needsAdvice: false, gone: '.home__loading' };
+  const LINE = '.home__foot a[href="/privacy#what-stays"]';
+  {
+    // Pressed: the mouse held down on the line (the underline goes to 2px), then let go away from it.
+    const page = await openApp('/', homeOpts);
+    // Home runs past the window at 1366 by 1024, so the foot is scrolled into view before the mouse goes to it.
+    await page.locator(LINE).scrollIntoViewIfNeeded();
+    const box = await page.locator(LINE).boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await frames(page);
+    const foot = await page.evaluate(MEASURE_FOOT, '.home__foot');
+    await page.mouse.move(2, 2);
+    await page.mouse.up();
+    if (boardFootPressed.error) out(tag(`FAIL home line pressed: board ${boardFootPressed.error}`));
+    else if (foot.error || foot.links.length !== 2) out(tag(`FAIL home line pressed: app ${foot.error ?? `${foot.links.length} links`}`));
+    else report('home', compareLink('line pressed', boardFootPressed.links[1], foot.links[1]));
+    await page.close();
+  }
+
+  {
+    // Focus: Tab from the policy link lands on the line (the ink ring, 4px corner).
+    const page = await openApp('/', homeOpts);
+    await page.locator('.home__foot a[href="/privacy"]').focus();
+    await page.keyboard.press('Tab');
+    await frames(page);
+    const reached = await page.evaluate(() => {
+      const el = document.activeElement;
+      return { href: el?.getAttribute?.('href') ?? null, visible: Boolean(el?.matches?.(':focus-visible')) };
+    });
+    if (reached.href === '/privacy#what-stays') pass(tag('PASS tab reaches the advice line'));
+    else out(tag(`FAIL tab reaches the advice line: the active element is ${reached.href}`));
+    const foot = await page.evaluate(MEASURE_FOOT, '.home__foot');
+    if (!reached.visible) out(tag('FAIL home line focus: the line is not :focus-visible after Tab'));
+    if (boardFootFocus.error) out(tag(`FAIL home line focus: board ${boardFootFocus.error}`));
+    else if (foot.error || foot.links.length !== 2) out(tag(`FAIL home line focus: app ${foot.error ?? `${foot.links.length} links`}`));
+    else report('home', compareLink('line focus', boardFootFocus.links[1], foot.links[1]));
+    await page.close();
+  }
+
+  // ---- 7. where the line does not show: the Mac's Safari tab and the iPad's Home Screen app ----
+  for (const [variant, extra] of [
+    ['mac', { touch: 0 }],
+    ['standalone iPad', { touch: 5, standalone: true }],
+  ]) {
+    const page = await openApp('/', { ...homeOpts, ...extra });
+    const foot = await page.evaluate(MEASURE_FOOT, '.home__foot');
+    if (boardFootWithout.error) out(tag(`FAIL home foot without the line (${variant}): board ${boardFootWithout.error}`));
+    else if (foot.error) out(tag(`FAIL home foot without the line (${variant}): app ${foot.error}`));
+    else if (foot.links.length !== 1 || boardFootWithout.links.length !== 1) {
+      out(tag(`FAIL home foot without the line (${variant}): ${foot.links.length} links in the app, ${boardFootWithout.links.length} on the board, wanted 1`));
+    } else {
+      report(`home foot without the line (${variant})`, compareLink('policy link', boardFootWithout.links[0], foot.links[0]));
+      if (near(boardFootWithout.p.height, foot.p.height)) pass(tag(`PASS home foot without the line (${variant}) box height`));
+      else out(tag(`FAIL home foot without the line (${variant}) box height: board=${boardFootWithout.p.height} app=${foot.p.height}`));
+      report(`home foot without the line (${variant})`, compareFootRule(boardFootStage, foot).filter(([name]) => name === 'line rule marginTop').map(([, ok, detail]) => ['margin above', ok, detail]));
+    }
+    await page.close();
+  }
+
   // ---- the self-test ----
   if (SELFTEST && selftestApp) {
     const { page, board } = selftestApp;
@@ -927,6 +991,24 @@ async function checkEngine(engineName, launcher, launchOptions, servers) {
       console.log(tag('PASS selftest'));
     } else {
       out(tag("FAIL selftest: a changed sentence colour was not reported"));
+    }
+    await page.close();
+  }
+
+  // The gap between Home's two links moved by 1px (the line's own -4px margin made -3px) must be reported.
+  if (SELFTEST) {
+    const page = await openApp('/', homeOpts);
+    await page.evaluate((selector) => {
+      document.querySelector(selector).style.marginLeft = '-3px';
+    }, LINE);
+    await frames(page);
+    const moved = await page.evaluate(MEASURE_FOOT, '.home__foot');
+    const hit = moved.links?.length === 2 ? compareTwoLinks(boardFootRest, moved).find(([name, ok]) => name === 'line letters gap' && !ok) : null;
+    if (hit) {
+      console.log(tag(`selftest expected FAIL home line letters gap: ${hit[2]}`));
+      console.log(tag('PASS selftest home gap moved by 1px'));
+    } else {
+      out(tag('FAIL selftest: a gap between the two links moved by 1px was not reported'));
     }
     await page.close();
   }

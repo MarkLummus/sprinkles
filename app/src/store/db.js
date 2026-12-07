@@ -77,6 +77,12 @@ export function upgradeStores(db, oldVersion, newVersion, transaction) {
   }
 }
 
+// How long a tab stepping aside waits for its last writes before it lets the
+// newer tab in anyway. Five flush rounds of small drafts writes take far less,
+// even on the iPad, and the newer tab shows its "close other tabs" line
+// meanwhile, so the bound stays short.
+export const STEP_ASIDE_MS = 2000;
+
 // The only module under app/src that touches the store library — every
 // other module reaches the store through repository.js's seam (D-06).
 // `onBlocked` is told when this open has to wait for another tab (WR-08);
@@ -97,18 +103,23 @@ export function openStore({ onBlocked = () => {}, beforeStepAside = () => {} } =
     // holds through beforeStepAside (main.jsx registers the kept-draft flush
     // through the repository); the newer tab waits as blocked meanwhile. Then,
     // whatever the hook answered, the connection closes and the tab reloads
-    // onto the new build. Only typing that lands after the close goes
-    // unwritten, between the reload starting and the page going away, because
-    // the reload's pagehide flush finds the connection closed. `location` is
-    // absent under the node test environment.
+    // onto the new build; a hook that never settles is given STEP_ASIDE_MS.
+    // Only typing that lands after the close goes unwritten, between the
+    // reload starting and the page going away, because the reload's pagehide
+    // flush finds the connection closed. `location` is absent under the node
+    // test environment.
     blocking(currentVersion, blockedVersion, event) {
       const connection = event.target;
-      new Promise((resolve) => resolve(beforeStepAside()))
-        .catch(() => {})
-        .then(() => {
-          connection.close();
-          globalThis.location?.reload();
-        });
+      let timer;
+      const settled = new Promise((resolve) => resolve(beforeStepAside())).catch(() => {});
+      const bound = new Promise((resolve) => {
+        timer = setTimeout(resolve, STEP_ASIDE_MS);
+      });
+      Promise.race([settled, bound]).then(() => {
+        clearTimeout(timer);
+        connection.close();
+        globalThis.location?.reload();
+      });
     },
   });
 }

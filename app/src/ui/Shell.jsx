@@ -10,6 +10,8 @@ import { creationTitle } from '../domain/creation.js';
 import { NEW_RECIPE_PATH } from './notebookPaths.js';
 import { PAGE_LOAD_ERROR } from './RecipePage.jsx';
 import { PageNotice, PageNoticeContext, usePageNotice } from './PageNotice.jsx';
+import { BarButton } from './library/BarButton.jsx';
+import { useNewBuild } from './useNewBuild.js';
 
 // One source of truth for the App's five destinations (DESIGN.md "App
 // marks", D-09, D-10, D-16): the rail, the bottom tab row, and router.jsx's
@@ -277,6 +279,10 @@ export function Shell() {
 
   const belowRail = useBelowRail();
   const below724 = useBelow724();
+  // The new-build offer (D-05 to D-08). Decided here, not by CSS (D-16): below 724 there is no Update
+  // and nothing is announced; a new build starts on the next open (D-08).
+  const { offered, busy, take } = useNewBuild();
+  const showUpdate = !below724 && offered;
   const flyout = belowRail && !below724;
   const [placesOpen, setPlacesOpen] = useState(false);
   const open = flyout && placesOpen;
@@ -556,6 +562,14 @@ export function Shell() {
 
   return (
     <div className="shell">
+      {/* D-14 (sketch 020): "Update ready." is said once, politely, when the offer shows. The region
+          is mounted at every width from the first render, with no tabIndex, and only its text
+          follows the width and the offer: a live region that is inserted already holding text is
+          not reliably announced, and widening a window across 724 then changes text inside a region
+          that is already present. Below 724 it stays empty (D-16). Nothing else on the page changes. */}
+      <p className="visually-hidden" role="status" aria-live="polite">
+        {showUpdate ? 'Update ready.' : ''}
+      </p>
       <header className="shell__head" ref={headRef}>
         <div className="shell__lead">
           {flyout && (
@@ -584,6 +598,15 @@ export function Shell() {
           </div>
         </div>
         <div className="shell__tools">
+          {/* D-06 (sketch 020, update-offer.html): Update is first in the bar's tools, left of Search,
+              on every route, whether or not a pen is open. The library's Bar button; no dismiss (D-07),
+              and it stands inside the bar, which does not print. Pressed, it reads "Updating" with the
+              pressed look held (aria-busy) while the kept drafts are written and the page reloads. */}
+          {showUpdate && (
+            <BarButton icon="update" busy={busy} onClick={take}>
+              {busy ? 'Updating' : 'Update'}
+            </BarButton>
+          )}
           <NavLink to="/search" className="shell__place" tabIndex={0}>
             <SearchIcon />
             Search

@@ -94,6 +94,110 @@ const CASES = [
     checkArrival(name, engine, await where(page));
     await context.close();
   },
+
+  // The iPad Safari tab's path: Home's "Add Sprinkles to Home Screen" link, then Back and Forward.
+  async function backForwardAdviceLink({ browser, base, engine }) {
+    const name = 'back-forward advice link';
+    const { context, page } = await newPage(browser, { userAgent: IPAD_UA, hasTouch: true });
+    // Chrome reports Google's vendor, and Home draws the advice link only for Apple's.
+    await context.addInitScript(() => {
+      if (navigator.maxTouchPoints < 2) Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5 });
+      if (navigator.vendor !== 'Apple Computer, Inc.')
+        Object.defineProperty(Navigator.prototype, 'vendor', { get: () => 'Apple Computer, Inc.' });
+    });
+    await openHome(page, base);
+    const link = page.getByRole('link', { name: 'Add Sprinkles to Home Screen' });
+    if ((await link.count()) === 0) {
+      fail(name, engine, 'link missing');
+      await context.close();
+      return;
+    }
+    await link.click();
+    await sleep(600);
+    await toBottom(page);
+    await sleep(200);
+    await page.goBack();
+    await sleep(600);
+    await page.goForward();
+    await sleep(900);
+    checkArrival(name, engine, await where(page));
+    await context.close();
+  },
+
+  // The hash is added while /privacy is open (the same page instance), then Back to /privacy and Forward.
+  async function backForwardHashChange({ browser, base, engine }) {
+    const name = 'back-forward hash change';
+    const { context, page } = await newPage(browser);
+    await openHome(page, base);
+    await go(page, '/privacy');
+    await sleep(600);
+    await go(page, '/privacy#what-stays');
+    await sleep(600);
+    await toBottom(page);
+    await sleep(200);
+    await page.goBack();
+    await sleep(600);
+    await page.goForward();
+    await sleep(900);
+    checkArrival(name, engine, await where(page));
+    await context.close();
+  },
+
+  // First load (decision 43): a reload at /privacy#what-stays scrolled to the bottom.
+  async function reload({ browser, base, engine }) {
+    const name = 'reload';
+    const { context, page } = await newPage(browser);
+    await openHome(page, base);
+    await go(page, '/privacy#what-stays');
+    await sleep(600);
+    await toBottom(page);
+    await sleep(200);
+    await page.reload();
+    await page.waitForSelector('#what-stays');
+    await sleep(600);
+    checkArrival(name, engine, await where(page));
+    await context.close();
+  },
+
+  // Back keeps restoring scroll elsewhere: scrolled to 700, out to /privacy#what-stays, Back lands at 700.
+  // Not /ingredients: its list loads after the restore, so it lands at 0 even on the unchanged build.
+  ...['/components', '/privacy'].map((route) => async function restore({ browser, base, engine }) {
+    const name = `restore ${route}`;
+    const { context, page } = await newPage(browser);
+    await openHome(page, base);
+    await go(page, route);
+    await sleep(900);
+    await page.evaluate(() => scrollTo(0, 700));
+    await sleep(300);
+    await go(page, '/privacy#what-stays');
+    await sleep(600);
+    await page.goBack();
+    await sleep(900);
+    const w = await where(page);
+    read(name, engine, w);
+    if (w.path !== route) fail(name, engine, `path is ${w.path}`);
+    else if (Math.abs(w.scrollY - 700) > 1) fail(name, engine, `scrollY is ${w.scrollY}, not 700`);
+    else if (w.mode !== 'auto') fail(name, engine, `mode is ${w.mode}, not auto`);
+    else pass(name, engine);
+    await context.close();
+  }),
+
+  // A push from the marked entry copies 'manual' onto the next entry; the cleanup must have written 'auto'.
+  async function modeAfterHomeLink({ browser, base, engine }) {
+    const name = 'mode after Home link';
+    const { context, page } = await newPage(browser);
+    await openHome(page, base);
+    await go(page, '/privacy#what-stays');
+    await sleep(600);
+    await page.getByRole('link', { name: 'Home' }).first().click();
+    await sleep(500);
+    const w = await where(page);
+    read(name, engine, w);
+    if (w.path !== '/') fail(name, engine, `path is ${w.path}`);
+    else if (w.mode !== 'auto') fail(name, engine, `mode is ${w.mode}, not auto`);
+    else pass(name, engine);
+    await context.close();
+  },
 ];
 
 const dist = process.env.PROBE_DIST;
@@ -128,5 +232,3 @@ try {
 if (failures === 0) console.log(`PROBE PASS ${passes} checks`);
 else console.log(`PROBE FAIL ${failures} lines`);
 process.exitCode = failures === 0 ? 0 : 1;
-// IPAD_UA is used by the advice-link case below.
-void IPAD_UA;

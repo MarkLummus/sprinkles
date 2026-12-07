@@ -566,9 +566,11 @@ export function Shell() {
           is mounted at every width from the first render, with no tabIndex, and only its text
           follows the width and the offer: a live region that is inserted already holding text is
           not reliably announced, and widening a window across 724 then changes text inside a region
-          that is already present. Below 724 it stays empty (D-16). Nothing else on the page changes. */}
+          that is already present. Below 724 it stays empty (D-16). While Updating it stays empty too,
+          so a pass below 724 and back during the press does not say it again. Nothing else on the page
+          changes. */}
       <p className="visually-hidden" role="status" aria-live="polite">
-        {showUpdate ? 'Update ready.' : ''}
+        {showUpdate && !busy ? 'Update ready.' : ''}
       </p>
       <header className="shell__head" ref={headRef}>
         <div className="shell__lead">

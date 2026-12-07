@@ -326,7 +326,15 @@ async function updateEngine(engine, launcher, launchOptions, distB) {
   let server = await startServer(`${engine}-ua`, DIST, port);
   const browser = await launcher.launch(launchOptions);
   try {
+    // Three contexts, each its own storage and worker registration, all on build A: one tab; two tabs
+    // of one context (they share the worker); one tab to be closed.
     const one = await openControlled(browser, base);
+    const two = await openControlled(browser, base);
+    const twoSecond = await two.context.newPage();
+    await twoSecond.goto(`${base}/`, { waitUntil: 'load', timeout: 20000 });
+    await twoSecond.waitForSelector('.shell', { timeout: 20000 });
+    await twoSecond.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 15000 });
+    const three = await openControlled(browser, base);
     await server.stop();
     server = await startServer(`${engine}-ub`, distB, port);
 
@@ -349,6 +357,58 @@ async function updateEngine(engine, launcher, launchOptions, distB) {
     await p1.waitForTimeout(500);
     check(!(await hasUpdate(p1)) && (await announcement(p1)) === '', tag('offer gone after the reload'), `update ${await hasUpdate(p1)} region ${JSON.stringify(await announcement(p1))}`);
     await one.context.close();
+
+    // Two tabs: both find build B and both offer it. Pressing in the first reloads the first alone;
+    // the second keeps its page (a value set on its window survives) and its offer, and takes the
+    // build only on its own press (D-05, D-08, T-15-20).
+    const a = two.page;
+    const b = twoSecond;
+    for (const page of [a, b]) {
+      await page.evaluate(() => {
+        window.__walkOld = true;
+      });
+    }
+    await nudge(a);
+    await waitForUpdate(a);
+    // The second tab was not nudged: the shared registration's own events reach it.
+    let bOffered = true;
+    try {
+      await waitForUpdate(b, 10000);
+    } catch {
+      bOffered = false;
+    }
+    check(bOffered, tag('other tab offered the same build'));
+    await a.click('.shell__tools > button.sc-barbtn');
+    await reloadedIntoB(a);
+    await b.waitForTimeout(2500);
+    const stayed = await b.evaluate(() => window.__walkOld === true);
+    const stillOffered = await hasUpdate(b);
+    check(stayed && stillOffered, tag('other tab not reloaded'), `kept its page ${stayed}, kept Update ${stillOffered}`);
+    await b.click('.shell__tools > button.sc-barbtn');
+    await reloadedIntoB(b);
+    check(await onBuildB(b), tag('other tab takes the build on its own press'));
+    await two.context.close();
+
+    // Closing every tab: build B waits next to A in the third context; every page is closed, a new one
+    // is opened, and it is B with no press. The browser may take a moment to count the closed tabs
+    // out, so a few openings are allowed; each one is a fresh visit with nothing pressed.
+    const c = three.page;
+    await nudge(c);
+    await waitForUpdate(c);
+    await c.close();
+    let started = false;
+    let opened = 0;
+    for (let attempt = 0; attempt < 4 && !started; attempt += 1) {
+      await sleep(1500);
+      const fresh = await three.context.newPage();
+      opened += 1;
+      await fresh.goto(`${base}/`, { waitUntil: 'load', timeout: 20000 });
+      await fresh.waitForSelector('.shell', { timeout: 20000 });
+      started = await onBuildB(fresh);
+      await fresh.close();
+    }
+    check(started, tag('closing every tab starts build B'), `build A was still served after ${opened} openings`);
+    await three.context.close();
   } catch (error) {
     fail(tag(`update walk threw: ${error.message}`));
   } finally {

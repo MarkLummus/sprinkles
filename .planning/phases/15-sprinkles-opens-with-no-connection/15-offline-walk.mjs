@@ -28,11 +28,28 @@
 //   PASS offer gone after the reload, PASS other tab not reloaded,
 //   PASS other tab takes the build on its own press, PASS closing every tab starts build B.
 //
+// 15-12 adds --pens (OFFL-02, D-05; WebKit only): every draft kind kept across Update in a real reload
+// of a production build. For each of six pens (plan, record, amend correct, amend record-a-tasting,
+// create, edit) a pen is opened through the app's own controls, a line is typed and given 600 ms to be
+// written, build B is served, one more word is typed and Update is pressed inside the 250 ms debounce
+// (the gap from the last keystroke to the press is measured in the page and printed; 250 ms or more
+// fails the entry). After the real reload the walk requires the line and the word in the field, "Draft
+// kept. Cancel discards it." shown, no Update, and the kept draft in the drafts store carrying the
+// entry's kind (and amendOpener). Two more passes use the record pen: the drafts store's writes made to
+// fail in the page (Update reloads nothing and stays; with writes restored a second press reloads with
+// the typing kept), and a genuine rebuild (a scratch copy of app/ with one changed module, so the entry
+// script's hashed name changes; the old entry script must be gone from every cache). Lines:
+//   PASS pen <label> keeps typing across Update, TIME pen <label> <n> ms from the last keystroke to Update,
+//   PASS pen record refused write keeps the page and retries,
+//   PASS pen record keeps typing across a rebuilt Update, PASS rebuilt build removes the old entry script.
+// Playwright WebKit is not the iPad: these results are device-unverified; the device run is plan 15-10's
+// spike rows.
+//
 // This file also exports what plan 15-12's --pens mode and 15-offer-conform.mjs share: the scratch
 // site and its wrangler server (startServer, freePort), build B (makeBuildB), a page on build A under
 // its worker (openControlled), the visibility check (nudge) and the wait for Update (waitForUpdate).
 // Importing it runs nothing; only running it as the script does.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
@@ -568,12 +585,346 @@ async function walkEngine(engine, launcher, launchOptions) {
   }
 }
 
+// ---- the pens walk (15-12): every draft kind across Update (OFFL-02, D-05) ----
+
+const PEN_LINE = 'walk pen line';
+const PEN_WORD = ' zebra';
+const DEBOUNCE_MS = 250;
+const KEPT_WORDS = 'Draft kept. Cancel discards it.';
+const pen = (aria) => `textarea[aria-label="${aria}"]`;
+
+// Written into every page of the walk's contexts (the walk is not app code): the time of the last input
+// event and of the press on Update, both read in the capture phase and kept in sessionStorage, which a
+// reload does not clear, so the gap can be read from the page that came back.
+function installTiming() {
+  const now = () => String(performance.timeOrigin + performance.now());
+  window.addEventListener('input', () => sessionStorage.setItem('walk-input', now()), true);
+  window.addEventListener(
+    'click',
+    (event) => {
+      if (event.target instanceof Element && event.target.closest('.shell__tools > button.sc-barbtn')) sessionStorage.setItem('walk-click', now());
+    },
+    true,
+  );
+}
+
+const readDrafts = (page) =>
+  page.evaluate(
+    () =>
+      new Promise((resolve, reject) => {
+        const open = indexedDB.open('sprinkles');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const all = db.transaction('drafts').objectStore('drafts').getAll();
+          all.onsuccess = () => {
+            db.close();
+            resolve(all.result.map((r) => ({ kind: r.kind, amendOpener: r.amendOpener, payload: JSON.stringify(r.payload) })));
+          };
+          all.onerror = () => reject(all.error);
+        };
+      }),
+  );
+
+async function startCreation(page, base, name) {
+  await page.goto(`${base}/notebook`, { waitUntil: 'load' });
+  await page.waitForSelector('.shell');
+  await page.getByRole('button', { name: 'New recipe', exact: true }).click();
+  await page.getByLabel('Name', { exact: true }).fill(name);
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.waitForURL('**/notebook/new', { timeout: 10000 });
+}
+
+// How each pen is reached through the app's own controls at 1366 (RESEARCH Q2's six). The pens that share
+// a version's page use the seeded Pineapple, which offers Next version, Record another and Correct.
+const PENS = [
+  {
+    label: 'plan',
+    kind: 'plan',
+    field: pen('Why'),
+    reach: async (page, base) => {
+      await page.goto(`${base}/notebook/pineapple/pineapple-v1`, { waitUntil: 'load' });
+      await page.getByRole('button', { name: 'Next version', exact: true }).click();
+    },
+  },
+  {
+    label: 'record',
+    kind: 'record',
+    field: pen('At the machine'),
+    reach: async (page, base) => {
+      await page.goto(`${base}/notebook/pineapple/pineapple-v1`, { waitUntil: 'load' });
+      await page.getByRole('button', { name: 'Record another', exact: true }).click();
+    },
+  },
+  {
+    label: 'amend correct',
+    kind: 'amend',
+    opener: 'correct',
+    field: pen('At the machine'),
+    reach: async (page, base) => {
+      await page.goto(`${base}/notebook/pineapple/pineapple-v1`, { waitUntil: 'load' });
+      await page.getByRole('button', { name: 'Correct', exact: true }).click();
+    },
+  },
+  {
+    label: 'amend record-a-tasting',
+    kind: 'amend',
+    opener: 'record-a-tasting',
+    field: pen('How did it turn out?'),
+    // At this width BatchRow offers only Correct; the one control that opens the tasting pen is Home's
+    // Record tasting, on a recipe whose newest batch awaits its tasting (Mexican Chocolate, Coconut, Mocha).
+    reach: async (page, base) => {
+      await page.goto(`${base}/`, { waitUntil: 'load' });
+      await page.waitForSelector('.home__name, .home__lead-name');
+      await page.getByRole('link', { name: 'Record tasting' }).first().click();
+      await page.waitForURL('**/batch/**', { timeout: 10000 });
+    },
+  },
+  {
+    label: 'create',
+    kind: 'create',
+    field: pen('Recipe description'),
+    // /notebook/new alone redirects to the Notebook with no creation draft: the real entry is New recipe,
+    // a name, Start, which writes the draft first.
+    reach: async (page, base) => startCreation(page, base, 'Walk create cream'),
+  },
+  {
+    label: 'edit',
+    kind: 'edit',
+    field: pen('Recipe description'),
+    // No seeded version is an editable first version (each has a saved batch or a child version), so the
+    // walk creates a recipe through the Notebook, adds one library ingredient with grams, saves it and
+    // opens its Edit control.
+    reach: async (page, base) => {
+      await startCreation(page, base, 'Walk edit cream');
+      await page.getByRole('button', { name: 'Add ingredient', exact: true }).click();
+      await page.locator('button', { hasText: /^Heavy cream, 36% fat/ }).first().click();
+      await page.getByLabel(/grams/).first().fill('500');
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
+      await page.waitForFunction(() => !location.pathname.endsWith('/notebook/new'), null, { timeout: 15000 });
+      await page.getByRole('button', { name: 'Edit', exact: true }).click();
+      await page.waitForURL('**/edit', { timeout: 10000 });
+    },
+  },
+];
+
+// A page on build A, the pen open and a line typed in its first text field and given time to be written.
+async function setupPen(browser, base, entry) {
+  const { context, page } = await openControlled(browser, base);
+  await context.addInitScript(installTiming);
+  await page.evaluate(installTiming);
+  await entry.reach(page, base);
+  const field = page.locator(entry.field);
+  await field.waitFor({ state: 'visible', timeout: 10000 });
+  await field.click();
+  await page.keyboard.type(PEN_LINE);
+  await page.waitForTimeout(600);
+  const stored = (await readDrafts(page)).filter((r) => r.kind === entry.kind);
+  if (!stored.some((r) => r.payload.includes(PEN_LINE))) throw new Error(`the ${entry.label} pen's line was not in the drafts store after 600 ms`);
+  return { context, page, entry };
+}
+
+// Waits for Update, types one more word and presses Update straight after (a box measured beforehand,
+// one mouse click). Sets a marker a reload clears.
+async function typeAndPress(page, entry) {
+  await nudge(page);
+  await waitForUpdate(page, 15000);
+  const box = await page.locator('.shell__tools > button.sc-barbtn').boundingBox();
+  await page.evaluate(() => {
+    window.__walkOld = true;
+  });
+  const field = page.locator(entry.field);
+  if (!(await field.evaluate((el) => el === document.activeElement))) await field.focus();
+  await page.keyboard.type(PEN_WORD);
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+}
+
+// After a reload into the target build: the pen's typing, the kept words and the kept draft's kind.
+// Returns the failing details, an empty list when every check held.
+async function afterReload(page, entry) {
+  const bad = [];
+  try {
+    await page.waitForFunction(({ sel, line }) => (document.querySelector(sel)?.value ?? '').includes(line), { sel: entry.field, line: PEN_LINE }, { timeout: 10000 });
+  } catch {
+    bad.push('the pen did not come back holding the line');
+  }
+  const value = await page.evaluate((sel) => document.querySelector(sel)?.value ?? '', entry.field);
+  if (!value.includes(PEN_LINE) || !value.endsWith(PEN_WORD.trim())) bad.push(`the field ended ${JSON.stringify(value.slice(-30))}, not with the line and the word`);
+  const kept = await page
+    .waitForFunction((words) => document.body.innerText.includes(words), KEPT_WORDS, { timeout: 8000 })
+    .then(() => true)
+    .catch(() => false);
+  if (!kept) bad.push(`"${KEPT_WORDS}" was not shown`);
+  if (await hasUpdate(page)) bad.push('Update was still in the bar');
+  const records = await readDrafts(page);
+  const record = records.filter((r) => r.kind === entry.kind).find((r) => r.payload.includes(PEN_WORD.trim()));
+  if (!record) bad.push(`no ${entry.kind} draft in the store held the word (kinds there: ${JSON.stringify(records.map((r) => r.kind))})`);
+  else if (entry.opener && record.amendOpener !== entry.opener) bad.push(`amendOpener was ${record.amendOpener}, not ${entry.opener}`);
+  return bad;
+}
+
+// Waits until a page that carried window.__walkOld has reloaded and `predicate(arg)` holds in the new one.
+const reloadedWhere = async (page, predicate, arg, timeout = 20000) => {
+  await page.waitForFunction(({ fn, value }) => !window.__walkOld && new Function('v', `return (${fn})(v)`)(value), { fn: predicate.toString(), value: arg }, { timeout });
+  await page.waitForSelector('.shell', { timeout: 20000 });
+};
+const isBuildB = (name) => document.querySelector(`meta[name="${name}"]`)?.content === 'B';
+
+const gapMs = async (page) => {
+  const times = await page.evaluate(() => [sessionStorage.getItem('walk-input'), sessionStorage.getItem('walk-click')]);
+  return times[0] && times[1] ? Math.round(Number(times[1]) - Number(times[0])) : null;
+};
+
+// WebKit, two builds on one port: A is installed in every context first, then the server serves the
+// target and each context finds it.
+async function twoBuilds(label, distTarget, body) {
+  const port = await freePort();
+  const base = `http://127.0.0.1:${port}`;
+  let server = await startServer(`${label}-pa`, DIST, port);
+  const browser = await webkit.launch();
+  try {
+    await body({
+      browser,
+      base,
+      swap: async () => {
+        await server.stop();
+        server = await startServer(`${label}-pb`, distTarget, port);
+      },
+    });
+  } catch (error) {
+    fail(`pens pass ${label} threw: ${error.message}`);
+  } finally {
+    await browser.close().catch(() => {});
+    if (server) await server.stop().catch((error) => fail(error.message));
+  }
+}
+
+async function pensWalk(distB) {
+  await twoBuilds('pens', distB, async ({ browser, base, swap }) => {
+    const ready = [];
+    for (const entry of PENS) {
+      try {
+        ready.push(await setupPen(browser, base, entry));
+      } catch (error) {
+        fail(`pen ${entry.label} could not be set up: ${error.message}`);
+      }
+    }
+    await swap();
+    for (const { context, page, entry } of ready) {
+      try {
+        await typeAndPress(page, entry);
+        await reloadedWhere(page, isBuildB, BUILD_B_MARK);
+        const ms = await gapMs(page);
+        console.log(`TIME pen ${entry.label} ${ms} ms from the last keystroke to Update`);
+        const bad = await afterReload(page, entry);
+        if (ms === null) bad.push('the gap from the last keystroke to Update could not be read');
+        else if (ms >= DEBOUNCE_MS) bad.push(`Update was pressed ${ms} ms after the last keystroke, 250 or more: the debounce would already have written the word`);
+        if (bad.length === 0) pass(`pen ${entry.label} keeps typing across Update`);
+        else for (const what of bad) fail(`pen ${entry.label} ${what}`);
+      } catch (error) {
+        fail(`pen ${entry.label} threw: ${error.message}`);
+      } finally {
+        await context.close().catch(() => {});
+      }
+    }
+  });
+}
+
+// The record pen with the drafts store's writes made to fail in the page: the press reloads nothing and
+// changes nothing, and with writes restored the second press reloads into build B with the typing kept.
+async function refusedWalk(distB) {
+  const entry = PENS.find((p) => p.label === 'record');
+  await twoBuilds('refused', distB, async ({ browser, base, swap }) => {
+    const { context, page } = await setupPen(browser, base, entry);
+    await swap();
+    await nudge(page);
+    await waitForUpdate(page, 15000);
+    await page.evaluate(() => {
+      const original = IDBObjectStore.prototype.put;
+      window.__walkPut = original;
+      IDBObjectStore.prototype.put = function (...args) {
+        if (this.name === 'drafts') throw new DOMException('the walk refuses this write', 'DataError');
+        return original.apply(this, args);
+      };
+    });
+    await typeAndPress(page, entry);
+    await page.waitForTimeout(3000);
+    const state = await page.evaluate((sel) => {
+      const update = document.querySelector('.shell__tools > button.sc-barbtn');
+      return { kept: window.__walkOld === true, value: document.querySelector(sel)?.value ?? null, update: Boolean(update), busy: update?.getAttribute('aria-busy') === 'true' };
+    }, entry.field);
+    const stored = (await readDrafts(page)).filter((r) => r.kind === entry.kind);
+    const word = PEN_WORD.trim();
+    const held = state.kept && (state.value ?? '').includes(PEN_LINE) && (state.value ?? '').endsWith(word) && state.update && !state.busy;
+    const refused = stored.length > 0 && stored.every((r) => !r.payload.includes(word));
+    check(held && refused, 'pen record refused write keeps the page', `${JSON.stringify(state)}, store holds the word: ${!refused}`);
+    await page.evaluate(() => {
+      IDBObjectStore.prototype.put = window.__walkPut;
+    });
+    await page.click('.shell__tools > button.sc-barbtn');
+    await reloadedWhere(page, isBuildB, BUILD_B_MARK);
+    const bad = await afterReload(page, entry);
+    if (bad.length === 0) pass('pen record refused write keeps the page and retries');
+    else for (const what of bad) fail(`pen record refused write retry ${what}`);
+    await context.close().catch(() => {});
+  });
+}
+
+// A genuine rebuild: a copy of app/ (no node_modules) with one line added to src/main.jsx, so the entry
+// script's hashed name changes, built to its own folder. The checkout's app/ is never edited.
+function buildRebuilt() {
+  const copy = path.join(SCRATCH, 'app-12g');
+  const out = path.join(SCRATCH, 'dist-12g');
+  rmSync(copy, { recursive: true, force: true });
+  rmSync(out, { recursive: true, force: true });
+  cpSync(APP, copy, { recursive: true, filter: (src) => !['node_modules', 'dist', '.vite'].includes(path.basename(src)) });
+  symlinkSync(path.join(APP, 'node_modules'), path.join(copy, 'node_modules'));
+  const mainPath = path.join(copy, 'src', 'main.jsx');
+  writeFileSync(mainPath, `${readFileSync(mainPath, 'utf8')}\nglobalThis.__walkRebuilt = 'pens-12g';\n`);
+  const built = spawnSync(process.execPath, [path.join(copy, 'node_modules', 'vite', 'bin', 'vite.js'), 'build', '--outDir', out, '--emptyOutDir'], { cwd: copy, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (built.status !== 0) throw new Error(`the rebuilt copy did not build: ${(built.stderr || built.stdout).split('\n').slice(-8).join(' | ')}`);
+  return out;
+}
+
+const entryScriptOf = (page) => page.evaluate(() => new URL(document.querySelector('script[type="module"][src*="/assets/"]').src).pathname);
+
+async function rebuiltWalk() {
+  const distG = buildRebuilt();
+  const wanted = readFileSync(path.join(distG, 'index.html'), 'utf8').match(/<script[^>]*type="module"[^>]*src="([^"]+)"/)?.[1];
+  const entry = PENS.find((p) => p.label === 'record');
+  await twoBuilds('rebuilt', distG, async ({ browser, base, swap }) => {
+    const { context, page } = await setupPen(browser, base, entry);
+    const oldEntry = await entryScriptOf(page);
+    await swap();
+    await typeAndPress(page, entry);
+    await reloadedWhere(page, (name) => document.querySelector('script[type="module"][src*="/assets/"]')?.getAttribute('src') === name, wanted);
+    const now = await entryScriptOf(page);
+    const bad = await afterReload(page, entry);
+    check(bad.length === 0 && now === wanted && now !== oldEntry, 'pen record keeps typing across a rebuilt Update', `${bad.join('; ')} entry script now ${now}, wanted ${wanted}, was ${oldEntry}`);
+    const cached = await page.evaluate(async () => {
+      const urls = [];
+      for (const name of await caches.keys()) for (const request of await (await caches.open(name)).keys()) urls.push(new URL(request.url).pathname);
+      return urls;
+    });
+    check(cached.length > 0 && !cached.includes(oldEntry) && cached.includes(now), 'rebuilt build removes the old entry script', `old ${oldEntry} still cached: ${cached.includes(oldEntry)}, ${cached.length} cached files`);
+    await context.close().catch(() => {});
+  });
+}
+
 const UPDATE_MODE = process.argv.includes('--update');
+const PENS_MODE = process.argv.some((a) => a === '--pens' || a.startsWith('--pens='));
 const isScript = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (isScript) {
   try {
-    if (UPDATE_MODE) {
+    if (PENS_MODE) {
+      const distB = makeBuildB('pens');
+      // --pens=<name> runs one of the three passes while a gap is being closed; --pens runs all three.
+      const only = process.argv.find((a) => a.startsWith('--pens='))?.slice('--pens='.length);
+      if (!only || only === 'pens') await pensWalk(distB);
+      if (!only || only === 'refused') await refusedWalk(distB);
+      if (!only || only === 'rebuilt') await rebuiltWalk();
+    } else if (UPDATE_MODE) {
       const distB = makeBuildB('walk');
       await updateEngine('webkit', webkit, {}, distB);
       await updateEngine('chrome', chromium, { channel: 'chrome' }, distB);

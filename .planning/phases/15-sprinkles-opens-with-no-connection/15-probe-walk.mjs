@@ -12,6 +12,9 @@
 //     Ping (twice) and Read manifest each answer, and Copy results copies or selects the results;
 //   - with the server stopped, one more Ping appends an error entry and keeps the first two.
 //
+// The files it stages (app/wrangler.spike.jsonc, app/spike/probe.html) were removed by plan 15-11, and this
+// file is kept as the record of the spike's local walk; without them it prints NOTE and exits 0.
+//
 // Usage from the repo root:
 //   PROBE_DIST=<scratch build> WRANGLER=<path to a wrangler binary> \
 //     node .planning/phases/15-sprinkles-opens-with-no-connection/15-probe-walk.mjs
@@ -24,12 +27,19 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { webkit } from '../../../app/node_modules/playwright-core/index.mjs';
-import { SPIKE_SITE } from '../../../app/scripts/deploy-spike.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '..', '..', '..');
 const APP = path.join(REPO_ROOT, 'app');
+
+// The spike's files are gone once plan 15-11 has run; say so before staging or importing anything.
+if (!existsSync(path.join(APP, 'wrangler.spike.jsonc')) || !existsSync(path.join(APP, 'spike', 'probe.html'))) {
+  console.log('NOTE spike files removed in plan 15-11');
+  process.exit(0);
+}
+
+const { webkit } = await import('../../../app/node_modules/playwright-core/index.mjs');
+const { SPIKE_SITE } = await import('../../../app/scripts/deploy-spike.mjs');
 
 if (!process.env.PROBE_DIST) {
   console.log('FAIL probe PROBE_DIST is not set: point it at a scratch build, never app/dist');

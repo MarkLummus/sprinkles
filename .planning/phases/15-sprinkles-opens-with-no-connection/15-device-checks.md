@@ -842,3 +842,32 @@ Expect: the ring on Places, Sprinkles, Update, Search, Import and Export in turn
 Expect: "Updating", then the page reloads and Update is gone.
 Pass: the line and the last word came back after Update, the second tab waited for its own press, and Tab reached Update.
 ```
+
+## 30. todo-spike-teardown
+
+- id: `todo-spike-teardown`
+- kind: `todo`
+- owner: `mark`
+- needs: `hands`
+- phase: `15`
+- title: Run: remove the spike host
+- where.label: Cloudflare dashboard, Terminal, and the iPad
+- source: Plan 15-11 Task 2, D-02 (the host is removed once the spikes are done). The spike rows check-spike-new-build, check-spike-update-after-run-out and check-spike-update-with-pen passed in your reading (15-SPIKE.md Runs). Steps 4 and 5 are the second-token version of your answer on decide-spike-token (second-token): your deploy token does not change. The iPhone never ran the spike's rows (phone work deferred), so step 6 names the iPad only. Claude has already removed the spike's code and checks the result from outside after you reply: the zone's nameservers for try.sprinkl.es, your readings of steps 1 to 5 and 7, and this Mac's own lookup. 15-SPIKE.md Teardown names the commit the spike can be restored from.
+
+detail:
+
+```text
+1. In Cloudflare, open Workers & Pages, then sprinkles-spike, then Settings, then Domains & Routes, and remove try.sprinkl.es.
+2. In sprinkles-spike's Settings, delete the Worker.
+3. In Zero Trust, open Access, then Applications, and delete Sprinkles spike.
+Expect: Sprinkles is still listed, with sprinkl.es only.
+4. In Manage Account, Account API Tokens, delete sprinkles-spike-deploy.
+Expect: sprinkles-deploy-sprinkl-es is still listed, with Individual Workers Editor on sprinkles and Workers Routes Write on sprinkl.es, nothing else.
+5. In Terminal, run: security delete-generic-password -s sprinkles-spike-cloudflare-api-token -a "$USER"
+Expect: a line saying the password was deleted.
+6. On the iPad, delete the Home Screen apps for Sprinkles spike and the probe (touch and hold the icon, then Delete). Delete only those icons. Do not remove sprinkl.es in Safari's Website Data: Safari files try.sprinkl.es under sprinkl.es, so removing it would erase your Sprinkles records on that device.
+7. In the sprinkl.es DNS records, search for "try".
+Expect: no record. If one is left, write its name and type here and leave it.
+8. Reply on this row.
+Pass: no spike piece is left, and sprinkl.es and its login are unchanged.
+```

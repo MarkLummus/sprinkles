@@ -306,27 +306,6 @@ describe('outsideTargets', () => {
     expect(targets.map((t) => t.url)).toContain(`https://${MAIN_HOST}/sw.js`);
     expect(targets.map((t) => t.url)).toContain(`https://${MAIN_HOST}/manifest.webmanifest`);
   });
-
-  it('with www false has no www target and keeps the rest', () => {
-    const targets = outsideTargets({ mainHost: MAIN_HOST, subdomain: 'acct', versionIds: ['abcdef01-0000'], assetPath: '/assets/a.js', www: false });
-    expect(targets.map((t) => t.kind)).toEqual(['main', 'main', 'main', 'main', 'main', 'main', 'http', 'other', 'other']);
-    expect(targets.some((t) => t.url.includes('www.'))).toBe(false);
-  });
-
-  it('with a workerName the workers.dev and version addresses name that Worker', () => {
-    const targets = outsideTargets({ mainHost: MAIN_HOST, subdomain: 'acct', versionIds: ['abcdef01-0000'], assetPath: undefined, workerName: 'sprinkles-spike' });
-    const other = targets.filter((t) => t.kind === 'other').map((t) => t.url);
-    expect(other).toEqual(['https://sprinkles-spike.acct.workers.dev/', 'https://abcdef01-sprinkles-spike.acct.workers.dev/']);
-  });
-
-  it('an extraPath is a main address after the standard paths and before the asset path', () => {
-    const targets = outsideTargets({ mainHost: MAIN_HOST, subdomain: null, versionIds: [], assetPath: '/assets/a.js', extraPaths: ['/assets/probe'] });
-    expect(targets.filter((t) => t.kind === 'main').map((t) => t.url)).toEqual([
-      `https://${MAIN_HOST}/`, `https://${MAIN_HOST}/notebook/x`, `https://${MAIN_HOST}/privacy`,
-      `https://${MAIN_HOST}/sw.js`, `https://${MAIN_HOST}/manifest.webmanifest`,
-      `https://${MAIN_HOST}/assets/probe`, `https://${MAIN_HOST}/assets/a.js`,
-    ]);
-  });
 });
 
 describe('versionIdsFrom', () => {

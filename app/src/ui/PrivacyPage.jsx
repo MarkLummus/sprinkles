@@ -10,6 +10,11 @@
 // the first answer is awaited the block is left out of the markup. Arriving at /privacy#what-stays,
 // on first load or by a hash change while the page is open, scrolls that section heading to the top
 // under the bar and focuses it (decision 43); arriving without the hash focuses the Page title (decision 30).
+//
+// Phase 15 (OFFL-03, D-11, D-12, D-16, sketch 020): in a Safari tab on the iPad or iPhone, and nowhere else,
+// the Home Screen advice follows the storage line: a titled block, then Steps, then a closing paragraph and the
+// sentence on clearing website data. Words are the record's (ADVICE below); below 724 on the iPad the narrow-window
+// sentence stands before the steps, because the bar leaves out Export and Import there (shell.css).
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { useLocation } from 'react-router';
 import { ReadingLayout } from './library/ReadingLayout.jsx';
@@ -19,7 +24,8 @@ import { ResultLine } from './library/ResultLine.jsx';
 import { TextLink } from './library/TextLink.jsx';
 import { Steps, Step } from './library/Steps.jsx';
 import { subscribeKeptAnswer, keptAnswerSnapshot, storageLineState } from '../offline/persistence.js';
-import { readDevice, isSafariTab } from '../offline/safariTab.js';
+import { readDevice, isSafariTab, isIosSafariTab, iosDevice } from '../offline/safariTab.js';
+import { useBelow724 } from './useBelowDesktop.js';
 
 // Sketch 020's README table, the words that ship (D-09, D-14), keyed by storageLineState.
 const KEPT_WORDS = {
@@ -31,12 +37,46 @@ const KEPT_WORDS = {
   'no-answer': "No answer. This browser does not say whether it will keep Sprinkles' copy.",
 };
 
+// The Home Screen advice's words, copied character for character from the json between the words-that-ship
+// markers in 15-SPIKE.md: Mark's answer to decision 12 (decide-home-screen-advice, option advise, resolved
+// 2026-12-06T23:58:40Z), who wrote no change, so row 14's proposed sentences ship as proposed. D-16: the iPhone
+// keeps the Add to Home Screen step only. Every lead keeps its full stop: Steps adds no punctuation. A null
+// closing, clearing or narrow is left out of the markup.
+const ADVICE = {
+  ipad: {
+    title: "Add Sprinkles to Home Screen",
+    sentence: "A Home Screen app is not cleared after a week without use. It starts with its own copy, holding only the recipes Sprinkles comes with, so bring yours across with a file.",
+    steps: [
+      { lead: "Export.", text: "In this Safari tab, tap Export in the bar." },
+      { lead: "Add to Home Screen.", text: "Tap Share, then View More, then Add to Home Screen. Turn on Open as Web App, then tap Add." },
+      { lead: "Import.", text: "Open Sprinkles from the Home Screen, tap Import in the bar, and choose the file you exported." },
+    ],
+    closing: "The Home Screen app and this tab keep separate copies: what you save in one does not show in the other.",
+    clearing: "If you clear Sprinkles' website data in Safari's settings, this tab's copy goes with it, and Sprinkles needs a connection to open again.",
+    narrow: "In a narrow window the bar leaves out Export and Import. Make this window wider first.",
+  },
+  iphone: {
+    title: "Add Sprinkles to Home Screen",
+    sentence: "A Home Screen app is not cleared after a week without use. It starts with its own copy, holding only the recipes Sprinkles comes with, and this tab keeps its own.",
+    steps: [
+      { lead: "Add to Home Screen.", text: "Tap the Page Menu button, then Share. Scroll down and tap Add to Home Screen. Turn on Open as Web App, then tap Add." },
+    ],
+    closing: null,
+    clearing: "If you clear Sprinkles' website data in Safari's settings, this tab's copy goes with it, and Sprinkles needs a connection to open again.",
+    narrow: null,
+  },
+};
+
 export function PrivacyPage() {
   const titleRef = useRef(null);
   const staysRef = useRef(null);
   const { hash } = useLocation();
   const answer = useSyncExternalStore(subscribeKeptAnswer, keptAnswerSnapshot);
-  const state = storageLineState(answer, isSafariTab(readDevice()));
+  const device = readDevice();
+  const state = storageLineState(answer, isSafariTab(device));
+  const advice = isIosSafariTab(device) ? ADVICE[iosDevice(device)] : null;
+  // A hook, so called whether or not the advice shows; only the iPad's words carry a narrow-window sentence.
+  const below724 = useBelow724();
   useEffect(() => {
     const heading = hash === '#what-stays' ? staysRef.current : null;
     if (!heading) {
@@ -85,6 +125,23 @@ export function PrivacyPage() {
       <ResultLine variant="advice" title="Kept on this device?">
         {state ? KEPT_WORDS[state] : null}
       </ResultLine>
+      {advice ? (
+        <>
+          <ResultLine variant="advice" title={advice.title}>
+            {advice.sentence}
+          </ResultLine>
+          {below724 && advice.narrow ? <Body>{advice.narrow}</Body> : null}
+          <Steps>
+            {advice.steps.map(({ lead, text }) => (
+              <Step key={lead} lead={lead}>
+                {text}
+              </Step>
+            ))}
+          </Steps>
+          {advice.closing ? <Body>{advice.closing}</Body> : null}
+          {advice.clearing ? <Body>{advice.clearing}</Body> : null}
+        </>
+      ) : null}
       <Heading kind="section">Where it is kept</Heading>
       <Body>
         On each device, in the browser's own storage.

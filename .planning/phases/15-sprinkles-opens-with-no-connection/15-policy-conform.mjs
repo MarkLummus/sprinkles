@@ -6,7 +6,9 @@
 // engine is the iPad: every result here is device-unverified until plan 15-10's rows.
 //
 // From plan 15-08 on this is the check for the policy page; Phase 14's 14-policy-conform.mjs compared
-// /privacy with sketch 019, which has no storage line. Plan 15-09 adds the Home Screen advice to this file.
+// /privacy with sketch 019, which has no storage line. Plan 15-09 adds the Home Screen advice to this file:
+// the advice on the policy page against R3_Privacy, and Home's foot line against R3_Home
+// (home-advice-line.html, the second board, read here as HOME_BOARD).
 //
 // Usage from the repo root:
 //   PROBE_DIST=<scratch build> node .planning/phases/15-sprinkles-opens-with-no-connection/15-policy-conform.mjs [--selftest]
@@ -28,6 +30,22 @@
 // The storage line is measured only once it has rendered: the ready barrier waits for the block's title, so
 // an answer that settles a frame late is never measured as absent.
 //
+// Plan 15-09 adds, per engine, under the iPad Safari tab's user agent:
+//   4. The Home Screen advice, first bringing the board to the words Mark's answer to decision 12 recorded
+//      (the json between the words-that-ship markers in 15-SPIKE.md), as 14-policy-conform.mjs brings its board
+//      to D-22 and D-24: each advice element whose recorded text differs from the board's is replaced in the
+//      board's DOM (NOTE board word <element> replaced by the recorded words), and the sentence on clearing
+//      website data, which the board does not draw, is inserted after the closing paragraph (NOTE board
+//      clearing paragraph inserted); a difference the board has no element for is a FAIL. All of that is done
+//      before anything is measured, so the index walk and every later offset compare like for like. Then the
+//      advice block, its Steps, its closing paragraph and the clearing paragraph are compared element by
+//      element (PASS advice <element> <property>), with the 20px above the block (decision 42) and the next
+//      heading's offset. The narrow-window sentence is not drawn: it is checked by its words and its place at
+//      700 and at 724 and 1366 wide (PASS advice narrow ...).
+//   5. Home's foot with the line (home-advice-line.html's Rest cell, and the page stage's foot rule): the
+//      second link's box, words, face and colour, and the 20px between the two links' letters (PASS home line
+//      <property>); a click on it arriving at /privacy#what-stays (PASS home line arrives).
+//
 // Output lines: PASS storage <state> <property> (<engine>); PASS arrival focused|under the bar|ring
 // (<engine>); PASS arrival by hash change (<engine>); PASS selftest; FAIL ...; the last line is
 // CONFORM PASS <n> elements, else CONFORM FAIL <m> lines. The self-test's own failing line is printed with a
@@ -35,7 +53,7 @@
 // started; the app is served on an ephemeral 127.0.0.1 port by 08-walk-server.mjs; every request to another
 // origin is aborted; no service worker runs.
 import { startServers } from '../../milestones/v2.0-phases/08-split-the-recipe-page-along-its-jobs/08-walk-server.mjs';
-import { existsSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -88,7 +106,27 @@ const UNDER_BAR_MIN = -0.5;
 const UNDER_BAR_MAX = 2;
 
 const BOARD = path.join(REPO_ROOT, '.planning/sketches/020-offline-shell/policy-storage-and-advice.html');
+const HOME_BOARD = path.join(REPO_ROOT, '.planning/sketches/020-offline-shell/home-advice-line.html');
 const BOARD_FRAME_WIDTH = 900;
+
+// The words that ship, read from the json between the words-that-ship markers in 15-SPIKE.md (Mark's answer to
+// decision 12). Read here, never copied: the board is brought to these words before it is measured.
+const SPIKE_RECORD = path.join(HERE, '15-SPIKE.md');
+const between = (text, from, to) => {
+  const a = text.indexOf(from);
+  if (a < 0) return null;
+  const b = text.indexOf(to, a + from.length);
+  return b < 0 ? null : text.slice(a + from.length, b);
+};
+const recordedWords = () => {
+  const block = between(readFileSync(SPIKE_RECORD, 'utf8'), '<!-- words-that-ship:start -->', '<!-- words-that-ship:end -->');
+  const fence = String.fromCharCode(96).repeat(3);
+  const json = block === null ? null : between(block, `${fence}json`, fence);
+  if (json === null) throw new Error('15-SPIKE.md holds no json block between the words-that-ship markers');
+  return JSON.parse(json);
+};
+const WORDS = recordedWords();
+const IPAD_WORDS = WORDS.ipad;
 
 // The spike's own user agent for the iPad's Safari tab (15-SPIKE.md, check-spike-ipad-tab): a Mac's words,
 // five touch points, Apple's vendor.
@@ -196,6 +234,202 @@ const MEASURE_HEADING = (rootSelector) => {
   };
 };
 
+// Bring the board's advice to the recorded words (plan 15-09). Runs in the board's page stage, before any
+// measuring. Replaces only the advice elements whose text differs, inserts the clearing paragraph after the
+// closing paragraph, and returns { notes } (what changed) or { fail } (a recorded difference the board has no
+// element for). The board is the iPad's, so only the iPad's words are applied.
+const PREPARE_BOARD = (rec) => {
+  const root = document.querySelector('[data-measure="privacy"] .sc-read');
+  if (!root) return { fail: 'no [data-measure="privacy"] .sc-read in the board' };
+  const norm = (text) => (text ?? '').replace(/\s+/g, ' ').trim();
+  const blocks = [...root.querySelectorAll(':scope > div.sc-advice')];
+  if (blocks.length !== 2) return { fail: `the board's page stage holds ${blocks.length} div.sc-advice, not 2` };
+  const advice = blocks[1];
+  const title = advice.querySelector(':scope > h3.sc-h3');
+  const sentence = advice.querySelector(':scope > p.sc-body');
+  const ol = advice.nextElementSibling;
+  if (!title || !sentence || !ol || !ol.matches('ol.sc-steps')) return { fail: 'the board advice is not a titled block followed by Steps' };
+  const notes = [];
+  if (norm(title.textContent) !== rec.title) {
+    title.textContent = rec.title;
+    notes.push('title');
+  }
+  if (norm(sentence.textContent) !== rec.sentence) {
+    sentence.textContent = rec.sentence;
+    notes.push('sentence');
+  }
+  const lis = [...ol.querySelectorAll(':scope > li.sc-step')];
+  if (lis.length !== rec.steps.length) {
+    return { fail: `the board has ${lis.length} steps and the record ${rec.steps.length}: no board element for the difference` };
+  }
+  for (let i = 0; i < lis.length; i += 1) {
+    const lead = lis[i].querySelector('span.sc-step__lead');
+    const words = lis[i].querySelector(':scope > p.sc-body');
+    const tail = lead?.nextSibling;
+    if (!lead || !words || !tail || tail.nodeType !== 3) return { fail: `board step ${i + 1} is not a lead span and its words` };
+    if (norm(lead.textContent) !== rec.steps[i].lead) {
+      lead.textContent = rec.steps[i].lead;
+      notes.push(`step ${i + 1} lead`);
+    }
+    if (norm(tail.textContent) !== rec.steps[i].text) {
+      tail.textContent = ` ${rec.steps[i].text}`;
+      notes.push(`step ${i + 1} text`);
+    }
+  }
+  const closing = ol.nextElementSibling;
+  if (rec.closing === null) {
+    if (closing && closing.matches('p.sc-body')) return { fail: 'the record has no closing sentence and the board draws one: no way to bring the board to it' };
+  } else {
+    if (!closing || !closing.matches('p.sc-body')) return { fail: 'the record has a closing sentence and the board has no paragraph after the steps' };
+    if (norm(closing.textContent) !== rec.closing) {
+      closing.textContent = rec.closing;
+      notes.push('closing');
+    }
+  }
+  if (rec.clearing !== null) {
+    const after = rec.closing === null ? ol : closing;
+    const p = document.createElement('p');
+    p.className = 'sc-body';
+    p.textContent = rec.clearing;
+    after.after(p);
+    notes.push('clearing paragraph inserted');
+  }
+  return { notes };
+};
+
+// The advice block and what follows it, down to the next section heading: one record per element, so the
+// board's and the app's compare index by index. The page stage's first div.sc-advice is the storage line.
+const MEASURE_ADVICE = (rootSelector) => {
+  const root = document.querySelector(rootSelector);
+  if (!root) return { error: `no ${rootSelector}` };
+  const norm = (text) => (text ?? '').replace(/\s+/g, ' ').trim();
+  const blocks = [...root.querySelectorAll(':scope > div.sc-advice')];
+  if (blocks.length !== 2) return { error: `expected 2 div.sc-advice (the storage line, the advice), found ${blocks.length}` };
+  const advice = blocks[1];
+  const rect = (el) => el.getBoundingClientRect();
+  const NAMES = ['font-family', 'font-size', 'font-weight', 'line-height', 'letter-spacing', 'color', 'margin-top', 'text-decoration-line'];
+  const read = (el) => {
+    const cs = getComputedStyle(el);
+    const out = {};
+    for (const name of NAMES) out[name] = cs.getPropertyValue(name);
+    return out;
+  };
+  const items = [];
+  const push = (key, el, prev, extra = {}) => {
+    const r = rect(el);
+    items.push({
+      key,
+      tag: `${el.tagName}.${[...el.classList].join('.')}`,
+      text: norm(el.textContent),
+      width: r.width,
+      height: r.height,
+      gapAbove: prev ? r.top - rect(prev).bottom : null,
+      props: read(el),
+      ...extra,
+    });
+  };
+  const title = advice.querySelector(':scope > h3.sc-h3');
+  const words = advice.querySelector(':scope > p.sc-body');
+  if (!title || !words || advice.children.length !== 2) return { error: 'the advice is not one h3.sc-h3 over one p.sc-body' };
+  push('block', advice, blocks[0]);
+  push('block title', title, null);
+  push('block sentence', words, title);
+  let prev = advice;
+  let el = advice.nextElementSibling;
+  const after = ['closing', 'clearing'];
+  let n = 0;
+  while (el && !el.matches('h2')) {
+    if (el.matches('ol.sc-steps')) {
+      push('steps', el, prev, { role: el.getAttribute('role') });
+      let prevLi = null;
+      [...el.querySelectorAll(':scope > li.sc-step')].forEach((li, i) => {
+        const num = li.querySelector(':scope > span.sc-step__n');
+        const lead = li.querySelector('span.sc-step__lead');
+        const p = li.querySelector(':scope > p.sc-body');
+        push(`step ${i + 1}`, li, prevLi);
+        push(`step ${i + 1} number`, num, null, { left: rect(num).left - rect(li).left, top: rect(num).top - rect(li).top });
+        push(`step ${i + 1} lead`, lead, null, { left: rect(lead).left - rect(p).left });
+        push(`step ${i + 1} words`, p, null, { left: rect(p).left - rect(li).left, top: rect(p).top - rect(li).top });
+        prevLi = li;
+      });
+    } else if (el.matches('p.sc-body')) {
+      push(after[n] ?? `paragraph ${n + 1}`, el, prev);
+      n += 1;
+    } else {
+      return { error: `unexpected ${el.tagName}.${el.className} between the advice and the next heading` };
+    }
+    prev = el;
+    el = el.nextElementSibling;
+  }
+  if (!el) return { error: 'no section heading after the advice' };
+  const stays = [...root.querySelectorAll('h2.sc-h2')].find((h) => norm(h.textContent) === 'What stays on this device');
+  push('next heading', el, prev, { offsetFromStays: stays ? rect(el).top - rect(stays).top : null });
+  return { items };
+};
+
+// Where the narrow-window sentence stands, at the app's current width: the Body directly after the advice
+// block when it is followed by the Steps, with its words.
+const MEASURE_NARROW = () => {
+  const root = document.querySelector('.sc-read');
+  const norm = (text) => (text ?? '').replace(/\s+/g, ' ').trim();
+  const blocks = root ? [...root.querySelectorAll(':scope > div.sc-advice')] : [];
+  if (blocks.length < 2) return { error: 'no advice block' };
+  const next = blocks[1].nextElementSibling;
+  if (next && next.matches('p.sc-body') && next.nextElementSibling?.matches('ol.sc-steps')) {
+    return { words: norm(next.textContent), beforeSteps: true, width: window.innerWidth };
+  }
+  return { words: null, beforeSteps: false, width: window.innerWidth, nextIsSteps: Boolean(next?.matches('ol.sc-steps')) };
+};
+
+// Home's foot: the paragraph's box and flex rule, and each link's box (relative to the paragraph), words,
+// face, colour and ring. Run on the board's cell and on the app alike.
+const MEASURE_FOOT = (selector) => {
+  const p = document.querySelector(selector);
+  if (!p) return { error: `no ${selector}` };
+  const norm = (text) => (text ?? '').replace(/\s+/g, ' ').trim();
+  const cs = getComputedStyle(p);
+  const pr = p.getBoundingClientRect();
+  const NAMES = [
+    'display', 'font-family', 'font-size', 'font-weight', 'line-height', 'letter-spacing', 'color',
+    'text-decoration-line', 'text-decoration-thickness', 'text-underline-offset',
+    'outline-style', 'outline-width', 'outline-color', 'outline-offset', 'border-top-left-radius',
+    'padding-left', 'padding-right', 'margin-left', 'margin-right',
+  ];
+  const links = [...p.querySelectorAll(':scope > a')].map((a) => {
+    const r = a.getBoundingClientRect();
+    const c = getComputedStyle(a);
+    const props = {};
+    for (const name of NAMES) props[name] = c.getPropertyValue(name);
+    const after = getComputedStyle(a, '::after');
+    return {
+      text: norm(a.textContent),
+      href: a.getAttribute('href'),
+      tabindex: a.getAttribute('tabindex'),
+      left: r.left - pr.left,
+      right: r.right - pr.left,
+      top: r.top - pr.top,
+      width: r.width,
+      height: r.height,
+      props,
+      hit: { width: parseFloat(after.width), height: parseFloat(after.height) },
+    };
+  });
+  return {
+    p: {
+      height: pr.height,
+      display: cs.display,
+      flexWrap: cs.getPropertyValue('flex-wrap'),
+      columnGap: cs.getPropertyValue('column-gap'),
+      rowGap: cs.getPropertyValue('row-gap'),
+      marginTop: cs.marginTop,
+      marginRight: cs.marginRight,
+      marginBottom: cs.marginBottom,
+      marginLeft: cs.marginLeft,
+    },
+    links,
+  };
+};
+
 // ---------------------------------------------------------------------------
 // Comparison (Node side)
 // ---------------------------------------------------------------------------
@@ -244,6 +478,81 @@ function compareRing(board, app) {
   return rows;
 }
 
+// The advice, element by element: one row per property, named `<element> <property>` (the lines after
+// "PASS advice ").
+function compareAdvice(board, app) {
+  const rows = [];
+  if (board.items.length !== app.items.length) {
+    rows.push(['element count', false, `board=${board.items.map((i) => i.key).join(', ')} app=${app.items.map((i) => i.key).join(', ')}`]);
+    return rows;
+  }
+  board.items.forEach((b, i) => {
+    const a = app.items[i];
+    const k = b.key;
+    if (b.key !== a.key) {
+      rows.push([`${k} order`, false, `board has "${b.key}" where the app has "${a.key}"`]);
+      return;
+    }
+    rows.push([`${k} element`, b.tag === a.tag, `board=${b.tag} app=${a.tag}`]);
+    rows.push([`${k} text`, b.text === a.text, `board="${b.text}" app="${a.text}"`]);
+    rows.push([`${k} width`, near(b.width, a.width), `board=${b.width.toFixed(2)} app=${a.width.toFixed(2)}`]);
+    rows.push([`${k} height`, near(b.height, a.height), `board=${b.height.toFixed(2)} app=${a.height.toFixed(2)}`]);
+    if (b.gapAbove !== null) rows.push([`${k} gap above`, near(b.gapAbove, a.gapAbove), `board=${b.gapAbove.toFixed(2)} app=${a.gapAbove?.toFixed?.(2)}`]);
+    for (const name of ['left', 'top', 'offsetFromStays']) {
+      if (b[name] !== undefined && b[name] !== null) rows.push([`${k} ${name}`, near(b[name], a[name]), `board=${b[name].toFixed(2)} app=${a[name]?.toFixed?.(2)}`]);
+    }
+    if (b.role !== undefined) rows.push([`${k} role`, b.role === a.role, `board=${b.role} app=${a.role}`]);
+    for (const name of Object.keys(b.props)) rows.push([`${k} ${name}`, sameValue(b.props[name], a.props[name]), `board=${b.props[name]} app=${a.props[name]}`]);
+  });
+  return rows;
+}
+
+// One Home link, board against app: its words, box (relative to the paragraph), face, colour, ring and the
+// unseen hit area behind it. Rows are named `<name> <property>`.
+function compareLink(name, b, a) {
+  const rows = [];
+  if (!b || !a) return [[`${name} present`, false, `board=${Boolean(b)} app=${Boolean(a)}`]];
+  rows.push([`${name} text`, b.text === a.text, `board="${b.text}" app="${a.text}"`]);
+  rows.push([`${name} href`, b.href === a.href, `board=${b.href} app=${a.href}`]);
+  rows.push([`${name} tabindex`, b.tabindex === a.tabindex, `board=${b.tabindex} app=${a.tabindex}`]);
+  for (const key of ['left', 'top', 'width', 'height']) rows.push([`${name} ${key}`, near(b[key], a[key]), `board=${b[key].toFixed(2)} app=${a[key].toFixed(2)}`]);
+  for (const key of Object.keys(b.props)) rows.push([`${name} ${key}`, sameValue(b.props[key], a.props[key]), `board=${b.props[key]} app=${a.props[key]}`]);
+  rows.push([`${name} hit area height`, near(b.hit.height, a.hit.height) && a.hit.height >= 44 - LENGTH_TOLERANCE, `board=${b.hit.height} app=${a.hit.height} (at least 44)`]);
+  rows.push([`${name} hit area width`, near(b.hit.width, a.hit.width), `board=${b.hit.width} app=${a.hit.width}`]);
+  return rows;
+}
+
+// The two links together: the 20px between their letters (the link's own 4px of room on each side
+// included) and the hit areas not meeting, board against app.
+function compareTwoLinks(board, app) {
+  const rows = [];
+  const letters = (foot) => {
+    const [one, two] = foot.links;
+    const pad = (link, side) => parseFloat(link.props[`padding-${side}`]);
+    return two.left + pad(two, 'left') - (one.right - pad(one, 'right'));
+  };
+  const hits = (foot) => {
+    const [one, two] = foot.links;
+    return two.left + two.width / 2 - two.hit.width / 2 - (one.left + one.width / 2 + one.hit.width / 2);
+  };
+  const bl = letters(board);
+  const al = letters(app);
+  rows.push(['line letters gap', near(bl, al) && near(al, 20), `board=${bl.toFixed(2)} app=${al.toFixed(2)} (20 drawn)`]);
+  const bh = hits(board);
+  const ah = hits(app);
+  rows.push(['line hit areas do not meet', near(bh, ah) && ah > 0, `board=${bh.toFixed(2)} app=${ah.toFixed(2)} (gap, above 0)`]);
+  return rows;
+}
+
+// The foot paragraph's own rule: the flex row with its gaps, margin kept.
+function compareFootRule(board, app) {
+  const rows = [];
+  for (const key of ['display', 'flexWrap', 'columnGap', 'rowGap', 'marginTop', 'marginRight', 'marginBottom', 'marginLeft']) {
+    rows.push([`line rule ${key}`, sameValue(board.p[key], app.p[key]), `board=${board.p[key]} app=${app.p[key]}`]);
+  }
+  return rows;
+}
+
 // ---------------------------------------------------------------------------
 // One engine: the whole check
 // ---------------------------------------------------------------------------
@@ -270,12 +579,13 @@ async function checkEngine(engineName, launcher, launchOptions, servers) {
   // 14-policy-conform.mjs's condition (the page's root present, the boot line gone, fonts ready, two frames),
   // and then, for a page that shows the storage line, the block's own title: a storage answer that settles a
   // frame late is never measured as absent.
-  async function barrier(page, url, { appSelector, needsAdvice }) {
+  async function barrier(page, url, { appSelector, needsAdvice, gone = null }) {
     try {
       if (appSelector) {
         await page.waitForFunction(
-          (selector) => document.querySelector(selector) && !document.querySelector('.app-boot'),
-          appSelector,
+          ([selector, goneSelector]) =>
+            document.querySelector(selector) && !document.querySelector('.app-boot') && !(goneSelector && document.querySelector(goneSelector)),
+          [appSelector, gone],
           { timeout: 15000 },
         );
       }
@@ -295,10 +605,11 @@ async function checkEngine(engineName, launcher, launchOptions, servers) {
 
   // The init script that stands in for the browser. It runs before any of the app's scripts. `persisted`
   // answers a frame or two late on purpose, so the barrier above is what holds the measuring back.
-  const standIn = ({ storage, safari, ua }) => {
+  const standIn = ({ storage, safari, ua, touch, standalone }) => {
     const define = (name, value) => Object.defineProperty(navigator, name, { get: () => value, configurable: true });
     define('platform', 'MacIntel');
-    define('maxTouchPoints', 5);
+    define('maxTouchPoints', touch);
+    define('standalone', standalone);
     define('vendor', safari ? 'Apple Computer, Inc.' : 'Google Inc.');
     define('userAgent', ua);
     let stood;
@@ -312,12 +623,19 @@ async function checkEngine(engineName, launcher, launchOptions, servers) {
     define('storage', stood);
   };
 
-  async function openApp(route, { storage, safari, appSelector = '.sc-read', needsAdvice = true }) {
+  // touch 5 and not standalone is the iPad; touch 0 is the Mac; standalone is a Home Screen app. `width`
+  // sets the window's width before the app loads (the narrow-window sentence); `gone` is a selector that
+  // must have left the page before measuring (Home's loading line).
+  async function openApp(
+    route,
+    { storage, safari, appSelector = '.sc-read', needsAdvice = true, touch = 5, standalone = false, width = null, gone = null },
+  ) {
     const url = `${servers.appUrl}${route}`;
     const page = await context.newPage();
-    await page.addInitScript(standIn, { storage, safari, ua: safari ? IPAD_SAFARI_UA : CHROME_UA });
+    if (width !== null) await page.setViewportSize({ width, height: VIEWPORT.height });
+    await page.addInitScript(standIn, { storage, safari, ua: safari ? IPAD_SAFARI_UA : CHROME_UA, touch, standalone });
     await page.goto(url, { waitUntil: 'load' });
-    await barrier(page, url, { appSelector, needsAdvice });
+    await barrier(page, url, { appSelector, needsAdvice, gone });
     return page;
   }
 
@@ -359,6 +677,26 @@ async function checkEngine(engineName, launcher, launchOptions, servers) {
   const boardFocused = await boardPage.evaluate(MEASURE_HEADING, '[data-measure="privacy"] .sc-read');
   if (boardFocused && boardFocused.props['outline-style'] === 'none') {
     out(tag('FAIL board: the stage heading carries no focus ring, so there is no ring to compare'));
+  }
+  // The advice (plan 15-09): the board is brought to the recorded words first, each change with a NOTE line, and
+  // only then measured, so every element compares like for like.
+  const noteLines = (notes) => {
+    for (const note of notes) {
+      if (note === 'clearing paragraph inserted') console.log(tag('NOTE board clearing paragraph inserted'));
+      else console.log(tag(`NOTE board word ${note} replaced by the recorded words`));
+    }
+  };
+  let boardAdvice = null;
+  {
+    const prepared = await boardPage.evaluate(PREPARE_BOARD, IPAD_WORDS);
+    if (prepared.fail) out(tag(`FAIL board advice: ${prepared.fail}`));
+    else {
+      noteLines(prepared.notes);
+      await frames(boardPage);
+      const measured = await boardPage.evaluate(MEASURE_ADVICE, '[data-measure="privacy"] .sc-read');
+      if (measured.error) out(tag(`FAIL board advice: ${measured.error}`));
+      else boardAdvice = measured;
+    }
   }
   await boardPage.close();
 
@@ -463,6 +801,117 @@ async function checkEngine(engineName, launcher, launchOptions, servers) {
     await page.close();
   }
 
+  // ---- 4. the Home Screen advice, in a Safari tab on the iPad ----
+  const report = (prefix, rows) => {
+    for (const [name, ok, detail] of rows) {
+      if (ok) pass(tag(`PASS ${prefix} ${name}`));
+      else out(tag(`FAIL ${prefix} ${name}: ${detail}`));
+    }
+  };
+  {
+    const page = await openApp('/privacy', { storage: 'refused', safari: true });
+    const app = await page.evaluate(MEASURE_ADVICE, '.sc-read');
+    if (!boardAdvice) out(tag('FAIL advice: the board was not measured'));
+    else if (app.error) out(tag(`FAIL advice: app ${app.error}`));
+    else {
+      report('advice', compareAdvice(boardAdvice, app));
+      const block = app.items.find((item) => item.key === 'block');
+      if (near(block.gapAbove, 20)) pass(tag('PASS advice 20px above the advice block (decision 42)'));
+      else out(tag(`FAIL advice 20px above the advice block: ${block.gapAbove}`));
+      const heard = app.items.filter((item) => item.key.endsWith(' lead')).map((item) => item.text);
+      const wanted = IPAD_WORDS.steps.map((step) => step.lead);
+      if (JSON.stringify(heard) === JSON.stringify(wanted)) pass(tag('PASS advice step leads keep their full stops'));
+      else out(tag(`FAIL advice step leads: ${JSON.stringify(heard)} is not ${JSON.stringify(wanted)}`));
+    }
+    await page.close();
+  }
+
+  // ---- 4b. the narrow-window sentence: its words and its place, not a box (the board does not draw it) ----
+  {
+    const seen = {};
+    for (const width of [700, 724, VIEWPORT.width]) {
+      const page = await openApp('/privacy', { storage: 'refused', safari: true, width });
+      seen[width] = await page.evaluate(MEASURE_NARROW);
+      await page.close();
+    }
+    const narrow = IPAD_WORDS.narrow;
+    if (narrow === null) {
+      const none = Object.values(seen).every((m) => !m.error && !m.beforeSteps && m.nextIsSteps);
+      if (none) pass(tag('PASS advice narrow left out at every width (narrow is null)'));
+      else out(tag(`FAIL advice narrow left out: ${JSON.stringify(seen)}`));
+    } else {
+      const below = seen[700];
+      if (below && !below.error && below.beforeSteps && below.words === narrow) pass(tag('PASS advice narrow shows below 724'));
+      else out(tag(`FAIL advice narrow shows below 724: ${JSON.stringify(below)}`));
+      const above = [seen[724], seen[VIEWPORT.width]];
+      if (above.every((m) => m && !m.error && !m.beforeSteps && m.nextIsSteps)) pass(tag('PASS advice narrow absent at 724 and above'));
+      else out(tag(`FAIL advice narrow absent at 724 and above: ${JSON.stringify(above)}`));
+    }
+  }
+
+  // ---- 5. Home's foot with the line, against home-advice-line.html ----
+  const homeBoardUrl = pathToFileURL(HOME_BOARD).href;
+  const homeBoardPage = await context.newPage();
+  await homeBoardPage.goto(homeBoardUrl, { waitUntil: 'load' });
+  await barrier(homeBoardPage, homeBoardUrl, { appSelector: null, needsAdvice: false });
+  const boardCell = async (label) => {
+    const marked = await homeBoardPage.evaluate((wanted) => {
+      for (const old of document.querySelectorAll('[data-conform-foot]')) old.removeAttribute('data-conform-foot');
+      const cell = [...document.querySelectorAll('div.lb-row div.lb-cell')].find((c) => c.querySelector('.lb-tag')?.textContent.trim() === wanted);
+      const foot = cell?.querySelector('p.home__foot');
+      if (!foot) return false;
+      foot.setAttribute('data-conform-foot', 'y');
+      return true;
+    }, label);
+    if (!marked) return { error: `no board cell tagged "${label}"` };
+    return homeBoardPage.evaluate(MEASURE_FOOT, '[data-conform-foot]');
+  };
+  const boardFootRest = await boardCell('Rest');
+  const boardFootStage = await homeBoardPage.evaluate(MEASURE_FOOT, '[data-measure="home"] p.home__foot');
+  await homeBoardPage.close();
+
+  {
+    const page = await openApp('/', { storage: 'refused', safari: true, appSelector: '.home__foot', needsAdvice: false, gone: '.home__loading' });
+    const foot = await page.evaluate(MEASURE_FOOT, '.home__foot');
+    if (boardFootRest.error) out(tag(`FAIL home line: board ${boardFootRest.error}`));
+    else if (boardFootStage.error) out(tag(`FAIL home line: board ${boardFootStage.error}`));
+    else if (foot.error) out(tag(`FAIL home line: app ${foot.error}`));
+    else if (boardFootRest.links.length !== 2 || foot.links.length !== 2) {
+      out(tag(`FAIL home line: ${boardFootRest.links.length} links on the board, ${foot.links.length} in the app, wanted 2`));
+    } else {
+      report('home', compareLink('policy link', boardFootRest.links[0], foot.links[0]));
+      report('home', compareLink('line', boardFootRest.links[1], foot.links[1]));
+      report('home', compareTwoLinks(boardFootRest, foot));
+      report('home', compareFootRule(boardFootStage, foot));
+      if (near(boardFootRest.p.height, foot.p.height)) pass(tag('PASS home line foot height'));
+      else out(tag(`FAIL home line foot height: board=${boardFootRest.p.height} app=${foot.p.height}`));
+    }
+    // A click on the line arrives at /privacy#what-stays with the section heading focused.
+    await page.click('.home__foot a[href="/privacy#what-stays"]');
+    const arrived = await page
+      .waitForFunction(
+        () => location.pathname === '/privacy' && location.hash === '#what-stays' && document.activeElement?.id === 'what-stays',
+        null,
+        { timeout: 5000 },
+      )
+      .then(
+        () => true,
+        () => false,
+      );
+    if (arrived) {
+      const state = await page.evaluate(() => ({
+        heading: document.activeElement.textContent.trim(),
+        advice: [...document.querySelectorAll('.sc-read .sc-advice .sc-h3')].map((h) => h.textContent.trim()),
+      }));
+      if (state.heading === HEADING && state.advice.includes(IPAD_WORDS.title)) pass(tag('PASS home line arrives'));
+      else out(tag(`FAIL home line arrives: heading "${state.heading}", blocks ${JSON.stringify(state.advice)}`));
+    } else {
+      const where = await page.evaluate(() => `${location.pathname}${location.hash} on ${document.activeElement?.tagName}#${document.activeElement?.id}`);
+      out(tag(`FAIL home line arrives: ${where}`));
+    }
+    await page.close();
+  }
+
   // ---- the self-test ----
   if (SELFTEST && selftestApp) {
     const { page, board } = selftestApp;
@@ -480,6 +929,42 @@ async function checkEngine(engineName, launcher, launchOptions, servers) {
       out(tag("FAIL selftest: a changed sentence colour was not reported"));
     }
     await page.close();
+  }
+
+  // The board's substitution, driven: a record with a changed sentence and a changed step reaches the board's
+  // DOM, each with its NOTE, and a record with a step the board has no element for is refused.
+  if (SELFTEST) {
+    const changed = {
+      ...IPAD_WORDS,
+      sentence: `${IPAD_WORDS.sentence} (selftest)`,
+      steps: IPAD_WORDS.steps.map((step, i) => (i === 1 ? { ...step, text: `${step.text} (selftest)` } : step)),
+    };
+    const page = await context.newPage();
+    await page.goto(boardUrl, { waitUntil: 'load' });
+    await barrier(page, boardUrl, { appSelector: null, needsAdvice: false });
+    const result = await page.evaluate(PREPARE_BOARD, changed);
+    await frames(page);
+    const measured = await page.evaluate(MEASURE_ADVICE, '[data-measure="privacy"] .sc-read');
+    const sentence = measured.items?.find((item) => item.key === 'block sentence')?.text;
+    const stepWords = measured.items?.find((item) => item.key === 'step 2 words')?.text;
+    const replaced = result.notes?.includes('sentence') && result.notes.includes('step 2 text') && !result.notes.includes('step 1 text');
+    if (replaced && sentence === changed.sentence && stepWords === `${changed.steps[1].lead} ${changed.steps[1].text}`) {
+      console.log(tag('PASS selftest board words replaced by the recorded words'));
+    } else {
+      out(tag(`FAIL selftest board substitution: notes ${JSON.stringify(result.notes)}, sentence "${sentence}", step 2 "${stepWords}"`));
+    }
+    await page.close();
+    const page2 = await context.newPage();
+    await page2.goto(boardUrl, { waitUntil: 'load' });
+    await barrier(page2, boardUrl, { appSelector: null, needsAdvice: false });
+    const refused = await page2.evaluate(PREPARE_BOARD, { ...IPAD_WORDS, steps: [...IPAD_WORDS.steps, { lead: 'Extra.', text: 'A step the board does not draw.' }] });
+    if (refused.fail) {
+      console.log(tag(`selftest expected FAIL board advice: ${refused.fail}`));
+      console.log(tag('PASS selftest board refuses a difference it has no element for'));
+    } else {
+      out(tag('FAIL selftest: a recorded step the board has no element for was not refused'));
+    }
+    await page2.close();
   }
 
   await browser.close();

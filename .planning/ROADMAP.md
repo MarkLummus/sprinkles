@@ -98,7 +98,7 @@ The cost is that the central store waits one phase. Neither phase needs the othe
 | 9 | A lost or stolen device | DECIDED (Mark agreed, 2026-11-29): its sign-in is revoked by a written checklist that Mark practises once; no device list (SIGN-06) | Phase 18 |
 | 10 | The data version | DECIDED (Mark, 2026-11-29): the data has its own version, separate from the app build, and a device that is behind is refused before it can write (STORE-04); every update follows one written pattern that keeps the maker's data (STORE-06) | Phase 16 |
 | 11 | Deleting | DECIDED (Mark, 2026-11-29): the app has no delete this milestone; sync never removes a record on its own, and nothing in it rules out a delete the maker asks for later (STORE-03) | Phase 16 |
-| 12 | A Home Screen install on the iPad and iPhone: advised or required | OPEN. OFFL-03 as written advises it. Phase 15's device check of the login inside a Home Screen app is the evidence; if Mark wants that evidence before answering, the check runs as Phase 15's first plan and the decision is raised with its result before the advice is built | Phase 15 |
+| 12 | A Home Screen install on the iPad and iPhone: advised or required | ANSWERED 2026-12-06: advise (Mark, decide-home-screen-advice), on the spike's evidence in phases/15-sprinkles-opens-with-no-connection/15-SPIKE.md (Findings, D-04, Decision 12); the words that ship are there too. OFFL-03 stands as written | Phase 15 |
 | 13 | What the privacy policy says about how everything is removed, and whether it names the Cloudflare account and the sign-in logs | DECIDED (Mark, 2026-11-30, in Phase 14's discussion; `14-CONTEXT.md` D-01 to D-05): removal is a written checklist whose steps are on the policy page; the 7-day earlier copy is stated plainly; the prose says "a hosting service", and only the removal steps name Cloudflare; the policy says each sign-in is recorded for a short time and only Mark can read it | Phase 14 |
 | 14 | What happens to a copy kept on a device when a different person signs in there: set aside or removed | DEFERRED to Future Requirements, to settle before a second email joins the allow list. Meanwhile SIGN-05 holds: such a copy is never shown to the other sign-in and never merged into it | Nothing in v2.1 |
 | 15 | How the control library is designed | DECIDED (Mark, 2026-11-29): the whole library in one pass, before the first screen phase is planned, with the App look complete and the Sheet look only for the controls a Sheet needs (COMP-02); that pass is design round 1 | Phase 13 |
@@ -243,7 +243,7 @@ Plans:
   3. The app asks the browser to keep its storage and shows whether that was granted; in a Safari tab on the iPad or the iPhone it tells the maker to add Sprinkles to the Home Screen and says why
   4. With the service worker in place, Phase 14's rules still hold: the sign-in still completes, a missing file is still reported as missing, and a sign-in page is never kept and shown in place of the app
 
-**Plans:** 6/13 plans executed
+**Plans:** 9/13 plans executed
 
 Plans:
 **Wave 1**
@@ -261,9 +261,9 @@ Plans:
 - [x] 15-05-PLAN.md — the spike on the Mac, the iPad and the iPhone (Safari tab and Home Screen app, a run-out session, the per-application revoke), the findings, and the decide rows for decision 12 and the manifest and icon
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 15-06-PLAN.md — Mark's answer to decision 12 recorded with the words that ship and one outcome line (D-01, D-04)
-- [ ] 15-07-PLAN.md — the Update offer: it waits, never reloads a tab by itself, waits for 15-13's flush before the new build takes over, and is left out below 724
-- [ ] 15-08-PLAN.md — asking the browser to keep the storage, the policy page's line saying whether it was granted, and the arrival at "What stays on this device"
+- [x] 15-06-PLAN.md — Mark's answer to decision 12 recorded with the words that ship and one outcome line (D-01, D-04)
+- [x] 15-07-PLAN.md — the Update offer: it waits, never reloads a tab by itself, waits for 15-13's flush before the new build takes over, and is left out below 724
+- [x] 15-08-PLAN.md — asking the browser to keep the storage, the policy page's line saying whether it was granted, and the arrival at "What stays on this device"
 
 **Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 15-09-PLAN.md — the Home Screen advice in Mark's words, at Home's foot and on the policy page, in a Safari tab on the iPad or the iPhone only (runs only if decision 12 is advise; otherwise 15-06 writes its skip record)
@@ -342,7 +342,7 @@ Phases execute in numeric order: 13 → 14 → 15 → 16 → 17 → 18. Phase 14
 |-------|-----------|----------------|--------|-----------|
 | 13. The component library | v2.1 | 11/11 | Complete    | 2026-11-30 |
 | 14. The hosted address behind the login | v2.1 | 8/8 | Complete    | 2026-12-03 |
-| 15. Sprinkles opens with no connection | v2.1 | 6/13 | In Progress | - |
+| 15. Sprinkles opens with no connection | v2.1 | 9/13 | In Progress | - |
 | 16. The central store and each device's first copy | v2.1 | 0/TBD | Not started | - |
 | 17. Changes travel between the devices | v2.1 | 0/TBD | Not started | - |
 | 18. Leaving a device, and the proof on Mark's devices | v2.1 | 0/TBD | Not started | - |

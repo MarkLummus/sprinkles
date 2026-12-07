@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 15 (Sprinkles opens with no connection) — EXECUTING
-Plan: 7 of 13 (wave 5: 15-06, 15-07, 15-08)
+Plan: 10 of 13 (wave 6: 15-09, 15-12)
 Status: Executing Phase 15
-Last activity: 2026-12-06 — wave 4 merged (15-05: spike runs on the Mac and iPad, findings and D-04; decide-home-screen-advice and decide-manifest-and-icon on the List)
+Last activity: 2026-12-07 — wave 5 merged (15-06 decision 12 = advise, manifest as proposed; 15-07 Update in the bar; 15-08 storage line on the policy page)
 
 Progress: [███░░░░░░░] 29% (3 of 7 v2.1 phases)
 

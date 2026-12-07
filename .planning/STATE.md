@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 15 (Sprinkles opens with no connection) — EXECUTING
-Plan: 13 of 13 (wave 8: 15-11)
+Plan: 13 of 13 (all plans executed; phase verification pending, end-of-phase device rows with Mark)
 Status: Executing Phase 15
-Last activity: 2026-12-07 — wave 7 merged (15-10: 15-check.sh PHASE15 PASS; spike deploys 2 and 3 by Claude; Mark passed check-spike-new-build, -update-after-run-out, -update-with-pen; production deployed by Claude at feec9a53)
+Last activity: 2026-12-07 — wave 8 merged (15-11: spike host torn down, Mark passed todo-spike-teardown, NXDOMAIN from the zone nameservers; spike code removed; PHASE15 PASS)
 
 Progress: [███░░░░░░░] 29% (3 of 7 v2.1 phases)
 

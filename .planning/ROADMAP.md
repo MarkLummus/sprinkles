@@ -243,7 +243,7 @@ Plans:
   3. The app asks the browser to keep its storage and shows whether that was granted; in a Safari tab on the iPad or the iPhone it tells the maker to add Sprinkles to the Home Screen and says why
   4. With the service worker in place, Phase 14's rules still hold: the sign-in still completes, a missing file is still reported as missing, and a sign-in page is never kept and shown in place of the app
 
-**Plans:** 12/13 plans executed
+**Plans:** 13/13 plans executed
 
 Plans:
 **Wave 1**
@@ -273,7 +273,7 @@ Plans:
 - [x] 15-10-PLAN.md — one command checks the phase, the end-of-phase device rows, and the spike's last runs: a new build waiting before a session runs out, one deployed after it ran out, and a pen kept across Update on the iPad
 
 **Wave 8** *(blocked on Wave 7 completion)*
-- [ ] 15-11-PLAN.md — the spike's code removed and the spike host taken down by Mark, proved gone from outside (D-02), once the spike rows passed or Mark chose to take it down
+- [x] 15-11-PLAN.md — the spike's code removed and the spike host taken down by Mark, proved gone from outside (D-02), once the spike rows passed or Mark chose to take it down
 
 **Design gate**: Round 3. The new-build offer that waits for the maker (OFFL-02); the line saying whether the browser keeps the storage, and the Home Screen advice with its reason for a Safari tab on the iPad and the iPhone (OFFL-03), at 1366, composed from Round 1's components. Not drawn yet. Decision 12 sets the advice's wording.
 **UI hint**: yes
@@ -342,7 +342,7 @@ Phases execute in numeric order: 13 → 14 → 15 → 16 → 17 → 18. Phase 14
 |-------|-----------|----------------|--------|-----------|
 | 13. The component library | v2.1 | 11/11 | Complete    | 2026-11-30 |
 | 14. The hosted address behind the login | v2.1 | 8/8 | Complete    | 2026-12-03 |
-| 15. Sprinkles opens with no connection | v2.1 | 12/13 | In Progress | - |
+| 15. Sprinkles opens with no connection | v2.1 | 13/13 | In Progress | - |
 | 16. The central store and each device's first copy | v2.1 | 0/TBD | Not started | - |
 | 17. Changes travel between the devices | v2.1 | 0/TBD | Not started | - |
 | 18. Leaving a device, and the proof on Mark's devices | v2.1 | 0/TBD | Not started | - |

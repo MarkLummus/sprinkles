@@ -293,6 +293,76 @@ describe('openStore, when another tab holds the old version open (WR-08)', () =>
     // A closed connection refuses a new transaction.
     expect(() => db.transaction('versions')).toThrow();
   });
+
+  // A raw read of one drafts record on a raw connection.
+  function readDraft(connection, versionId) {
+    return new Promise((resolve, reject) => {
+      const request = connection.transaction('drafts').objectStore('drafts').get(versionId);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  // A raw newer open that may see blocked while the old tab writes: that is
+  // not a failure here, only a slower open.
+  function openNewer() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open(DB_NAME, DB_VERSION + 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  it('writes through the hook on its still-open connection before it closes and reloads', async () => {
+    const order = [];
+    vi.stubGlobal('location', { reload: () => order.push('reload') });
+    let db;
+    const record = { versionId: 'stepping-aside', kind: 'record', payload: { atTheMachine: 'typed' } };
+    db = await openStore({
+      async beforeStepAside() {
+        await db.put('drafts', record);
+        order.push('written');
+      },
+    });
+
+    const newer = await openNewer();
+    expect(await readDraft(newer, 'stepping-aside')).toEqual(record);
+    expect(order).toEqual(['written', 'reload']);
+    newer.close();
+    expect(() => db.transaction('versions')).toThrow();
+  });
+
+  describe('when the hook fails', () => {
+    const failures = {
+      'returns a rejected promise': () => Promise.reject(new Error('the write failed')),
+      'throws': () => {
+        throw new Error('the write threw');
+      },
+    };
+    for (const [name, beforeStepAside] of Object.entries(failures)) {
+      it(`still closes and reloads once when the hook ${name}`, async () => {
+        const unhandled = [];
+        const onUnhandled = (reason) => unhandled.push(reason);
+        process.on('unhandledRejection', onUnhandled);
+        try {
+          const reload = vi.fn();
+          vi.stubGlobal('location', { reload });
+          const db = await openStore({ beforeStepAside });
+
+          const newer = await openNewer();
+          expect(newer.version).toBe(DB_VERSION + 1);
+          expect(reload).toHaveBeenCalledTimes(1);
+          expect(() => db.transaction('versions')).toThrow();
+          newer.close();
+          // Let any stray rejection surface before the listener comes off.
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          expect(unhandled).toEqual([]);
+        } finally {
+          process.off('unhandledRejection', onUnhandled);
+        }
+      });
+    }
+  });
 });
 
 // The two ratchets that hold the reset at version 10 (LIB-06, threat T-09-18):

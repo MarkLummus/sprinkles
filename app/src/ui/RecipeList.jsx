@@ -10,6 +10,7 @@ import { useCatalog } from './CatalogContext.jsx';
 import { useBelow724 } from './useBelowDesktop.js';
 import { heldDraftLine } from './VersionRow.jsx';
 import { TextLink } from './library/TextLink.jsx';
+import { readDevice, isIosSafariTab } from '../offline/safariTab.js';
 
 // Home — "Active work first" (.impeccable/surfaces/route.md, Home
 // direction amendment 2026-09-20; DESIGN.md "App marks"). The outer
@@ -62,9 +63,12 @@ export function RecipeList() {
         ) : (
           <HomeBody versions={versions} batches={batches} recipes={recipes} drafts={drafts} catalog={catalog} below724={below724} />
         )}
-        {/* D-12 (sketch 019 home-link.html): the policy's one link, the library's Standalone Text link, at the foot of Home's body */}
+        {/* D-12 (sketch 019 home-link.html): the policy's one link, the library's Standalone Text link, at the foot of Home's body.
+            Phase 15 (D-11, sketch 020 home-advice-line.html): in a Safari tab on the iPad or iPhone, and nowhere else, a second
+            Standalone link beside it, 20px to its right, leads to the Home Screen advice at /privacy#what-stays; elsewhere it is left out of the markup. */}
         <p className="home__foot">
           <TextLink to="/privacy">Privacy and network policy</TextLink>
+          {isIosSafariTab(readDevice()) ? <TextLink to="/privacy#what-stays">Add Sprinkles to Home Screen</TextLink> : null}
         </p>
       </div>
     </div>

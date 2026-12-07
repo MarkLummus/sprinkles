@@ -1069,3 +1069,81 @@ describe("Home's foot link (Phase 14, D-12)", () => {
     expect(withRecipes).not.toContain('/privacy');
   });
 });
+
+// Phase 15 (OFFL-03, D-11, sketch 020 home-advice-line.html): in a Safari tab on the iPad or the iPhone, and
+// nowhere else, a second Standalone link, "Add Sprinkles to Home Screen", follows the policy link and goes to
+// the advice at /privacy#what-stays; elsewhere it is left out of the markup. The device is stood in through
+// navigator properties set for the render and put back after; the Mac and the iPad's Home Screen app are the
+// spike's own readings (15-SPIKE.md "Runs"), the iPhone and Chrome on iOS are research's examples (phone work
+// is deferred).
+describe("Home's foot advice line (Phase 15, D-11)", () => {
+  const APPLE = 'Apple Computer, Inc.';
+  const IPAD_SAFARI_TAB = {
+    userAgent:
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15',
+    vendor: APPLE,
+    platform: 'MacIntel',
+    maxTouchPoints: 5,
+  };
+  const MAC_SAFARI_TAB = { ...IPAD_SAFARI_TAB, maxTouchPoints: 0 };
+  const IPAD_HOME_SCREEN_APP = { ...IPAD_SAFARI_TAB, standalone: true };
+  const IPHONE_SAFARI_TAB = {
+    userAgent:
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+    vendor: APPLE,
+    platform: 'iPhone',
+    maxTouchPoints: 5,
+  };
+  const CHROME_ON_IOS = {
+    ...IPHONE_SAFARI_TAB,
+    userAgent:
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/130.0.6723.37 Mobile/15E148 Safari/604.1',
+  };
+
+  const footOn = (device) => {
+    const names = device ? Object.keys(device) : [];
+    for (const name of names) Object.defineProperty(navigator, name, { value: device[name], configurable: true });
+    try {
+      const markup = renderToStaticMarkup(
+        <CatalogFixture>
+          <MemoryRouter>
+            <RecipeList />
+          </MemoryRouter>
+        </CatalogFixture>,
+      );
+      const foot = markup.match(/<p class="home__foot">(.*?)<\/p>/);
+      expect(foot, 'expected a p.home__foot').toBeTruthy();
+      return [...foot[1].matchAll(/<a\b([^>]*)>(.*?)<\/a>/g)].map((m) => ({ attributes: m[1], href: m[1].match(/href="([^"]*)"/)[1], words: m[2] }));
+    } finally {
+      for (const name of names) delete navigator[name];
+    }
+  };
+
+  for (const [name, device] of [
+    ['a Safari tab on the iPad', IPAD_SAFARI_TAB],
+    ['a Safari tab on the iPhone', IPHONE_SAFARI_TAB],
+  ]) {
+    it(`holds two links on ${name}: the policy link first, then "Add Sprinkles to Home Screen" to /privacy#what-stays`, () => {
+      const links = footOn(device);
+      expect(links.map((l) => l.href)).toEqual(['/privacy', '/privacy#what-stays']);
+      expect(links.map((l) => l.words)).toEqual(['Privacy and network policy', 'Add Sprinkles to Home Screen']);
+      // the library's Standalone Text link in the App look, in the Tab order, as the policy link
+      expect(links[1].attributes).toMatch(/class="[^"]*\bsc-link\b/);
+      expect(links[1].attributes).toContain('data-look="app"');
+      expect(links[1].attributes).toContain('tabindex="0"');
+    });
+  }
+
+  for (const [name, device] of [
+    ['the default device', null],
+    ['a Safari tab on the Mac', MAC_SAFARI_TAB],
+    ['the iPad in a Home Screen app', IPAD_HOME_SCREEN_APP],
+    ['Chrome on iOS', CHROME_ON_IOS],
+  ]) {
+    it(`holds exactly the one policy link on ${name}, as before`, () => {
+      const links = footOn(device);
+      expect(links.map((l) => l.href)).toEqual(['/privacy']);
+      expect(links[0].words).toBe('Privacy and network policy');
+    });
+  }
+});

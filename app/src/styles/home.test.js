@@ -260,7 +260,27 @@ describe("the policy's foot line (Phase 14, D-12)", () => {
   test('a top-level .home__foot rule exists and sets 32px (--gap-l) above the link by a token, none below or beside', () => {
     const rule = rules.find((r) => r.selector === '.home__foot' && r.media === undefined);
     expect(rule, 'expected a top-level .home__foot rule').toBeTruthy();
-    expect(rule.declarations).toMatch(/margin:\s*var\(--gap-l\)\s+0\s+0\s*;?\s*$/);
+    expect(rule.declarations).toMatch(/margin:\s*var\(--gap-l\)\s+0\s+0\s*;/);
+  });
+
+  // Phase 15 (D-11, 020 README, home-advice-line.html): in a Safari tab on the iPad or iPhone the foot holds a
+  // second link beside the policy link, so the paragraph is a wrapping flex row, links 20px apart (--gap-m); a
+  // narrow window wraps the second link under the first, 32px apart (--gap-l), so the hit areas never meet.
+  // The rule declares exactly these five, the margin kept, and nothing else.
+  test('the .home__foot rule is the margin kept plus a wrapping flex row: column gap --gap-m, row gap --gap-l', () => {
+    const rule = rules.find((r) => r.selector === '.home__foot' && r.media === undefined);
+    expect(rule, 'expected a top-level .home__foot rule').toBeTruthy();
+    const declared = rule.declarations
+      .split(';')
+      .map((d) => d.replace(/\s+/g, ' ').trim())
+      .filter(Boolean);
+    expect(declared).toEqual([
+      'margin: var(--gap-l) 0 0',
+      'display: flex',
+      'flex-wrap: wrap',
+      'column-gap: var(--gap-m)',
+      'row-gap: var(--gap-l)',
+    ]);
   });
 
   test('RecipeList.jsx renders the home__foot class exactly once — the rule is never an orphan', () => {

@@ -10,12 +10,17 @@
 // /privacy#what-stays scrolls and focuses that heading (sketch 018 decision 43). The answer is driven
 // through askToKeepStorage with a stand-in storage, and the device through navigator properties set in the
 // test and put back after.
+//
+// Phase 15 plan 09 (OFFL-03, D-11, D-12, D-16): the Home Screen advice, in a Safari tab on the iPad or the
+// iPhone and nowhere else, in the words Mark's answer to decision 12 recorded. The words are held below as a
+// literal (this suite reads no planning file); plan 15-09's own check proves the literal equals the record.
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter, useNavigate } from 'react-router';
 import { PrivacyPage } from './PrivacyPage.jsx';
 import { askToKeepStorage, resetKeptAnswer } from '../offline/persistence.js';
+import { BELOW_724_QUERY } from './useBelowDesktop.js';
 
 let mounted = [];
 let navigateTo = null;
@@ -63,11 +68,43 @@ const SAFARI_TAB = {
   maxTouchPoints: 5,
 };
 let changedNavigator = [];
-function actAsSafariTab() {
-  for (const [name, value] of Object.entries(SAFARI_TAB)) {
+function actAs(device) {
+  for (const [name, value] of Object.entries(device)) {
     Object.defineProperty(navigator, name, { value, configurable: true });
     changedNavigator.push(name);
   }
+}
+function actAsSafariTab() {
+  actAs(SAFARI_TAB);
+}
+
+// Phase 15 (OFFL-03, D-11, D-16): the other devices the Home Screen advice is held to. The Mac and the iPad's
+// Home Screen app are the spike's own readings (15-SPIKE.md "Runs": the Mac has no touch points; the Home Screen
+// app is standalone); the iPhone and Chrome on iOS are research's examples, since the spike ran neither (phone
+// work deferred).
+const IPAD_SAFARI_TAB = SAFARI_TAB;
+const MAC_SAFARI_TAB = { ...SAFARI_TAB, maxTouchPoints: 0 };
+const IPAD_HOME_SCREEN_APP = { ...SAFARI_TAB, standalone: true };
+const IPHONE_SAFARI_TAB = {
+  userAgent:
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+  vendor: 'Apple Computer, Inc.',
+  platform: 'iPhone',
+  maxTouchPoints: 5,
+};
+const CHROME_ON_IOS = {
+  ...IPHONE_SAFARI_TAB,
+  userAgent:
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/130.0.6723.37 Mobile/15E148 Safari/604.1',
+};
+
+// matchMedia stood in for jsdom, which has none: only the ladder's 724 cut answers yes, when `narrow` is true.
+function actNarrow(narrow) {
+  window.matchMedia = (query) => ({
+    matches: query === BELOW_724_QUERY ? narrow : false,
+    addEventListener() {},
+    removeEventListener() {},
+  });
 }
 
 afterEach(() => {
@@ -80,6 +117,7 @@ afterEach(() => {
   for (const name of changedNavigator) delete navigator[name];
   changedNavigator = [];
   delete Element.prototype.scrollIntoView;
+  delete window.matchMedia;
   resetKeptAnswer();
 });
 
@@ -200,7 +238,8 @@ describe('PrivacyPage storage line ("Kept on this device?", D-09, sketch 020)', 
       if (inSafariTab) actAsSafariTab();
       const page = mountPage();
       await answer(kind);
-      const blocks = page.querySelectorAll('.sc-advice');
+      // In a Safari tab on the iPad the Home Screen advice follows as a second block of the same kind (plan 15-09).
+      const blocks = [...page.querySelectorAll('.sc-advice')].filter((b) => text(b.querySelector('h3.sc-h3')) === 'Kept on this device?');
       expect(blocks.length).toBe(1);
       const block = blocks[0];
       expect(block.tagName).toBe('DIV');
@@ -210,7 +249,9 @@ describe('PrivacyPage storage line ("Kept on this device?", D-09, sketch 020)', 
       expect(before.tagName).toBe('P');
       expect(text(before)).toBe(APPROVED_PARAGRAPH);
       expect(text(before.previousElementSibling)).toBe('What stays on this device');
-      expect(page.querySelectorAll('p.sc-body').length).toBe(14);
+      // 14 Body paragraphs with the storage line; the iPad's advice adds six (the sentence, three steps, the
+      // closing and the clearing paragraph).
+      expect(page.querySelectorAll('p.sc-body').length).toBe(inSafariTab ? 20 : 14);
     });
   }
 
@@ -295,5 +336,201 @@ describe('PrivacyPage arrival (sketch 018 decisions 30 and 43)', () => {
     act(() => navigateTo('/privacy#what-stays'));
     expect(document.activeElement).toBe(stays(page));
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+});
+
+// The Home Screen advice's words: the json block of the record, Mark's answer to decision 12 (advise, no change
+// written), as a literal, written as JSON so plan 15-09's check can parse it and prove it equals the record.
+// words-that-ship:start
+const ADVICE_WORDS = {
+  "ipad": {
+    "title": "Add Sprinkles to Home Screen",
+    "sentence": "A Home Screen app is not cleared after a week without use. It starts with its own copy, holding only the recipes Sprinkles comes with, so bring yours across with a file.",
+    "steps": [
+      { "lead": "Export.", "text": "In this Safari tab, tap Export in the bar." },
+      { "lead": "Add to Home Screen.", "text": "Tap Share, then View More, then Add to Home Screen. Turn on Open as Web App, then tap Add." },
+      { "lead": "Import.", "text": "Open Sprinkles from the Home Screen, tap Import in the bar, and choose the file you exported." }
+    ],
+    "closing": "The Home Screen app and this tab keep separate copies: what you save in one does not show in the other.",
+    "clearing": "If you clear Sprinkles' website data in Safari's settings, this tab's copy goes with it, and Sprinkles needs a connection to open again.",
+    "narrow": "In a narrow window the bar leaves out Export and Import. Make this window wider first."
+  },
+  "iphone": {
+    "title": "Add Sprinkles to Home Screen",
+    "sentence": "A Home Screen app is not cleared after a week without use. It starts with its own copy, holding only the recipes Sprinkles comes with, and this tab keeps its own.",
+    "steps": [
+      { "lead": "Add to Home Screen.", "text": "Tap the Page Menu button, then Share. Scroll down and tap Add to Home Screen. Turn on Open as Web App, then tap Add." }
+    ],
+    "closing": null,
+    "clearing": "If you clear Sprinkles' website data in Safari's settings, this tab's copy goes with it, and Sprinkles needs a connection to open again.",
+    "narrow": null
+  }
+};
+// words-that-ship:end
+
+// The advice as the page lays it out after the storage line: the titled block, an optional narrow-window
+// sentence, the Steps, then the closing and clearing paragraphs, up to the next section heading.
+function adviceOf(page) {
+  const block = [...page.querySelectorAll('.sc-advice')].find((b) => text(b.querySelector('h3.sc-h3')) === 'Add Sprinkles to Home Screen');
+  if (!block) return null;
+  const after = [];
+  for (let el = block.nextElementSibling; el && el.tagName !== 'H2'; el = el.nextElementSibling) after.push(el);
+  return { block, after, sentence: text(block.querySelector('p.sc-body')) };
+}
+
+describe('PrivacyPage Home Screen advice (OFFL-03, D-11, D-12, D-16, sketch 020)', () => {
+  const stepsOf = (advice) => advice.after.find((el) => el.matches('ol.sc-steps'));
+  const leadsOf = (list) => [...list.querySelectorAll('li.sc-step span.sc-step__lead')].map(text);
+  const paragraphsAfterSteps = (advice) => advice.after.filter((el) => el.matches('p.sc-body')).map(text);
+
+  it('shows on the iPad after the storage line: a titled block, Steps led "Export.", "Add to Home Screen." and "Import.", then the closing and the clearing paragraphs, in the recorded words', async () => {
+    actAs(IPAD_SAFARI_TAB);
+    const page = mountPage();
+    await answer('refused');
+    const advice = adviceOf(page);
+    expect(advice, 'expected the advice block').toBeTruthy();
+    const words = ADVICE_WORDS.ipad;
+    expect(advice.block.tagName).toBe('DIV');
+    expect(advice.sentence).toBe(words.sentence);
+    // right after the storage line, which stands right after the approved paragraph
+    expect(text(advice.block.previousElementSibling.querySelector('h3.sc-h3'))).toBe('Kept on this device?');
+    // no narrow-window sentence at a desktop width: the Steps follow the block directly
+    expect(advice.after[0].matches('ol.sc-steps')).toBe(true);
+    const list = stepsOf(advice);
+    expect(list.getAttribute('role')).toBe('list');
+    expect(leadsOf(list)).toEqual(['Export.', 'Add to Home Screen.', 'Import.']);
+    expect(leadsOf(list)).toEqual(words.steps.map((step) => step.lead));
+    expect([...list.querySelectorAll('li.sc-step > p.sc-body')].map(text)).toEqual(words.steps.map((step) => `${step.lead} ${step.text}`));
+    expect(paragraphsAfterSteps(advice)).toEqual([words.closing, words.clearing]);
+    const last = advice.after[advice.after.length - 1];
+    expect(text(last)).toBe(words.clearing);
+    // the next thing is the next section heading
+    expect(last.nextElementSibling.tagName).toBe('H2');
+    expect(text(last.nextElementSibling)).toBe('Where it is kept');
+  });
+
+  it('shows on the iPhone with the Add to Home Screen step only: no Export and no Import, the clearing paragraph last', async () => {
+    actAs(IPHONE_SAFARI_TAB);
+    const page = mountPage();
+    await answer('refused');
+    const advice = adviceOf(page);
+    expect(advice, 'expected the advice block').toBeTruthy();
+    const words = ADVICE_WORDS.iphone;
+    expect(advice.sentence).toBe(words.sentence);
+    expect(advice.sentence).toContain('this tab keeps its own');
+    const list = stepsOf(advice);
+    expect(leadsOf(list)).toEqual(['Add to Home Screen.']);
+    expect([...list.querySelectorAll('li.sc-step > p.sc-body')].map(text)).toEqual([`${words.steps[0].lead} ${words.steps[0].text}`]);
+    expect(paragraphsAfterSteps(advice)).toEqual([words.clearing]);
+    const everything = [advice.sentence, ...advice.after.map(text)].join(' ');
+    expect(everything).not.toContain('Export');
+    expect(everything).not.toContain('Import');
+  });
+
+  it('shows the advice while the storage answer is awaited, and the storage line joins it once it settles', async () => {
+    actAs(IPAD_SAFARI_TAB);
+    const page = mountPage();
+    expect(adviceOf(page)).toBeTruthy();
+    expect(page.querySelectorAll('.sc-advice').length).toBe(1);
+    await answer('refused');
+    expect(page.querySelectorAll('.sc-advice').length).toBe(2);
+  });
+
+  const absent = [
+    ['the default device', null],
+    ['a Safari tab on the Mac', MAC_SAFARI_TAB],
+    ['the iPad in a Home Screen app', IPAD_HOME_SCREEN_APP],
+    ['Chrome on iOS', CHROME_ON_IOS],
+  ];
+  for (const [name, device] of absent) {
+    it(`shows no advice on ${name}`, async () => {
+      if (device) actAs(device);
+      const page = mountPage();
+      await answer('refused');
+      expect(adviceOf(page)).toBeNull();
+      expect(text(page)).not.toContain('Add Sprinkles to Home Screen');
+      expect(text(page)).not.toContain('Home Screen app is not cleared');
+      expect(page.querySelectorAll('ol.sc-steps').length).toBe(1);
+      expect(page.querySelectorAll('p.sc-body').length).toBe(14);
+    });
+  }
+
+  it("shows the iPad's narrow-window sentence directly before the Steps below 724, and not at 724 and above", () => {
+    actAs(IPAD_SAFARI_TAB);
+    actNarrow(true);
+    const narrowAdvice = adviceOf(mountPage());
+    expect(narrowAdvice.after[0].tagName).toBe('P');
+    expect(text(narrowAdvice.after[0])).toBe(ADVICE_WORDS.ipad.narrow);
+    expect(narrowAdvice.after[1].matches('ol.sc-steps')).toBe(true);
+    actNarrow(false);
+    const widePage = mountPage();
+    const wideAdvice = adviceOf(widePage);
+    expect(wideAdvice.after[0].matches('ol.sc-steps')).toBe(true);
+    expect(text(widePage)).not.toContain(ADVICE_WORDS.ipad.narrow);
+  });
+
+  it('never shows a narrow-window sentence on the iPhone', () => {
+    actAs(IPHONE_SAFARI_TAB);
+    actNarrow(true);
+    const page = mountPage();
+    const advice = adviceOf(page);
+    expect(ADVICE_WORDS.iphone.narrow).toBeNull();
+    expect(advice.after[0].matches('ol.sc-steps')).toBe(true);
+    expect(text(page)).not.toContain('In a narrow window');
+  });
+
+  it('names sprinkl.es exactly twice, in the removal step, whatever the device', async () => {
+    for (const device of [null, IPAD_SAFARI_TAB, IPHONE_SAFARI_TAB]) {
+      if (device) actAs(device);
+      const page = mountPage();
+      await answer('refused');
+      expect(text(page).split('sprinkl.es').length - 1).toBe(2);
+      const step = [...page.querySelectorAll('li.sc-step')].find((li) => text(li.querySelector('span.sc-step__lead')) === 'Clear each device.');
+      expect(text(step).split('sprinkl.es').length - 1).toBe(2);
+    }
+  });
+
+  it('is plain advice, never a nag: no link, button or dialog in it, and the page still links only to Home', async () => {
+    actAs(IPAD_SAFARI_TAB);
+    const page = mountPage();
+    await answer('refused');
+    const advice = adviceOf(page);
+    for (const el of [advice.block, ...advice.after]) {
+      expect(el.querySelector('a, button, dialog, input')).toBeNull();
+    }
+    expect(page.querySelectorAll('a').length).toBe(1);
+    expect(page.querySelector('a').getAttribute('href')).toBe('/');
+    expect(page.querySelector('[role="dialog"], [role="alertdialog"], [role="alert"]')).toBeNull();
+  });
+
+  it('leaves the eight sections, the removal Steps, the date line and the one link to Home as they were, on the iPad', async () => {
+    actAs(IPAD_SAFARI_TAB);
+    const page = mountPage();
+    await answer('refused');
+    expect([...page.querySelectorAll('h2.sc-h2')].map(text)).toEqual([
+      'What is sent',
+      'When Sprinkles sends',
+      'What stays on this device',
+      'Where it is kept',
+      'Who can read it',
+      'How to remove everything',
+      'What Sprinkles never does',
+      'Changes',
+    ]);
+    const lists = page.querySelectorAll('ol.sc-steps');
+    expect(lists.length).toBe(2);
+    expect([...lists[1].querySelectorAll('li.sc-step span.sc-step__lead')].map(text)).toEqual([
+      'End the sign-in.',
+      'Delete the central copy.',
+      'Clear each device.',
+    ]);
+    expect(text(page.querySelector('.sc-date'))).toBe('Changed 3 Dec 2026');
+  });
+
+  it('takes the focus at /privacy#what-stays on the iPad as it does elsewhere', () => {
+    actAs(IPAD_SAFARI_TAB);
+    Element.prototype.scrollIntoView = vi.fn();
+    const page = mountPage('/privacy#what-stays');
+    expect(document.activeElement).toBe(page.querySelector('h2#what-stays'));
   });
 });

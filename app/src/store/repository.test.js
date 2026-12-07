@@ -5,8 +5,9 @@
 // opens the store on import), so it must be the first import.
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
-import { describe, it, beforeEach, expect, vi } from 'vitest';
+import { describe, it, beforeEach, afterEach, expect, vi } from 'vitest';
 import { createRepository } from './repository.js';
+import { DB_NAME, DB_VERSION } from './db.js';
 import { library } from '../data/library.js';
 import { codeFromVersionId, SheetCodeError } from '../domain/sheetCode.js';
 import { SEED_CATALOG } from '../data/seed-catalog.js';
@@ -988,5 +989,38 @@ describe('a create draft is refused once its version is stored (WR-01)', () => {
     const draft = makeDraft(pair.version.id, { kind });
     expect(await repository.saveDraft(draft)).toBe(true);
     expect(await repository.getDraft(pair.version.id)).toEqual(draft);
+  });
+});
+
+// A raw read of one drafts record on a raw connection.
+function readDraft(connection, versionId) {
+  return new Promise((resolve, reject) => {
+    const request = connection.transaction('drafts').objectStore('drafts').get(versionId);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+describe('stepping aside for a newer database version, through the repository seam', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('a hook registered through the seam writes a draft before the store steps aside', async () => {
+    const repository = createRepository();
+    // main.jsx registers after the import has started the open: the same order here.
+    repository.beforeStepAside(() => repository.saveDraft(makeDraft('stepping-aside')));
+    await repository.getDraft('nothing-here');
+    const reload = vi.fn();
+    vi.stubGlobal('location', { reload });
+
+    const newer = await new Promise((resolve, reject) => {
+      const request = indexedDB.open(DB_NAME, DB_VERSION + 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    expect(await readDraft(newer, 'stepping-aside')).toEqual(makeDraft('stepping-aside'));
+    expect(reload).toHaveBeenCalledTimes(1);
+    newer.close();
   });
 });

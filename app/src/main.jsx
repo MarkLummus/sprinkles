@@ -12,6 +12,7 @@ import { seedIfEmpty } from './store/seed.js';
 import { firstDamagedTable, bootDamagedLine } from './store/seedTables.js';
 import { readSeedTables, catalogFrom } from './store/catalog.js';
 import { CatalogProvider } from './ui/CatalogContext.jsx';
+import { flushAllKeptDrafts } from './ui/useKeptDraft.js';
 import { App } from './router.jsx';
 import { registerSW } from 'virtual:pwa-register';
 import { startNewBuildWatch } from './offline/newBuild.js';
@@ -36,6 +37,10 @@ askToKeepStorage();
 repository.onBlocked(() => {
   root.render(<p className="app-boot">{STORE_BLOCKED_LINE}</p>);
 });
+
+// Another tab opened a newer database version (WR-08): every kept draft is
+// written before this tab closes its connection and reloads onto the new build.
+repository.beforeStepAside(flushAllKeptDrafts);
 
 let lists;
 try {

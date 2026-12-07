@@ -71,10 +71,17 @@ export function createRepository() {
   // the event and the registration comes first.
   let blocked = false;
   let blockedListener = null;
+  // A newer tab wants the database, so this tab writes what the page holds
+  // before it lets go (WR-08). main.jsx fills the slot with the kept-draft
+  // flush; the store cannot import the UI (D-06).
+  let stepAsideHook = null;
   const dbPromise = openStore({
     onBlocked() {
       blocked = true;
       if (blockedListener) blockedListener();
+    },
+    beforeStepAside() {
+      if (stepAsideHook) return stepAsideHook();
     },
   });
 
@@ -109,6 +116,9 @@ export function createRepository() {
     onBlocked(listener) {
       blockedListener = listener;
       if (blocked) listener();
+    },
+    beforeStepAside(hook) {
+      stepAsideHook = hook;
     },
     async listVersions() {
       const db = await dbPromise;

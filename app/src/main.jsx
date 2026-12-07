@@ -15,6 +15,7 @@ import { CatalogProvider } from './ui/CatalogContext.jsx';
 import { App } from './router.jsx';
 import { registerSW } from 'virtual:pwa-register';
 import { startNewBuildWatch } from './offline/newBuild.js';
+import { askToKeepStorage } from './offline/persistence.js';
 
 const root = createRoot(document.getElementById('root'));
 
@@ -25,6 +26,10 @@ root.render(<p className="app-boot">Opening your recipes…</p>);
 
 // The worker registers whatever the store does; a waiting build is offered by plan 15-07's Update.
 startNewBuildWatch(registerSW);
+
+// D-10: ask the browser, silently, to keep this storage on every open until it has agreed. Not awaited:
+// nothing waits on the answer, and the policy page reads it when it is shown.
+askToKeepStorage();
 
 // Another tab on an older database version holds the upgrade up (WR-08): say
 // what to do. The open then finishes on its own once that tab closes.

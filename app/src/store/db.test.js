@@ -30,7 +30,7 @@ import {
   IDBTransaction,
   IDBVersionChangeEvent,
 } from 'fake-indexeddb';
-import { DB_NAME, DB_VERSION, openStore, upgradeStores } from './db.js';
+import { DB_NAME, DB_VERSION, STEP_ASIDE_MS, openStore, upgradeStores } from './db.js';
 
 // Every store a profile at DB_VERSION holds.
 const ALL_STORES = ['versions', 'batches', 'recipes', 'drafts', 'library', 'machines', 'styles', 'scales', 'problems'];
@@ -362,6 +362,65 @@ describe('openStore, when another tab holds the old version open (WR-08)', () =>
         }
       });
     }
+  });
+
+  describe('the bound on the wait (STEP_ASIDE_MS), under a faked setTimeout', () => {
+    // Real setImmediate ticks: fake-indexeddb schedules its own work with them.
+    const tick = () => new Promise((resolve) => setImmediate(resolve));
+    async function drain() {
+      for (let i = 0; i < 10; i += 1) {
+        // eslint-disable-next-line no-await-in-loop
+        await tick();
+      }
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('a hook that never settles holds the newer open for STEP_ASIDE_MS and no longer', async () => {
+      const reload = vi.fn();
+      vi.stubGlobal('location', { reload });
+      const hook = vi.fn(() => new Promise(() => {}));
+      const db = await openStore({ beforeStepAside: hook });
+
+      let resolved = false;
+      const newerOpen = openNewer().then((connection) => {
+        resolved = true;
+        return connection;
+      });
+      for (let i = 0; i < 200 && hook.mock.calls.length === 0; i += 1) {
+        // eslint-disable-next-line no-await-in-loop
+        await tick();
+      }
+      expect(hook).toHaveBeenCalledTimes(1);
+
+      vi.advanceTimersByTime(STEP_ASIDE_MS - 1);
+      await drain();
+      expect(reload).not.toHaveBeenCalled();
+      expect(resolved).toBe(false);
+
+      vi.advanceTimersByTime(1);
+      const newer = await newerOpen;
+      expect(newer.version).toBe(DB_VERSION + 1);
+      expect(reload).toHaveBeenCalledTimes(1);
+      expect(() => db.transaction('versions')).toThrow();
+      newer.close();
+    });
+
+    it('a hook that settles first leaves no timer behind', async () => {
+      const reload = vi.fn();
+      vi.stubGlobal('location', { reload });
+      await openStore({ beforeStepAside: () => Promise.resolve() });
+
+      const newer = await openNewer();
+      expect(reload).toHaveBeenCalledTimes(1);
+      expect(vi.getTimerCount()).toBe(0);
+      newer.close();
+    });
   });
 });
 

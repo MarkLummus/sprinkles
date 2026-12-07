@@ -10,6 +10,12 @@
 // its own window.location.reload() when a new worker takes over (D-08: no tab ever reloads by itself);
 // the one reload is takeNewBuild's, after the maker pressed Update in that tab.
 //
+// A tab the worker does not control is the first visit (sw.js claims no page) or a Shift-reload. No
+// onNeedReload ever reaches it: vite-plugin-pwa calls it only from a `controlling` event with isUpdate
+// set, and isUpdate is fixed when the worker registers (a controlled page only). So there the press waits
+// for the new worker to be activated instead, then writes again and reloads, and a reload after that is
+// served by the new build. WR-01, .planning/phases/15-sprinkles-opens-with-no-connection/15-REVIEW.md.
+//
 // The update function registerSW returns, as read from the installed vite-plugin-pwa 2.0.0
 // (dist/client/build/register.js): `updateServiceWorker = async (_reloadPage = true) => ...`. The
 // argument is ignored: it waits for the registration and posts SKIP_WAITING to the waiting worker,
@@ -22,6 +28,7 @@ let snapshot = START;
 let registration;
 let updateWorker;
 let detachChecks;
+let controlledAtStart = false;
 let taking;
 const listeners = new Set();
 
@@ -64,6 +71,30 @@ function untilControlledByNew(timeoutMs) {
   });
 }
 
+// Resolves true when the new build's worker is activated, so a reload is served by it, false when it goes
+// redundant or `timeoutMs` pass first. The listener is in place before the update function is called, so
+// an activation that lands at once is not missed. With no worker only the time limit runs.
+function untilActivated(worker, timeoutMs) {
+  return new Promise((resolve) => {
+    if (worker?.state === 'activated') {
+      resolve(true);
+      return;
+    }
+    let onChange;
+    const timer = setTimeout(() => {
+      worker?.removeEventListener('statechange', onChange);
+      resolve(false);
+    }, timeoutMs);
+    onChange = () => {
+      if (worker.state !== 'activated' && worker.state !== 'redundant') return;
+      clearTimeout(timer);
+      worker.removeEventListener('statechange', onChange);
+      resolve(worker.state === 'activated');
+    };
+    worker?.addEventListener('statechange', onChange);
+  });
+}
+
 async function takeOnce({ flush, reload, timeoutMs }) {
   if (!snapshot.waiting && !snapshot.controlledByNew) return 'nothing';
 
@@ -86,7 +117,11 @@ async function takeOnce({ flush, reload, timeoutMs }) {
     return 'reloaded';
   }
 
-  const taken = untilControlledByNew(timeoutMs);
+  // The offer came from the waiting worker. When none waits any more at the press, the build has already
+  // activated (another tab's press, or every controlled tab closed), and registration.active is that worker.
+  const taken = controlledAtStart
+    ? untilControlledByNew(timeoutMs)
+    : untilActivated(registration?.waiting ?? registration?.active, timeoutMs);
   // True or no argument, never false (see the header). It posts SKIP_WAITING to the waiting worker.
   Promise.resolve(updateWorker?.(true)).catch(() => {});
   if (!(await taken)) return 'timeout';
@@ -104,9 +139,9 @@ async function takeOnce({ flush, reload, timeoutMs }) {
 }
 
 // The Update press (D-05): write every kept draft, ask the waiting worker to take over, wait for it to
-// control the page, write again, and reload. Returns 'nothing' (no build waits), 'flush-failed' (a kept
-// draft was not written, so nothing took over or reloaded), 'timeout' (the new worker did not take over
-// within timeoutMs) or 'reloaded'. One call at a time: a call while one is out adopts it, so two presses
+// control the page (or, in a tab it did not control, to be activated), write again, and reload. Returns
+// 'nothing' (no build waits), 'flush-failed' (a kept draft was not written, so nothing took over or
+// reloaded), 'timeout' (the new worker did not take over or activate within timeoutMs) or 'reloaded'. One call at a time: a call while one is out adopts it, so two presses
 // before the busy state shows never post SKIP_WAITING twice or start two time limits. The lock clears on
 // every result but 'reloaded', and stop() clears it.
 export async function takeNewBuild({ flush, reload = () => globalThis.location.reload(), timeoutMs = 10000 }) {
@@ -130,7 +165,14 @@ export async function takeNewBuild({ flush, reload = () => globalThis.location.r
 // requests the maker did not cause. The browser also checks on its own at every navigation. After the
 // sign-in session has run out the check fails and the old worker stays (RESEARCH Pitfall 7), which is
 // why a rejection is caught and nothing more.
-export function startNewBuildWatch(registerSW, { doc = globalThis.document, win = globalThis.window } = {}) {
+export function startNewBuildWatch(
+  registerSW,
+  { doc = globalThis.document, win = globalThis.window, nav = globalThis.navigator } = {},
+) {
+  // This is the fact workbox-window reads as isUpdate when it registers (workbox-window 7.4.1,
+  // build/workbox-window.dev.mjs:528). It decides whether onNeedReload can ever be called. sw.js claims no
+  // page, so it cannot change while the page is open.
+  controlledAtStart = Boolean(nav?.serviceWorker?.controller);
   function checkForNewBuild() {
     try {
       Promise.resolve(registration?.update()).catch(() => {});
@@ -168,6 +210,7 @@ export function startNewBuildWatch(registerSW, { doc = globalThis.document, win 
   });
   return function stop() {
     detachChecks?.();
+    controlledAtStart = false;
     snapshot = START;
     registration = undefined;
     updateWorker = undefined;

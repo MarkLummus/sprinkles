@@ -79,8 +79,9 @@ export function upgradeStores(db, oldVersion, newVersion, transaction) {
 
 // The only module under app/src that touches the store library — every
 // other module reaches the store through repository.js's seam (D-06).
-// `onBlocked` is told when this open has to wait for another tab (WR-08).
-export function openStore({ onBlocked = () => {} } = {}) {
+// `onBlocked` is told when this open has to wait for another tab (WR-08);
+// `beforeStepAside` is awaited before this tab lets a newer one in.
+export function openStore({ onBlocked = () => {}, beforeStepAside = () => {} } = {}) {
   return openDB(DB_NAME, DB_VERSION, {
     upgrade(db, oldVersion, newVersion, transaction) {
       upgradeStores(db, oldVersion, newVersion, transaction);
@@ -91,15 +92,23 @@ export function openStore({ onBlocked = () => {} } = {}) {
     blocked() {
       onBlocked();
     },
-    // A newer version wants the database (WR-08): this tab is the old one.
-    // The connection closes first, so the other tab is never left waiting,
-    // then the tab reloads onto the new build. The reload's pagehide flush can
-    // no longer write once the connection is closed, so up to the last 250 ms
-    // of typing can be lost, the same bound RecipePage's pagehide comment
-    // already accepts. `location` is absent under the node test environment.
+    // A newer version wants the database (WR-08) and this tab is the old one.
+    // The connection is still open, so the tab first writes what the page
+    // holds through beforeStepAside (main.jsx registers the kept-draft flush
+    // through the repository); the newer tab waits as blocked meanwhile. Then,
+    // whatever the hook answered, the connection closes and the tab reloads
+    // onto the new build. Only typing that lands after the close goes
+    // unwritten, between the reload starting and the page going away, because
+    // the reload's pagehide flush finds the connection closed. `location` is
+    // absent under the node test environment.
     blocking(currentVersion, blockedVersion, event) {
-      event.target.close();
-      globalThis.location?.reload();
+      const connection = event.target;
+      new Promise((resolve) => resolve(beforeStepAside()))
+        .catch(() => {})
+        .then(() => {
+          connection.close();
+          globalThis.location?.reload();
+        });
     },
   });
 }

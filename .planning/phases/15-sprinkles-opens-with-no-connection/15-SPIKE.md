@@ -393,7 +393,25 @@ D-04's branch: if the login does not complete inside a Home Screen app, the phas
 
 ## Decision 12
 
-Not yet run.
+Rows: `decide-home-screen-advice` (row 14 of 15-device-checks.md) and `decide-manifest-and-icon` (row 15). Both are answered by Mark on his List, on the spike's evidence above (Findings and D-04), and the answers are quoted below by plan 15-06.
+
+Answer: not yet given.
+
+What each answer leads to (one outcome each):
+
+| Row | Answer | Outcome | What follows |
+|-----|--------|---------|--------------|
+| `decide-home-screen-advice` | `advise` | implemented | Plan 15-09 builds the advice, with the words under "Words that ship". |
+| `decide-home-screen-advice` | `hold` | accepted scope change | OFFL-03 takes the wording Mark approved in his answer (D-04). Plan 15-09 is skipped and plan 15-06 writes its skip record. |
+| `decide-home-screen-advice` | `require` | blocked pending design | Nothing is built for it in this phase. The orchestrator raises a design round and a gap plan. OFFL-03 stays unmet and the phase cannot be accepted until that work is built, unless Mark's answer moves that part of OFFL-03 to a later phase, which is then an approved scope change. Plan 15-09 is skipped and plan 15-06 writes its skip record. |
+| `decide-manifest-and-icon` | `as-proposed` | no change | The manifest stays as built: Sprinkles, white, no icon. |
+| `decide-manifest-and-icon` | `change-words` | no change to the plan | Plan 15-06 Task 3 puts Mark's values in `app/vite.config.js` and `app/tests/pwa-config.test.js`. |
+| `decide-manifest-and-icon` | `icon-first` | waiting for an icon | Plan 15-09 waits until Sid's icon is drawn and approved; the orchestrator raises it. |
+
+### Words that ship
+
+<!-- words-that-ship:start -->
+<!-- words-that-ship:end -->
 
 ## Teardown
 

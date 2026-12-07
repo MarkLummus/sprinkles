@@ -141,23 +141,19 @@ export function fingerprintsOf(indexHtml) {
   return ['id="root"', '<title>Sprinkles</title>', ...new Set(assets)];
 }
 
-// workerName, www and extraPaths default to the production site. The spike host (Phase 15, D-02) names its own
-// Worker, has no www record, and adds the probe's path; extraPaths come after the standard paths and before the asset path.
-export function outsideTargets({ mainHost, subdomain, versionIds, assetPath, workerName = 'sprinkles', www = true, extraPaths = [] }) {
+export function outsideTargets({ mainHost, subdomain, versionIds, assetPath }) {
   // The worker's script and the manifest must answer the login to a stranger, like every other file (Phase 15).
-  const targets = ['/', '/notebook/x', '/privacy', '/sw.js', '/manifest.webmanifest', ...extraPaths, ...(assetPath ? [assetPath] : [])].map((p) => ({
+  const targets = ['/', '/notebook/x', '/privacy', '/sw.js', '/manifest.webmanifest', ...(assetPath ? [assetPath] : [])].map((p) => ({
     url: `https://${mainHost}${p}`,
     kind: 'main',
   }));
   targets.push({ url: `http://${mainHost}/`, kind: 'http' });
-  if (www) {
-    targets.push({ url: `https://www.${mainHost}/`, kind: 'www' });
-    targets.push({ url: `http://www.${mainHost}/`, kind: 'www' });
-  }
+  targets.push({ url: `https://www.${mainHost}/`, kind: 'www' });
+  targets.push({ url: `http://www.${mainHost}/`, kind: 'www' });
   if (typeof subdomain === 'string') {
-    targets.push({ url: `https://${workerName}.${subdomain}.workers.dev/`, kind: 'other' });
+    targets.push({ url: `https://sprinkles.${subdomain}.workers.dev/`, kind: 'other' });
     for (const id of versionIds) {
-      targets.push({ url: `https://${id.slice(0, 8)}-${workerName}.${subdomain}.workers.dev/`, kind: 'other' });
+      targets.push({ url: `https://${id.slice(0, 8)}-sprinkles.${subdomain}.workers.dev/`, kind: 'other' });
     }
   }
   return targets;

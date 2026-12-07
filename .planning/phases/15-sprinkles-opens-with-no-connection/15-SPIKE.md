@@ -673,4 +673,39 @@ The same words once more for plan 15-09 to copy, each step's lead keeping its tr
 
 ## Teardown
 
-Not yet run.
+Plan 15-11 (D-02: the host is removed once the spikes are done). The precondition held: the quoted readings of `check-spike-new-build`, `check-spike-update-after-run-out` and `check-spike-update-with-pen` (plan 15-10, above) are each marked Pass by Mark, so no `decide-spike-teardown` row was needed.
+
+### The way back
+
+Executor's record, 2026-12-07, written before any spike file was deleted. The last commit that holds every spike file (`app/spike/`, `app/wrangler.spike.jsonc`, `app/scripts/deploy-spike.mjs` with `--next-build`, `app/scripts/deploy-spike.test.mjs`, and `deploy.mjs` and `deploy-checks.mjs` with the `site` seam) is:
+
+`ec1e156ff517aeb4485d0972a01a440a8b6ca242`
+
+To restore the spike's code and deploy it again, from a clean main checkout:
+
+```text
+git checkout ec1e156ff517aeb4485d0972a01a440a8b6ca242 -- app/spike app/wrangler.spike.jsonc app/scripts/deploy-spike.mjs app/scripts/deploy-spike.test.mjs app/scripts/deploy.mjs app/scripts/deploy-checks.mjs
+node app/scripts/deploy-spike.mjs
+```
+
+The first command also brings back the two production scripts as they were with the `site` seam, and their tests would need `git checkout` of `app/scripts/deploy.test.mjs` and `app/scripts/deploy-checks.test.mjs` from the same commit to match; commit the restored files before the deploy (every production gate applies to the spike, including a clean tree on main and main equal to origin/main). The Cloudflare pieces (the custom domain try.sprinkl.es, the Worker `sprinkles-spike`, the Access application Sprinkles spike, and a spike token in the Keychain item `sprinkles-spike-cloudflare-api-token`) would need making again as plan 15-04's rows made them.
+
+### Mark's reply
+
+Row `todo-spike-teardown` (row 30 of 15-device-checks.md), read back by the orchestrator and relayed to this plan's continuation: resolved 2026-12-07T02:12:48.340Z, status done, note quoted whole: "pass". Mark wrote no separate reading per step. His "pass" is recorded against the row's pass rule ("no spike piece is left, and sprinkl.es and its login are unchanged"), and steps 1 to 7 are taken as done to the row's Expect lines, **not as separately observed**. Nothing here names an email address or an account id.
+
+### What was removed, and the observations
+
+Three observations, each taken separately and each with its time (UTC). No one of them stands in for another.
+
+**1. Authoritative DNS, executor's read, 2026-12-07 13:54:41Z.** `dig +short NS sprinkl.es` gave `clint.ns.cloudflare.com.` and `ali.ns.cloudflare.com.`. For each, `dig +norecurse try.sprinkl.es A` and `AAAA` gave status NXDOMAIN with the `aa` flag, no answer, and the zone's SOA in the authority section (`sprinkl.es. 1800 IN SOA ali.ns.cloudflare.com. ...`). All four queries answered the same. So the zone holds no record at try.sprinkl.es: no custom-domain record and no leftover DNS record.
+
+**2. Cloudflare pieces, Mark's readings.** His one word "pass" on `todo-spike-teardown`, resolved 2026-12-07T02:12:48.340Z, covers: try.sprinkl.es removed from sprinkles-spike's Domains & Routes (step 1), the Worker sprinkles-spike deleted (step 2), the Access application Sprinkles spike deleted with Sprinkles still listed (step 3), the token sprinkles-spike-deploy deleted with the deploy token still at its two permissions (step 4), the Keychain item sprinkles-spike-cloudflare-api-token deleted (step 5), the Home Screen apps for Sprinkles spike and the probe deleted from the iPad with Safari's Website Data left alone (step 6), and no "try" record left in the DNS records (step 7). No piece is named as left. These are his reading as a whole, not seven separate readings.
+
+**3. This Mac's view, executor's read, 2026-12-07 13:54:42Z.** `dig +short try.sprinkl.es` through the local resolver printed nothing. `curl -sS -m 20 https://try.sprinkl.es/` failed with `Could not resolve host` (curl exit 6, no HTTP status). That is the expected end state, and no cached answer needed waiting out.
+
+**sprinkl.es unchanged, 2026-12-07 13:54:42Z.** `curl -sS -m 20 -o /dev/null -w '%{http_code} %{redirect_url}' https://sprinkl.es/` gave 302 to `https://mark-fc5.cloudflareaccess.com/cdn-cgi/access/login/sprinkl.es` (the query string left out here), the same team host as before.
+
+### Result
+
+**The spike host is gone.** Removed: the custom domain try.sprinkl.es (shown by observation 1 and Mark's step 1), the Worker sprinkles-spike (Mark's step 2; observation 3: nothing answers), the Access application Sprinkles spike (Mark's step 3), the spike token sprinkles-spike-deploy and its Keychain item (Mark's steps 4 and 5; Mark's reading only, since a token cannot be proven gone from outside), and the spike's Home Screen apps on the iPad (Mark's step 6, his reading only). The spike's code is gone from the repo (plan 15-11 Task 1), restorable from `ec1e156ff517aeb4485d0972a01a440a8b6ca242` as written under "The way back". Not observed from outside: whether the token and the Keychain item are gone; they rest on Mark's "pass" alone.

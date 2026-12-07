@@ -10,7 +10,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PLACEHOLDER_HTML } from './deploy-checks.mjs';
-import { SPIKE_HOST, SPIKE_SITE } from './deploy-spike.mjs';
 import { runDeploy } from './deploy.mjs';
 
 const DEPLOY_PATH = fileURLToPath(new URL('./deploy.mjs', import.meta.url));
@@ -97,7 +96,7 @@ function makeRun(over = {}) {
       }
       case 'git-ls-files': return { status: 0, stdout: over.tracked ?? 'app/package.json\0', stderr: '' };
       case 'secret':
-        return { status: 0, stdout: `${args.some((a) => a.endsWith('-cloudflare-api-token')) ? TOKEN : ACCOUNT}\n`, stderr: '' };
+        return { status: 0, stdout: `${args.includes('sprinkles-cloudflare-api-token') ? TOKEN : ACCOUNT}\n`, stderr: '' };
       case 'versions': {
         versionsCount += 1;
         const seq = over.versionsSeq?.[versionsCount - 1];
@@ -142,10 +141,9 @@ function makeRun(over = {}) {
     requested.push({ url, opts });
     const entry = answers[url] ?? answers[new URL(url).origin] ?? over.defaultAnswer;
     if (entry === undefined) {
-      const host = over.config?.mainHost ?? MAIN;
-      if (new URL(url).host === host && url.startsWith('https:')) return redirect(LOGIN)();
-      if (new URL(url).host === host) return redirect(`https://${host}/`, 301)();
-      if (new URL(url).host === `www.${host}`) return redirect(`https://${host}/`, 301)();
+      if (new URL(url).host === MAIN && url.startsWith('https:')) return redirect(LOGIN)();
+      if (new URL(url).host === MAIN) return redirect(`https://${MAIN}/`, 301)();
+      if (new URL(url).host === `www.${MAIN}`) return redirect(`https://${MAIN}/`, 301)();
       const error = new TypeError('fetch failed');
       error.cause = { code: 'ENOTFOUND' };
       throw error;
@@ -166,7 +164,6 @@ function makeRun(over = {}) {
     exists: over.exists ?? (() => true),
     stage,
     log: (line) => logs.push(line),
-    ...(over.site ? { site: over.site } : {}),
   };
   return { deps, calls, raw, logs, staged, requested, removed: () => removed, atDeploy: () => atDeploy };
 }
@@ -730,133 +727,13 @@ describe('the staging folder is removed on every path out after STAGE', () => {
   });
 });
 
-// The spike host (Phase 15, D-02): the same runDeploy with another site. Every hint and every
-// lookup names the spike's own items, never production's.
-describe('the spike site', () => {
-  const SPIKE = { mainHost: SPIKE_HOST, teamHost: TEAM, workersDevSubdomain: 'acct' };
-  const spikeRun = (over = {}) => makeRun({ site: SPIKE_SITE, config: SPIKE, ...over });
-  const shows = (run) => run.raw.filter((r) => label(r.kind, r.cmd, r.args) === 'git-show').map((r) => r.args.at(-1));
-
-  it('passes with every gate, staging the spike config and the probe from the gated commit', async () => {
-    const run = spikeRun();
-    expect(await runDeploy(run.deps)).toBe(0);
-    expect(run.logs.at(-1)).toBe('DEPLOY PASS');
-    expect(shows(run)).toEqual([
-      `${COMMIT}:app/wrangler.spike.jsonc`, `${COMMIT}:app/worker/index.js`, `${COMMIT}:app/spike/probe.html`,
-    ]);
-    expect(run.staged.map((s) => s.rel)).toEqual(['wrangler.jsonc', 'worker/index.js', 'dist/assets/probe.html']);
-    expect(run.staged[0].text).toContain('wrangler.spike.jsonc');
-    expect(run.staged[2].text).toContain('app/spike/probe.html');
-    expect(run.atDeploy().dist).toContain('assets/probe.html');
-  });
-
-  it('reads the staged files before the build, and writes the probe after it', async () => {
-    const run = spikeRun();
-    await runDeploy(run.deps);
-    const at = (name) => run.calls.indexOf(name);
-    expect(run.calls.lastIndexOf('git-show')).toBeLessThan(at('build'));
-    const writes = run.calls.map((c, i) => [c, i]).filter(([c]) => c === 'stage-write').map(([, i]) => i);
-    expect(writes).toHaveLength(3);
-    expect(writes[2]).toBeGreaterThan(at('build'));
-  });
-
-  it('reads its own Keychain item and never production\'s', async () => {
-    const run = spikeRun();
-    await runDeploy(run.deps);
-    const services = run.raw.filter((r) => r.cmd === 'security').map((r) => r.args[r.args.indexOf('-s') + 1]);
-    expect(services).toContain('sprinkles-spike-cloudflare-api-token');
-    expect(services).not.toContain('sprinkles-cloudflare-api-token');
-    const deploy = run.raw.find((r) => label(r.kind, r.cmd, r.args) === 'deploy');
-    expect(deploy.opts.env.CLOUDFLARE_API_TOKEN).toBe(TOKEN);
-  });
-
-  it('shows the spike Keychain setup line when its item is missing', async () => {
-    const run = spikeRun({ fail: { 'keychain-check': 44 } });
-    await runDeploy(run.deps);
-    expect(text(run)).toContain('-s sprinkles-spike-cloudflare-api-token -w');
-    expect(text(run)).not.toContain('-s sprinkles-cloudflare-api-token -w');
-  });
-
-  it('checks the spike host, its probe and its own Worker addresses, with no www', async () => {
-    const run = spikeRun();
-    await runDeploy(run.deps);
-    expect(run.requested.map((r) => r.url)).toEqual([
-      'https://sprinkles-spike.acct.workers.dev/', 'https://abcdef01-sprinkles-spike.acct.workers.dev/',
-      `https://${SPIKE_HOST}/`, `https://${SPIKE_HOST}/notebook/x`, `https://${SPIKE_HOST}/privacy`,
-      `https://${SPIKE_HOST}/sw.js`, `https://${SPIKE_HOST}/manifest.webmanifest`, `https://${SPIKE_HOST}/assets/probe`, `https://${SPIKE_HOST}/assets/index-abc.js`,
-      `http://${SPIKE_HOST}/`,
-      'https://sprinkles-spike.acct.workers.dev/', 'https://abcdef01-sprinkles-spike.acct.workers.dev/',
-    ]);
-    expect(run.requested.some((r) => r.url.includes('www.'))).toBe(false);
-  });
-
-  it.each([
-    ['the config', 'app/wrangler.spike.jsonc'],
-    ['the Worker', 'app/worker/index.js'],
-    ['the probe', 'app/spike/probe.html'],
-  ])('%s missing from the commit stops at STAGE naming the commit path, before anything is built', async (_name, from) => {
-    const run = spikeRun({ showMissing: [from] });
-    expect(await runDeploy(run.deps)).toBe(1);
-    expect(text(run)).toContain(`STAGE FAIL ${from} is not in commit ${COMMIT.slice(0, 8)}`);
-    for (const later of ['build', 'secret', 'deploy', 'versions']) expect(run.calls).not.toContain(later);
-    expect(run.requested).toEqual([]);
-    expect(run.removed()).toBe(1);
-  });
-
-  it('a production run names the commit path of its own config when it is missing', async () => {
+// A file the gate needs missing from the gated commit stops at STAGE, naming its path in the commit.
+describe('STAGE reads the gated commit', () => {
+  it('names the commit path of the config when it is missing, before anything is built', async () => {
     const run = makeRun({ showMissing: ['app/wrangler.jsonc'] });
     expect(await runDeploy(run.deps)).toBe(1);
     expect(text(run)).toContain(`STAGE FAIL app/wrangler.jsonc is not in commit ${COMMIT.slice(0, 8)}`);
     expect(run.calls).not.toContain('build');
-  });
-
-  it('an alternates listing that fails names the spike Worker and command, never production\'s', async () => {
-    const run = spikeRun({ fail: { versions: 1 } });
-    expect(await runDeploy(run.deps)).toBe(1);
-    expect(text(run)).toContain('GATE FAIL alternates: the Worker sprinkles-spike could not be listed');
-    expect(text(run)).toContain('node app/scripts/deploy-spike.mjs --placeholder');
-    expect(text(run)).not.toContain('npm --prefix app run deploy');
-    expect(run.calls).not.toContain('deploy');
-  });
-
-  it('an address open before the upload names the spike Worker in its dashboard hint', async () => {
-    const run = spikeRun({ answers: { 'https://sprinkles-spike.acct.workers.dev/': () => new Response('<div id="root"></div>', { status: 200 }) } });
-    expect(await runDeploy(run.deps)).toBe(2);
-    expect(text(run)).toContain('Check Workers & Pages > sprinkles-spike > Settings > Domains & Routes');
-    expect(text(run)).not.toContain('> sprinkles >');
-  });
-
-  it('an outside check that fails after the upload names the spike Worker, never production\'s', async () => {
-    const run = spikeRun({ answers: { [`https://${SPIKE_HOST}/assets/probe`]: () => new Response('<html>probe</html>', { status: 200 }) } });
-    expect(await runDeploy(run.deps)).toBe(2);
-    expect(run.calls).toContain('deploy');
-    expect(text(run)).toContain(`OUTSIDE FAIL https://${SPIKE_HOST}/assets/probe`);
-    expect(text(run)).toContain('Check Workers & Pages > sprinkles-spike > Settings > Domains & Routes, and the Access application.');
-    expect(text(run)).not.toContain('> sprinkles >');
-    expect(text(run)).not.toContain('npm --prefix app run deploy');
-  });
-
-  it('versions that cannot be listed after the upload name the spike Worker', async () => {
-    const run = spikeRun({ versionsSeq: [{ status: 0, stdout: JSON.stringify([{ id: 'abcdef0123456789' }]) }, { status: 1 }] });
-    expect(await runDeploy(run.deps)).toBe(2);
-    expect(text(run)).toContain('Check Workers & Pages > sprinkles-spike > Settings > Domains & Routes (Version URLs)');
-    expect(text(run)).not.toContain('> sprinkles >');
-  });
-
-  it('--placeholder takes no probe: one fixed page, and the probe is not read from the commit', async () => {
-    const run = spikeRun({ argv: ['--placeholder'] });
-    expect(await runDeploy(run.deps)).toBe(0);
-    expect(shows(run)).toEqual([`${COMMIT}:app/wrangler.spike.jsonc`, `${COMMIT}:app/worker/index.js`]);
-    expect(run.atDeploy().dist).toEqual(['index.html']);
-    expect(run.atDeploy().index).toBe(PLACEHOLDER_HTML);
-  });
-
-  it('a production run reads none of the spike files and names none of the spike items', async () => {
-    const run = makeRun();
-    await runDeploy(run.deps);
-    expect(shows(run)).toEqual([`${COMMIT}:app/wrangler.jsonc`, `${COMMIT}:app/worker/index.js`]);
-    expect(text(run)).not.toContain('spike');
-    expect(run.staged.map((s) => s.rel)).toEqual(['wrangler.jsonc', 'worker/index.js']);
   });
 });
 

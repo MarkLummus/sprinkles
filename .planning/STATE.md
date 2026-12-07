@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 ## Current Position
 
 Phase: 15 (Sprinkles opens with no connection) — EXECUTING
-Plan: 10 of 13 (wave 6: 15-09, 15-12)
+Plan: 12 of 13 (wave 7: 15-10)
 Status: Executing Phase 15
-Last activity: 2026-12-07 — wave 5 merged (15-06 decision 12 = advise, manifest as proposed; 15-07 Update in the bar; 15-08 storage line on the policy page)
+Last activity: 2026-12-07 — wave 6 merged (15-09 Home Screen advice on Home and the policy page; 15-12 every pen kept across Update, D-05 walk passed; deploy-spike --next-build)
 
 Progress: [███░░░░░░░] 29% (3 of 7 v2.1 phases)
 

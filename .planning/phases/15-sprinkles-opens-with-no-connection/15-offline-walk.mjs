@@ -22,11 +22,14 @@
 // and the page's own visibility check finds B. Update shows in the bar before Search with "Update ready."
 // said once in the polite region; pressing it writes the kept drafts, the new worker takes over and the
 // page reloads into B. A second tab that did not press keeps its offer and its page until its own press;
-// closing every tab starts B with no press at all. Only --update runs when asked; the offline walk runs
-// otherwise. Its lines, each followed by the engine in brackets:
+// closing every tab starts B with no press at all. A first-visit tab the worker does not control, beside
+// a controlled tab, presses Update too (WR-01, quick 261207-dos). Only --update runs when asked; the
+// offline walk runs otherwise. Its lines, each followed by the engine in brackets:
 //   PASS update offered, PASS update ready announced, PASS update reloads into build B,
 //   PASS offer gone after the reload, PASS other tab not reloaded,
-//   PASS other tab takes the build on its own press, PASS closing every tab starts build B.
+//   PASS other tab takes the build on its own press, PASS closing every tab starts build B,
+//   PASS uncontrolled tab offered, PASS uncontrolled tab update reloads into build B,
+//   PASS controlled tab kept its page while the uncontrolled tab updated.
 //
 // 15-12 adds --pens (OFFL-02, D-05; WebKit only): every draft kind kept across Update in a real reload
 // of a production build. For each of six pens (plan, record, amend correct, amend record-a-tasting,
@@ -352,6 +355,17 @@ async function updateEngine(engine, launcher, launchOptions, distB) {
     await twoSecond.waitForSelector('.shell', { timeout: 20000 });
     await twoSecond.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 15000 });
     const three = await openControlled(browser, base);
+    // A fourth context for the uncontrolled-tab pass (WR-01): `u` is a first visit that is never
+    // reloaded, so the worker does not control it; `kept` is a controlled tab beside it.
+    const four = await browser.newContext({ viewport: { width: 1366, height: 1024 } });
+    const u = await four.newPage();
+    await u.goto(`${base}/`, { waitUntil: 'load', timeout: 20000 });
+    await u.waitForSelector('.shell', { timeout: 20000 });
+    await within(30000, u.evaluate(() => navigator.serviceWorker.ready.then(() => true)), 'the worker becoming ready');
+    const kept = await four.newPage();
+    await kept.goto(`${base}/`, { waitUntil: 'load', timeout: 20000 });
+    await kept.waitForSelector('.shell', { timeout: 20000 });
+    await kept.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 15000 });
     await server.stop();
     server = await startServer(`${engine}-ub`, distB, port);
 
@@ -426,6 +440,41 @@ async function updateEngine(engine, launcher, launchOptions, distB) {
     }
     check(started, tag('closing every tab starts build B'), `build A was still served after ${opened} openings`);
     await three.context.close();
+
+    // A tab the worker does not control (WR-01, quick 261207-dos). A first visit stands for a Shift-reload
+    // tab: the page sees the same thing (no controller when the worker registered), and Playwright has no
+    // Shift-reload. The press waits for kept's own offer first: it comes from kept's waiting event about
+    // 200 ms after the install, and vite-plugin-pwa adds kept's controlling listener only in that prompt.
+    // A press before it would leave kept with no offer to keep. That lifecycle order predates this item,
+    // and no person presses within 200 ms.
+    for (const page of [u, kept]) {
+      await page.evaluate(() => {
+        window.__walkOld = true;
+      });
+    }
+    await nudge(u);
+    const uOffered = await waitForUpdate(u);
+    const uControlled = await u.evaluate(() => navigator.serviceWorker.controller !== null);
+    check(uOffered.first && !uControlled, tag('uncontrolled tab offered'), `offered first ${uOffered.first}, controlled ${uControlled}`);
+    let keptOffered = true;
+    try {
+      await waitForUpdate(kept, 10000);
+    } catch {
+      keptOffered = false;
+    }
+    await u.click('.shell__tools > button.sc-barbtn');
+    try {
+      await reloadedIntoB(u);
+      const nowControlled = await u.evaluate(() => navigator.serviceWorker.controller !== null);
+      check((await onBuildB(u)) && nowControlled, tag('uncontrolled tab update reloads into build B'), `controlled after reload ${nowControlled}`);
+    } catch (error) {
+      fail(tag(`uncontrolled tab update reloads into build B: ${String(error.message).split('\n')[0]}`));
+    }
+    await kept.waitForTimeout(2500);
+    const keptStayed = await kept.evaluate(() => window.__walkOld === true);
+    const keptStill = await hasUpdate(kept);
+    check(keptStayed && keptOffered && keptStill, tag('controlled tab kept its page while the uncontrolled tab updated'), `kept its page ${keptStayed}, offered before the press ${keptOffered}, kept Update ${keptStill}`);
+    await four.close();
   } catch (error) {
     fail(tag(`update walk threw: ${error.message}`));
   } finally {

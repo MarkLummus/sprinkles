@@ -5,7 +5,7 @@ titles: json
 findings:
   - id: WR-01
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "Update is a dead button in a tab the service worker does not control"
   - id: IN-01
     severity: info
@@ -19,7 +19,7 @@ findings:
     severity: info
     disposition: open
     title: "The `taking` lock is never cleared after `'reloaded'`"
-open: 4
+open: 3
 total: 4
 recorded: 2026-12-07T14:11:58.721Z
 ---
@@ -28,7 +28,7 @@ recorded: 2026-12-07T14:11:58.721Z
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-01 | warning | open | - |
+| WR-01 | warning | fixed | quick 261207-dos |
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
 | IN-03 | info | open | - |

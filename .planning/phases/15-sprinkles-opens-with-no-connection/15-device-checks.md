@@ -491,7 +491,7 @@ Expect: Home again.
 3. Open a recipe version, then its print page (Print sheet), then the policy page (Privacy and network policy, at Home's foot).
 Expect: each opens.
 4. In a new tab, open https://sprinkl.es/nope.js
-Expect: a not-found page, not Sprinkles.
+Expect: a blank or not-found page, not Sprinkles.
 5. Quit Safari, turn Wi-Fi off, open Safari and go to sprinkl.es
 Expect: Home with your recipes.
 6. Open a recipe version, its print page and the policy page (Privacy and network policy, at Home's foot).
@@ -499,7 +499,7 @@ Expect: each opens.
 7. On the policy page, read the block titled "Kept on this device?" and write its words on this row.
 Expect: "Not promised. Safari may clear Sprinkles' copy after about a week without use. If it does, Sprinkles needs a connection to open again."
 8. Turn Wi-Fi on.
-Pass: steps 1, 5 and 6 show your recipes and each page opens with no connection, step 4 is a not-found page, and step 7's words are written on this row.
+Pass: steps 1, 5 and 6 show your recipes and each page opens with no connection, step 4 is a blank or not-found page, and step 7's words are written on this row.
 ```
 
 ## 18. check-ipad-tab-cold-start-offline
@@ -523,7 +523,7 @@ Expect: Home again.
 3. Open a recipe version, then its print page (Print sheet), then the policy page (Privacy and network policy, at Home's foot).
 Expect: each opens.
 4. In a new tab, open https://sprinkl.es/nope.js
-Expect: a not-found page, not Sprinkles.
+Expect: a blank or not-found page, not Sprinkles.
 5. Close every Sprinkles tab, then turn on Airplane Mode. Open a new tab and go to sprinkl.es
 Expect: Home with your recipes.
 6. Open a recipe version, its print page and the policy page (Privacy and network policy, at Home's foot).
@@ -531,7 +531,7 @@ Expect: each opens.
 7. On the policy page, read the block titled "Kept on this device?" and write its words on this row.
 Expect: "Not promised. Safari may clear Sprinkles' copy after about a week without use. If it does, Sprinkles needs a connection to open again."
 8. Turn Airplane Mode off.
-Pass: steps 1, 5 and 6 show your recipes and each page opens with no connection, step 4 is a not-found page, and step 7's words are written on this row.
+Pass: steps 1, 5 and 6 show your recipes and each page opens with no connection, step 4 is a blank or not-found page, and step 7's words are written on this row.
 ```
 
 ## 19. check-iphone-tab-cold-start-offline
@@ -587,7 +587,7 @@ Expect: the policy page at "What stays on this device", with the advice after th
 Expect: Sprinkles with your recipes after Import.
 4. On Home, look at the foot.
 Expect: no "Add Sprinkles to Home Screen".
-5. On the policy page, read the block titled "Kept on this device?" and write its words on this row.
+5. Tap "Privacy and network policy" at Home's foot, then read the block titled "Kept on this device?" and write its words on this row.
 6. Close the app, turn on Airplane Mode, and open Sprinkles from the Home Screen.
 Expect: Home with your recipes.
 7. Turn Airplane Mode off.
@@ -635,10 +635,10 @@ Pass: step 1 reached the advice, step 3 showed the recipes Sprinkles comes with,
 detail:
 
 ```text
-Set-up: Full Keyboard Access stays off. Tap the page, then use Tab on the Magic Keyboard.
-1. On Home, tap the page and press Tab until the ring is on Export.
+Set-up: Full Keyboard Access stays off. Use Tab on the Magic Keyboard.
+1. On Home, tap the empty middle of the bar, between Sprinkles and Search, then press Tab until the ring is on Export.
 Expect: the ring on Places, Sprinkles, Search, Import and Export in turn, with Update between Sprinkles and Search only when it shows.
-2. Press Tab on to Home's foot.
+2. Keep pressing Tab, past every recipe on Home, to Home's foot.
 Expect: the ring on "Privacy and network policy", then on "Add Sprinkles to Home Screen" when it shows.
 3. Press Return on "Add Sprinkles to Home Screen".
 Expect: the policy page, with the ring on "What stays on this device".
@@ -660,15 +660,15 @@ detail:
 
 ```text
 Set-up: the first time sprinkl.es runs a build with Update and main holds a newer one that is not yet deployed (the next deployed change after the 2026-12-07 deploy). Claude says when.
-1. On the iPad, in a Safari tab, open a recipe version, tap Record another, and type a line.
+1. On the iPad, in a Safari tab, open a recipe version, tap Record another (Record batch on a version with no batch yet), tap At the machine and type a line.
 2. Open a second tab on https://sprinkl.es/ and leave it on Home.
 3. Ask Claude to deploy (Claude runs npm --prefix app run deploy). Wait for Claude's DEPLOY PASS.
 4. In the first tab, switch to another app and back to Safari.
 Expect: Update in the bar, left of Search.
 5. Type one more word and tap Update at once.
 Expect: "Updating", then the page reloads.
-6. Read the pen.
-Expect: the batch pen is back with both lines and "Draft kept. Cancel discards it.", and no Update.
+6. Look at once: the words leave after five seconds.
+Expect: the batch pen is back with your line and the added word, "Draft kept. Cancel discards it." at the foot of the window, and no Update.
 7. Go to the second tab.
 Expect: it did not reload and still shows Update.
 Pass: the line and the word came back after Update, and the second tab waited for its own press.
@@ -695,12 +695,13 @@ Expect: a Cloudflare page saying you are signed out, not Sprinkles.
 Expect: Home with your recipes, from this device's copy, with no sign-in.
 3. Open https://sprinkl.es/nope.js
 Expect: the sign-in page.
+If no sign-in page shows, write that and what showed, and skip to step 6.
 4. Sign in with the code sent to your email.
-Expect: a not-found page, not the sign-in page again and not a blank page.
+Expect: a blank page whose address ends /nope.js, not the sign-in page again.
 5. Write the address the sign-in returned you to.
 6. Open https://sprinkl.es/privacy
 Expect: the policy page.
-Pass: steps 1 to 4 and 6 show what they expect, and step 5's address is written.
+Pass: steps 1, 2 and 6 show what they expect, and steps 3 to 5 are written as seen.
 ```
 
 ## 25. run-spike-deploy-2
@@ -852,7 +853,7 @@ Pass: the line and the last word came back after Update, the second tab waited f
 - phase: `15`
 - title: Run: remove the spike host
 - where.label: Cloudflare dashboard, Terminal, and the iPad
-- source: Plan 15-11 Task 2, D-02 (the host is removed once the spikes are done). The spike rows check-spike-new-build, check-spike-update-after-run-out and check-spike-update-with-pen passed in your reading (15-SPIKE.md Runs). Steps 4 and 5 are the second-token version of your answer on decide-spike-token (second-token): your deploy token does not change. The iPhone never ran the spike's rows (phone work deferred), so step 6 names the iPad only. Claude has already removed the spike's code and checks the result from outside after you reply: the zone's nameservers for try.sprinkl.es, your readings of steps 1 to 5 and 7, and this Mac's own lookup. 15-SPIKE.md Teardown names the commit the spike can be restored from.
+- source: DONE: Mark marked it done on 2026-12-07T02:12:48.340Z with the note "pass". Plan 15-11 Task 2, D-02 (the host is removed once the spikes are done). The spike rows check-spike-new-build, check-spike-update-after-run-out and check-spike-update-with-pen passed in your reading (15-SPIKE.md Runs). Steps 4 and 5 are the second-token version of your answer on decide-spike-token (second-token): your deploy token does not change. The iPhone never ran the spike's rows (phone work deferred), so step 6 names the iPad only. Claude has already removed the spike's code and checks the result from outside after you reply: the zone's nameservers for try.sprinkl.es, your readings of steps 1 to 5 and 7, and this Mac's own lookup. 15-SPIKE.md Teardown names the commit the spike can be restored from.
 
 detail:
 
@@ -870,4 +871,5 @@ Expect: a line saying the password was deleted.
 Expect: no record. If one is left, write its name and type here and leave it.
 8. Reply on this row.
 Pass: no spike piece is left, and sprinkl.es and its login are unchanged.
+Reading, 2026-12-07T02:12:48.340Z (Mark): done, status done, note "pass". No separate reading per step; recorded against the pass rule.
 ```

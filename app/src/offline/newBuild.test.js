@@ -1,5 +1,6 @@
 // 15-01: the store that owns the worker's lifecycle in the page (D-05 to D-08), over a fake registerSW.
 // 15-07: the Update sequence (takeNewBuild) and the event checks, over the same fake.
+// 261207-dos: the Update sequence in a tab the worker does not control (WR-01)
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { newBuildSnapshot, startNewBuildWatch, subscribeNewBuild, takeNewBuild } from './newBuild.js';
 
@@ -130,11 +131,13 @@ function fakeDocWin() {
   return { doc, win };
 }
 
-// A watch over fakes, with a build waiting unless `waiting` is false.
-function watching({ waiting = true } = {}) {
+// A watch over fakes, with a build waiting unless `waiting` is false. The existing takeNewBuild tests
+// describe a tab the worker controls. Node's own navigator has no serviceWorker, so the tab must say so.
+function watching({ waiting = true, controlled = true } = {}) {
   const fake = fakeRegisterSW();
   const { doc, win } = fakeDocWin();
-  stop = startNewBuildWatch(fake.registerSW, { doc, win });
+  const nav = { serviceWorker: { controller: controlled ? {} : null } };
+  stop = startNewBuildWatch(fake.registerSW, { doc, win, nav });
   if (waiting) fake.calls[0].onNeedRefresh();
   return { ...fake, doc, win };
 }
@@ -323,6 +326,233 @@ describe('takeNewBuild (D-05, RESEARCH Pattern 3, T-15-19)', () => {
     w.calls[0].onNeedReload();
     await result;
     for (const args of w.update.mock.calls) expect(args[0]).not.toBe(false);
+  });
+
+  it('C1: a tab the worker controls still waits for onNeedReload, not for the worker to activate', async () => {
+    const w = watching();
+    const worker = new EventTarget();
+    worker.state = 'installed';
+    const reg = { update: vi.fn(), waiting: worker, active: Object.assign(new EventTarget(), { state: 'activated' }) };
+    w.calls[0].onRegisteredSW('/sw.js', reg);
+    const reload = vi.fn();
+    const flush = vi.fn().mockResolvedValue(true);
+    const result = takeNewBuild({ flush, reload });
+    await microtasks();
+    reg.waiting = null;
+    reg.active = worker;
+    worker.state = 'activated';
+    worker.dispatchEvent(new Event('statechange'));
+    await microtasks();
+    expect(flush).toHaveBeenCalledTimes(1);
+    expect(reload).not.toHaveBeenCalled();
+    w.calls[0].onNeedReload();
+    await expect(result).resolves.toBe('reloaded');
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+});
+
+// ---- 261207-dos: a tab the worker does not control (WR-01) ----
+
+describe('takeNewBuild in a tab the worker does not control (WR-01)', () => {
+  function worker(state) {
+    const w = new EventTarget();
+    w.state = state;
+    return w;
+  }
+  function moveTo(w, state) {
+    w.state = state;
+    w.dispatchEvent(new Event('statechange'));
+  }
+  function uncontrolled({ waiting = worker('installed'), active = worker('activated') } = {}) {
+    const w = watching({ controlled: false });
+    const reg = { update: vi.fn(), waiting, active };
+    w.calls[0].onRegisteredSW('/sw.js', reg);
+    return { ...w, reg };
+  }
+  function activate(t) {
+    const next = t.reg.waiting;
+    t.reg.waiting = null;
+    t.reg.active = next;
+    moveTo(next, 'activating');
+    moveTo(next, 'activated');
+  }
+
+  it('U1: writes, asks once, waits for the worker to be activated, writes again and reloads, with onNeedReload never called', async () => {
+    vi.useFakeTimers();
+    const t = uncontrolled();
+    const next = t.reg.waiting;
+    const reload = vi.fn();
+    const first = deferred();
+    const second = deferred();
+    const flush = vi.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    let outcome;
+    const result = takeNewBuild({ flush, reload }).then((r) => {
+      outcome = r;
+      return r;
+    });
+    await microtasks();
+    expect(flush).toHaveBeenCalledTimes(1);
+    expect(t.update).not.toHaveBeenCalled();
+
+    first.resolve(true);
+    await microtasks();
+    expect(t.update).toHaveBeenCalledTimes(1);
+    const args = t.update.mock.calls[0];
+    expect(args.length === 0 || args[0] === true).toBe(true);
+    expect(reload).not.toHaveBeenCalled();
+
+    moveTo(next, 'activating');
+    await microtasks();
+    expect(flush).toHaveBeenCalledTimes(1);
+
+    t.reg.waiting = null;
+    t.reg.active = next;
+    moveTo(next, 'activated');
+    await microtasks();
+    expect(flush).toHaveBeenCalledTimes(2);
+    expect(reload).not.toHaveBeenCalled();
+
+    second.resolve(true);
+    await microtasks();
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(outcome).toBe('reloaded');
+    await expect(result).resolves.toBe('reloaded');
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('U2: an activation inside the update call is not missed', async () => {
+    const t = uncontrolled();
+    t.update.mockImplementation(() => activate(t));
+    const reload = vi.fn();
+    const result = takeNewBuild({ flush: () => Promise.resolve(true), reload });
+    await microtasks();
+    expect(reload).toHaveBeenCalledTimes(1);
+    await expect(result).resolves.toBe('reloaded');
+  });
+
+  it('U3: a build already activated before the press reloads after the second write', async () => {
+    uncontrolled({ waiting: null, active: worker('activated') });
+    const reload = vi.fn();
+    const flush = vi.fn().mockResolvedValue(true);
+    const result = takeNewBuild({ flush, reload });
+    await microtasks();
+    expect(flush).toHaveBeenCalledTimes(2);
+    expect(reload).toHaveBeenCalledTimes(1);
+    await expect(result).resolves.toBe('reloaded');
+  });
+
+  it('U4: a worker that never activates gives timeout, reloads nothing and leaves no timer', async () => {
+    vi.useFakeTimers();
+    const t = uncontrolled();
+    const reload = vi.fn();
+    const flush = vi.fn().mockResolvedValue(true);
+    const result = takeNewBuild({ flush, reload, timeoutMs: 1000 });
+    await vi.advanceTimersByTimeAsync(999);
+    expect(t.update).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(result).resolves.toBe('timeout');
+    expect(flush).toHaveBeenCalledTimes(1);
+    expect(reload).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+    activate(t);
+    await microtasks();
+    expect(flush).toHaveBeenCalledTimes(1);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('U5: a worker that goes redundant gives timeout at once', async () => {
+    vi.useFakeTimers();
+    const t = uncontrolled();
+    const next = t.reg.waiting;
+    const reload = vi.fn();
+    const flush = vi.fn().mockResolvedValue(true);
+    let outcome;
+    const result = takeNewBuild({ flush, reload, timeoutMs: 1000 }).then((r) => {
+      outcome = r;
+      return r;
+    });
+    await microtasks();
+    moveTo(next, 'redundant');
+    await microtasks();
+    expect(outcome).toBe('timeout');
+    await expect(result).resolves.toBe('timeout');
+    expect(flush).toHaveBeenCalledTimes(1);
+    expect(reload).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('U6: with no registration the press holds until the limit, then times out', async () => {
+    vi.useFakeTimers();
+    const w = watching({ controlled: false });
+    const reload = vi.fn();
+    const flush = vi.fn().mockResolvedValue(true);
+    const result = takeNewBuild({ flush, reload, timeoutMs: 1000 });
+    await vi.advanceTimersByTimeAsync(999);
+    expect(w.update).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(result).resolves.toBe('timeout');
+    expect(reload).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('U7: a second write that answers false, or rejects, reloads nothing', async () => {
+    for (const second of [() => Promise.resolve(false), () => Promise.reject(new Error('store down'))]) {
+      const t = uncontrolled();
+      t.update.mockImplementation(() => activate(t));
+      const reload = vi.fn();
+      const flush = vi.fn().mockResolvedValueOnce(true).mockImplementationOnce(second);
+      const result = takeNewBuild({ flush, reload });
+      // eslint-disable-next-line no-await-in-loop
+      await microtasks();
+      expect(flush).toHaveBeenCalledTimes(2);
+      // eslint-disable-next-line no-await-in-loop
+      await expect(result).resolves.toBe('flush-failed');
+      expect(reload).not.toHaveBeenCalled();
+      stop();
+    }
+  });
+
+  it('U8: a first write that answers false never asks for the takeover', async () => {
+    const t = uncontrolled();
+    const reload = vi.fn();
+    await expect(takeNewBuild({ flush: () => Promise.resolve(false), reload })).resolves.toBe('flush-failed');
+    expect(t.update).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('U9: two calls before the first settles run once', async () => {
+    vi.useFakeTimers();
+    const t = uncontrolled();
+    const reload = vi.fn();
+    const first = deferred();
+    const flush = vi.fn().mockReturnValueOnce(first.promise).mockResolvedValue(true);
+    const a = takeNewBuild({ flush, reload, timeoutMs: 1000 });
+    const b = takeNewBuild({ flush, reload, timeoutMs: 1000 });
+    first.resolve(true);
+    await microtasks();
+    expect(t.update).toHaveBeenCalledTimes(1);
+    expect(flush).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(1);
+    await vi.advanceTimersByTimeAsync(1000);
+    await expect(a).resolves.toBe('timeout');
+    await expect(b).resolves.toBe('timeout');
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('U10: a worker that activates with no press reloads nothing and leaves the offer standing (D-08, T-15-20)', async () => {
+    const reload = vi.fn();
+    vi.stubGlobal('location', { reload });
+    try {
+      const t = uncontrolled();
+      activate(t);
+      await microtasks();
+      expect(reload).not.toHaveBeenCalled();
+      expect(newBuildSnapshot()).toEqual({ waiting: true, controlledByNew: false });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

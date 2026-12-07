@@ -32,7 +32,7 @@ See: .planning/PROJECT.md (updated 2026-12-05)
 Phase: 15 (Sprinkles opens with no connection) — EXECUTING
 Plan: 13 of 13 (all plans executed; phase verification pending, end-of-phase device rows with Mark)
 Status: Executing Phase 15
-Last activity: 2026-12-07 — wave 8 merged (15-11: spike host torn down, Mark passed todo-spike-teardown, NXDOMAIN from the zone nameservers; spike code removed; PHASE15 PASS)
+Last activity: 2026-12-07 — phase 15 verified human_needed: security 62/63 (T-15-28 waits on row 24), code review 1 warning, UI review 18/20, state machine audit; 15-UAT.md holds Mark's six device rows
 
 Progress: [███░░░░░░░] 29% (3 of 7 v2.1 phases)
 

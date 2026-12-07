@@ -118,6 +118,7 @@ afterEach(() => {
   changedNavigator = [];
   delete Element.prototype.scrollIntoView;
   delete window.matchMedia;
+  delete window.history.scrollRestoration;
   resetKeptAnswer();
 });
 
@@ -336,6 +337,42 @@ describe('PrivacyPage arrival (sketch 018 decisions 30 and 43)', () => {
     act(() => navigateTo('/privacy#what-stays'));
     expect(document.activeElement).toBe(stays(page));
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
+  // The browser keeps the scroll-restoration mode on the current history entry and copies it onto an entry
+  // pushed from it. 'manual' on the #what-stays entry stops Back and Forward from restoring an old scroll
+  // position after the scroll above; the cleanup writes 'auto', never a value read at mount.
+  it('marks the #what-stays entry manual, so Back and Forward leave the scroll to the page', () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    mountPage('/privacy#what-stays');
+    expect(window.history.scrollRestoration).toBe('manual');
+  });
+
+  it('leaves the mode alone at /privacy without the hash', () => {
+    window.history.scrollRestoration = 'auto';
+    mountPage('/privacy');
+    expect(window.history.scrollRestoration).toBe('auto');
+  });
+
+  it('writes auto when the hash goes, manual when it comes back, and auto when the page closes', () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    const page = mountPage('/privacy#what-stays');
+    expect(window.history.scrollRestoration).toBe('manual');
+    act(() => navigateTo('/privacy'));
+    expect(window.history.scrollRestoration).toBe('auto');
+    expect(document.activeElement).toBe(page.querySelector('h1'));
+    act(() => navigateTo('/privacy#what-stays'));
+    expect(window.history.scrollRestoration).toBe('manual');
+    act(() => mounted[0].root.unmount());
+    expect(window.history.scrollRestoration).toBe('auto');
+  });
+
+  it('writes auto on close even when the entry arrived already manual (Forward onto a marked entry)', () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    window.history.scrollRestoration = 'manual';
+    mountPage('/privacy#what-stays');
+    act(() => mounted[0].root.unmount());
+    expect(window.history.scrollRestoration).toBe('auto');
   });
 });
 

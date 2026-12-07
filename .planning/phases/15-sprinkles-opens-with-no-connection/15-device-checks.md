@@ -488,13 +488,13 @@ detail:
 Expect: Home with your recipes.
 2. Reload the page once.
 Expect: Home again.
-3. Open a recipe version, then its print page (Print sheet), then the policy page.
+3. Open a recipe version, then its print page (Print sheet), then the policy page (Privacy and network policy, at Home's foot).
 Expect: each opens.
 4. In a new tab, open https://sprinkl.es/nope.js
 Expect: a not-found page, not Sprinkles.
 5. Quit Safari, turn Wi-Fi off, open Safari and go to sprinkl.es
 Expect: Home with your recipes.
-6. Open a recipe version, its print page and the policy page.
+6. Open a recipe version, its print page and the policy page (Privacy and network policy, at Home's foot).
 Expect: each opens.
 7. On the policy page, read the block titled "Kept on this device?" and write its words on this row.
 Expect: "Not promised. Safari may clear Sprinkles' copy after about a week without use. If it does, Sprinkles needs a connection to open again."
@@ -520,13 +520,13 @@ detail:
 Expect: Home with your recipes.
 2. Reload the page once.
 Expect: Home again.
-3. Open a recipe version, then its print page (Print sheet), then the policy page.
+3. Open a recipe version, then its print page (Print sheet), then the policy page (Privacy and network policy, at Home's foot).
 Expect: each opens.
 4. In a new tab, open https://sprinkl.es/nope.js
 Expect: a not-found page, not Sprinkles.
 5. Close every Sprinkles tab, then turn on Airplane Mode. Open a new tab and go to sprinkl.es
 Expect: Home with your recipes.
-6. Open a recipe version, its print page and the policy page.
+6. Open a recipe version, its print page and the policy page (Privacy and network policy, at Home's foot).
 Expect: each opens.
 7. On the policy page, read the block titled "Kept on this device?" and write its words on this row.
 Expect: "Not promised. Safari may clear Sprinkles' copy after about a week without use. If it does, Sprinkles needs a connection to open again."
@@ -552,13 +552,13 @@ detail:
 Expect: Home with your recipes.
 2. Reload the page once.
 Expect: Home again.
-3. Open a recipe version, then its print page (Print sheet), then the policy page.
+3. Open a recipe version, then its print page (Print sheet), then the policy page (Privacy and network policy, at Home's foot).
 Expect: each opens.
 4. In a new tab, open https://sprinkl.es/nope.js
 Expect: a not-found page, not Sprinkles.
 5. Close every Sprinkles tab, then turn on Airplane Mode. Open a new tab and go to sprinkl.es
 Expect: Home with your recipes.
-6. Open a recipe version, its print page and the policy page.
+6. Open a recipe version, its print page and the policy page (Privacy and network policy, at Home's foot).
 Expect: each opens.
 7. On the policy page, read the block titled "Kept on this device?" and write its words on this row.
 Expect: "Not promised. Safari may clear Sprinkles' copy after about a week without use. If it does, Sprinkles needs a connection to open again."
@@ -749,12 +749,12 @@ Expect: Claude says DEPLOY PASS.
 Expect: the update resolved, and a waiting worker in the results.
 4. Tap Copy results, paste them on this row, and close the probe tab.
 5. Write the time now, then leave the iPad for 20 minutes.
-6. Go back to the first tab, switch to another app and back to Safari, then open the policy page from Places.
+6. Go back to the first tab, switch to another app and back to Safari. On Home, scroll to the foot and tap Privacy and network policy.
 Expect: it opens with no "Kept on this device?", and the tab did not reload by itself.
 7. Close every try.sprinkl.es tab.
 8. Open a new tab and go to try.sprinkl.es
 Expect: Sprinkles, or a sign-in page; write which.
-9. Sign in if asked and open the policy page.
+9. Sign in if asked, then on Home tap Privacy and network policy at the foot.
 Expect: "Kept on this device?" with a sentence: the second build.
 Pass: the probe showed the second build waiting before the session ran out, the old build kept working over the run-out session, and the second build ran only after every tab was closed.
 ```

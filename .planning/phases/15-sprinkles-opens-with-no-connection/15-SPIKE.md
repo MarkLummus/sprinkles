@@ -113,6 +113,101 @@ The deploy's outside check proved every spike path (the page, an app route, the 
 
 **Finding for plan 15-05 (orchestrator's reading):** a new name on this LAN needs about 30 minutes plus a Mac DNS flush before the Mac resolves it; 1.1.1.1 had it at once. The router's cached answer is what holds it first, for the zone's negative TTL of 1800 s; the flush helps only after that has expired. Plan 15-05's iPad and iPhone runs on this Wi-Fi may be affected the same way for any further new name; try.sprinkl.es itself now resolves.
 
+### The second spike deploy (plan 15-10, row `run-spike-deploy-2`)
+
+Run by Claude (the orchestrator) from the main checkout at `feec9a53`, 2026-12-07 00:39:19Z, after `npm --prefix app install` (exit 0): `node app/scripts/deploy-spike.mjs`. Exit 0, last line `DEPLOY PASS`. Worker version `4b0a5a2c-217d-4ed1-a513-98642759234b`. Its lines, from the gates on, with the vitest report (167 files, 5727 tests passed) and the vite build output left out; no account id appeared in the output, so no `<account>` was needed:
+
+```text
+GATE PASS args
+GATE PASS main
+GATE PASS clean
+GATE PASS env-files
+GATE PASS origin
+GATE PASS shell-env
+GATE PASS recorded
+GATE PASS wrangler
+GATE PASS keychain
+GATE PASS tests
+STAGE PASS
+BUILD PASS
+DIST PASS
+OUTSIDE PASS https://sprinkles-spike.mark-fc5.workers.dev/ 404
+OUTSIDE PASS https://6e82cc29-sprinkles-spike.mark-fc5.workers.dev/ 404
+OUTSIDE PASS https://15c312f7-sprinkles-spike.mark-fc5.workers.dev/ 404
+OUTSIDE PASS https://15fae076-sprinkles-spike.mark-fc5.workers.dev/ 404
+GATE PASS alternates
+GATE PASS recheck
+Success! Uploaded 4 files (5 already uploaded) (1.26 sec)
+Uploaded sprinkles-spike (4.44 sec)
+Deployed sprinkles-spike triggers (1.53 sec)
+  try.sprinkl.es (custom domain)
+Current Version ID: 4b0a5a2c-217d-4ed1-a513-98642759234b
+OUTSIDE PASS https://try.sprinkl.es/ 302 -> mark-fc5.cloudflareaccess.com
+OUTSIDE PASS https://try.sprinkl.es/notebook/x 302 -> mark-fc5.cloudflareaccess.com
+OUTSIDE PASS https://try.sprinkl.es/privacy 302 -> mark-fc5.cloudflareaccess.com
+OUTSIDE PASS https://try.sprinkl.es/sw.js 302 -> mark-fc5.cloudflareaccess.com
+OUTSIDE PASS https://try.sprinkl.es/manifest.webmanifest 302 -> mark-fc5.cloudflareaccess.com
+OUTSIDE PASS https://try.sprinkl.es/assets/probe 302 -> mark-fc5.cloudflareaccess.com
+OUTSIDE PASS https://try.sprinkl.es/assets/index-FhrI7Ar8.js 302 -> mark-fc5.cloudflareaccess.com
+OUTSIDE PASS http://try.sprinkl.es/ 301 -> try.sprinkl.es
+OUTSIDE PASS https://sprinkles-spike.mark-fc5.workers.dev/ 404
+OUTSIDE PASS https://6e82cc29-sprinkles-spike.mark-fc5.workers.dev/ 404
+OUTSIDE PASS https://15c312f7-sprinkles-spike.mark-fc5.workers.dev/ 404
+OUTSIDE PASS https://15fae076-sprinkles-spike.mark-fc5.workers.dev/ 404
+OUTSIDE PASS https://4b0a5a2c-sprinkles-spike.mark-fc5.workers.dev/ 404
+DEPLOY PASS
+```
+
+The build the first spike deploy ran had no "Kept on this device?" on its policy page; this one has it, and its entry script is `assets/index-FhrI7Ar8.js`.
+
+### The third spike deploy (plan 15-10, row `run-spike-deploy-3`, `--next-build`)
+
+Run by Claude from the main checkout at `feec9a53`, 2026-12-07 01:30:31Z, after `npm --prefix app install`: `node app/scripts/deploy-spike.mjs --next-build`. Exit 0, last line `DEPLOY PASS`, with the `BUILD next-build` line. Worker version `171b73c6-8957-4e6a-931d-b831dcc51c54`. Same commit as the second deploy, marked as a new build by plan 15-12's `--next-build` (the stamp in `index.html` and a new revision for it in the precache; the uploaded files were `index.html` and `sw.js` only). Its lines, same omissions; no account id appeared:
+
+```text
+GATE PASS args
+GATE PASS main
+GATE PASS clean
+GATE PASS env-files
+GATE PASS origin
+GATE PASS shell-env
+GATE PASS recorded
+GATE PASS wrangler
+GATE PASS keychain
+GATE PASS tests
+STAGE PASS
+BUILD next-build 2026-12-07T01:29:48.122Z
+BUILD PASS
+DIST PASS
+OUTSIDE PASS https://sprinkles-spike.mark-fc5.workers.dev/ 404
+OUTSIDE PASS https://6e82cc29-sprinkles-spike.mark-fc5.workers.dev/ 404
+OUTSIDE PASS https://15c312f7-sprinkles-spike.mark-fc5.workers.dev/ 404
+OUTSIDE PASS https://15fae076-sprinkles-spike.mark-fc5.workers.dev/ 404
+OUTSIDE PASS https://4b0a5a2c-sprinkles-spike.mark-fc5.workers.dev/ 404
+GATE PASS alternates
+GATE PASS recheck
+Success! Uploaded 2 files (7 already uploaded) (1.37 sec)
+Uploaded sprinkles-spike (5.19 sec)
+Deployed sprinkles-spike triggers (2.06 sec)
+  try.sprinkl.es (custom domain)
+Current Version ID: 171b73c6-8957-4e6a-931d-b831dcc51c54
+OUTSIDE PASS https://try.sprinkl.es/ 302 -> mark-fc5.cloudflareaccess.com
+OUTSIDE PASS https://try.sprinkl.es/notebook/x 302 -> mark-fc5.cloudflareaccess.com
+OUTSIDE PASS https://try.sprinkl.es/privacy 302 -> mark-fc5.cloudflareaccess.com
+OUTSIDE PASS https://try.sprinkl.es/sw.js 302 -> mark-fc5.cloudflareaccess.com
+OUTSIDE PASS https://try.sprinkl.es/manifest.webmanifest 302 -> mark-fc5.cloudflareaccess.com
+OUTSIDE PASS https://try.sprinkl.es/assets/probe 302 -> mark-fc5.cloudflareaccess.com
+OUTSIDE PASS https://try.sprinkl.es/assets/index-FhrI7Ar8.js 302 -> mark-fc5.cloudflareaccess.com
+OUTSIDE PASS http://try.sprinkl.es/ 301 -> try.sprinkl.es
+OUTSIDE PASS https://sprinkles-spike.mark-fc5.workers.dev/ 404
+OUTSIDE PASS https://6e82cc29-sprinkles-spike.mark-fc5.workers.dev/ 404
+OUTSIDE PASS https://15c312f7-sprinkles-spike.mark-fc5.workers.dev/ 404
+OUTSIDE PASS https://15fae076-sprinkles-spike.mark-fc5.workers.dev/ 404
+OUTSIDE PASS https://4b0a5a2c-sprinkles-spike.mark-fc5.workers.dev/ 404
+OUTSIDE PASS https://171b73c6-sprinkles-spike.mark-fc5.workers.dev/ 404
+DEPLOY PASS
+```
+
 ## Runs
 
 Mark's notes on five rows of his List, read back by the orchestrator and relayed to plan 15-05's continuation (2026-12-06). Each row's note is quoted whole, with the time the row was resolved; "In chat" lines are what Mark said in chat and not on the row. Mark's local time is UTC-5. No line names an email address or an account id, so none is replaced with `<removed>`. User agents are kept: they are the evidence. The orchestrator's read-back abbreviates the second paste of `check-spike-mac` ("rest identical to the first paste"); that is quoted as it came.
@@ -306,6 +401,83 @@ Pass.
 
 Step 1 (the revoke) was done on the "Sprinkles spike" application only, per the orchestrator's walk-through in chat; Mark reported no other revoke. Step 4 is try.sprinkl.es; step 5 is https://sprinkl.es/ (production stayed signed in).
 
+### Plan 15-10's three spike rows (the iPad, a Safari tab), 2026-12-07
+
+Mark's notes on `check-spike-new-build`, `check-spike-update-after-run-out` and `check-spike-update-with-pen`, read back by the orchestrator from his List and relayed to this plan's continuation. Quoted whole, with the time each row was resolved. Mark's local time is UTC-5. All three are marked "Pass." by Mark. Steps he did not write a separate result for are recorded as covered by his Pass against the row's pass rule, **not as separately observed**. Nothing here names an email address or an account id. The spike session is 15 minutes, so each wait is 20.
+
+**One wording change on the List.** `check-spike-new-build` steps 6 and 9 first said to open the policy page "from Places". Mark asked what that meant: the policy page is not in Places (Places holds Home and Search), it is the "Privacy and network policy" link at Home's foot. The orchestrator changed the row on the List (version 9, 2026-12-07T01:03:53Z) and gave Mark the corrected step 6 in chat before he did it; 15-device-checks.md mirrors the change. Rows `check-spike-update-after-run-out` and `check-spike-update-with-pen` were not changed (the "Places" in the latter's step 4 is the bar's menu button in the Tab order, which is correct).
+
+#### check-spike-new-build (case (a): the new build installed and waiting before the session runs out), resolved 2026-12-07T01:06:57Z
+
+```text
+{
+  "pings": [],
+  "visibility": [ { "time": "2026-12-07T00:39:43.355Z", "state": "visible" } ],
+  "time": "2026-12-07T00:40:20.180Z",
+  "host": "try.sprinkl.es",
+  "standalone": false,
+  "displayModeStandalone": false,
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+  "platform": "MacIntel",
+  "maxTouchPoints": 5,
+  "vendor": "Apple Computer, Inc.",
+  "storage": { "present": true, "persisted": false },
+  "worker": { "present": true, "controller": true,
+    "registration": { "scope": "https://try.sprinkl.es/", "active": "activated", "waiting": "installed", "installing": null } },
+  "update": { "time": "2026-12-07T00:39:54.667Z", "result": "resolved" }
+}
+7:42 pm
+6. As expected.
+8. Sprinkles, with no sign-in page.
+9. Kept on this device? Is there now.
+Pass.
+```
+
+"7:42 pm" is 00:42Z, the start of the 20-minute wait (step 5). The paste is step 4's probe read, taken at 00:40:20Z, one minute after the second spike deploy finished at 00:39Z: **the registration holds an `active` "activated" worker and a `waiting` "installed" one**, and Check for update resolved. Steps 1 to 3 have no separate written result. Step 6 ("As expected."): the policy page opened from Home's foot with no "Kept on this device?" and the tab did not reload by itself. Step 8: "Sprinkles, with no sign-in page." Step 9: "Kept on this device? Is there now." (the second build).
+
+#### check-spike-update-after-run-out (case (b): the new build deployed after the session ran out), resolved 2026-12-07T01:34:08Z
+
+```text
+8:09 pm
+7. No sign-in
+8. {
+  "pings": [],
+  "visibility": [
+    { "time": "2026-12-07T01:32:12.183Z", "state": "hidden" },
+    { "time": "2026-12-07T01:32:34.105Z", "state": "visible" },
+    { "time": "2026-12-07T01:32:43.958Z", "state": "hidden" },
+    { "time": "2026-12-07T01:32:45.719Z", "state": "visible" }
+  ],
+  "time": "2026-12-07T01:32:40.441Z",
+  "host": "try.sprinkl.es",
+  "standalone": false,
+  "displayModeStandalone": false,
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+  "platform": "MacIntel",
+  "maxTouchPoints": 5,
+  "vendor": "Apple Computer, Inc.",
+  "storage": { "present": true, "persisted": false },
+  "worker": { "present": true, "controller": true,
+    "registration": { "scope": "https://try.sprinkl.es/", "active": "activated", "waiting": "installed", "installing": null } }
+}
+9. Update is in the bar.
+Pass.
+```
+
+"8:09 pm" is 01:09Z, the start of the 20-minute wait (step 4). The third spike deploy finished at 01:30:31Z; the probe was read at 01:32:40Z, about 23 minutes after the wait began (the application session lasts 15 minutes). The paste holds a `waiting` "installed" worker. Step 6 has no separate written result: it is covered by Mark's Pass against the row's pass rule ("with the session run out the tab showed no Update and kept working"), not separately observed. Step 7 is quoted in the Findings: Mark saw no sign-in page, where the row expected one.
+
+#### check-spike-update-with-pen (success criterion 2 on the device), resolved 2026-12-07T01:39:00Z
+
+```text
+2. Draft kept shown.
+3. Still shows update - did not update or reload by itself
+4. Tabbing with focus rings works as expected.
+5. As expected.
+Pass.
+```
+
+Step 1 ("Updating", then the reload) has no separate written result and step 2 says "Draft kept shown." Mark did not write separately that both the line and the last word came back; that is covered by his Pass against the row's pass rule ("the line and the last word came back after Update"), **not separately observed**. Step 3 says the second tab still showed Update and did not reload by itself. Step 4: "Tabbing with focus rings works as expected." Step 5: "As expected."
+
 ## Findings
 
 Each finding says what was seen, on which device and context, and when (UTC). What the runs did not show is written "not observed". Nothing here is a guess at a cause unless it says it is one. The iPhone's findings all read: **not observed, phone work deferred.**
@@ -381,6 +553,32 @@ Later reads in the iPad tab (23:12Z, 23:14Z, 23:41Z) say `persisted` false. So S
 ### The plugin's option names with Vite 8
 
 Executor's reading from plan 15-01, `vite-plugin-pwa` 2.0.0 with Vite 8: every option name research Q1 listed exists in the installed package (`dist/index.d.ts`, `types/index.d.ts`): `strategies: 'generateSW' | 'injectManifest'`, `srcDir`, `filename`, `registerType: 'prompt' | 'autoUpdate'`, `injectRegister: 'inline' | 'script' | 'script-defer' | 'auto' | null | false`, `useCredentials`, `injectManifest.globPatterns`, and the register options `immediate`, `onNeedRefresh`, `onNeedReload`, `onRegisteredSW`, `onRegisterError` (plus `onOfflineReady`, `onRegistered`). The build prints `Building sw/sw.js service worker ("es" format)` and registers `new Workbox('/sw.js', { scope: '/', type: 'classic' })`; the output is one bundle with no import or export, so a classic worker loads it in WebKit and Chrome (proven by the offline walk, `WALK PASS 96 checks`).
+
+### A new build waiting before the session runs out (case (a): the concurrency item and D-08, plan 15-10)
+
+**iPad Safari tab, 2026-12-07, `check-spike-new-build`, on the first spike build.** Seen: the probe read at 00:40:20Z, one minute after the second spike deploy (00:39Z) and with the session fresh, shows the registration with an `active` "activated" worker and a `waiting` "installed" one, and Check for update resolved (`update.result` "resolved"). So the new build had installed and was waiting behind the real login, with the old worker still the active one. Mark's reading of step 6 is "As expected." (Home's foot, Privacy and network policy: it opened with no "Kept on this device?", and the tab did not reload by itself), after a wait of 20 minutes from 00:42Z, that is past the 15-minute session unless something renewed it; no read of the session itself was taken at step 6. Step 8, after closing every try.sprinkl.es tab: "Sprinkles, with no sign-in page". Step 9: "Kept on this device? Is there now." So the second build ran on the first open after every tab was closed, and not before (D-08: a waiting worker takes over only when no tab holds the old one). All of it by Mark's Pass against the row's rule.
+
+What it shows for the concurrency and ordering item (OFFL-01 on real Access): a new build can be installed and waiting while the old build's tab keeps working, and it starts only on the next cold open. Not shown: the Mac or the iPhone doing the same (iPhone: **not observed, phone work deferred**).
+
+### A new build deployed after the session ran out (case (b), plan 15-10)
+
+**iPad Safari tab, 2026-12-07, `check-spike-update-after-run-out`, on the second spike build, with the third spike build (`--next-build`) deployed at 01:30:31Z after the 20-minute wait that began at 01:09Z.** Seen, by Mark: at step 6, no Update in the bar, no reload, and the typed line still in the pen (covered by his Pass against the row's pass rule, not separately observed). At step 8 the probe, read at 01:32:40Z, shows an `active` "activated" worker and a `waiting` "installed" one (the third build, deployed at least six minutes after a 15-minute session had ended, counted from the 01:09Z start of the wait). At step 9: "Update is in the bar."
+
+What it shows: with the session out, the open tab kept working and showed no Update; the new build was found waiting and offered afterwards. What it does not show: the order of the last events. The probe read at step 8 follows step 7's navigation to the probe, and by Mark's note that navigation showed no sign-in page (next paragraph), so a step that the row calls "sign in" was never needed and it is **not shown whether the update check that found the build ran before or after the session was renewed**. The error seen on the iPad at `check-spike-run-out` (a worker update check failing with `SecurityError` while the session is out) was not reproduced here at all, since no read was taken between the deploy and step 7.
+
+### A navigation showed no sign-in page after the session had run out, again (plan 15-10 step 7)
+
+**iPad Safari tab, `check-spike-update-after-run-out` step 7, 2026-12-07, about 01:32Z, about 23 minutes after the wait began (15-minute application session).** The row expected a sign-in page when `https://try.sprinkl.es/assets/probe` was opened in a new tab; Mark wrote "No sign-in". This is not a fail of the row: Mark marked it "Pass.", and its pass rule does not rest on step 7. It repeats `check-spike-run-out` step 5 (plan 15-05), where a navigation to `/assets/probe?after=1` after the session ran out showed no sign-in page while a fetch-based Ping 5 seconds earlier returned `opaqueredirect`. Both times a top-level navigation showed no sign-in page although a fetch with `redirect: 'manual'` ended in a redirect.
+
+A hypothesis, **unverified, not asserted as the cause**: a top-level navigation is redirected to the Access team domain, whose own session lasts longer than the 15-minute application session, and is sent straight back with a fresh application token without a prompt, while a fetch with `redirect: 'manual'` stops at the first redirect and reports `opaqueredirect`. What would confirm it: the team-domain session length in the Zero Trust settings (if it is longer than the application's, the hypothesis stands), or a run after a full Access logout of the team domain (the navigation should then show the sign-in page). What would refute it: a navigation showing no sign-in page after a full logout.
+
+What follows for SIGN-04 in Phase 17, as far as the evidence goes: a script request after the session has run out gets an `opaqueredirect` answer (Findings, above), and the page itself may not be shown a sign-in page by a navigation; "Sign in again" must therefore not depend on a navigation showing one.
+
+### A pen holding ink across Update on the iPad, on the spike host (success criterion 2 on the device, plan 15-10)
+
+**iPad Safari tab, 2026-12-07, `check-spike-update-with-pen`, straight after `check-spike-update-after-run-out`, on the second and third spike builds.** Mark's readings: step 2 "Draft kept shown."; step 3 "Still shows update - did not update or reload by itself" (the second tab waited for its own press); step 4 "Tabbing with focus rings works as expected." (the hardware Tab reaching Update, in the order Places, Sprinkles, Update, Search, Import, Export); step 5 "As expected." (Shift-Tab to Update, Return, "Updating", the reload, Update gone). Step 1 (the press) and the return of both the line and the last word have no separate written result: they are covered by his Pass against the row's pass rule ("the line and the last word came back after Update, the second tab waited for its own press, and Tab reached Update"), not separately observed.
+
+What it shows for success criterion 2: on the iPad, on real Access, a pen holding ink came back after Update with "Draft kept. Cancel discards it." shown, the other tab did not reload under the maker, and Update was reached by Tab. It is one device and one run, on the spike host and not on sprinkl.es (`check-update-across-deploys` confirms it there). Not observed: the Mac and the iPhone (iPhone: **not observed, phone work deferred**).
 
 ## D-04
 

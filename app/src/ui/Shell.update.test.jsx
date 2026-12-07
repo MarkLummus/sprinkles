@@ -248,6 +248,31 @@ describe('below 724 (D-16)', () => {
     expect(before.textContent).toBe('');
     expect(updateButton(container)).toBeNull();
   });
+
+  it('pressing Update empties the region, and a pass below 724 and back while Updating says nothing again', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const container = await mountShellAt(1366);
+    await buildWaits();
+    const before = region(container);
+    expect(before.textContent).toBe('Update ready.');
+    await act(async () => {
+      updateButton(container).click();
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(updateButton(container).textContent).toBe('Updating');
+    expect(region(container)).toBe(before);
+    expect(before.textContent).toBe('');
+    await setWidth(700);
+    expect(updateButton(container)).toBeNull();
+    expect(region(container)).toBe(before);
+    expect(before.textContent).toBe('');
+    await setWidth(1366);
+    expect(updateButton(container).textContent).toBe('Updating');
+    expect(region(container)).toBe(before);
+    expect(before.textContent).toBe('');
+  });
 });
 
 // ---- the hook over the real flush and a mounted writer (plan 15-13's fake repository) ----

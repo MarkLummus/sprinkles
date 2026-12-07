@@ -307,6 +307,10 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 16 | Entry list hold cleanup after Bishop's r3z review: test L8, stale 500 ms wording, INVENTORY entry | 2026-11-30 | 2f015561 | — |
 | 261205-i56 | Fix the deploy www failure wording (Phase 14.1 review WR-01) | 2026-12-05 | 225bde12 | [261205-i56-fix-the-deploy-www-failure-wording](./quick/261205-i56-fix-the-deploy-www-failure-wording/) |
 | 18 | Record round 3 approval and the below-724 answer in 15-CONTEXT (D-15, D-16) and sketch 018 (decisions 41 to 43 approved) | 2026-12-05 | fe7b59e3 | — |
+| 261207-dos | Update works in a tab the worker does not control (bug-update-dead-in-first-visit-tab, WR-01) | 2026-12-07 | 6695df3e | .planning/quick/261207-dos-bug-update-dead-in-first-visit-tab-update-does-nothing-in-a |
+| 261207-dot | A tab stepping aside for a database upgrade writes its kept drafts first (bug-other-tab-reloads-on-database-upgrade) | 2026-12-07 | 76706aba | .planning/quick/261207-dot-bug-other-tab-reloads-on-database-upgrade-when-another-tab-o |
+| 261207-dou | Privacy heading stays on screen after Back then Forward (bug-privacy-back-forward-heading-off-screen) | 2026-12-07 | 1ed05763 | .planning/quick/261207-dou-bug-privacy-back-forward-heading-off-screen-on-privacy-what |
+| 261207-dov | Update ready is not said again while Updating (bug-update-ready-said-again-while-updating) | 2026-12-07 | cdd8191f | .planning/quick/261207-dov-bug-update-ready-said-again-while-updating-the-bar-s-polite |
 
 ### Roadmap Evolution
 

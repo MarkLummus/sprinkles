@@ -4,13 +4,13 @@
   "created_at": "2026-12-07T14:51:18.696Z",
   "options": {},
   "base_revision": "6aa1b42efeb5bff8219e5c1992bf743ee5a46ad5",
-  "head_revision": null,
+  "head_revision": "08c36fd1a0d6abebc4e951e594fac6b17667405e",
   "items": [
     {
       "quick_id": "261207-dos",
       "client_id": null,
       "description": "bug-update-dead-in-first-visit-tab: Update does nothing in a tab the service worker does not control (a first-visit tab or a Shift-reload tab). The press flushes the drafts, posts SKIP_WAITING, then waits 10 s for onNeedReload, which vite-plugin-pwa never calls in an uncontrolled tab (workbox-window fixes isUpdate from navigator.serviceWorker.controller at registration). Fix per .planning/phases/15-sprinkles-opens-with-no-connection/15-REVIEW.md WR-01: record whether the page was controlled at registration in startNewBuildWatch (app/src/offline/newBuild.js). When it was not, takeOnce skips untilControlledByNew: it posts SKIP_WAITING, waits for the registration's new worker to become active (bounded by the same timeoutMs), runs the second flush and reloads only on a true answer. Keep every existing guarantee: no reload without a true flush, one call at a time, no timer, and no reload by itself (D-05 to D-08). Add the uncontrolled case to app/src/offline/newBuild.test.js, with an assertion that fails on the old code. If practical, also add an uncontrolled-tab pass to .planning/phases/15-sprinkles-opens-with-no-connection/15-offline-walk.mjs --update.",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [],
       "planned_files": [
         "app/src/offline/newBuild.js",
@@ -24,14 +24,14 @@
       "dispatched_branch": null,
       "dispatched_base": null,
       "wave": 0,
-      "commit": null,
+      "commit": "6695df3e",
       "failure_reason": null
     },
     {
       "quick_id": "261207-dot",
       "client_id": null,
       "description": "bug-other-tab-reloads-on-database-upgrade: when another tab opens a newer database version, app/src/store/db.js blocking() (lines ~100-103) closes the connection and calls location.reload() at once, so the tab's last typing that is not yet written is lost (Bishop measured 6 characters in WebKit and 32 in Chrome with a scratch DB_VERSION 11 build). Fix: before closing, write every kept draft with flushAllKeptDrafts() from app/src/ui/useKeptDraft.js (the connection is still open, and the upgrading tab waits as blocked until this tab closes). Then close and reload as today. Respect the repository seam: db.js must not import UI code, so take the flush through a hook the app registers (as onBlocked is), or whatever seam fits the code. Bound the wait so a flush that never settles cannot hold the other tab's upgrade forever, and close and reload after it either way. Update the db.js comment that accepts a 250 ms loss. Add a test that fails on the old code. Do not raise DB_VERSION.",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [],
       "planned_files": [
         "app/src/store/db.js",
@@ -47,14 +47,14 @@
       "dispatched_branch": null,
       "dispatched_base": null,
       "wave": 0,
-      "commit": null,
+      "commit": "76706aba",
       "failure_reason": null
     },
     {
       "quick_id": "261207-dou",
       "client_id": null,
       "description": "bug-privacy-back-forward-heading-off-screen: on /privacy#what-stays, after Back and then Forward, the What stays on this device heading has focus, but the browser's scroll restoration runs after PrivacyPage's focus effect and leaves the page where it was scrolled, so the focused heading is off screen (-570 px in WebKit). Bishop measured that history.scrollRestoration = 'manual' fixes it in WebKit and Chrome, but a global manual setting would change Back on every other route. Find the narrowest fix: scroll after restoration on this page only, or manual only while PrivacyPage is mounted and restored on unmount. Measure in Playwright WebKit and Chrome; a reading on the Mac is not an iPad reading. File: app/src/ui/PrivacyPage.jsx.",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [],
       "planned_files": [
         "app/src/ui/PrivacyPage.jsx",
@@ -67,14 +67,14 @@
       "dispatched_branch": null,
       "dispatched_base": null,
       "wave": 0,
-      "commit": null,
+      "commit": "1ed05763",
       "failure_reason": null
     },
     {
       "quick_id": "261207-dov",
       "client_id": null,
       "description": "bug-update-ready-said-again-while-updating: the bar's polite live region in app/src/ui/Shell.jsx says \"Update ready.\" whenever showUpdate is true. Narrowing the window below 724 and widening it again while the button reads Updating says it a second time. Make the region's text follow the offer only while it is not busy (showUpdate && !busy), so it stays quiet while Updating. Keep the region mounted at every width, as its comment requires. Extend Shell.update.test.jsx with an assertion that fails on the old code.",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [],
       "planned_files": [
         "app/src/ui/Shell.jsx",
@@ -86,7 +86,7 @@
       "dispatched_branch": null,
       "dispatched_base": null,
       "wave": 0,
-      "commit": null,
+      "commit": "cdd8191f",
       "failure_reason": null
     }
   ]

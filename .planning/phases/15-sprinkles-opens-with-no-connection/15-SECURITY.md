@@ -1,9 +1,9 @@
 ---
 phase: "15"
 slug: "sprinkles-opens-with-no-connection"
-status: open
+status: verified
 # threats_open = count of OPEN threats at or above workflow.security_block_on severity (the blocking gate)
-threats_open: 1
+threats_open: 0
 asvs_level: 1
 created: "2026-12-07"
 ---
@@ -93,7 +93,7 @@ created: "2026-12-07"
 | T-15-26 | Repudiation (a false promise) | the advice's words | medium | mitigate | literal app/src/ui/PrivacyPage.jsx:45-68 and test literal app/src/ui/PrivacyPage.test.jsx:344-369; auditor's compare: both equal the json between the words-that-ship markers in P15/15-SPIKE.md:645-672; also P15/15-policy-conform.mjs:112-125 | closed |
 | T-15-SC (15-09) | Tampering | npm installs | high | mitigate | No install | closed |
 | T-15-27 | Repudiation | a device check reported as passed without Mark's reading | medium | mitigate | rows are Mark's (owner mark); every pass is quoted from his notes, and a Fail is kept as written, P15/15-SPIKE.md:318; "No required row failed, so no bug row was drafted" P15/15-10-SUMMARY.md:78; device-unverified NOTE P15/15-check.sh:115 | closed |
-| T-15-28 | Denial of service | a new build or a run-out session leaving a tab on a sign-in page or a blank app | high | mitigate | Present: rows 26, 28 and 29 passed on real Access with the lifecycle cases apart and the worker states recorded (P15/15-SPIKE.md:410-479, 557-581); guard and route tests (app/sw/routes.test.js); update walk (20 checks) and pens walk (10 checks). Missing: row 24 (check-sign-in-with-the-worker, P15/15-device-checks.md:677-705) has no recorded reading; it is still pending in 15-10-SUMMARY "Deferred Human Verification" item 5, and P15/15-SPIKE.md:507 says no sign-in ran with the worker already installed | open |
+| T-15-28 | Denial of service | a new build or a run-out session leaving a tab on a sign-in page or a blank app | high | mitigate | Present: rows 26, 28 and 29 passed on real Access (P15/15-SPIKE.md:410-479, 559-581); guard and route tests (app/sw/routes.test.js:14, 56-59, 77-131; app/worker/index.test.js:97-98); update walk and pens walk (15-check.sh). Row 24 (check-sign-in-with-the-worker) recorded 2026-12-08 in 15-UAT.md test 6: after Access logout the app opened from the device's copy, and /nope.js led through the sign-in back to https://sprinkl.es/nope.js; the step 1 surprise was filed as bug-logout-shows-home-not-signed-out and triaged Not a bug by Mark. app/sw and app/worker are unchanged since the build tested (feec9a53). Quick 261207-dos (newBuild.js) keeps the two true flushes before reload and a bounded wait (tests U1-U10) | closed |
 | T-15-47 | Repudiation | a failed required row, or a WebKit-only walk, reported as wider proof than it is | medium | mitigate | conditions for "safe" P15/15-10-SUMMARY.md:52; coverage by engine or device :80-84; failing required row blocks acceptance :120; engine NOTE P15/15-check.sh:115 | closed |
 | T-15-SC (15-10) | Tampering | npm installs | high | mitigate | No install beyond the committed lockfile | closed |
 | T-15-29 | Elevation of privilege | the spike host, Worker or Access application left reachable | medium | mitigate | row 30 P15/15-device-checks.md:847-874; three separate observations P15/15-SPIKE.md:697-711 (NXDOMAIN with aa at both nameservers, Mark's "pass", and "Could not resolve host") | closed |
@@ -113,7 +113,7 @@ created: "2026-12-07"
 *Severity: critical > high > medium > low — only open threats at or above workflow.security_block_on count toward threats_open*
 *Disposition: mitigate (implementation required) · accept (documented risk) · transfer (third-party)*
 
-T-15-28 is open because its fourth mitigation, Mark's reading of row 24 (`check-sign-in-with-the-worker`, 15-device-checks.md), has not been recorded yet. The code that keeps the worker off the sign-in's return path is present and tested (app/sw/routes.js isAppRoute, app/worker/index.js NEVER_APP_FOLDERS, the parity sweep in app/sw/routes.test.js). It closes when Mark's reading of row 24 is recorded; a failing reading becomes a bug row.
+T-15-28 closed on 2026-12-08: Mark's reading of row 24 is recorded in 15-UAT.md test 6, and the gsd-security-auditor re-verified the code that keeps the worker off the sign-in's return path (app/sw/routes.js isAppRoute, app/worker/index.js NEVER_APP_FOLDERS, the parity sweep in app/sw/routes.test.js). Steps 2, 3, 4 and 6 of row 24 carry no words from Mark; that the sign-in page showed at step 3 is inferred from his step 5 answer. Enough at ASVS L1.
 
 ---
 
@@ -134,6 +134,7 @@ T-15-28 is open because its fourth mitigation, Mark's reading of row 24 (`check-
 | Audit Date | Threats Total | Closed | Open | Run By |
 |------------|---------------|--------|------|--------|
 | 2026-12-07 | 63 | 62 | 1 | gsd-security-auditor (execute-phase verify:post) |
+| 2026-12-08 | 63 | 63 | 0 | gsd-security-auditor (secure-phase, T-15-28 only) |
 
 ---
 
@@ -141,4 +142,4 @@ T-15-28 is open because its fourth mitigation, Mark's reading of row 24 (`check-
 
 - [x] All threats have a disposition (mitigate / accept / transfer)
 - [x] Accepted risks documented in Accepted Risks Log
-- [ ] `threats_open: 0` confirmed (waits on row 24)
+- [x] `threats_open: 0` confirmed (2026-12-08, row 24 recorded in 15-UAT.md)

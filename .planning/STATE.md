@@ -315,6 +315,8 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 261207-dou | Privacy heading stays on screen after Back then Forward (bug-privacy-back-forward-heading-off-screen) | 2026-12-07 | 1ed05763 | .planning/quick/261207-dou-bug-privacy-back-forward-heading-off-screen-on-privacy-what |
 | 261207-dov | Update ready is not said again while Updating (bug-update-ready-said-again-while-updating) | 2026-12-07 | cdd8191f | .planning/quick/261207-dov-bug-update-ready-said-again-while-updating-the-bar-s-polite |
 | 23 | Carry the 724 to 1099 bar into Phase 17's design gate (decide-bar-between-724-and-775) | 2026-12-07 | 24c0f28f | — |
+| 261208-06v | bug-edit-refusal-says-close-the-other-tab: Edit's draft-held refusal now says to save or cancel in the other tab | 2026-12-08 | f46e5984 | .planning/quick/261208-06v-bug-edit-refusal-says-close-the-other-tab-app-src-ui-creatio |
+| 261208-06w | look-update-why-line: a refused Update press says why in the page notice; the bar stays quiet after it | 2026-12-08 | 8762c7be | .planning/quick/261208-06w-look-update-why-line-mark-approved-sid-s-board-r3-updatewhy |
 
 ### Roadmap Evolution
 

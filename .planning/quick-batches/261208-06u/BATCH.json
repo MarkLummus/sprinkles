@@ -4,13 +4,13 @@
   "created_at": "2026-12-08T05:08:13.363Z",
   "options": {},
   "base_revision": "dc2a6c7eb2f439c8301a2dba7b1c5ca4960c74aa",
-  "head_revision": null,
+  "head_revision": "b14795aae93a55410011f4c712e3e38580f57788",
   "items": [
     {
       "quick_id": "261208-06v",
       "client_id": null,
       "description": "bug-edit-refusal-says-close-the-other-tab: app/src/ui/CreationPage.jsx:152 EDIT_DRAFT_HELD reads \"This version has a Next version or a batch open in another tab. Close it there, then save.\" Closing the other tab does not help, because its kept draft outlives the tab; only Cancel (or Save) there clears the way. Change the line to \"This version has a Next version or a batch open in another tab. Save or cancel it there, then save.\" (the same \"Save or cancel it there\" Mark approved for the Update line in task 2). Update every test that pins the old words, and add or adjust one assertion that fails on the old words. No other copy changes. Constraints: CLAUDE.md conventions (tokens, tabIndex, library controls, English, notes as text). No words on screen beyond the two lines above. Run the full suite after the merge. Do not start vite dev or a second vite preview, and do not touch the vite preview already running as PID 14958. Do not deploy.",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [],
       "planned_files": [
         "app/src/ui/CreationPage.jsx",
@@ -22,14 +22,14 @@
       "dispatched_branch": null,
       "dispatched_base": null,
       "wave": 0,
-      "commit": null,
+      "commit": "f46e5984",
       "failure_reason": null
     },
     {
       "quick_id": "261208-06w",
       "client_id": null,
       "description": "look-update-why-line (Mark approved Sid's board R3_UpdateWhy on 2026-12-08, https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#artboard-7f4504807355): when a press of Update in the bar cannot write a kept draft (takeNewBuild returns 'flush-failed', or throws, in app/src/ui/useNewBuild.js), say \"This version is open in another tab. Save or cancel it there before updating.\" in the page notice, the card at the foot of the window where Import already says why it did not open (app/src/ui/PageNotice.jsx; the Shell's notice routing in app/src/ui/Shell.jsx, shellNotice and registerPageNotice, so the routed page's notice shows it when a page owns the notice). Not inside the bar. Use the same announce call and persistence rule Import's refusal notices use (read Shell.jsx's Import notices and match them). Other results ('nothing', a timeout, 'reloaded') say nothing new. Also stop the bar's polite region from saying \"Update ready.\" a second time after a refused press (15-REVIEW.md IN-06): the line in the page notice is what a screen reader should hear then. Keep the region mounted at every width, as its comment requires, and keep every existing Update guarantee (no reload without a true flush, one call at a time, D-05 to D-08). Tests: extend Shell.update.test.jsx (or the nearest Update test) with assertions that fail on the old code: the line shows in the page notice after a flush-failed press, and \"Update ready.\" is not announced again. Read the board's HTML on the canvas or under .planning/canvas-generators/p15why* for the drawn state before building. Constraints: CLAUDE.md conventions (tokens, tabIndex, library controls, English, notes as text). No words on screen beyond the two lines above. Run the full suite after the merge. Do not start vite dev or a second vite preview, and do not touch the vite preview already running as PID 14958. Do not deploy.",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [],
       "planned_files": [
         "app/src/ui/useNewBuild.js",
@@ -42,7 +42,7 @@
       "dispatched_branch": null,
       "dispatched_base": null,
       "wave": 0,
-      "commit": null,
+      "commit": "8762c7be",
       "failure_reason": null
     }
   ]

@@ -6,10 +6,10 @@ current_phase: 15
 current_phase_name: Sprinkles opens with no connection
 status: executing
 stopped_at: Session resumed, proceeding to resume
-last_updated: "2026-12-06T20:15:31.578Z"
-last_activity: 2026-12-06
+last_updated: "2026-12-08T04:17:34.200Z"
+last_activity: 2026-12-07
 last_activity_desc: Phase 15 execution started
-state_head: 0aca4d77c8c0ed8c6ef8986a1f45a523a22e960b
+state_head: 24c0f28f23cb1bb3df6c7b15fc84e8c408ac280e
 progress:
   total_phases: 7
   completed_phases: 2
@@ -311,6 +311,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 261207-dot | A tab stepping aside for a database upgrade writes its kept drafts first (bug-other-tab-reloads-on-database-upgrade) | 2026-12-07 | 76706aba | .planning/quick/261207-dot-bug-other-tab-reloads-on-database-upgrade-when-another-tab-o |
 | 261207-dou | Privacy heading stays on screen after Back then Forward (bug-privacy-back-forward-heading-off-screen) | 2026-12-07 | 1ed05763 | .planning/quick/261207-dou-bug-privacy-back-forward-heading-off-screen-on-privacy-what |
 | 261207-dov | Update ready is not said again while Updating (bug-update-ready-said-again-while-updating) | 2026-12-07 | cdd8191f | .planning/quick/261207-dov-bug-update-ready-said-again-while-updating-the-bar-s-polite |
+| 23 | Carry the 724 to 1099 bar into Phase 17's design gate (decide-bar-between-724-and-775) | 2026-12-07 | 24c0f28f | — |
 
 ### Roadmap Evolution
 

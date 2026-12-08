@@ -371,6 +371,7 @@ describe('useNewBuild over the real flush (T-15-19)', () => {
     });
     await settleMicrotasks();
     expect(probe.busy).toBe(true);
+    expect(probe.refused).toBe(false);
     expect(fake.update).not.toHaveBeenCalled();
 
     await act(async () => {
@@ -379,12 +380,14 @@ describe('useNewBuild over the real flush (T-15-19)', () => {
     await settleMicrotasks();
     expect(fake.update).toHaveBeenCalledTimes(1);
     expect(probe.busy).toBe(true);
+    expect(probe.refused).toBe(false);
   });
 
   it('a refused write returns busy to false, keeps the offer, and takes nothing over', async () => {
     await mountWriterAndProbe();
+    let taken;
     await act(async () => {
-      probe.take();
+      taken = probe.take();
     });
     await settleMicrotasks();
     expect(probe.busy).toBe(true);
@@ -394,14 +397,17 @@ describe('useNewBuild over the real flush (T-15-19)', () => {
     });
     await settleMicrotasks();
     expect(probe.busy).toBe(false);
+    expect(probe.refused).toBe(true);
+    await expect(taken).resolves.toBe('flush-failed');
     expect(probe.offered).toBe(true);
     expect(fake.update).not.toHaveBeenCalled();
   });
 
   it('a failed write does the same', async () => {
     await mountWriterAndProbe();
+    let taken;
     await act(async () => {
-      probe.take();
+      taken = probe.take();
     });
     await settleMicrotasks();
     await act(async () => {
@@ -409,6 +415,8 @@ describe('useNewBuild over the real flush (T-15-19)', () => {
     });
     await settleMicrotasks();
     expect(probe.busy).toBe(false);
+    expect(probe.refused).toBe(true);
+    await expect(taken).resolves.toBe('flush-failed');
     expect(probe.offered).toBe(true);
     expect(fake.update).not.toHaveBeenCalled();
   });
@@ -482,5 +490,82 @@ describe('a refused Update press says why in the page notice (look-update-why-li
     expect(before.textContent).toBe('');
     expect(fake.update).not.toHaveBeenCalled();
     expect(UPDATE_REFUSED_STATUS).toBe(WHY_LINE);
+  });
+
+  it("with no page notice registered, the Shell's own notice shows the line, and it clears after 5 s as Import's refusals do", async () => {
+    const container = await mountRefusingShell(
+      <>
+        <Writer />
+        <p>Home page</p>
+      </>,
+    );
+    await pressAndRefuse(container);
+    expect(container.querySelectorAll('.page-status')).toHaveLength(1);
+    expect(container.querySelector('.page-status').textContent).toBe(WHY_LINE);
+    await act(async () => {
+      vi.advanceTimersByTime(4999);
+    });
+    expect(container.querySelector('.page-status').textContent).toBe(WHY_LINE);
+    await act(async () => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(container.querySelector('.page-status').textContent).toBe('');
+    expect(region(container).textContent).toBe('');
+  });
+
+  it('after a refused press, a pass below 724 and back keeps the same region empty', async () => {
+    const container = await mountRefusingShell(
+      <>
+        <Writer />
+        <OwnNotice />
+      </>,
+    );
+    const before = region(container);
+    await pressAndRefuse(container);
+    expect(before.textContent).toBe('');
+    await setWidth(700);
+    expect(updateButton(container)).toBeNull();
+    expect(region(container)).toBe(before);
+    expect(before.textContent).toBe('');
+    await setWidth(1366);
+    expect(updateButton(container).textContent).toBe('Update');
+    expect(region(container)).toBe(before);
+    expect(before.textContent).toBe('');
+  });
+
+  it('a press whose takeover throws says the same line', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    fake.update.mockImplementation(() => {
+      throw new Error('worker gone');
+    });
+    const container = await mountShellAt(1366);
+    await buildWaits();
+    await act(async () => {
+      updateButton(container).click();
+    });
+    await settleMicrotasks();
+    expect(updateButton(container).textContent).toBe('Update');
+    expect(updateButton(container).hasAttribute('aria-busy')).toBe(false);
+    expect(container.querySelector('.page-status').textContent).toBe(WHY_LINE);
+    expect(region(container).textContent).toBe('');
+  });
+
+  it('a takeover that times out says nothing new in the page notice', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const container = await mountShellAt(1366);
+    await buildWaits();
+    await act(async () => {
+      updateButton(container).click();
+    });
+    await settleMicrotasks();
+    expect(updateButton(container).textContent).toBe('Updating');
+    await act(async () => {
+      vi.advanceTimersByTime(10000);
+    });
+    await settleMicrotasks();
+    expect(updateButton(container).textContent).toBe('Update');
+    expect(updateButton(container).hasAttribute('aria-busy')).toBe(false);
+    expect(container.querySelector('.page-status').textContent).toBe('');
+    expect(container.textContent).not.toContain('another tab');
   });
 });

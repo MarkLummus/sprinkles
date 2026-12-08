@@ -19,9 +19,21 @@ findings:
     severity: info
     disposition: open
     title: "The `taking` lock is never cleared after `'reloaded'`"
-open: 3
-total: 4
-recorded: 2026-12-07T14:11:58.721Z
+  - id: IN-04
+    severity: info
+    disposition: open
+    title: "`untilActivated` can accept the old worker as \"the new build\""
+  - id: IN-05
+    severity: info
+    disposition: open
+    title: "The step-aside write is verified only against fake-indexeddb, and a refused write is silent"
+  - id: IN-06
+    severity: info
+    disposition: open
+    title: "The polite region re-announces \"Update ready.\" after a failed press"
+open: 6
+total: 7
+recorded: 2026-12-08T04:29:38.000Z
 ---
 
 # Phase 15: Code Review Disposition
@@ -32,6 +44,9 @@ recorded: 2026-12-07T14:11:58.721Z
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
 | IN-03 | info | open | - |
+| IN-04 | info | open | - |
+| IN-05 | info | open | - |
+| IN-06 | info | open | - |
 
 Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.
 Set `deferred` by hand and put the reason in the Source cell; both are preserved. A `|` in the reason is kept as prose and escaped on the next run.

@@ -1,0 +1,34 @@
+{
+ "webkit": {
+  "height": 3979,
+  "tab1": {
+   "box": "583.7 by 50",
+   "lines": "1 line",
+   "centre": "yes (683)",
+   "foot": 20,
+   "font": "16px/24px, 400"
+  },
+  "press": {
+   "box": "113.3 by 44 at x 817.2",
+   "busy": "125.2 by 44 at x 805.3",
+   "back": "yes",
+   "rightEdge": "yes"
+  }
+ },
+ "chromium": {
+  "height": 3979,
+  "tab1": {
+   "box": "578.1 by 50",
+   "lines": "1 line",
+   "centre": "yes (683)",
+   "foot": 20,
+   "font": "16px/24px, 400"
+  },
+  "press": {
+   "box": "112.2 by 44 at x 821.8",
+   "busy": "123.6 by 44 at x 810.4",
+   "back": "yes",
+   "rightEdge": "yes"
+  }
+ }
+}

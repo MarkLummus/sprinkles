@@ -2,46 +2,46 @@
 gsd_state_version: "1.0"
 milestone: v2.1
 milestone_name: Central storage and hosting on Cloudflare
-current_phase: 15
-current_phase_name: Sprinkles opens with no connection
-status: executing
-stopped_at: Session resumed, proceeding to resume
-last_updated: "2026-12-08T04:17:34.200Z"
+current_phase: 16
+current_phase_name: The central store and each device's first copy
+status: planning
+stopped_at: Phase 15 complete, ready to plan Phase 16
+last_updated: "2026-12-08T04:38:03.994Z"
 last_activity: 2026-12-07
-last_activity_desc: Phase 15 execution started
-state_head: 24c0f28f23cb1bb3df6c7b15fc84e8c408ac280e
+last_activity_desc: Phase 15 complete, transitioned to Phase 16
+state_head: 50ad23d8b6cb0431bc5de564982a592e1b784001
 progress:
   total_phases: 7
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 38
-  completed_plans: 29
-  percent: 29
+  completed_plans: 38
+  percent: 43
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-05)
+See: .planning/PROJECT.md (updated 2026-12-08)
 
 **Core value:** Make something you like, understand how it turned out, and know what to keep or change next time.
-**Current focus:** Phase 15 — Sprinkles opens with no connection
+**Current focus:** Phase 16 — The central store and each device's first copy
 
 ## Current Position
 
-Phase: 15 (Sprinkles opens with no connection) — EXECUTING
-Plan: 13 of 13 (all plans executed; phase verification pending, end-of-phase device rows with Mark)
-Status: Executing Phase 15
-Last activity: 2026-12-07 — phase 15 verified human_needed: security 62/63 (T-15-28 waits on row 24), code review 1 warning, UI review 18/20, state machine audit; 15-UAT.md holds Mark's six device rows
+Phase: 16 — The central store and each device's first copy
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-08 — Phase 15 complete (UAT 5 passed, 1 deferred; verification passed with Mark's iPhone override; SECURITY threats_open 0), transitioned to Phase 16
 
-Progress: [███░░░░░░░] 29% (3 of 7 v2.1 phases)
+Progress: [████░░░░░░] 43% (3 of 7 v2.1 phases)
 
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 144
+- Total plans completed: 157
 - Average duration: —
 - Total execution time: —
 
@@ -64,6 +64,7 @@ Progress: [███░░░░░░░] 29% (3 of 7 v2.1 phases)
 | 13 | 11 | - | - |
 | 14 | 8 | - | - |
 | 14.1 | 6 | - | - |
+| 15 | 13 | - | - |
 
 **Recent Trend:**
 
@@ -251,6 +252,8 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 
 - [v2.1 → Phase 16] Anything made at the hosted address before a device's first sign-in to the central store is replaced at that sign-in (SYNC-02). The export-first row goes on Mark's List before Phase 16's first deploy. The devices' current copies, at the address the preview build is served from, are a different origin and nothing in v2.1 touches them.
 - [v2.1 → Phases 15 to 18] Device checks of the shell and of sync run on the hosted address after a deploy: a service worker registers only over HTTPS, and from Phase 16 the data API exists only where the Worker runs. Screen-only checks, Phase 13's included, can still use the production build over the LAN.
+- [Phase 15 → next deploy] check-update-across-deploys (Mark's List) waits for the next deploy of a changed build: tell Mark before that deploy so he can set up the pen and the second tab first.
+- [Phase 15 → Phase 18] After an Access sign-out the worker still opens the device's own copy (Mark: not a bug, 2026-12-08); sign-out (SIGN-05) must account for it.
 - [v2.1 → Phase 17] No build that sends records to the central store is deployed until CLASH-01 to CLASH-03 and SYNC-06 are in it.
 - [Phase 03.4 → 4, UX-01] On iPadOS Safari with Full Keyboard Access off, Tab skips every button, checkbox and radio without an explicit tabindex (38 sites, 11 in the recipe page's reading view); the recipe page is unreachable by keyboard past the running head. Deferred by Mark to a shared Button component: `.planning/todos/pending/2026-09-22-shared-button-component-carries-tabindex-for-webkit.md`, debug `.planning/debug/ipad-recipe-page-tab-skips-controls.md`. Phase 4 verifies UX-01 end to end, so it must land or be re-ruled there.
 - [Phase 03.4 → 4] Code review WR-01/WR-02 (03.4-REVIEW.md, carried): Shell.jsx's tab-row comment claims focus returns to the summary in both cases but the route-change effect only closes More; shell.css has no rule suppressing summary::-webkit-details-marker on the More disclosure.
@@ -356,12 +359,13 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-05T18:52:38.116Z
-Stopped at: Session resumed, proceeding to resume
-Resume file: .planning/phases/15-sprinkles-opens-with-no-connection/15-CONTEXT.md
+Last session: 2026-12-08T04:38:33.000Z
+Stopped at: Phase 15 complete, ready to plan Phase 16
+Resume file: None
 
 ## Operator Next Steps
 
+- Phase 15 complete 2026-12-08 (UAT 5 passed, 1 deferred; verification passed, iPhone accepted as deferred by Mark; SECURITY threats_open 0). Next: /gsd-discuss-phase 16, after design round 4's Phase 16 surfaces. After Phase 15: add the opencode-ergo review lane by hand via /gsd-fast.
 - Phase 14 complete 2026-12-03 (UAT 5 passed, 1 deferred to 14.1; verification passed; SECURITY threats_open 0)
 - Phase 14.1 has no CONTEXT.md yet: /gsd-discuss-phase 14.1
 - Still open from Phase 13: fix WR-01 before a library Button sits in a form (a busy type="submit" Button still submits)

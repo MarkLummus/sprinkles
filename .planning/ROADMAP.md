@@ -62,7 +62,7 @@ Full phase detail, plans and progress: `.planning/milestones/v2.0-ROADMAP.md`.
 - [x] **Phase 13: The component library** - The controls v2.1's new pages use exist once, as shared components that own their look with Sheet or App as their only switch, shown on a page of their own; a scan test stops a new page using a raw control; existing destinations are unchanged (completed 2026-11-30)
 - [x] **Phase 14: The hosted address behind the login** - Sprinkles opens at `sprinkles.marklummus.com` on every device, only Mark's email gets in, and the privacy and network policy can be read in the app from the first deploy; each device still keeps its own data (completed 2026-12-03)
 - [x] **Phase 14.1: Move to sprinkl.es** (completed 2026-12-05)
-- [ ] **Phase 15: Sprinkles opens with no connection** - After one visit, every route opens with no connection on the Mac, the iPad and the iPhone; a new build is offered and never reloads under the maker; the app asks the browser to keep its storage
+- [x] **Phase 15: Sprinkles opens with no connection** - After one visit, every route opens with no connection on the Mac, the iPad and the iPhone; a new build is offered and never reloads under the maker; the app asks the browser to keep its storage (completed 2026-12-07)
 - [ ] **Phase 16: The central store and each device's first copy** - D16 is settled; Cloudflare holds the central store, started once from the seed and open only to a verified sign-in; a device's first sign-in replaces its copy with the central one
 - [ ] **Phase 17: Changes travel between the devices** - A save made with or without a connection reaches the other devices, the sync state is always shown in words, a clash never loses a change silently, and nothing that arrives destroys work in progress
 - [ ] **Phase 18: Leaving a device, and the proof on Mark's devices** - Sign out keeps waiting changes safe, a lost device is cut off by a checklist Mark has practised, a day's use is measured inside the free limits, and the whole loop passes on Mark's iPad, iPhone and Mac
@@ -243,7 +243,7 @@ Plans:
   3. The app asks the browser to keep its storage and shows whether that was granted; in a Safari tab on the iPad or the iPhone it tells the maker to add Sprinkles to the Home Screen and says why
   4. With the service worker in place, Phase 14's rules still hold: the sign-in still completes, a missing file is still reported as missing, and a sign-in page is never kept and shown in place of the app
 
-**Plans:** 13/13 plans executed
+**Plans:** 13/13 plans complete
 
 Plans:
 **Wave 1**
@@ -342,7 +342,7 @@ Phases execute in numeric order: 13 → 14 → 15 → 16 → 17 → 18. Phase 14
 |-------|-----------|----------------|--------|-----------|
 | 13. The component library | v2.1 | 11/11 | Complete    | 2026-11-30 |
 | 14. The hosted address behind the login | v2.1 | 8/8 | Complete    | 2026-12-03 |
-| 15. Sprinkles opens with no connection | v2.1 | 13/13 | In Progress | - |
+| 15. Sprinkles opens with no connection | v2.1 | 13/13 | Complete    | 2026-12-07 |
 | 16. The central store and each device's first copy | v2.1 | 0/TBD | Not started | - |
 | 17. Changes travel between the devices | v2.1 | 0/TBD | Not started | - |
 | 18. Leaving a device, and the proof on Mark's devices | v2.1 | 0/TBD | Not started | - |

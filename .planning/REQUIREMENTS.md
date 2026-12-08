@@ -54,9 +54,9 @@ Requirement authority is `product-requirements/04-requirements.md` (TRUST-01, UX
 
 ### Offline
 
-- [ ] **OFFL-01**: After one visit with a connection, every route opens from a cold start with no connection, on the Mac, the iPad and the iPhone.
-- [ ] **OFFL-02**: When a new build is ready the app offers it and waits; it never reloads while the maker is working.
-- [ ] **OFFL-03**: The app asks the browser to keep its storage and shows whether that was granted. On the iPad and iPhone it tells a maker using a Safari tab to add Sprinkles to the Home Screen, and says why.
+- [x] **OFFL-01**: After one visit with a connection, every route opens from a cold start with no connection, on the Mac, the iPad and the iPhone.
+- [x] **OFFL-02**: When a new build is ready the app offers it and waits; it never reloads while the maker is working.
+- [x] **OFFL-03**: The app asks the browser to keep its storage and shows whether that was granted. On the iPad and iPhone it tells a maker using a Safari tab to add Sprinkles to the Home Screen, and says why.
 
 ### Policy and decision record
 
@@ -140,9 +140,9 @@ Filled in 2026-11-29 when the roadmap was created, and revised the same day when
 | CLASH-01 | Phase 17 | Pending |
 | CLASH-02 | Phase 17 | Pending |
 | CLASH-03 | Phase 17 | Pending |
-| OFFL-01 | Phase 15 | Pending |
-| OFFL-02 | Phase 15 | Pending |
-| OFFL-03 | Phase 15 | Pending |
+| OFFL-01 | Phase 15 | Complete |
+| OFFL-02 | Phase 15 | Complete |
+| OFFL-03 | Phase 15 | Complete |
 | POLICY-01 | Phase 14 | Complete |
 | POLICY-02 | Phase 14 | Complete |
 | POLICY-03 | Phase 16 | Pending |

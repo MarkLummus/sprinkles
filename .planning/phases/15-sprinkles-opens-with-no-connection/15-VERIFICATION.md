@@ -1,7 +1,7 @@
 ---
 phase: 15-sprinkles-opens-with-no-connection
 verified: 2026-12-08T04:40:00Z
-status: human_needed
+status: passed
 score: 6/8 must-haves verified
 covered_files:
   - ".planning/phases/15-sprinkles-opens-with-no-connection/15-01-PLAN.md"
@@ -48,7 +48,16 @@ covered_files:
   - "app/worker/index.js"
 covered_digest: "v4:sha256:d0b128412e8c7a100a2a71e7e6b273033dcbb4b08b5ad510af5427763507296d"
 behavior_unverified: 0
-overrides_applied: 0
+overrides_applied: 2
+overrides:
+  - must_have: "After one visit, every app route opens from a cold start with no connection on the iPhone (criterion 1, OFFL-01)"
+    reason: "Mark deferred all phone work this milestone; same code path as the iPad's, which passed rows 17, 18 and 20"
+    accepted_by: "Mark"
+    accepted_at: "2026-12-08T04:37:51.000Z"
+  - must_have: "The same advice and storage line on the iPhone (criterion 3, OFFL-03)"
+    reason: "Phone work deferred; iPhone detection pinned against user-agent strings only"
+    accepted_by: "Mark"
+    accepted_at: "2026-12-08T04:37:51.000Z"
 re_verification:
   previous_status: human_needed
   previous_score: 5/6
@@ -201,7 +210,7 @@ overrides:
     accepted_at: "<ISO timestamp, from the clock>"
 ```
 
-Row 23 would need either its own override or a run after the next deploy of a changed build. I have not written any override: `accepted_by` and the timestamps are Mark's to give.
+Row 23 would need either its own override or a run after the next deploy of a changed build. Mark accepted both iPhone overrides and the deferred row 23 in chat on 2026-12-08T04:37:51.000Z (row 23 stays open on Mark's List as check-update-across-deploys; 15-UAT.md records it as a deferred follow-up).
 
 ### Human Verification Required
 

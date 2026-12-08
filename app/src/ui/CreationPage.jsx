@@ -149,7 +149,8 @@ export const RECIPE_CREATE_ERROR = 'Couldn’t save the recipe. Try again.';
 export const EDIT_SAVE_ERROR = 'Couldn’t save the changes. Try again.';
 export const EDIT_HAS_BATCH = 'This version has a batch now and can no longer be edited.';
 export const EDIT_HAS_CHILD = 'This version has a later version now and can no longer be edited.';
-export const EDIT_DRAFT_HELD = 'This version has a Next version or a batch open in another tab. Close it there, then save.';
+// Save or cancel, not close: the other tab's kept draft outlives the tab (261208-06v).
+export const EDIT_DRAFT_HELD = 'This version has a Next version or a batch open in another tab. Save or cancel it there, then save.';
 export const EDIT_CHANGED = 'This version changed in another tab. Cancel, then open it again.';
 export const EDIT_CLOSED = 'This version can no longer be edited.';
 

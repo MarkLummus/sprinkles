@@ -49,6 +49,14 @@ export function editImportBlockedStatus(name) {
   return `Save or cancel your changes to ${creationTitle(name)} before importing.`;
 }
 
+// The page notice after an Update press that could not write a kept draft
+// (takeNewBuild's 'flush-failed', a throw included), so Update did not reload.
+// Wording approved by Mark on 2026-12-08 on Sid's board R3_UpdateWhy
+// (look-update-why-line). It is said in the page notice as Import's refusals
+// are, never in the bar, and gone after 5 s as theirs is. The one home of the
+// sentence.
+export const UPDATE_REFUSED_STATUS = 'This version is open in another tab. Save or cancel it there before updating.';
+
 // The edit route's address, /notebook/:recipeId/:versionId/edit: the editor is an
 // open form, so Import is refused there even before the first change keeps a
 // draft (D-23).
@@ -281,7 +289,7 @@ export function Shell() {
   const below724 = useBelow724();
   // The new-build offer (D-05 to D-08). Decided here, not by CSS (D-16): below 724 there is no Update
   // and nothing is announced; a new build starts on the next open (D-08).
-  const { offered, busy, take } = useNewBuild();
+  const { offered, busy, refused, take } = useNewBuild();
   const showUpdate = !below724 && offered;
   const flyout = belowRail && !below724;
   const [placesOpen, setPlacesOpen] = useState(false);
@@ -454,6 +462,14 @@ export function Shell() {
     (pageNoticeRef.current ?? announceShellNotice)(message);
   }
 
+  // The Update press. A kept draft that could not be written says why through the same routing as
+  // refuseImport, with the message alone, so the line is gone after 5 s as Import's refusals are.
+  // Every other result says nothing.
+  async function pressUpdate() {
+    const result = await take();
+    if (result === 'flush-failed') refuseImport(UPDATE_REFUSED_STATUS);
+  }
+
   // The header's Import opens the one hidden file input through here. A pen
   // open on the routed page refuses the click (decide-import-refreshes-open-
   // recipe-pens = refuse): no chooser, no file read, a notice instead. So does a
@@ -567,10 +583,12 @@ export function Shell() {
           follows the width and the offer: a live region that is inserted already holding text is
           not reliably announced, and widening a window across 724 then changes text inside a region
           that is already present. Below 724 it stays empty (D-16). While Updating it stays empty too,
-          so a pass below 724 and back during the press does not say it again. Nothing else on the page
-          changes. */}
+          so a pass below 724 and back during the press does not say it again. After a press that could
+          not write a kept draft it stays empty while the offer stands, because the page notice says why
+          and that line is what is heard (look-update-why-line; 15-REVIEW.md IN-06). Nothing else on the
+          page changes. */}
       <p className="visually-hidden" role="status" aria-live="polite">
-        {showUpdate && !busy ? 'Update ready.' : ''}
+        {showUpdate && !busy && !refused ? 'Update ready.' : ''}
       </p>
       <header className="shell__head" ref={headRef}>
         <div className="shell__lead">
@@ -603,9 +621,10 @@ export function Shell() {
           {/* D-06 (sketch 020, update-offer.html): Update is first in the bar's tools, left of Search,
               on every route, whether or not a pen is open. The library's Bar button; no dismiss (D-07),
               and it stands inside the bar, which does not print. Pressed, it reads "Updating" with the
-              pressed look held (aria-busy) while the kept drafts are written and the page reloads. */}
+              pressed look held (aria-busy) while the kept drafts are written and the page reloads. When
+              a kept draft cannot be written it returns to Update, and the page notice says why. */}
           {showUpdate && (
-            <BarButton icon="update" busy={busy} onClick={take}>
+            <BarButton icon="update" busy={busy} onClick={pressUpdate}>
               {busy ? 'Updating' : 'Update'}
             </BarButton>
           )}

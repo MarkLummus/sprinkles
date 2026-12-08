@@ -2,7 +2,10 @@
 // waiting, or having taken another tab over (that tab keeps its offer until its own press, D-08);
 // `take` is the Update press, which writes every kept draft first (plan 15-13's flushAllKeptDrafts) and
 // reloads only on a true answer. `busy` is the pressed look held while it runs; it goes back to rest on
-// every result but 'reloaded', so a failed write or a slow takeover leaves the offer standing.
+// every result but 'reloaded', so a failed write or a slow takeover leaves the offer standing. take()
+// resolves with the press's result; `refused` turns true once a press ends in 'flush-failed' and stays
+// true while the offer stands, set in the same step that clears busy so no render shows busy back at
+// rest with refused still false (look-update-why-line; 15-REVIEW.md IN-01, IN-06).
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { newBuildSnapshot, subscribeNewBuild, takeNewBuild } from '../offline/newBuild.js';
 import { flushAllKeptDrafts } from './useKeptDraft.js';
@@ -10,6 +13,7 @@ import { flushAllKeptDrafts } from './useKeptDraft.js';
 export function useNewBuild() {
   const snapshot = useSyncExternalStore(subscribeNewBuild, newBuildSnapshot, newBuildSnapshot);
   const [busy, setBusy] = useState(false);
+  const [refused, setRefused] = useState(false);
   const take = useCallback(async () => {
     setBusy(true);
     let result;
@@ -18,7 +22,9 @@ export function useNewBuild() {
     } catch {
       result = 'flush-failed';
     }
+    if (result === 'flush-failed') setRefused(true);
     if (result !== 'reloaded') setBusy(false);
+    return result;
   }, []);
-  return { offered: snapshot.waiting || snapshot.controlledByNew, busy, take };
+  return { offered: snapshot.waiting || snapshot.controlledByNew, busy, refused, take };
 }

@@ -1,87 +1,60 @@
 ---
 phase: 15-sprinkles-opens-with-no-connection
-reviewed: 2026-12-07T14:11:18Z
+reviewed: 2026-12-07T15:10:00Z
 depth: standard
-files_reviewed: 23
+files_reviewed: 12
 files_reviewed_list:
-  - app/package.json
-  - app/scripts/deploy-checks.mjs
-  - app/scripts/deploy.mjs
+  - .impeccable/critique/2026-12-07T14-15-25Z__app-src-ui-shell-jsx.md
   - app/src/main.jsx
   - app/src/offline/newBuild.js
-  - app/src/offline/persistence.js
-  - app/src/offline/safariTab.js
-  - app/src/styles/home.css
-  - app/src/styles/shell.css
-  - app/src/ui/ComponentsActions.jsx
-  - app/src/ui/CreationPage.jsx
+  - app/src/offline/newBuild.test.js
+  - app/src/store/db.js
+  - app/src/store/db.test.js
+  - app/src/store/repository.js
+  - app/src/store/repository.test.js
   - app/src/ui/PrivacyPage.jsx
-  - app/src/ui/RecipeList.jsx
+  - app/src/ui/PrivacyPage.test.jsx
   - app/src/ui/Shell.jsx
-  - app/src/ui/library/BarButton.css
-  - app/src/ui/library/BarButton.jsx
-  - app/src/ui/library/ReadingLayout.css
-  - app/src/ui/useKeptDraft.js
-  - app/src/ui/useNewBuild.js
-  - app/sw/routes.js
-  - app/sw/sw.js
-  - app/vite.config.js
-  - app/worker/index.js
+  - app/src/ui/Shell.update.test.jsx
 findings:
   critical: 0
   warning: 1
-  info: 3
-  total: 4
+  info: 6
+  total: 7
   necessity: 0
 status: issues_found
 ---
 
 # Phase 15: Code Review Report
 
-**Reviewed:** 2026-12-07T14:11:18Z
+**Reviewed:** 2026-12-07T15:10:00Z
 **Depth:** standard
-**Files Reviewed:** 23
+**Files Reviewed:** 12
 **Status:** issues_found
 
 ## Summary
 
-I reviewed the phase 15 changes against `a62ba7a5^`. I read every listed file in full. I also read the installed `vite-plugin-pwa` 2.0.0 register script and `workbox-window` 7.4.1 to check the claims `newBuild.js` makes about them. The related test files pass (10 files, 489 tests under `src/offline`, `sw`, `worker`, `scripts` and `src/ui/useKeptDraft`).
+This is an incremental review of quick batch 261207-dor (diff base 5920acda): the four fixes dos (uncontrolled tab waits for activation), dot (kept drafts written before the store steps aside), dou (PrivacyPage scroll-restoration mode) and dov (polite region silent while Updating). I read each diff against the full file, plus `flushAllKeptDrafts` in `useKeptDraft.js` and `useNewBuild.js`, which the diffs depend on.
 
-The code is largely sound. I traced these paths and found no defect:
+No new defect that changes behaviour in a normal path. I traced these and found them sound:
 
-- The `precacheGuard` and `isAppRoute` logic, and their parity with `namesFile` in the Worker.
-- The flush chain in `useKeptDraft.js`, including the failed-write retry, the generation check, the `waitForEnd` ordering against `resumeDraft` after a refused save, and the `CreationPage.jsx` `savePromise` microtask order.
-- The `takeNewBuild` lock.
-- The deploy gate `scanDist` with `requireWorker`.
-- The Worker's `Response` copies for 304 and 307.
-- All BarButton and Shell CSS tokens exist.
-- `Heading` takes `ref`, `id` and `tabIndex={-1}`.
+- `db.js` `blocking`: a hook that throws synchronously is caught (the throw happens inside the `Promise` executor); a hook that rejects is caught; a hook that never settles is cut by `STEP_ASIDE_MS`; the timer is cleared on the settle path; `close()` and `reload()` run exactly once because `Promise.race` resolves once.
+- `repository.beforeStepAside` / `main.jsx`: the hook is registered before the first `await`, and an unregistered slot returns `undefined`, so a `blocking` event before registration still closes and reloads.
+- `PrivacyPage`: the cleanup writes `'auto'` after a `pushState` has already moved the current entry, so it lands on the new entry (which copied `'manual'`) and leaves the Privacy entry `'manual'`, which is the intent. StrictMode's double effect ends at `'manual'`. No other code under `app/src` touches `scrollRestoration`.
+- `newBuild.js`: `controlledAtStart` is read once at registration (the same fact workbox-window reads as `isUpdate`), reset in `stop()`; the `statechange` listener and timer are both removed on every exit of `untilActivated`.
+- `Shell.jsx`: `!busy` only empties the text; the region stays mounted.
 
-One real defect remains: the Update button does nothing in a tab the worker does not control yet. It sits in the new-build path (WR-01). Three smaller items follow.
+One earlier warning (WR-01) is carried forward below as fixed, so the code comment in `newBuild.js` that cites this file still resolves. Three new Info items follow, IN-04 to IN-06. IN-01 to IN-03 are unchanged from the earlier review and still open. I did not run the tests or any vite process.
 
 ## Warnings
 
 ### WR-01: Update is a dead button in a tab the service worker does not control
 
-**File:** `app/src/offline/newBuild.js:89-92` (also `app/sw/sw.js:6-9`, `app/src/offline/newBuild.js:155-168`)
-**Issue:** `sw.js` deliberately has no `clients.claim()`, so a tab opened on the first visit is not controlled. A tab opened with a hard reload (Shift-reload) is not controlled either. Such a tab still gets the `waiting` event when a later deploy installs a new worker.
+**Status:** fixed by 261207-dos (see `15-REVIEW-DISPOSITION.md`). Kept here because `app/src/offline/newBuild.js:17` cites this file.
 
-- The `waiting` event fires without `isUpdate` (`workbox-window.dev.mjs:380`, where `_isUpdate = Boolean(navigator.serviceWorker.controller)` is false).
-- `register.js` therefore calls `onNeedRefresh`, and `change({ waiting: true })` shows Update.
-- On press, `takeOnce` flushes the drafts and posts SKIP_WAITING through `updateWorker(true)`.
-- `untilControlledByNew` then waits for `onNeedReload`. That callback only runs from the `controlling` event, and only when `event.isUpdate` is true. In this tab no controller changes, so `controlling` never fires, and `isUpdate` would be false if it did.
-- After 10 seconds the result is `'timeout'`. `useNewBuild` resets `busy`, the offer stays, and the maker gets no word. The next press repeats this.
-- The new worker does activate, after SKIP_WAITING. Nothing in the page reloads, though, so the tab keeps the old build and offers Update again.
-
-I confirmed this by reading `register.js` and `workbox-window`. The window is narrow (first-visit tab or hard-reload tab left open across a deploy), but the control is shown and cannot work there.
-
-**Fix:** Record at registration whether the page was controlled, for example in `startNewBuildWatch`:
-
-```js
-const controlledAtStart = Boolean(globalThis.navigator?.serviceWorker?.controller);
-```
-
-When it was not controlled, `takeOnce` should skip `untilControlledByNew`. Post SKIP_WAITING, wait for the registration's `active` worker to change (or for `onRegisteredSW`'s registration to report an `activated` state), run the second flush, then call `reload()`. A reload after activation is controlled by the new build. Alternatively, do not set `waiting` for an uncontrolled page, so no dead Update shows, and let the next open pick the build up. Add a test for the uncontrolled case to `newBuild.test.js`.
+**File:** `app/src/offline/newBuild.js` (`takeOnce`, `untilControlledByNew`)
+**Issue:** `sw.js` has no `clients.claim()`, so a first-visit tab or a Shift-reload tab is not controlled. It still gets the `waiting` event and shows Update, but `onNeedReload` fires only from a `controlling` event with `isUpdate` set, and `isUpdate` is fixed at registration from `navigator.serviceWorker.controller`. In such a tab the press timed out after 10 seconds, reset `busy`, and the offer stayed with no word.
+**Fix:** Applied: `controlledAtStart` is recorded in `startNewBuildWatch`, and an uncontrolled tab waits for the new worker to be activated (`untilActivated`), writes again, then reloads.
 
 ## Info
 
@@ -99,12 +72,32 @@ When it was not controlled, `takeOnce` should skip `untilControlledByNew`. Post 
 
 ### IN-03: The `taking` lock is never cleared after `'reloaded'`
 
-**File:** `app/src/offline/newBuild.js:112-124`
+**File:** `app/src/offline/newBuild.js:112-124` (now about 150-165)
 **Issue:** After `reload()` returns, the lock stays set so a double press does not post twice. If the reload does not happen (a `beforeunload` handler cancels it, or the browser blocks it), the lock holds a resolved `'reloaded'` promise. Every later press returns `'reloaded'` at once, and the button stays busy, because `useNewBuild` only clears `busy` for results other than `'reloaded'`. This is hard to hit today, since nothing in `app/src` registers `beforeunload`.
 **Fix:** Clear the lock a few seconds after `reload()` (`setTimeout(() => { if (taking === run) taking = undefined; }, 5000)`), or leave it and record in a comment that `reload()` is assumed to unload the page.
 
+### IN-04: `untilActivated` can accept the old worker as "the new build"
+
+**File:** `app/src/offline/newBuild.js:122-124`
+**Issue:** The press waits on `registration?.waiting ?? registration?.active`. If the waiting worker is gone at the press because it went redundant (a failed install, or it was replaced), `registration.active` is the OLD worker, whose state is already `'activated'`. `untilActivated` then resolves true at once, the second flush runs, and the tab reloads and reports `'reloaded'` onto the build it already had. `snapshot.waiting` is never cleared on a redundant worker, so the offer stays stale until that reload. The cost is one pointless reload in a narrow case (uncontrolled tab, new worker lost before the press); no draft is lost, since both flushes ran. The U3 test pins only the benign branch (active is the new build).
+**Fix:** Either accept it and say so in the comment above line 122, or record the new worker's `scriptURL`/identity when `onNeedRefresh` fires and require `registration.active` to match it (otherwise return `'timeout'`).
+
+### IN-05: The step-aside write is verified only against fake-indexeddb, and a refused write is silent
+
+**File:** `app/src/store/db.js:111-124`, `app/src/store/db.test.js` (new tests)
+**Issue:** Two things.
+1. The fix depends on an engine letting an existing connection open new transactions while another tab's versionchange request is pending and `blocking` has fired. The spec allows it until `close()`, and fake-indexeddb passes, but no test runs in WebKit, the engine on the iPad (project note: "Verify in the engine that matters"). If an engine refused the transaction, every write would fail, the race would run to the 2-second bound, and the reload would drop the typing exactly as before the change, with the newer tab sitting on its "close other tabs" line for 2 seconds.
+2. The hook's answer is discarded. `flushAllKeptDrafts()` resolves false when a write is refused or fails after five rounds, and the code closes and reloads anyway. That is the designed trade (the newer tab must not wait forever), but nothing records that a draft was lost, and no word reaches the maker.
+**Fix:** Check once on the iPad (or in the Playwright WebKit install) with two tabs: type in the old build, open the new build in a second tab, and confirm the kept draft is present after the old tab reloads. For item 2, leave as is, or log the false answer to the console so a lost draft is traceable.
+
+### IN-06: The polite region re-announces "Update ready." after a failed press
+
+**File:** `app/src/ui/Shell.jsx:572-574`
+**Issue:** The region text is `showUpdate && !busy ? 'Update ready.' : ''`. When a press ends in `'flush-failed'` or `'timeout'`, `busy` drops and the text goes from empty back to "Update ready.", which a screen reader announces a second time. The comment and the new test say the aim is that the phrase is not said again during the press; they do not cover the end of a failed press, where the repeat is the only feedback and it reads as a fresh offer rather than a failure. This is the visible face of IN-01.
+**Fix:** Settle with IN-01: either keep the repeat on purpose and say so in the comment, or give the failure its own words. No code change is needed on its own.
+
 ---
 
-_Reviewed: 2026-12-07T14:11:18Z_
+_Reviewed: 2026-12-07T15:10:00Z_
 _Reviewer: Claude (gsd-code-reviewer)_
 _Depth: standard_

@@ -11,6 +11,8 @@
 #               (CLASH-02, CLASH-03), and the Sign-in section.
 #   R4_Notices  The page updated from another device (SYNC-06), with and without a pen open, and a copy kept told on the page it concerns (CLASH-02); no new screen.
 #   R4_Narrow   The bar from 724 to 1099 wide holding Update and the status item: as it would stand with no change, and the ways the tools can give way, for Mark's pick.
+#               Mark chose C on 2026-12-13 (decide-p17-bar-724-to-1099, tools-menu). p16c.py now draws R4_Narrow with C, with the library's Bar list (R4_ToolsList); this file no
+#               longer writes it, and build_narrow stays as the record of the board he picked from (served at canvas version 1797128168-c59d).
 #   R4_SignOut  Sign out with its warning and its keep-or-remove choice, as the library's In-place choice (SIGN-05), and what the device shows after.
 # As built: p16-capture.mjs captures the shell bar, Home and a recipe page (nothing open, and the batch pen open and typed in) and the build's one stylesheet from a scratch build
 # of main (WebKit, 1366, coarse); this file draws with that stylesheet (the library's CSS is in it since Phase 13, the Bar button's since Phase 15), media resolved for 1366 with a
@@ -481,7 +483,7 @@ TITLES = {'R4_Place': 'v2.1 round 4 · A1 · Where the sync state lives in the b
           'R4_Narrow': 'v2.1 round 4 · B3 · The bar from 724 to 1099: how the tools give way (for Mark\'s pick)',
           'R4_SignOut': 'v2.1 round 4 · B4 · Sign out: the warning and the keep-or-remove choice · 1366 (for Mark\'s look)'}
 BUILD_A = (('R4_Place', build_place), ('R4_States', build_states), ('R4_Copy', build_copy), ('R4_Behind', build_behind), ('R4_Library', build_library))
-BUILD_B = (('R4_Page', build_page), ('R4_Notices', build_notices), ('R4_Narrow', build_narrow), ('R4_SignOut', build_signout))
+BUILD_B = (('R4_Page', build_page), ('R4_Notices', build_notices), ('R4_SignOut', build_signout))   # R4_Narrow: p16c.py since 2026-12-13
 def builds(): return BUILD_A + (BUILD_B if PART in ('B', 'all') else ())
 assert all(len(t) < 120 for t in TITLES.values()), [len(t) for t in TITLES.values()]
 

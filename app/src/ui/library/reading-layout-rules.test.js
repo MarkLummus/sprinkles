@@ -42,3 +42,11 @@ describe('ReadingLayout.css, decision 42: a titled block in a Reading layout', (
     expect(declarations(rule)).toEqual({ 'margin-top': 'var(--gap-s)' });
   });
 });
+
+describe('ReadingLayout.css, decision 44: a Reading layout with no date', () => {
+  it('what follows the Page title stands var(--gap-m) below it', () => {
+    const rule = ruleWithParts(['.sc-read--undated .sc-h1 + *']);
+    expect(rule, 'no rule for what follows the Page title of an undated layout').toBeDefined();
+    expect(declarations(rule)).toEqual({ 'margin-top': 'var(--gap-m)' });
+  });
+});

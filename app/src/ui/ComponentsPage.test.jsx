@@ -148,7 +148,7 @@ describe('the /components page', () => {
       expect(container.querySelector(`[data-board-cell="actions-and-places/${section}/${i}"]`), `Bar status cell ${i}`).not.toBeNull();
     }
     expect(container.querySelector(`[data-board-cell="actions-and-places/${section}/23"]`)).toBeNull();
-    for (const id of ['status-waiting', 'status-attention', 'status-current']) {
+    for (const id of ['status-waiting', 'status-attention', 'status-current', 'status-second']) {
       expect(container.querySelectorAll(`[data-live="${id}"]`), id).toHaveLength(1);
     }
     unmount();

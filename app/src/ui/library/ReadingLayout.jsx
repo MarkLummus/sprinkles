@@ -1,6 +1,8 @@
 // The library Reading layout (Phase 13, COMP-01, A7): a page that is read, not worked. One column at the
 // page's own left edge, every line held to the 65-character measure: the caller's Back link, the Page
-// title, a date line, then the caller's sections.
+// title, a date line, then the caller's sections. Given no date (decision 44 of sketch 018, round 4: a page
+// that has none to show, as the page the status item leads to), the line is left out of the markup, the
+// root carries sc-read--undated and what follows the title stands --gap-m below it.
 //
 // The caller passes section Headings (kind="section") and Body text directly as children, never a
 // <Section>: `.sc-read .sc-h2` already spaces a section heading 32 above and 6 under, and a Section would
@@ -13,12 +15,12 @@ import { Heading } from './Heading.jsx';
 // eslint-disable-next-line no-unused-vars
 export function ReadingLayout({ back, title, titleRef, date, children, className, style }) {
   return (
-    <div className="sc-read">
+    <div className={date ? 'sc-read' : 'sc-read sc-read--undated'}>
       {back}
       <Heading kind="page" ref={titleRef}>
         {title}
       </Heading>
-      <p className="sc-date">{date}</p>
+      {date ? <p className="sc-date">{date}</p> : null}
       {children}
     </div>
   );

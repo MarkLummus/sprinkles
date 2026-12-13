@@ -58,3 +58,29 @@
   border: var(--app-rule-row) solid var(--app-text);
   padding: calc(var(--gap-s) - var(--app-rule-row)) calc(var(--gap-m) - var(--app-rule-row));
 }
+
+/* The name (Phase 16, review K75): the place the item leads to, said first to a screen reader and never
+   drawn. The app's clip pattern for visually hidden text (app.css .visually-hidden), absolutely placed, so it
+   is not a laid-out child of the link's flex and the item does not grow. */
+.sc-status__name {
+  position: absolute;
+  width: var(--app-size-visually-hidden);
+  height: var(--app-size-visually-hidden);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The second phrase (sketch 021 Option C, D-09): drawn after " · " above 983, and from 983.98 down left out
+   of the eye with the same clip pattern, so it stays in the accessible name. It sits inside the words span,
+   so the link's flex gap never counts it as a child of its own (review K76). */
+@media (max-width: 983.98px) {
+  .sc-status__second {
+    position: absolute;
+    width: var(--app-size-visually-hidden);
+    height: var(--app-size-visually-hidden);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

@@ -1,0 +1,26 @@
+# Sid, 2026-12-13 (v2.1 design round 4, Phases 16 to 18; APPROVED by Mark 2026-12-13 on look-p16-round4-part-a and look-p17-round4-part-b, Done with no note, with his six
+# decide answers of the same day): snapshots the approved boards of the canvas page "v2.1 round 4: sync in the bar", so Phases 16 to 18's plans can cite them. Seven go into
+# .planning/sketches/021-sync-in-the-bar/; the eighth, R4_Library, is the control library's amendment (sketch 018 decision 44) and goes into
+# .planning/sketches/018-control-library/, the library's one authority, as round 3's R3_Library did.
+#   python3 snapshot021.py <dir holding project/*.dc.html as read from the artifact root> <.planning/sketches>
+# R4_Narrow is NOT snapshotted: Mark chose option C on decide-p17-bar-724-to-1099, which the board drew as an option and not as a drawing, so A and B are not approved and C
+# is redrawn by p16c.py for his look. It is added here once he approves the redraw. The boards are taken AS SERVED by the canvas (version 1797128168-c59d, read 2026-12-13),
+# as snapshot020.py does; p16.py regenerates all nine round 4 boards byte for byte at that version (cmp checked). Each is made to open on its own: the canvas's support.js
+# line is dropped and the font upload is pointed at the app's own copy of Caveat. Nothing else changes, so the boards keep the words they were drawn with ("for Mark's look",
+# "for Mark's pick", "Not approved", "proposed", "working name"): the approval is recorded in the READMEs, not on the boards. A board not in <dir> is skipped. The canvas wins.
+import sys, os
+FONT_BLOB = '/_blob/37ac467ba5558024f5fb5a2e5c22a7bc'
+FONT_LOCAL = '../../../app/public/fonts/caveat-regular.woff2'
+SERVED = {'R4_Place': '021-sync-in-the-bar/place-in-the-bar.html', 'R4_States': '021-sync-in-the-bar/five-states.html',
+          'R4_Copy': '021-sync-in-the-bar/getting-your-copy.html', 'R4_Behind': '021-sync-in-the-bar/update-needed.html',
+          'R4_Page': '021-sync-in-the-bar/this-device-page.html', 'R4_Notices': '021-sync-in-the-bar/notices.html',
+          'R4_SignOut': '021-sync-in-the-bar/sign-out.html', 'R4_Library': '018-control-library/round-4-amendment.html'}
+if __name__ == '__main__':
+    SRC, DEST = sys.argv[1], sys.argv[2]
+    for k, out in SERVED.items():
+        f = os.path.join(SRC, 'project', k + '.dc.html')
+        if not os.path.exists(f): continue
+        s = open(f).read().replace('<script src="./support.js"></script>\n', '', 1).replace('<script src="./support.js"></script>', '', 1).replace(FONT_BLOB, FONT_LOCAL)
+        assert 'support.js' not in s and '/_blob/' not in s and 'src="data:' not in s
+        os.makedirs(os.path.dirname(os.path.join(DEST, out)), exist_ok=True); open(os.path.join(DEST, out), 'w').write(s)
+    print('ok')

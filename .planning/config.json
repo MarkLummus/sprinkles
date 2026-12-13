@@ -116,7 +116,9 @@
     "default_reviewers": [
       "opencode-astra",
       "opencode-carbon",
-      "opencode-ergo"
+      "opencode-ergo",
+      "opencode-qwen",
+      "opencode-glm"
     ],
     "parallel_lanes": true,
     "reviewer_instances": {
@@ -131,6 +133,14 @@
       "opencode-ergo": {
         "cli": "opencode",
         "model": "openrouter/amazon/ergo-1.0"
+      },
+      "opencode-qwen": {
+        "cli": "opencode",
+        "model": "openrouter/qwen/qwen4-max"
+      },
+      "opencode-glm": {
+        "cli": "opencode",
+        "model": "openrouter/z-ai/glm-5.4"
       }
     }
   }

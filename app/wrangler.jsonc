@@ -6,5 +6,12 @@
   "workers_dev": false,
   "preview_urls": false,
   "routes": [{ "pattern": "sprinkl.es", "custom_domain": true }],
-  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": true }
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": true },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "sprinkles", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "worker/migrations" }
+  ],
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "mark-fc5.cloudflareaccess.com",
+    "ACCESS_AUD": "0000000000000000000000000000000000000000000000000000000000000000"
+  }
 }

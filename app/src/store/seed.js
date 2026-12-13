@@ -33,12 +33,17 @@ const seededLibrary = { ...librarySeedDb, ...library };
 // repeats whichever part is still empty, and the writes are puts, so a repeat
 // is harmless. Groups keep seedRecipeGroups order (olive oil first, so the
 // store's first-written records stay the working case).
-export async function seedIfEmpty(repository) {
+//
+// `records` false (Phase 16, review round 2 A4, A24) stops after the four reference tables: a build with the
+// central store seeds those only, because the first copy brings every record, so no record seed runs where
+// it could write over a record saved meanwhile.
+export async function seedIfEmpty(repository, { records = true } = {}) {
   await repository.seedLibraryIfEmpty(Object.entries(seededLibrary).map(([id, entry]) => ({ id, entry })));
   await repository.seedTableIfEmpty('machines', SEED_CATALOG.machines);
   await repository.seedTableIfEmpty('styles', SEED_CATALOG.styles);
   await repository.seedTableIfEmpty('scales', SEED_CATALOG.scales);
   await repository.seedTableIfEmpty('problems', SEED_CATALOG.problems);
+  if (!records) return;
   const existing = await repository.listVersions();
   if (existing.length > 0) return;
   await repository.putAllRecipes(seedRecipeGroups.map((group) => group.recipe));

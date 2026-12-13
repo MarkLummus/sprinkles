@@ -4,6 +4,14 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Phase 16 (review K47): the central store is compiled in only when the build is made with
+  // SPRINKLES_CENTRAL=on, which is the deploy (plan 16-20) and this phase's own walks. Dev, preview,
+  // the Phase 13 board check, the Phase 15 walks and the ring test all build without it and open the
+  // app as before Phase 16, and the copies at the preview address keep Export. A boolean comparison, so
+  // no variable's text reaches the bundle; src/main.jsx is the one module that reads it.
+  define: {
+    __CENTRAL_STORE__: JSON.stringify(process.env.SPRINKLES_CENTRAL === 'on'),
+  },
   plugins: [
     react(),
     // Phase 15 (OFFL-01): the hand-written worker in app/sw/sw.js, with the build's file list

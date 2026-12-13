@@ -212,6 +212,24 @@ describe('seedIfEmpty, the two independent guards (D-04)', () => {
   });
 });
 
+describe('seedIfEmpty with records false (a build with the central store, review round 2 A4, A24)', () => {
+  it('fills the library and the four reference tables of an empty store and writes no recipe, version or batch', async () => {
+    const repository = createInMemoryRepository([], []);
+    await seedIfEmpty(repository, { records: false });
+    expect(repository.writes).toEqual(['library', 'machines', 'styles', 'scales', 'problems']);
+    expect(repository.library.map((record) => record.id)).toEqual(Object.keys(seededLibrary));
+    expect(repository.recipes).toEqual([]);
+    expect(repository.versions).toEqual([]);
+    expect(repository.batches).toEqual([]);
+  });
+
+  it('is the same with no second argument as records true: every record is written', async () => {
+    const repository = createInMemoryRepository([], []);
+    await seedIfEmpty(repository);
+    expect(repository.writes).toEqual(['library', 'machines', 'styles', 'scales', 'problems', 'recipes', 'batches', 'versions']);
+  });
+});
+
 // The four seed tables against a real IndexedDB, through the real repository
 // (LIB-09, D-17).
 describe('the seed tables, against a real IndexedDB', () => {

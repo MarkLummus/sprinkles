@@ -14,6 +14,10 @@ import { readSeedTables, catalogFrom } from './store/catalog.js';
 import { CatalogProvider } from './ui/CatalogContext.jsx';
 import { flushAllKeptDrafts } from './ui/useKeptDraft.js';
 import { App } from './router.jsx';
+// Phase 16: the one importer of the first copy's panel, read only inside the branch __CENTRAL_STORE__
+// makes live (vite.config.js, review K47). With the switch off the branch is dead and the bundler leaves
+// FirstCopyPanel.jsx and src/central/ out of the build (review round 2 A23, Q5).
+import { FirstCopyProvider } from './ui/FirstCopyPanel.jsx';
 import { registerSW } from 'virtual:pwa-register';
 import { startNewBuildWatch } from './offline/newBuild.js';
 import { askToKeepStorage } from './offline/persistence.js';
@@ -43,9 +47,15 @@ repository.onBlocked(() => {
 repository.beforeStepAside(flushAllKeptDrafts);
 
 let lists;
+let joined = true;
 try {
-  await seedIfEmpty(repository);
+  // A build with the central store seeds the reference tables only: the first copy brings every record,
+  // so no record seed runs where it could write over a record saved meanwhile (review round 2 A4, A24).
+  await seedIfEmpty(repository, { records: !__CENTRAL_STORE__ });
   lists = await readSeedTables(repository);
+  // Whether this device has ever joined, read here so a failed read shows the line below and never
+  // "Opening your recipes…" for good (review round 2 A25).
+  if (__CENTRAL_STORE__) joined = (await repository.deviceSyncState()) != null;
 } catch (err) {
   root.render(<p className="app-boot">Couldn’t open your recipes. Try reloading.</p>);
   throw err;
@@ -58,6 +68,19 @@ const damaged = firstDamagedTable(lists);
 if (damaged) {
   console.error(`The ${damaged.table} table has a damaged entry:`, damaged.errors);
   root.render(<p className="app-boot">{bootDamagedLine(damaged.word)}</p>);
+} else if (__CENTRAL_STORE__) {
+  // A device that has never joined opens on Getting your copy under the wordmark-only bar (SYNC-01, D-14);
+  // Start loads the address it was opened at afresh.
+  const openedAt = window.location.pathname + window.location.search + window.location.hash;
+  root.render(
+    <StrictMode>
+      <FirstCopyProvider repository={repository} joined={joined} openedAt={openedAt}>
+        <CatalogProvider initialCatalog={catalogFrom(lists)}>
+          <App />
+        </CatalogProvider>
+      </FirstCopyProvider>
+    </StrictMode>,
+  );
 } else {
   root.render(
     <StrictMode>

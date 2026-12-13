@@ -97,6 +97,15 @@ html {
   gap: var(--gap-xs);
 }
 
+/* Phase 16 (D-14, sketch 021 getting-your-copy.html): while the device has no copy there is no Places
+   button, and its seat stays: 44 by 44 (the touch size) empty to the wordmark's left, so the wordmark does
+   not move when Places returns at Start and the bar keeps its height (57). The board's own rule, set on
+   the lead only where the button would stand (the fly-out widths), outside every media block. */
+.shell__lead--no-places {
+  padding-inline-start: var(--touch-min);
+  min-height: var(--touch-min);
+}
+
 .shell__menu {
   appearance: none;
   display: flex;

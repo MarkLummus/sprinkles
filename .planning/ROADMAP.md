@@ -292,7 +292,43 @@ Plans:
   4. A request to the data API that does not carry a sign-in it can verify is refused, shown by scripted requests from outside and inside the login; every central record belongs to the maker taken from the verified sign-in, so a test with a second identity sees none of Mark's records
   5. A device whose data version is behind the central store's is told to update the app before it can write, and can still read and Export its own copy; a record in a newer shape is never written into an older copy; the update pattern is written down, and this phase's own storage change followed it, tried on a copy in the old shape before it deployed
 
-**Plans**: TBD
+**Plans:** 15 plans in 10 waves
+
+Plans:
+**Wave 1**
+- [ ] 16-01-PLAN.md — D16 settled in the register; Mark approves its words and answers the data version protocol and the central schema; "provisional" dropped
+- [ ] 16-02-PLAN.md — jose 6.2.18 and @cloudflare/vitest-plugin 1.10.0 pinned after the package-legitimacy check
+- [ ] 16-03-PLAN.md — database version 11 (syncMeta, syncState), applyFirstCopy, the drafts rule (D-04, D-07), the waiting count (D-08), the old-shape proof
+- [ ] 16-04-PLAN.md — library: the Bar list (decision 45), a Reading layout with no date (decision 44), the status item's second phrase from 983 down
+- [ ] 16-05-PLAN.md — deploy: the whole Worker staged, MIGRATE before upload, the config gate, /api/* checked from outside; cf.mjs
+
+**Wave 2** *(blocked on 16-01 and 16-02)*
+- [ ] 16-06-PLAN.md — the workerd test project, the central schema as migration 0001, the D1 binding and Access vars, the data version in both builds
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 16-07-PLAN.md — the Worker's own sign-in check, the request pipeline, GET /api/state
+- [ ] 16-09-PLAN.md — client.js, runFirstCopy (validate, then replace all or nothing), the network gate rewritten
+
+**Wave 4** *(blocked on 16-07)*
+- [ ] 16-08-PLAN.md — the seed built into the Worker, written once per maker, GET /api/copy; two makers; nothing removes a record
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 16-10-PLAN.md — Getting your copy, its four ends and the first-copy bar; the dev entry; earlier tools run on a joined device
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 16-11-PLAN.md — Update needed in the bar and on This device, with the waiting count
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 16-12-PLAN.md — Tools and its list from 724 to 1099 (D-09)
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 16-13-PLAN.md — the first-copy walk in WebKit (offline reopen, a real version-10 profile, two tabs, a second identity); the update pattern written
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 16-14-PLAN.md — provisioning after D16 approval: token probe, AUD tag, export first, the remote D1 created
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 16-15-PLAN.md — 16-check.sh, the first announced deploy of the data API, the end-of-phase device rows
 **Design gate**: Round 4, its Phase 16 part. "Getting your copy" and its ready end (SYNC-01); the "update the app" message (STORE-04), drawn against Round 3's offer; and the sync state's place in the app chrome, decided in this round for Phases 16 to 18. Not drawn yet.
 **UI hint**: yes
 **Spikes**: how the Worker is tested beside Vitest 5 (`@cloudflare/vitest-plugin` 1.10.0, or the Worker's handlers written as plain functions and tested in Node; research Disagreement 3); how D1 counts rows written (index entries, unchanged upserts, a batch of statements as one query); that every seeded recipe, version and batch has a fixed id, never one made per device; whether the Worker can be served over the LAN for device checks.
@@ -343,7 +379,7 @@ Phases execute in numeric order: 13 → 14 → 15 → 16 → 17 → 18. Phase 14
 | 13. The component library | v2.1 | 11/11 | Complete    | 2026-11-30 |
 | 14. The hosted address behind the login | v2.1 | 8/8 | Complete    | 2026-12-03 |
 | 15. Sprinkles opens with no connection | v2.1 | 13/13 | Complete    | 2026-12-07 |
-| 16. The central store and each device's first copy | v2.1 | 0/TBD | Not started | - |
+| 16. The central store and each device's first copy | v2.1 | 0/15 | Not started | - |
 | 17. Changes travel between the devices | v2.1 | 0/TBD | Not started | - |
 | 18. Leaving a device, and the proof on Mark's devices | v2.1 | 0/TBD | Not started | - |
 

@@ -20,11 +20,11 @@ import { TextLink } from './library/TextLink.jsx';
 
 const BOARD = 'page-pieces';
 
-function Still({ section, index, tag, cell = '', stage = '', children }) {
+function Still({ board = BOARD, section, index, tag, cell = '', stage = '', children }) {
   return (
     <div className={`cp-cell ${cell}`.trim()}>
       <span className="cp-tag">{tag}</span>
-      <div className={`cp-stage ${stage}`.trim()} inert data-board-cell={`${BOARD}/${section}/${index}`}>
+      <div className={`cp-stage ${stage}`.trim()} inert data-board-cell={`${board}/${section}/${index}`}>
         {children}
       </div>
     </div>
@@ -681,6 +681,28 @@ function ReadingAmendmentSection() {
   );
 }
 
+// Sketch 018's round-4 amendment, decision 44 (Phase 16): a Reading layout given no date. Held to the board's
+// Proposed cell (cell 1); the "As built, with an empty date line" cell (0) is for comparison only and is not
+// drawn. The board stands the layout in a 720 wide block, as .cp-read-720 does.
+const ROUND_4 = 'round-4-amendment';
+function UndatedReadingSection() {
+  const section = '44 · A Reading layout with no date · proposed';
+  return (
+    <section className="cp-sec" data-board-sec={section}>
+      <Heading kind="block">{section}</Heading>
+      <div className="cp-row">
+        <Still board={ROUND_4} section={section} index={1} tag="Proposed" stage="cp-stage--frame">
+          <div className="cp-read-720">
+            <ReadingLayout title="This device">
+              <StateBlock mark="up-to-date" lead="Up to date" detail="Last sent 14:02." action={<Button variant="outline">Send now</Button>} />
+            </ReadingLayout>
+          </div>
+        </Still>
+      </div>
+    </section>
+  );
+}
+
 // The Announcer has no look, so nothing is drawn. The live cell speaks: the button writes the form channel
 // through the existing useAnnouncer, and the region the page draws beside it is what a screen reader hears.
 function AnnouncerSection() {
@@ -705,6 +727,7 @@ function AnnouncerSection() {
 
 export function ComponentsPieces({ announce }) {
   return (
+    <>
     <section className="cp-board" data-board={BOARD}>
       <Heading kind="section">Page pieces</Heading>
       <HeadingSection />
@@ -718,5 +741,10 @@ export function ComponentsPieces({ announce }) {
       <ReadingAmendmentSection />
       <AnnouncerSection />
     </section>
+    <section className="cp-board" data-board={ROUND_4}>
+      <Heading kind="section">Round 4 amendment</Heading>
+      <UndatedReadingSection />
+    </section>
+    </>
   );
 }

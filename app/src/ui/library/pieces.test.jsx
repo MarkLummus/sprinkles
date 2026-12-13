@@ -390,6 +390,28 @@ describe('library ReadingLayout', () => {
     expect(parts[2].className).toBe('sc-date');
     expect(parts[2].textContent).toBe('Changed 29 Nov 2026');
     expect(parts[3].className).toBe('sc-h2');
+    expect(read.className).toBe('sc-read');
+    unmount();
+  });
+
+  it('given a date renders the date line and no sc-read--undated (the markup as before decision 44)', () => {
+    const { container, unmount } = mount(<ReadingLayout title="Privacy and network policy" date="Changed 29 Nov 2026" />);
+    expect(container.querySelector('.sc-date').textContent).toBe('Changed 29 Nov 2026');
+    expect(container.querySelector('.sc-read--undated')).toBeNull();
+    expect(container.querySelector('.sc-read').className).toBe('sc-read');
+    unmount();
+  });
+
+  it('given no date leaves the date line out of the markup and carries sc-read--undated (decision 44)', () => {
+    const { container, unmount } = mount(
+      <ReadingLayout title="This device">
+        <Body>Words.</Body>
+      </ReadingLayout>,
+    );
+    const read = container.querySelector('div.sc-read');
+    expect(read.className).toBe('sc-read sc-read--undated');
+    expect(container.querySelector('.sc-date')).toBeNull();
+    expect([...read.children].map((part) => part.tagName)).toEqual(['H1', 'P']);
     unmount();
   });
 

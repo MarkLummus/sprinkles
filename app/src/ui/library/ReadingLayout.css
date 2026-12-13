@@ -46,3 +46,10 @@
 .sc-read .sc-advice + .sc-steps {
   margin-top: var(--gap-s);
 }
+
+/* Decision 44 of sketch 018 (round 4, Phase 16): a Reading layout given no date leaves the date line out of the
+   markup, and what follows the Page title stands --gap-m (20) below it, where the dated layout's empty line
+   would have left 32. Existing tokens only. */
+.sc-read--undated .sc-h1 + * {
+  margin-top: var(--gap-m);
+}

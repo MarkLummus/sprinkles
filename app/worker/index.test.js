@@ -189,3 +189,19 @@ describe('sweeps that keep the Worker and the app in step', () => {
     expect((await call(`/${folder}/gone`, NAV)).status).toBe(404);
   });
 });
+
+// 16-07: the Worker logs nothing (T-16-15): no token, email or body can reach a log, because no
+// non-test file in the folder calls console.
+describe('the Worker logs nothing', () => {
+  const workerFiles = readdirSync(new URL('./', import.meta.url)).filter(
+    (name) => name.endsWith('.js') && !name.endsWith('.test.js') && name !== 'test-setup.js',
+  );
+
+  it('checks index, api, auth and the data version', () => {
+    expect(workerFiles).toEqual(expect.arrayContaining(['index.js', 'api.js', 'auth.js', 'dataVersion.js']));
+  });
+
+  it.each(workerFiles)('%s makes no console call', (name) => {
+    expect(readFileSync(new URL(`./${name}`, import.meta.url), 'utf8')).not.toMatch(/\bconsole\s*\./);
+  });
+});

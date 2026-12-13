@@ -237,7 +237,7 @@ describe('the full chain', () => {
     expect(versions.opts.env.CLOUDFLARE_API_TOKEN).toBe(TOKEN);
     expect(run.requested.map((r) => r.url)).toEqual([
       'https://sprinkles.acct.workers.dev/', 'https://abcdef01-sprinkles.acct.workers.dev/',
-      `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`, `https://${MAIN}/sw.js`, `https://${MAIN}/manifest.webmanifest`,
+      `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`, `https://${MAIN}/sw.js`, `https://${MAIN}/manifest.webmanifest`, `https://${MAIN}/api/state`, `https://${MAIN}/api/copy?after=0&limit=1`,
       `https://${MAIN}/assets/index-abc.js`,
       `http://${MAIN}/`, `https://www.${MAIN}/`, `http://www.${MAIN}/`,
       'https://sprinkles.acct.workers.dev/', 'https://abcdef01-sprinkles.acct.workers.dev/',
@@ -253,7 +253,7 @@ describe('the full chain', () => {
     expect(text(run)).toContain('SKIP alternates: the account has no workers.dev subdomain');
     expect(text(run)).toContain('SKIP workers.dev and version addresses: the account has no workers.dev subdomain');
     expect(run.requested.map((r) => r.url)).toEqual([
-      `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`, `https://${MAIN}/sw.js`, `https://${MAIN}/manifest.webmanifest`,
+      `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`, `https://${MAIN}/sw.js`, `https://${MAIN}/manifest.webmanifest`, `https://${MAIN}/api/state`, `https://${MAIN}/api/copy?after=0&limit=1`,
       `https://${MAIN}/assets/index-abc.js`, `http://${MAIN}/`,
       `https://www.${MAIN}/`, `http://www.${MAIN}/`,
     ]);
@@ -312,6 +312,31 @@ describe('the full chain', () => {
     expect(run.calls).not.toContain('build');
   });
 
+  it('a staged config the gate refuses is GATE FAIL config, exit 1, before the build, in placeholder mode too', async () => {
+    const placeholderId = JSON.stringify({ ...JSON.parse(PROVISIONED_CONFIG), d1_databases: [{ binding: 'DB', database_id: '00000000-0000-0000-0000-000000000000' }] });
+    for (const argv of [[], ['--placeholder']]) {
+      const run = makeRun({ argv, config_json: placeholderId });
+      expect(await runDeploy(run.deps)).toBe(1);
+      expect(text(run)).toContain('GATE FAIL config:');
+      expect(text(run)).toContain('placeholder');
+      for (const later of ['build', 'bundle', 'secret', 'migrate-apply', 'deploy']) expect(run.calls).not.toContain(later);
+      expect(run.removed()).toBe(1);
+    }
+  });
+
+  it('a staged config that does not parse is GATE FAIL config', async () => {
+    const run = makeRun({ config_json: '// not json\n' });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toContain('GATE FAIL config:');
+    expect(run.calls).not.toContain('build');
+  });
+
+  it('every problem of the config is named in the one line', async () => {
+    const run = makeRun({ config_json: JSON.stringify({ name: 'sprinkles' }) });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toMatch(/GATE FAIL config: .*d1_databases.*ACCESS_AUD.*ACCESS_TEAM_DOMAIN/);
+  });
+
   it('removes the staging folder on the way out', async () => {
     const run = makeRun();
     await runDeploy(run.deps);
@@ -340,12 +365,12 @@ describe('--placeholder: the upload that creates the Worker holds nothing of the
     expect(run.logs.at(-1)).toBe('DEPLOY PASS');
   });
 
-  it('then runs VERSIONS and the outside check with the five main URLs and no asset path', async () => {
+  it('then runs VERSIONS and the outside check with the seven main URLs and no asset path', async () => {
     const run = makeRun({ argv: ['--placeholder'], config: ACCT });
     await runDeploy(run.deps);
     expect(run.calls.slice(-3)).toEqual(['deploy', 'versions', 'stage-remove']);
     expect(run.requested.map((r) => r.url)).toEqual([
-      `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`, `https://${MAIN}/sw.js`, `https://${MAIN}/manifest.webmanifest`,
+      `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`, `https://${MAIN}/sw.js`, `https://${MAIN}/manifest.webmanifest`, `https://${MAIN}/api/state`, `https://${MAIN}/api/copy?after=0&limit=1`,
       `http://${MAIN}/`, `https://www.${MAIN}/`, `http://www.${MAIN}/`,
       'https://sprinkles.acct.workers.dev/', 'https://abcdef01-sprinkles.acct.workers.dev/',
     ]);
@@ -492,6 +517,20 @@ describe('the outside check', () => {
     expect(run.logs.at(-1)).toContain('the app answered');
   });
 
+  it('/api/state answering a Worker JSON 403 gives exit 2 and says the login could not be proven at that address', async () => {
+    const run = makeRun({ answers: { [`https://${MAIN}/api/state`]: () => new Response('{"error":"signin"}', { status: 403 }) } });
+    expect(await runDeploy(run.deps)).toBe(2);
+    expect(text(run)).toContain(`OUTSIDE FAIL https://${MAIN}/api/state`);
+    expect(run.logs.at(-2)).toContain('the Access application');
+    expect(run.logs.at(-1)).toBe(`DEPLOY FAIL: the login could not be proven at https://${MAIN}/api/state`);
+  });
+
+  it('/api/copy answering 200 gives exit 2 and says the app answered', async () => {
+    const run = makeRun({ answers: { [`https://${MAIN}/api/copy?after=0&limit=1`]: () => new Response('{}', { status: 200 }) } });
+    expect(await runDeploy(run.deps)).toBe(2);
+    expect(run.logs.at(-1)).toContain('the app answered');
+  });
+
   it('main answering 403 gives exit 2 and says the login could not be proven', async () => {
     const run = makeRun({ answers: { [`https://${MAIN}/privacy`]: () => new Response(null, { status: 403 }) } });
     expect(await runDeploy(run.deps)).toBe(2);
@@ -501,7 +540,7 @@ describe('the outside check', () => {
   it('wrangler failing with main still redirecting gives exit 1, and the outside lines still print', async () => {
     const run = makeRun({ fail: { deploy: 1 } });
     expect(await runDeploy(run.deps)).toBe(1);
-    expect(text(run).match(/OUTSIDE PASS/g)).toHaveLength(9);
+    expect(text(run).match(/OUTSIDE PASS/g)).toHaveLength(11);
     expect(run.logs.at(-1)).toContain('DEPLOY FAIL');
   });
 });

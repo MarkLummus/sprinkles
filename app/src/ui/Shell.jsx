@@ -1,4 +1,4 @@
-import { createContext, useCallback, useEffect, useRef, useState } from 'react';
+import { createContext, Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { repository } from '../store/repository.js';
 import { exportStore, importStore } from '../store/transfer.js';
@@ -12,6 +12,8 @@ import { PAGE_LOAD_ERROR } from './RecipePage.jsx';
 import { PageNotice, PageNoticeContext, usePageNotice } from './PageNotice.jsx';
 import { BarButton } from './library/BarButton.jsx';
 import { useNewBuild } from './useNewBuild.js';
+import { useFirstCopy } from './firstCopyContext.js';
+import { ShellUpdateContext } from './shellUpdate.js';
 
 // One source of truth for the App's five destinations (DESIGN.md "App
 // marks", D-09, D-10, D-16): the rail, the bottom tab row, and router.jsx's
@@ -292,6 +294,22 @@ export function Shell() {
   const { offered, busy, refused, take } = useNewBuild();
   const showUpdate = !below724 && offered;
   const flyout = belowRail && !below724;
+  // Phase 16 (SYNC-01, D-11, D-14): a device in a build with the central store that has never taken its
+  // copy has nothing to go to, search, import, export or report on. The bar holds the wordmark only (and
+  // Update when a build waits), and the page's place holds the provider's Panel, on every address but
+  // /privacy. With no provider mounted, useFirstCopy answers central false, joined true: the shell as
+  // before Phase 16. The Panel comes from the context, never an import, so a default build holds none of
+  // the central code (review round 2 A23, F5).
+  const firstCopy = useFirstCopy();
+  const noCopy = firstCopy.central && !firstCopy.joined;
+  const Panel = firstCopy.Panel;
+  // The region's lines, in their fixed order; a line with no text is left out.
+  const BEHIND_LINE = ''; // plan 16-11 fills this slot with "Update needed." while the device is behind
+  const regionLines = [
+    ['first', firstCopy.spoken ?? ''],
+    ['behind', BEHIND_LINE],
+    ['offer', showUpdate && !busy && !refused ? 'Update ready.' : ''],
+  ].filter(([, text]) => text !== '');
   const [placesOpen, setPlacesOpen] = useState(false);
   const open = flyout && placesOpen;
   const headRef = useRef(null);
@@ -349,7 +367,9 @@ export function Shell() {
   // and buttons and the six places; no visibility filter, because from 724 to
   // 1589 every control in the bar shows.
   useEffect(() => {
-    if (!open) return undefined;
+    // With no copy the nav is left out of the markup, so there is no panel to open and nothing to read
+    // (a Tab press with no copy threw on navRef.current, review K45).
+    if (!open || noCopy) return undefined;
     navRef.current?.querySelector('.shell__place')?.focus({ preventScroll: true });
     function handleKeyDown(event) {
       if (event.key === 'Escape') {
@@ -374,7 +394,7 @@ export function Shell() {
     }
     document.addEventListener('keydown', handleKeyDown, true);
     return () => document.removeEventListener('keydown', handleKeyDown, true);
-  }, [open]);
+  }, [open, noCopy]);
 
   function closeMore() {
     setMoreOpen(false);
@@ -578,21 +598,36 @@ export function Shell() {
 
   return (
     <div className="shell">
-      {/* D-14 (sketch 020): "Update ready." is said once, politely, when the offer shows. The region
-          is mounted at every width from the first render, with no tabIndex, and only its text
-          follows the width and the offer: a live region that is inserted already holding text is
-          not reliably announced, and widening a window across 724 then changes text inside a region
-          that is already present. Below 724 it stays empty (D-16). While Updating it stays empty too,
-          so a pass below 724 and back during the press does not say it again. After a press that could
-          not write a kept draft it stays empty while the offer stands, because the page notice says why
-          and that line is what is heard (look-update-why-line; 15-REVIEW.md IN-06). Nothing else on the
-          page changes. */}
-      <p className="visually-hidden" role="status" aria-live="polite">
-        {showUpdate && !busy && !refused ? 'Update ready.' : ''}
+      {/* The shell's one polite region, with one owner (this component) and up to three lines in a fixed
+          order, each its own child span, present only while its state holds:
+            1. the first-copy line, the panel's spoken line (Phase 16, set through FirstCopyProvider's
+               setSpoken: "Getting your copy.", "Ready. Sprinkles now works without a connection.", ...);
+            2. the behind line (plan 16-11 fills the slot below with "Update needed." while the device is
+               behind);
+            3. the offer line, "Update ready." (D-14, sketch 020), derived as Phase 15 derived it.
+          Nothing is cleared by a timer: a line stands while its state holds, and a new line is a new span
+          added to a region that already holds the others, so only it is announced. role status implies
+          aria-atomic true, which would read every standing line again each time one arrived, so it is set
+          false here (review K56, E25, round 2 F6; no screen reader has heard it).
+          The region is mounted at every width from the first render, with no tabIndex, and only its spans
+          follow the state: a live region that is inserted already holding text is not reliably announced,
+          and widening a window across 724 then changes text inside a region that is already present.
+          The offer line stays out below 724 (D-16), while Updating (so a pass below 724 and back during the
+          press does not say it again), and after a press that could not write a kept draft, because the page
+          notice says why and that line is what is heard (look-update-why-line; 15-REVIEW.md IN-06). */}
+      <p className="visually-hidden" role="status" aria-live="polite" aria-atomic="false">
+        {regionLines.map(([key, text], index) => (
+          <Fragment key={key}>
+            {index > 0 ? ' ' : null}
+            <span>{text}</span>
+          </Fragment>
+        ))}
       </p>
       <header className="shell__head" ref={headRef}>
-        <div className="shell__lead">
-          {flyout && (
+        {/* With no copy the Places button is left out and its seat stays: the lead keeps the seat rule
+            (shell.css, the board's own), so the wordmark does not move and the bar keeps its height. */}
+        <div className={noCopy && flyout ? 'shell__lead shell__lead--no-places' : 'shell__lead'}>
+          {flyout && !noCopy && (
             <Button
               className="shell__menu"
               aria-label="Places"
@@ -605,10 +640,15 @@ export function Shell() {
             </Button>
           )}
           <div>
+            {/* Its link goes to Home, and Home is where the panel stands: plain text until Start. */}
             <p className="shell__brand">
-              <Link to="/" tabIndex={0}>
-                Sprinkles
-              </Link>
+              {noCopy ? (
+                'Sprinkles'
+              ) : (
+                <Link to="/" tabIndex={0}>
+                  Sprinkles
+                </Link>
+              )}
             </p>
             <div className="shell__sprinkles" aria-hidden="true">
               {PLACES.map((place) => (
@@ -628,22 +668,26 @@ export function Shell() {
               {busy ? 'Updating' : 'Update'}
             </BarButton>
           )}
-          <NavLink to="/search" className="shell__place" tabIndex={0}>
-            <SearchIcon />
-            Search
-          </NavLink>
-          <Button
-            className="shell__place"
-            ref={importRef}
-            onClick={chooseImportFile}
-          >
-            <ImportIcon />
-            Import
-          </Button>
-          <Button className="shell__place" onClick={handleExport}>
-            <ExportIcon />
-            Export
-          </Button>
+          {!noCopy && (
+            <>
+              <NavLink to="/search" className="shell__place" tabIndex={0}>
+                <SearchIcon />
+                Search
+              </NavLink>
+              <Button
+                className="shell__place"
+                ref={importRef}
+                onClick={chooseImportFile}
+              >
+                <ImportIcon />
+                Import
+              </Button>
+              <Button className="shell__place" onClick={handleExport}>
+                <ExportIcon />
+                Export
+              </Button>
+            </>
+          )}
           <input
             ref={fileInputRef}
             type="file"
@@ -680,48 +724,57 @@ export function Shell() {
         </div>
       )}
       <div className="shell__body">
-        <nav
-          id="places"
-          ref={navRef}
-          className={open ? 'shell__rail shell__rail--open' : 'shell__rail'}
-          aria-label="Places"
-          onClick={open ? closePlaces : undefined}
-        >
-          <NavLink to="/" end className="shell__place shell__place--home" tabIndex={0}>
-            <HomeIcon />
-            Home
-          </NavLink>
-          <hr className="shell__divider" aria-hidden="true" />
-          {PLACES.slice(0, 3).map((place) => (
-            <RailPlace key={place.slug} place={place} />
-          ))}
-          <hr className="shell__divider" aria-hidden="true" />
-          {PLACES.slice(3).map((place) => (
-            <RailPlace key={place.slug} place={place} />
-          ))}
-        </nav>
+        {!noCopy && (
+          <nav
+            id="places"
+            ref={navRef}
+            className={open ? 'shell__rail shell__rail--open' : 'shell__rail'}
+            aria-label="Places"
+            onClick={open ? closePlaces : undefined}
+          >
+            <NavLink to="/" end className="shell__place shell__place--home" tabIndex={0}>
+              <HomeIcon />
+              Home
+            </NavLink>
+            <hr className="shell__divider" aria-hidden="true" />
+            {PLACES.slice(0, 3).map((place) => (
+              <RailPlace key={place.slug} place={place} />
+            ))}
+            <hr className="shell__divider" aria-hidden="true" />
+            {PLACES.slice(3).map((place) => (
+              <RailPlace key={place.slug} place={place} />
+            ))}
+          </nav>
+        )}
         {open && <div className="shell__scrim" aria-hidden="true" onClick={closePlaces} />}
         <main className="shell__main" inert={open}>
-          {catalogStale ? (
-            // The placeholder page's own pattern (Placeholder.jsx): the place's
-            // name as its title and one sentence naming its status. The rail is
-            // the way out, and every route it reaches shows this page too.
-            <div className="list-page place">
-              <h1 className="place__title">Import</h1>
-              <p className="place__note">{IMPORT_RELOAD_LINE}</p>
-            </div>
-          ) : (
-            <>
-              {/* The Shell's own notice, drawn only while no routed page has
-                  registered one, so each page holds exactly one .page-status. */}
-              {!routeOwnsNotice && <PageNotice message={shellNotice} />}
-              <ImportGuardContext value={guardImport}>
-                <PageNoticeContext value={registerPageNotice}>
-                  <Outlet context={storeRevision} />
-                </PageNoticeContext>
-              </ImportGuardContext>
-            </>
-          )}
+          {/* The one Update (review K53): every page presses through the bar's own pressUpdate. */}
+          <ShellUpdateContext value={{ shown: showUpdate, busy, refused, press: pressUpdate }}>
+            {catalogStale ? (
+              // The placeholder page's own pattern (Placeholder.jsx): the place's
+              // name as its title and one sentence naming its status. The rail is
+              // the way out, and every route it reaches shows this page too.
+              <div className="list-page place">
+                <h1 className="place__title">Import</h1>
+                <p className="place__note">{IMPORT_RELOAD_LINE}</p>
+              </div>
+            ) : (
+              <>
+                {/* The Shell's own notice, drawn only while no routed page has
+                    registered one, so each page holds exactly one .page-status. */}
+                {!routeOwnsNotice && <PageNotice message={shellNotice} />}
+                {noCopy && pathname !== '/privacy' ? (
+                  <Panel />
+                ) : (
+                  <ImportGuardContext value={guardImport}>
+                    <PageNoticeContext value={registerPageNotice}>
+                      <Outlet context={storeRevision} />
+                    </PageNoticeContext>
+                  </ImportGuardContext>
+                )}
+              </>
+            )}
+          </ShellUpdateContext>
         </main>
       </div>
       {/* D-16: below the phone step the rail becomes a bottom tab row of
@@ -737,44 +790,46 @@ export function Shell() {
           with `open` still set. The `<ul>`'s own click handler closes it
           on item activation and an effect keyed on the route closes it on
           navigation, in both cases returning focus to the summary. */}
-      <nav className="shell__tabs" aria-label="Places">
-        <NavLink to="/" end className="shell__place shell__place--home" tabIndex={0}>
-          <HomeIcon />
-          Home
-        </NavLink>
-        {PLACES.slice(0, 3).map((place) => (
-          <RailPlace key={place.slug} place={place} />
-        ))}
-        <details className="shell__more" open={moreOpen} onToggle={toggleMore}>
-          <summary className="shell__place" ref={moreSummaryRef} tabIndex={0}>
-            <MoreIcon />
-            More
-          </summary>
-          <ul onClick={closeMore}>
-            <li>
-              <RailPlace place={PLACES[3]} />
-            </li>
-            <li>
-              <RailPlace place={PLACES[4]} />
-            </li>
-            {/* The hairline between the places (Ingredients, Kitchen) and Search,
-                grouped as the header groups them (sketch 011 decision 55; Mark
-                2026-10-05, Search below the hairline). It is the rail's own
-                divider, hidden from assistive tech. A tap on it closes More
-                like any tap in the list. Import and Export are not here: the
-                phone leaves them to the desk and the iPad (PHONE-01). */}
-            <li className="shell__more-sep" aria-hidden="true">
-              <hr className="shell__divider" />
-            </li>
-            <li>
-              <NavLink to="/search" className="shell__place" tabIndex={0}>
-                <SearchIcon />
-                Search
-              </NavLink>
-            </li>
-          </ul>
-        </details>
-      </nav>
+      {!noCopy && (
+        <nav className="shell__tabs" aria-label="Places">
+          <NavLink to="/" end className="shell__place shell__place--home" tabIndex={0}>
+            <HomeIcon />
+            Home
+          </NavLink>
+          {PLACES.slice(0, 3).map((place) => (
+            <RailPlace key={place.slug} place={place} />
+          ))}
+          <details className="shell__more" open={moreOpen} onToggle={toggleMore}>
+            <summary className="shell__place" ref={moreSummaryRef} tabIndex={0}>
+              <MoreIcon />
+              More
+            </summary>
+            <ul onClick={closeMore}>
+              <li>
+                <RailPlace place={PLACES[3]} />
+              </li>
+              <li>
+                <RailPlace place={PLACES[4]} />
+              </li>
+              {/* The hairline between the places (Ingredients, Kitchen) and Search,
+                  grouped as the header groups them (sketch 011 decision 55; Mark
+                  2026-10-05, Search below the hairline). It is the rail's own
+                  divider, hidden from assistive tech. A tap on it closes More
+                  like any tap in the list. Import and Export are not here: the
+                  phone leaves them to the desk and the iPad (PHONE-01). */}
+              <li className="shell__more-sep" aria-hidden="true">
+                <hr className="shell__divider" />
+              </li>
+              <li>
+                <NavLink to="/search" className="shell__place" tabIndex={0}>
+                  <SearchIcon />
+                  Search
+                </NavLink>
+              </li>
+            </ul>
+          </details>
+        </nav>
+      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 ---
 phase: 16
-reviewers: [opencode-astra, opencode-carbon, opencode-ergo, opencode-qwen, opencode-glm, opencode-neon, opencode-astra63, claude-fable]
+reviewers: [opencode-astra, opencode-carbon, opencode-ergo, opencode-qwen, opencode-glm, opencode-neon, opencode-astra63, claude-fable, claude-fable-steered]
 reviewed_at: 2026-12-13T17:09:09Z
 plans_reviewed: [16-01-PLAN.md, 16-02-PLAN.md, 16-03-PLAN.md, 16-04-PLAN.md, 16-05-PLAN.md, 16-06-PLAN.md, 16-07-PLAN.md, 16-08-PLAN.md, 16-09-PLAN.md, 16-10-PLAN.md, 16-11-PLAN.md, 16-12-PLAN.md, 16-13-PLAN.md, 16-14-PLAN.md, 16-15-PLAN.md, 16-16-PLAN.md, 16-17-PLAN.md]
 models:
@@ -12,6 +12,7 @@ models:
   opencode-neon: "openrouter/google/gemini-4-neon#high"
   opencode-astra63: "openrouter/openai/gpt-6.3-astra#high"
   claude-fable: "claude-fable-5-2 (reasoning=high)"
+  claude-fable-steered: "claude-fable-5-2 (reasoning=high)"
 model_sources:
   opencode-astra: "pinned"
   opencode-carbon: "pinned"
@@ -21,9 +22,10 @@ model_sources:
   opencode-neon: "pinned"
   opencode-astra63: "pinned"
   claude-fable: "pinned"
+  claude-fable-steered: "pinned"
 ---
 
-> Note: opencode-astra, opencode-carbon, opencode-ergo, opencode-qwen, opencode-glm and opencode-neon share the opencode adapter; their consensus is cross-model, not cross-tool. opencode-astra63 (same adapter) and claude-fable (a fresh Claude Code agent given the same prompt file, with one added line asking it not to inflate severity) ran after the first six, on a byte-identical prompt; the Consensus Summary was written from the first six and the "Later reviewers" section adds what these two changed.
+> Note: opencode-astra, opencode-carbon, opencode-ergo, opencode-qwen, opencode-glm and opencode-neon share the opencode adapter; their consensus is cross-model, not cross-tool. opencode-astra63 (same adapter) and claude-fable (a headless `claude -p -` given the byte-identical prompt on standard input and nothing else, with CLAUDE.md, memory and user settings off, in a checkout from before this file existed) ran after the first six; claude-fable-steered is an earlier Fable run whose wrapper added a line asking it not to inflate severity; it is kept for its confirmed findings and must not be compared with the others on severity or volume. The Consensus Summary was written from the first six and the "Later reviewers" section adds what the later ones changed.
 
 # Cross-AI Plan Review — Phase 16
 
@@ -3255,7 +3257,9 @@ Under the current plans, the answer is **no**.
 
 ---
 
-## Claude Review (claude-fable)
+## Claude Review (claude-fable-steered)
+
+> Run with an added instruction not to inflate severity. Not comparable with the other reviewers on severity or volume.
 
 # Phase 16 plan review (Fable)
 
@@ -3695,6 +3699,388 @@ What I could not check is listed at the end. Severity follows the brief: HIGH on
 
 ---
 
+## Claude Review (claude-fable)
+
+# Phase 16 plan review
+
+Every finding below was checked against the worktree at `2558297c`, where `app/` is unchanged since the plans' `38c7c158` baseline. Plan references like `16-10-PLAN.md:134` are files in the phase folder. Nothing in the repo was changed; the only commands run were read-only (git, grep, and `wrangler … --help` on the pinned 4.169.0).
+
+## 16-01
+
+**Summary.** Rewrites D16 as settled, creates the row file, row checker and record, asks Mark one look and two decides, then updates PROJECT.md and CLAUDE.md after approval.
+
+**Strengths**
+- The line targets are right: `product-requirements/03-decision-register.md:22` (table row) and `:429` (section), `.planning/PROJECT.md:86,131,146`, `.claude/CLAUDE.md:17`, `PRODUCT.md:119`.
+- "Accepted as revised" appears 4 times today, so the `-ge 5` check at `16-01-PLAN.md:167` does bite.
+- PRODUCT.md is left to Sid and made a precondition of 16-15 rather than edited here.
+
+**Concerns**
+- **MEDIUM**: The `file-number` option (`16-01-PLAN.md:137`) reopens locked D-03 and is not carried through. `16-06-PLAN.md:85` sets DATA_VERSION 9 in that case, but `16-06-PLAN.md:32,148` pin `{1, 9, 6, 4}`, `16-07-PLAN.md:160` tests "dataVersion 1", and `16-11-PLAN.md:155`, `16-15-PLAN.md:27,90` hardcode 1 and 2. Only `table-per-kind` has a stop (`16-01-PLAN.md:162`).
+- **LOW**: Task 1 writes `D16 — Settled` into the table row and heading before Mark approves (`16-01-PLAN.md:109`); only the Status line says Proposed.
+
+**Suggestions**
+- Drop `file-number` (D-03 is decided) or give it the same stop-and-replan note.
+- Keep the table row at its current status until Task 3.
+
+**Risk: LOW.** Documentation only; the one real hazard is an option nobody downstream can honour.
+
+## 16-02
+
+**Summary.** Pins jose 6.2.18 and @cloudflare/vitest-plugin 1.10.0 after Mark's package check, proves them in a scratch `npm ci --ignore-scripts`, then installs both into the main checkout's `node_modules`.
+
+**Strengths**
+- `--package-lock-only` suits the worktree: `app/node_modules` here is a symlink to the main checkout, so a normal install would write there.
+- The "nothing already locked moved" check against `38c7c158` is a real guard.
+
+**Concerns**
+- **MEDIUM**: Task 3 (`16-02-PLAN.md:119`) runs `npm install --no-save …` in the main checkout, whose lockfile does not yet hold the pins. Transitive versions resolve fresh, and without `--ignore-scripts`.
+- **MEDIUM**: The install-script prohibition covers only the two named packages. The tree already holds transitive packages with `postinstall: node install.js` (`workerd` 1.20261127.1, `esbuild` 0.28.2), and the plugin may pull other versions of them.
+- **MEDIUM**: The verify (`16-02-PLAN.md:124`) tests only that two `package.json` files exist, not their versions. This folder is what the production bundle later reads jose from (`16-05-PLAN.md:27`).
+
+**Suggestions**
+- After the pins reach main, run `npm ci` there so `node_modules` comes from the lockfile.
+- Have the verify compare installed versions with the lockfile.
+
+**Risk: MEDIUM.** Supply-chain care is good at the pin and weak at the one install that feeds production.
+
+## 16-03
+
+**Summary.** Moves IndexedDB to version 11 with `syncMeta` and `syncState`, adds `applyFirstCopy` (one transaction, replace not merge), the drafts rule and the waiting count.
+
+**Strengths**
+- The test edits match source: one `toBe(10)` at `app/tests/db-upgrade-10.test.js:118`, `ALL_STORES` at `app/src/store/db.test.js:36`, loops at `:92,122,154,269`.
+- The existing ratchet (`db.test.js:434-463`) uses a literal 10 and its own store list, so it keeps protecting version-10 profiles after the bump.
+- `draftMatchesCreate(record)` (`app/src/domain/draft.js:535`) and `draftFamily` (`:557`) exist as the plan assumes.
+- A single transaction follows the `importAll` pattern at `app/src/store/repository.js:387-429`.
+
+**Concerns**
+- **MEDIUM**: Drafts on device-only versions are removed, and Export never carries drafts (`repository.js:430-433`). The export-first row in 16-14 does not tell Mark to finish open drafts.
+- **MEDIUM**: The upgrade is one-way. Once a device opens at 11, an earlier build cannot open it, so a bad first deploy can only be fixed forward.
+- **LOW**: The prohibition "No module but repository.js imports idb" (`16-03-PLAN.md:44`) is false at HEAD. `app/src/store/db.js:1` imports idb; `repository.js:1-5` does not.
+- **LOW**: `seedIfEmpty` checks emptiness then writes three separate transactions (`app/src/store/seed.js:42-46`). A second tab booting mid-seed can put seed rows after another tab's `applyFirstCopy`. This is harmless while central equals the seed and latent for Phase 17.
+
+**Suggestions**
+- Reword the idb prohibition to "no module but db.js".
+- Add a test that a late seed put cannot land after a first copy, or make `seedIfEmpty` one transaction.
+
+**Risk: MEDIUM.** Well tested, but irreversible on every device.
+
+## 16-04
+
+**Summary.** Adds the library Bar list (decision 45) with its specimens on `/components` and a board spec.
+
+**Strengths**
+- `BarButton` spreads `...rest` before its fixed `className` and `tabIndex` (`app/src/ui/library/BarButton.jsx:35-40`), so `aria-expanded` and `aria-controls` pass through unchanged.
+- A router link inside a library piece has precedent (`BarStatusItem.jsx:17`).
+- Decision 45 is recorded as approved (`.planning/sketches/018-control-library/README.md:107`).
+
+**Concerns**
+- **LOW**: The live Bar list's Search row has no stated target. STATE.md:227 (13-05 A11) requires every live link on `/components` to lead to `/components`.
+- **LOW**: The section title says "· proposed" (`16-04-PLAN.md:96`) though the decision is approved.
+- **LOW**: `ICONS` has one entry and an unknown icon throws (`BarButton.jsx:22-31`). The row icons live in a second table inside BarList.
+
+**Suggestions**
+- State `to="/components"` for the live specimen's Search row.
+- Use the board's own section title.
+
+**Risk: LOW.**
+
+## 16-05
+
+**Summary.** Teaches the deploy to stage the whole Worker folder with a `node_modules` link, dry-run bundle it, refuse an unprovisioned config, migrate before upload, and adds the allow-listed `cf.mjs` runner.
+
+**Strengths**
+- BUNDLE before SECRETS means a Worker that cannot resolve jose never follows a remote migration.
+- It correctly changes what is true today: `realStage` is not exported (`app/scripts/deploy.mjs:64-73`) and STAGE names two files (`:213-216`).
+- Stage removal is `fs.rmSync` recursive (`deploy.mjs:72`), which unlinks a symlink rather than following it; the plan tests this.
+
+**Concerns**
+- **MEDIUM**: `d1 info DB` is on the allow-list (`16-05-PLAN.md:33,165`), but in 4.169.0 `wrangler d1 info <name>` takes "The name of the DB" only. `execute` and `migrations apply` take "name or binding". The command will likely fail with the binding.
+- **MEDIUM**: A10 (unattended migration) is first tested on production. Wrangler's help says the command "will prompt you to confirm" and lists a no-prompt flag; `realSpawn` inherits stdin (`deploy.mjs:50`). A prompt would hang the deploy after all gates pass.
+- **MEDIUM**: Nothing gates what the link points at. Gate 8 checks only that the wrangler binary exists (`deploy.mjs:192-194`), and the digest covers staged files only (`:264,345`).
+- **LOW**: `listFiles` treats a directory symlink as a file (`deploy.mjs:58-59`) and would throw. The plan's `link`/`list` change must skip it, and that deserves its own test.
+- **LOW**: "one SELECT or PRAGMA" lets through PRAGMAs that change state, and a SELECT on `makers` can print emails into a transcript.
+- **LOW**: `deploy-bundle.test.mjs` spawns real wrangler up to three times with 60 s timeouts in the default suite, so every later `npx vitest run` pays for it.
+
+**Suggestions**
+- Allow `d1 info sprinkles`.
+- Prove unattended migration locally (`--local`, stdin closed) in this plan, and pass the no-prompt flag.
+- Add a gate that the installed jose version equals the gated commit's lockfile.
+- Allow-list named PRAGMAs only.
+
+**Risk: MEDIUM.**
+
+## 16-06
+
+**Summary.** Adds the workerd test project, migration 0001, the D1 binding and vars with placeholders, and `DATA_VERSION = 1` on both sides with a parity test and a shape pin.
+
+**Strengths**
+- The pinned values are right: `STORE_SCHEMA_VERSION = 9` (`app/src/store/transfer.js:63`), `VERSION_SCHEMA_VERSION = 6` (`app/src/data/olive-oil.js:14`), `BATCH_SCHEMA_VERSION = 4` (`app/src/domain/batch.js:21`).
+- The parity pattern has a working model in `app/sw/routes.js:6-7`.
+
+**Concerns**
+- **MEDIUM**: `records_by_seq` is not unique. Cursor paging skips or repeats rows if two share a seq, and this is the first, one-way migration.
+- **LOW**: A second, unexported `VERSION_SCHEMA_VERSION = 6` sits at `app/src/domain/newRecipe.js:27`. The pin watches only the exported one.
+- **LOW**: `app/vitest.config.js:6-10` has no include today. The split into projects must keep `scripts/*.test.mjs` and `worker/index.test.js` in the node project; the "same test count" truth covers this only if the count is actually recorded.
+
+**Suggestions**
+- Make the index `UNIQUE (maker_id, seq)`.
+- Pin both copies of the version constant.
+- Record the before and after test counts in the summary.
+
+**Risk: LOW.**
+
+## 16-07
+
+**Summary.** Adds Access token verification with jose, the request pipeline (403, 400, 426, 405, 503, 404) and `GET /api/state`; fixes the Phase 15 walk to stage the many-file Worker.
+
+**Strengths**
+- The Worker calls `env.ASSETS.fetch` first today (`app/worker/index.js:55-67`); the plan moves `/api/` ahead of it.
+- The service worker never answers `/api` (`app/sw/routes.js:10`) and handles only navigations (`app/sw/sw.js:27-31`), so API fetches go uncached to the network.
+- It correctly spots that `startServer` copies only two files (`15-offline-walk.mjs:136-142`).
+- 403 before everything else leaks nothing about the API's shape.
+
+**Concerns**
+- **MEDIUM**: Internal contradiction. The header rule `/^[1-9][0-9]*$/` (`16-07-PLAN.md:104`) makes "0" a 400, but Task 3 expects "426 for 0" (`:160`).
+- **MEDIUM**: Find-or-create sends `INSERT … ON CONFLICT DO NOTHING` on every request (`:104`). `16-08-PLAN.md:37,140` asserts a repeat request "sends no write statement" with a wrapped db, which will fail against it.
+- **MEDIUM**: "Any thrown error is null" turns a key-fetch failure or a wrong team domain into the same 403 as no sign-in, and the Worker logs nothing. The first production failure would be undiagnosable.
+- **LOW**: Several sequential D1 round trips per request where one batch would do.
+
+**Suggestions**
+- Pick one answer for "0" (400 fits the rule).
+- Use SELECT first, INSERT only when missing.
+- Answer 503 with a distinct error word when the key set cannot be fetched.
+
+**Risk: MEDIUM.**
+
+## 16-08
+
+**Summary.** Generates the Worker's seed file, seeds each maker once with a guarded batch, and adds `GET /api/copy` with cursor paging.
+
+**Strengths**
+- The guarded insert (`… WHERE ? > m.seed_rev` inside one batch, `16-08-PLAN.md:115`) makes two concurrent first requests safe: the second batch inserts nothing.
+- The device-side model stays single-owner, per the stated assumption delta (`16-08-PLAN.md:88-92`).
+
+**Concerns**
+- **MEDIUM**: Its no-write test depends on rewriting 16-07's find-or-create (see 16-07). No task owns that change.
+- **LOW**: "seq from m.seq plus the record's place" is undefined for a later seed revision that adds only some records. The plan does not say what `makers.seq` becomes.
+- **LOW**: `ensureSeeded` runs on every verified request, including ones that end in 404.
+
+**Suggestions**
+- Name the api.js change as a task here, or fix it in 16-07.
+- Define seq allocation for revision 2 and test it against the unique index.
+
+**Risk: LOW.**
+
+## 16-09
+
+**Summary.** Adds the one network module, `runFirstCopy` (validate everything, then one apply), a fake central store with a written contract, and rewrites the no-network gate.
+
+**Strengths**
+- `redirect: 'manual'` with opaque redirect named `signedOut` means a login page is never parsed as data.
+- The all-or-nothing tests snapshot every store.
+- The two-repositories test covers the two-tab race.
+
+**Concerns**
+- **MEDIUM**: The gate cannot see the real call path. Today's rule matches `\bfetch\s*\(` (`app/tests/hosting-repo.test.js:49-51`) and the rewrite keeps that shape (`16-09-PLAN.md:158`). `client.js` calls `fetchFn(…)`, which the pattern does not match, so the "literal `/api/` first argument" rule checks nothing there.
+- **MEDIUM**: 16-10 passes "the global fetch" from `FirstCopyPanel.jsx` (`16-10-PLAN.md:108`), a bare reference in a second source file that the gate also cannot see.
+- **LOW**: `validateStoreFile(parsed)` takes one argument (`app/src/store/transfer.js:686`). The plan's "with the device's reference tables" implies assembling a whole store file. I did not read the function body, so what it requires is an open question.
+- **LOW**: The contract is written from plan text in the same wave as the Worker; the contradictions in 16-07 would be copied into it.
+
+**Suggestions**
+- Ban the identifier `fetch` (not just calls) outside `client.js`, and let only `client.js` bind the global.
+- Have the panel pass no fetch at all; tests inject one.
+
+**Risk: MEDIUM.**
+
+## 16-10
+
+**Summary.** Builds the first-copy panel and the Shell gate, the local dev entry, the Playwright fake and joiner, and updates the board check and Phase 15 walk to run on a joined device.
+
+**Strengths**
+- The dev entry fails closed: any non-private hostname gets 403, so an accidental deploy of it serves nothing.
+- Joining and the gate land in one plan, so the board check and walks are not broken between plans.
+- New routes are picked up by the walk automatically (`15-offline-walk.mjs:210` reads `router.jsx`).
+
+**Concerns**
+- **HIGH**: `app/tests/components-ring.test.js` will fail, and no plan touches it. It is in the default suite, serves the build with Vite `preview()` (`:39-51`, no `/api`), and opens `/components` in fresh contexts with service workers blocked (`:65-78`), waiting for `.cp-page`. `/components` is a Shell child (`app/src/router.jsx:146,173`), so every fresh context gets the panel. That breaks `npm test`, which is deploy gate 10 (`app/scripts/deploy.mjs:204-205`). The task verifies run subsets (`16-10-PLAN.md:111,137`), so no task owns the fix.
+- **HIGH**: `15-policy-conform.mjs` is orphaned. It opens fresh contexts from a static server (`:561-565`, `:1058`), no plan updates it, and it is dropped from `16-check.sh`. After the gate it cannot reach `/privacy` or Home.
+- **MEDIUM**: The panel's own link is a dead end. The board's Working and Stopped states carry `<a href="/privacy">Privacy and network policy</a>` (`getting-your-copy.html:1303`), while the gate shows the panel "at /, /notebook and /privacy alike" (`16-10-PLAN.md:29`, `16-17-PLAN.md:114`). Pressing it changes the address and shows the same panel.
+- **MEDIUM**: `npm run dev` and `vite preview` (`app/package.json:7,9`) have no `/api`. Every fresh profile there ends at "Couldn't finish", and no dev path is planned.
+- **LOW**: `worker-dev/wrangler.jsonc` takes "the assets block as the production config's" (`16-10-PLAN.md:134`), which resolves relative to a different folder. The scratch-site layout should be stated.
+
+**Suggestions**
+- Add `components-ring.test.js` and `15-policy-conform.mjs` to this plan's files and join them (the fake belongs under `app/tests` so an app test can import it).
+- Ask Sid and Mark what the policy link does on an unjoined device before building; exempting `/privacy` means the run must live in the provider, not the panel.
+- Say how local development reaches a joined state.
+
+**Risk: HIGH.** The largest plan, marked low confidence, with a certain suite break.
+
+## 16-11
+
+**Summary.** Checks `/api/state` when a joined device opens, shows "Update needed" in the bar when it answers 426, and adds the This device page.
+
+**Strengths**
+- The `attention` state exists (`BarStatusItem.jsx:23`).
+- The Export-while-behind test with a request spy is the right proof for STORE-04.
+- Treating every failure but 426 as "unknown" keeps the bar quiet when offline.
+
+**Concerns**
+- **MEDIUM**: The count is "refreshed when the store revision changes" (`16-11-PLAN.md:98`). `storeRevision` is Shell state bumped only after an import (`app/src/ui/Shell.jsx:255,576`); a Save does not touch it. The plan's own behaviour "after a version is saved … 1 waiting" (`:122`) needs a signal that does not exist.
+- **LOW**: Being behind is not remembered. A behind device opened offline shows nothing.
+- **LOW**: The page's state when the device is not behind is not drawn or stated.
+
+**Suggestions**
+- Name the change signal (a repository-level subscription, or re-read on save and on route change) and cover a save from another tab.
+- Say what `/this-device` shows when not behind.
+
+**Risk: MEDIUM.**
+
+## 16-12
+
+**Summary.** Folds Search, Import and Export into the Tools list from 724 to 1099 and places the status item and Update beside it.
+
+**Strengths**
+- The breakpoints exist: `app/src/styles/shell.css:784` (1099.98), `app/src/styles/app.css:2432` (983.98), and the hook pattern at `app/src/ui/useBelowDesktop.js:15,39`.
+- The list reuses the Import error panel's layer (`shell.css:220-222`, `tokens.css:415`), and opening one closes the other.
+- Keeping the file input outside the list avoids losing it when the list closes.
+
+**Concerns**
+- **MEDIUM**: `15-offer-conform.mjs` holds the bar with Update to sketch 020 and is dropped from `16-check.sh`, though this plan and 16-11 change that bar.
+- **LOW**: The 1100 cut is decided twice, in a JS hook and in CSS; the two can disagree for a frame on rotate.
+
+**Suggestions**
+- Keep the offer conformance step in the phase check.
+- Test a rotate across 1100 with the list open.
+
+**Risk: LOW.**
+
+## 16-13
+
+**Summary.** Adds the first-copy walk with old-profile, two-tabs and second-identity modes, and the note on raising DATA_VERSION.
+
+**Strengths**
+- Building the real `38c7c158` app and upgrading its profile is the right proof for STORE-06.
+- The second-identity check reads the local D1 to prove records are per maker.
+
+**Concerns**
+- **MEDIUM**: `--old-profile` says "reload; assert database version 11" (`16-13-PLAN.md:106`). Updates are by prompt (`app/vite.config.js:21`, `app/sw/sw.js:7-9,34`), so the old service worker keeps serving the old build until Update is pressed. The step either fails or passes only with service workers blocked, which skips the path Mark's devices take.
+- **LOW**: No mode covers Update pressed while offline or with a lapsed sign-in.
+
+**Suggestions**
+- Press Update as `15-offline-walk.mjs:319-326` does.
+- Add an offline-Update mode and a signed-out mode.
+
+**Risk: MEDIUM.**
+
+## 16-14
+
+**Summary.** Probes the token, has Mark read the AUD tag and export each device, creates the remote D1 database and writes its id and the AUD into the config.
+
+**Strengths**
+- Migrations are left to the announced deploy, so provisioning writes no schema.
+- The policy page makes no location claim (`app/src/ui/PrivacyPage.jsx:157`), so creating the database changes no on-screen words.
+
+**Concerns**
+- **MEDIUM**: The export row expects "a file named for today" (`16-14-PLAN.md:90`). The name is always `sprinkles-store.json` (`app/src/ui/Shell.jsx:430`), so two devices produce same-named files.
+- **MEDIUM**: The row does not say that drafts are not exported and that drafts on Mark's own recipes will be removed.
+- **MEDIUM**: `d1 create sprinkles` passes neither `--location` nor `--jurisdiction`, both of which 4.169.0 offers. The choice is permanent, and Mark is not asked.
+- **LOW**: The `d1 info DB` fallback (`:130`) will likely fail (see 16-05).
+
+**Suggestions**
+- Fix the expected file name and have Mark label each device's file.
+- Tell him to save or finish open drafts first.
+- Ask where the database should live before creating it.
+
+**Risk: MEDIUM.**
+
+## 16-15
+
+**Summary.** Writes the phase's one check script, runs the first data API deploy from main, writes the device rows, and records the result.
+
+**Strengths**
+- `check-api-inside` is consistent with the pipeline: a signed-in navigation carries no data version header, so it gets the 400 JSON, and the service worker does not answer `/api`.
+- The LAN pair (join first, then restart ahead at the same origin) is correctly reasoned.
+- The record reads a maker count, never an email.
+
+**Concerns**
+- **HIGH**: Access sending the token (A3), the key fetch, the D1 binding and the migration are first exercised by the same deploy that puts every device's data behind the panel. The row order puts three first-copy rows before `check-api-inside` (`16-15-PLAN.md:92`). If any piece fails, each updated device sits at "Couldn't finish" with no rollback.
+- **MEDIUM**: `16-check.sh` (`:88`) drops steps `15-check.sh` runs: `--pens` (`15-check.sh:89`), offer (`:97`), policy (`:100`), and two of four board specs (`:104`). This phase changes the bar, `ReadingLayout.css` and the upgrade path those steps cover.
+- **MEDIUM**: The iPhone receives the build too and is not checked.
+- **LOW**: Task 1 is very large for one executor.
+
+**Suggestions**
+- Make `check-api-inside` the first row, done on the Mac before Update is pressed anywhere; the old build stays until Update is pressed, so this costs nothing.
+- Carry every `15-check.sh` step into `16-check.sh` or say why each is dropped.
+- Add a row for what the iPhone shows.
+
+**Risk: HIGH.**
+
+## 16-16
+
+**Summary.** Adds the undated Reading layout (decision 44) and the status item's second phrase, hidden visually from 983 down.
+
+**Strengths**
+- Both are small, pure library changes with the privacy page held unchanged.
+- The assumption about the accessible name is flagged openly (`16-16-PLAN.md:78`).
+
+**Concerns**
+- **MEDIUM**: The plan drops the approved "This device, …" name. Sketch 021's README records it twice (`README.md:55` for `decide-p16-device-page-name`, and `:108`). The board markup carries no `aria-label` on any of its nine status items, so the two sources disagree. The plan picks one and raises it "at the board check", after 16-11 and 16-12 have pinned it in tests.
+- **LOW**: The policy conformance step is not re-run after the `ReadingLayout.css` change.
+
+**Suggestions**
+- Put the name to Sid and Mark before this plan runs.
+
+**Risk: LOW.**
+
+## 16-17
+
+**Summary.** Completes the panel's Stopped and Too old states, D-10's Ready, focus and spoken lines, and holds every state to the board in both engines.
+
+**Strengths**
+- The stopped words match the board ("Nothing was changed on this device. Check the connection, then try again.").
+- D-10's Ready is measured as words rather than claimed against a drawing that does not exist.
+
+**Concerns**
+- **HIGH**: A lapsed sign-in has no way out. `signedOut` ends as Stopped (`16-09-PLAN.md:107`, `16-17-PLAN.md:87`) with "Check the connection" and Try again. App navigations are answered from the precache (`app/sw/sw.js:27-31`), so neither a reload nor Try again reaches the login, and the device's recipes stay hidden behind the panel. The session lasts a month (`16-CONTEXT.md:121`), so this is infrequent, but no plan handles or tests it (`16-11-PLAN.md:36` defers "sign in again" to Phase 17).
+- **MEDIUM**: Update pressed while offline hides the device's recipes until a connection returns. The board draws this, but no row asks Mark to accept it.
+- **MEDIUM**: It inherits the policy-link dead end and makes it explicit (`16-17-PLAN.md:114`).
+- **LOW**: The 10 s wait for an active service worker (`16-09-PLAN.md:90`) is paid in full by every joined context with service workers blocked, and may be too short on a slow first visit.
+
+**Suggestions**
+- On `signedOut`, make Try again a top-level navigation to a path the service worker does not answer, so the login appears.
+- Skip the wait when no registration exists.
+- Add a row for Update while offline.
+
+**Risk: HIGH** until the signed-out path exists.
+
+## Cross-plan findings and overall risk
+
+**Ordering.** The wave order holds on paper. The one hidden dependency is 16-08 needing a change to 16-07's maker creation.
+
+**Deploy lock.** Main cannot be deployed from 16-06 until 16-14 (`16-06-PLAN.md:192`), and the deploy runs only from main (`deploy.mjs:144-145`). No hotfix can reach sprinkl.es during the phase; this should be stated and accepted.
+
+**Do the plans achieve the phase goal?** Mostly. The central store, per-maker seed, the atomic replace and the data-version refusal are well designed and well tested. The gaps are at the edges of the first copy: a lapsed sign-in, the policy link, and the tools that open fresh profiles.
+
+**Fix before execution, in order:**
+1. 16-10: the ring test and the policy conformance tool break with no owner.
+2. 16-17: the signed-out dead end.
+3. 16-15: prove the API from inside on one device before any device takes Update.
+4. 16-07 and 16-08: the two contradictions.
+5. 16-09: the network gate that cannot see `fetchFn`.
+6. 16-02 and 16-05: tie the bundled jose to the lockfile; fix `d1 info`; prove unattended migration locally.
+
+**Not verified (open questions).**
+- Whether Access sends the assertion header to this Worker (A3).
+- The plugin's transitive dependencies; it is not installed.
+- What `validateStoreFile` requires of its input.
+- Whether 16-05's config gate already refuses at wave 1 or only from 16-06.
+
+**Overall risk: HIGH as written, MEDIUM once items 1 to 3 are fixed.** The irreversible parts (database version 11, the first migration, the database's location) are the reason to settle these before the first deploy rather than after.
+
+
+---
+
 ## Consensus Summary
 
 Six reviewers read all 17 plans against the repository, and every one cited source lines. Bishop then checked every HIGH and MEDIUM concern in each review against the plan text and the code, and marked it confirmed, partial or refuted. The tables under "Verification coverage" at the end of this file hold those verdicts. Where a reviewer's section and a verdict table disagree, the verdict table stands: reviewers rated most findings one step too high, and nine of their concerns were refuted.
@@ -3765,7 +4151,13 @@ Two more reviews ran on the same prompt after the summary above was written. Bis
 
 - **HIGH. A device holding the Phase 15 build keeps serving it until Update is pressed (16-15).** The hosted device rows expect "Getting your copy" straight away. `app/sw/sw.js:7-9`, `16-15-PLAN.md:92`. This is the same mechanism as agreed concern 6, applied to the end-of-phase device rows.
 
-**Corroboration.** Astra 6.3 raised four of the HIGHs above unprompted (the validator, the policy link, Places with no nav, the waiting count). Fable raised five at lower severity (waiting count, the validator, local and preview serving, and the polite region at MEDIUM; the policy link at LOW) and missed `components-ring.test.js`, Places with no nav and the 16-15 old-build finding. So the validator (Astra, Astra 6.3, Fable), local and preview serving (GLM, Fable) and the polite region (Carbon, Fable) are no longer single-reviewer findings.
+**One more confirmed HIGH (Fable only):**
+
+- **HIGH. A lapsed sign-in on a device that has not joined is a dead end (16-09, 16-17).** `signedOut` shows "Couldn't finish. Check the connection", and a reload is served from the precache, so the login never appears. `16-09-PLAN.md:107`, `16-17-PLAN.md:87`, `app/sw/sw.js:27-31`. The steered Fable run raised the same point at LOW.
+
+That makes nine confirmed HIGH findings.
+
+**Corroboration.** Astra 6.3 raised four of the HIGHs above unprompted (the validator, the policy link, Places with no nav, the waiting count). Fable raised four (`components-ring.test.js` at HIGH; the waiting count, local and preview serving, and the policy link at MEDIUM) and missed Places with no nav and the polite region; it named `validateStoreFile` only as an unread open question and applied the old-build mechanism to 16-13 without saying the 16-15 rows fail. The steered Fable run raised the validator, the waiting count, local and preview serving and the polite region. So the validator (Astra, Astra 6.3, steered Fable), local and preview serving (GLM, Fable), the ring test (Carbon, Fable) and the polite region (Carbon, steered Fable) are no longer single-reviewer findings.
 
 **New confirmed MEDIUM findings:**
 
@@ -3783,16 +4175,18 @@ Two more reviews ran on the same prompt after the summary above was written. Bis
 - 16-13: no words or test for STORE-06's "the app says so" (`app/src/main.jsx:49`). (Astra 6.3)
 - 16-14: the export row expects "a file named for today"; the app writes `sprinkles-store.json` (`app/src/ui/Shell.jsx:430`). The gate counts devices, not the separate Safari and Home Screen copies; drafts are not exported; a phone has no Export control (`app/src/styles/shell.css:1301`). (Astra 6.3, Fable)
 - 16-14: Mark's exported answer is never written to `16-RECORD.md`, which 16-15 checks before deploying. (Astra 6.3)
-- 16-15: `check-api-inside` is not ordered before the first device joins; a failed API is fix-forward only (`16-15-PLAN.md:92`, `16-03-PLAN.md:115`). (Fable)
-- 16-10: an existing device that is offline at the new build's first open shows only "Couldn't finish" (`16-10-PLAN.md:29`). Partial; a decision for Mark. (Fable)
+- 16-15: `check-api-inside` is not ordered before the first device joins; a failed API is fix-forward only (`16-15-PLAN.md:92`, `16-03-PLAN.md:115`). (steered Fable)
+- 16-10: an existing device that is offline at the new build's first open shows only "Couldn't finish" (`16-10-PLAN.md:29`). Partial; a decision for Mark. (steered Fable)
+- 16-14: `d1 create sprinkles` sets no location or jurisdiction and Mark is not asked (`16-14-PLAN.md:130`, `16-05-PLAN.md:165`). D1 location permanence was not verified. (Fable)
 - 16-16: the link's name drops "This device", against Mark's answer (`.planning/sketches/021-sync-in-the-bar/README.md:55`). (Astra 6.3)
 
-**Certain red tests found at LOW (Fable):** `app/worker/index.test.js:98` expects 404 for `/api/x` and will get 403 (16-07); the `maker_id` scan trips on `seed.generated.js` (16-08, `16-08-PLAN.md:170`).
+**Certain red tests found at LOW (steered Fable):** `app/worker/index.test.js:98` expects 404 for `/api/x` and will get 403 (16-07); the `maker_id` scan trips on `seed.generated.js` (16-08, `16-08-PLAN.md:170`).
 
 | Reviewer | Time | Scored | Confirmed | Partial | Refuted | Wrong citations | Confirmed HIGH (Bishop) |
 |---|---|---|---|---|---|---|---|
 | opencode-astra63 | 5.4 min | 73 | 53 | 19 | 1 | 0 | 5 |
-| claude-fable | 22.6 min | 10 (it rated nothing HIGH; 38 LOW not all checked) | 8 | 2 | 0 | 0 | 4 (all rated MEDIUM by the reviewer) |
+| claude-fable | 14.4 min | 28 | 20 | 7 | 1 | 0 | 5 |
+| claude-fable-steered (not comparable) | 22.6 min | 10 MEDIUM only | 8 | 2 | 0 | 0 | 4 |
 
 ---
 
@@ -4322,7 +4716,7 @@ the Strengths lists were not all opened). Two slips of attribution, not of citat
 - Anything on the iPad, the Mac's Safari or sprinkl.es.
 - X18 was not run: `@cloudflare/vitest-plugin` is not installed.
 
-### Verdict on the fable review of the Phase 16 plans
+### Verdict on the steered fable review (run with an added severity instruction) of the Phase 16 plans
 
 Checker: Bishop. Date: 2026-12-13. Repo at 348bb83b, tree clean before and after. Read-only: nothing in the repo was written. Probes ran in memory (`node -e`), nothing saved.
 
@@ -4408,4 +4802,103 @@ From the LOW concerns:
 - LOW concerns that overlap the consensus were not re-scored: lines 67, 115, 187, 237, 240, 263, 305, 306, 349.
 - Nothing was run in a browser; no test suite, build, wrangler or Playwright run. Nothing on the iPad or on sprinkl.es. The eight HIGH findings were taken as confirmed, as instructed, and not re-verified.
 - What Mark's devices hold, which sets the stake of F4 and F7.
+
+### Verdict on the fable2 review of the Phase 16 plans
+
+Checked by Bishop on 2026-12-13 against /Users/mark/Documents/projects/sprinkles at 2612cb4e (app/ and the plans as at 2558297c). Read-only. Nothing under app/ for this phase exists, so nothing was measured in a browser; every verdict is plan text against current code, plus the installed wrangler 4.169.0 (help text and its bundled handler code) and public npm registry metadata for the two new packages.
+
+The review holds 4 HIGH, 29 MEDIUM and 25 LOW concerns. Five MEDIUM concerns repeat another concern in the same review and are scored with it, so 28 rows are scored.
+
+Paths: plans are in .planning/phases/16-the-central-store-and-each-device-s-first-copy/ (written 16-NN below); app paths are under /Users/mark/Documents/projects/sprinkles/.
+
+#### Part 1: HIGH and MEDIUM concerns
+
+| id | plan | reviewer | claim | verdict | evidence | my severity |
+|---|---|---|---|---|---|---|
+| R1 | 16-01 | MEDIUM | The `file-number` option is offered to Mark but later plans hardcode data version 1 and 2, and only `table-per-kind` has a stop. | confirmed | 16-01-PLAN.md:137,162; 16-06-PLAN.md:32,85,148; 16-07-PLAN.md:160; 16-11-PLAN.md:155; 16-15-PLAN.md:27,90. 16-06 names the 9 case in one flagged line while its own truths and four other places pin 1. "Reopens locked D-03" is arguable: 16-CONTEXT.md:89 leaves the tie to the file number to Claude, though the option's own words break D-03's "rises only when a record's shape changes" (16-CONTEXT.md:32). Bites only if Mark picks the option not recommended. | LOW |
+| R2 | 16-02 | MEDIUM | Task 3 runs `npm install --no-save` in the main checkout, whose lockfile lacks the pins, so transitive versions resolve fresh and scripts run. | partial | 16-02-PLAN.md:119 is as quoted, with no `--ignore-scripts`. The consequence does not show up for these pins: the registry lists the plugin's dependencies as exact versions (zod 4.6.6, esbuild 0.28.2, miniflare 5.20261127.0-beta, cjs-module-lexer 1.2.3), and esbuild and miniflare are the versions app/package-lock.json already holds. | LOW |
+| R3 | 16-02 | MEDIUM | The install-script prohibition covers only the two named packages; workerd and esbuild carry postinstall scripts and the plugin may pull other versions. | partial | 16-02-PLAN.md:25 checks two packages only; app/package-lock.json marks esbuild 0.28.2 and workerd 1.20261127.1 hasInstallScript. But the plugin pins the same esbuild and miniflare (whose workerd pin is the locked one), and the two packages it adds have no install script (npm view). The "may pull" did not hold. | LOW |
+| R4 | 16-02 | MEDIUM | Task 3's verify tests only that two package.json files exist, not their versions. | confirmed | 16-02-PLAN.md:124 (`test -f` on both, then a clean status). The production bundle reads jose from this folder (16-05-PLAN.md:27). Same fix as R9. | LOW |
+| R5 | 16-03 (and 16-14) | MEDIUM, twice | Drafts on device-only versions are removed, Export never carries drafts, and the export-first row does not tell Mark. | confirmed | app/src/store/repository.js:430-433 (the drafts store is not read); 16-14-PLAN.md:90 (the row's steps name no draft). The removal itself is Mark's D-04 (16-CONTEXT.md:43); only the row's words are missing. | LOW |
+| R6 | 16-03 | MEDIUM | The 10 to 11 upgrade is one-way; a bad first deploy is fix-forward only. | confirmed | app/src/store/db.js:8,91 opens at a fixed version; no plan names a rollback (no hit for rollback in 16-03, 16-13, 16-15). True of every earlier bump too; the new stores are guarded creates. | LOW |
+| R7 | 16-05 | MEDIUM | `d1 info DB` will likely fail because `d1 info` takes a name only. | refuted | The help text is quoted correctly ("The name of the DB"), but the installed handler calls `getDatabaseByNameOrBinding` (app/node_modules/wrangler/wrangler-dist/cli.js:120739, lookup at :120049-120051), so a binding resolves. See the note under the table for a different way the 16-14 fallback fails. | n/a |
+| R8 | 16-05 | MEDIUM | A10 (unattended migration) is first tested on production; a prompt would hang the deploy. | partial | True that no `-y/--force` is passed and that 16-05-PLAN.md:85 leaves A10 to the first real deploy; app/scripts/deploy.mjs:50 inherits stdin. But wrangler's `confirm` answers yes by itself when not interactive (cli.js:35884-35888), which is how Claude runs deploys. A terminal run prompts and waits for an answer; it does not hang unseen. | LOW |
+| R9 | 16-05 | MEDIUM | Nothing gates what the staged node_modules link points at. | confirmed | app/scripts/deploy.mjs:192-194 (gate 8 tests the wrangler binary only), :264 and :345 (digest of staged files); 16-05-PLAN.md:104 has list skip the link. The jose that is bundled for the sign-in check is whatever sits in app/node_modules. | MEDIUM |
+| R10 | 16-06 | MEDIUM | `records_by_seq` is not unique, so cursor paging skips a row if two share a seq. | confirmed | 16-06-PLAN.md:122 ("index records_by_seq on (maker_id, seq)"). Phase 16's only writer is the guarded seed, tested for "seq 1 to 39 each used once" (16-08-PLAN.md:36,138); a later migration can still add the constraint, so "one-way" is overstated. | LOW |
+| R11 | 16-07 | MEDIUM | The header rule makes "0" a 400 but Task 3 expects 426 for 0. | confirmed | 16-07-PLAN.md:104 (`/^[1-9][0-9]*$/` is 400) against :160 ("426 for 0 and for 2"). The executor hits it at once; 16-08's contract test reconciles the two sides. | LOW |
+| R12 | 16-07 (and 16-08) | MEDIUM, twice | The maker INSERT runs on every request, so 16-08's "sends no write statement" test fails. | partial | 16-07-PLAN.md:104 (INSERT ... ON CONFLICT DO NOTHING, then SELECT) and 16-08-PLAN.md:37,140. The 16-08 truth scopes itself to the seed ("seed_rev is read first and nothing is sent when equal") and `ensureSeeded(db, ...)` takes the db, so the wrapped-db test can sit at that level; 16-08-PLAN.md:46 allows the maker row write. A literal reading at request level does clash. | LOW |
+| R13 | 16-07 | MEDIUM | Every verify failure is the same 403 and the Worker logs nothing, so the first production failure cannot be told apart. | confirmed | 16-07-PLAN.md:104 ("any thrown error is null"), :31 and :43 (no console call). A missing header (A3), a wrong AUD and a failed key fetch all read `403 signin`. | MEDIUM |
+| R14 | 16-09 (two concerns) | MEDIUM, twice | The network gate matches `fetch(` only, so it sees neither `fetchFn(...)` in client.js nor the bare `fetch` passed from FirstCopyPanel.jsx. | confirmed | app/tests/hosting-repo.test.js:49-51 (`\bfetch\s*\(`); 16-09-PLAN.md:107 (calls go through `fetchFn`), :158 (the rewrite keeps the call shape); 16-10-PLAN.md:108 (passes "the global fetch"). The "literal /api/ first argument" rule would check no real call. | MEDIUM |
+| R15 | 16-10 | HIGH | `components-ring.test.js` fails after the gate and no plan touches it. | confirmed | app/tests/components-ring.test.js:44-49 (Vite preview, no /api), :62-66 (waits for `.cp-page`), :75 (fresh context, service workers blocked); app/src/router.jsx:146,173; app/scripts/deploy.mjs:204-205; no plan names the file (grep). 16-14-PLAN.md:140 and 16-check.sh run the full suite and would be the first to see it. | HIGH |
+| R16 | 16-10 | HIGH | `15-policy-conform.mjs` is orphaned: fresh contexts, no plan updates it, dropped from 16-check.sh. | confirmed | .planning/phases/15-sprinkles-opens-with-no-connection/15-policy-conform.mjs:561-567,1058; 15-check.sh:100; 16-15-PLAN.md:88 leaves it out; no plan names it (grep). Nothing in Phase 16 runs it, so no gate goes red; the loss is the policy page's conformance while 16-16 edits ReadingLayout.css. | MEDIUM |
+| R17 | 16-10 (and 16-17) | MEDIUM, twice | The panel's policy link leads to /privacy, where the panel stands again. | confirmed | .planning/sketches/021-sync-in-the-bar/getting-your-copy.html:1303 (the link); 16-10-PLAN.md:29 ("every address"); 16-17-PLAN.md:87 and :114 (pinned in a test). The policy cannot be read on an unjoined device at all. | HIGH |
+| R18 | 16-10 | MEDIUM | `npm run dev` and `vite preview` have no /api, so every fresh profile ends at "Couldn't finish" and no dev path is planned. | confirmed | app/package.json:7,9; no plan mentions dev, preview or a proxy (grep). The build-and-preview device UAT convention in .claude/CLAUDE.md breaks the same way; 16-15's `--serve-lan` covers this phase's LAN rows only. | HIGH |
+| R19 | 16-11 | MEDIUM | The waiting count refreshes "when the store revision changes", which a Save never touches. | confirmed | 16-11-PLAN.md:98,122; app/src/ui/Shell.jsx:255,576 (the only writer, after an import); app/src/store/repository.js has no change signal (grep). | HIGH |
+| R20 | 16-12 and 16-15 | MEDIUM, twice | 16-check.sh drops `--pens`, the offer and policy conformance, and two of four board specs that 15-check.sh runs. | confirmed | 15-check.sh:88-89,97,100,103-104 against 16-15-PLAN.md:88. 13-board-sheet.mjs and 15-board-library.mjs are the two specs left out. | MEDIUM |
+| R21 | 16-13 | MEDIUM | `--old-profile` says "reload; assert database version 11", but the old service worker serves the old build until Update is pressed. | confirmed | 16-13-PLAN.md:106; app/vite.config.js:21 (prompt); app/sw/sw.js:7-9,27-35. The step fails as written, or passes only with service workers blocked. | MEDIUM |
+| R22 | 16-14 | MEDIUM | The export row expects "a file named for today"; the file is always sprinkles-store.json. | confirmed | 16-14-PLAN.md:90; app/src/ui/Shell.jsx:430. A false Expect on the one hard gate before the replace. | MEDIUM |
+| R23 | 16-14 | MEDIUM | `d1 create sprinkles` passes neither --location nor --jurisdiction, and Mark is not asked. | confirmed | 16-14-PLAN.md:130; 16-05-PLAN.md:165 (the allow-list admits the bare command only); wrangler 4.169.0 `d1 create --help` lists both flags. No plan, CONTEXT or research line decides it (grep). That the choice is permanent is Cloudflare's rule, not checked here. | MEDIUM |
+| R24 | 16-15 | HIGH | The token header (A3), key fetch, binding and migration are first exercised by the deploy that puts devices behind the panel, with three first-copy rows before `check-api-inside`. | partial | Row order at 16-15-PLAN.md:92 is as claimed and A3 is proven only from inside (16-07-PLAN.md:90). "Each updated device" is overstated: the old build stays until Update is pressed, the first row is one device, nothing on it changes on a stop and it was exported first. Moving the inside check first is still the cheap fix. | MEDIUM |
+| R25 | 16-15 | MEDIUM | The iPhone receives the build and is not checked. | partial | No iPhone row at 16-15-PLAN.md:92. The plans say so on purpose (16-10-PLAN.md:90, 16-17-PLAN.md:71: below 724 not drawn, phone work deferred), which is Mark's standing deferral. | LOW |
+| R26 | 16-16 | MEDIUM | The plan drops the approved "This device, ..." link name and raises it only at the board check. | confirmed | .planning/sketches/021-sync-in-the-bar/README.md:55,108; update-needed.html has 9 status items and no aria-label; 16-16-PLAN.md:78 ("the prefix is not built"), :118 pins the other name in a test. | MEDIUM |
+| R27 | 16-17 | HIGH | A lapsed sign-in has no way out: it ends as Stopped with "Check the connection" and Try again, and a reload is answered from the precache, so the login never shows. | confirmed | 16-09-PLAN.md:107,129 (opaque redirect is `signedOut`, returned as `stopped`); 16-17-PLAN.md:87 (one Stopped state, the board's line); app/sw/sw.js:27-31 (app navigations come from the precache); 16-11-PLAN.md:36 (sign in again is Phase 17's). The device's recipes and Export stay behind the panel (16-10-PLAN.md:29). | HIGH |
+| R28 | 16-17 | MEDIUM | Update pressed while offline hides the device's recipes until a connection returns, and no row asks Mark to accept it. | partial | True by 16-10-PLAN.md:29 and 16-17-PLAN.md:87, and no row covers it. The reduced bar and the Stopped state are the approved R4_Copy design (16-CONTEXT.md:76,151); nothing is lost. | LOW |
+
+Counts: 28 scored (4 HIGH, 24 MEDIUM as the reviewer rated them; 33 concerns before merging). Confirmed 20, partial 7, refuted 1. Confirmed rows I rate HIGH: 5 (R15, R17, R18, R19, R27). The reviewer rated only R15 and R27 of those HIGH. LOW concerns: 25, not scored (about half were read for Part 2).
+
+Merged as the same point: 16-08's no-write concern into R12; 16-14's drafts concern into R5; 16-17's policy-link concern into R17; 16-09's second gate concern into R14; 16-12's offer-conformance concern into R20.
+
+Note on R7. The 16-14 fallback can still fail, for a reason the review does not give: with the placeholder id in wrangler.jsonc (16-06-PLAN.md:122) `getDatabaseByNameOrBinding` returns the all-zero id from the config (cli.js:120070-120072) and asks the account about that id. 16-14-PLAN.md:130 offers `d1 list` as the other source, so the plan is not blocked. I did not run the command against the account.
+
+### Wrong citations
+
+None. Every plan and app line I opened says what the review says it does (about 60 citations checked). One is loose: 16-10-PLAN.md:29 is cited for the words "at /, /notebook and /privacy alike", which are at 16-17-PLAN.md:114 (also cited); line 29 says "every address".
+
+One wrong inference from a correct citation: R7.
+
+#### Part 2: the eight confirmed HIGH findings
+
+| # | finding | in this review | line | severity it gave |
+|---|---|---|---|---|
+| 1 | The waiting count has no working trigger | found | 226 | MEDIUM |
+| 2 | `validateStoreFile` passes a broken copy | missed | 184, 373 | It names the function at LOW, as an open question about its argument, and says it did not read the body. The finding itself is not there. |
+| 3 | No local or preview serving once the panel gates every route | found | 206 | MEDIUM |
+| 4 | `components-ring.test.js` breaks the suite | found | 203 | HIGH |
+| 5 | The panel's policy link leads back to the panel | found | 205 (again 344) | MEDIUM |
+| 6 | Places stays with no nav and Tab throws | missed | none | none |
+| 7 | One polite region across two plans in one wave | missed | none | none |
+| 8 | A Phase 15 build keeps serving until Update is pressed, so 16-15's hosted rows do not reach "Getting your copy" as written | missed as a finding | 264, 310 | It applies the mechanism to 16-13's walk (264, MEDIUM) and states it in a 16-15 suggestion (310, no severity) as a reason the reorder is free. It does not say the hosted rows fail as written. |
+
+Raised: 4 of 8 (one at HIGH, three at MEDIUM). Missed entirely: 6 and 7. Near misses: 2 and 8.
+
+#### New findings: true, and nowhere in the consensus section
+
+| plan | finding | evidence | my severity |
+|---|---|---|---|
+| 16-09, 16-17 | A lapsed sign-in on a device that has not joined is a dead end: `signedOut` is shown as "Couldn't finish. Check the connection", Try again repeats the same answer, and a reload never reaches the login because the service worker answers app navigations from the precache. Recipes and Export stay behind the panel. Reached when Update is pressed after the month-long session has run out. (Review line 342.) | 16-09-PLAN.md:107,129; 16-17-PLAN.md:87; app/sw/sw.js:27-31; 16-10-PLAN.md:29 | HIGH |
+| 16-14, 16-05 | The D1 database is created with no location or jurisdiction and Mark is not asked; the cf.mjs allow-list would refuse the flags. (Review line 284.) | 16-14-PLAN.md:130; 16-05-PLAN.md:165; wrangler 4.169.0 `d1 create --help` | MEDIUM |
+| 16-01 | The `file-number` option has no stop and is not carried through the later plans. (Review line 15.) | 16-06-PLAN.md:32,85,148; 16-07-PLAN.md:160; 16-11-PLAN.md:155; 16-15-PLAN.md:27,90 | LOW |
+| 16-06 | `records_by_seq` is a plain index; uniqueness of seq per maker rests on tests alone. (Review line 119.) | 16-06-PLAN.md:122 | LOW |
+| 16-02 | Task 3's verify checks that the two packages exist, not their versions. The consensus has the 16-05 half of this (jose not tied to its pin). (Review line 35.) | 16-02-PLAN.md:124 | LOW |
+| 16-10 | `worker-dev/wrangler.jsonc` takes the production assets block, whose `./dist` resolves under worker-dev/, while its own main and migrations paths show the config sits in that folder. (Review line 207.) | 16-10-PLAN.md:134; app/wrangler.jsonc (`"directory": "./dist"`) | LOW |
+| 16-05 | The cf.mjs allow-list admits any single SELECT or PRAGMA, so `SELECT email FROM makers` can print addresses into a transcript, and a state-changing PRAGMA passes. (Review line 99.) | 16-05-PLAN.md:38,165 | LOW |
+| 16-05 | deploy-bundle.test.mjs spawns real wrangler up to three times, 60 s each, in the default suite. (Review line 100.) | 16-05-PLAN.md:110 | LOW |
+| 16-03 | The prohibition "No module but repository.js imports idb" is false at HEAD; db.js is the importer. (Review line 56.) | 16-03-PLAN.md:44; app/src/store/db.js:1 | LOW |
+| 16-03 | `seedIfEmpty` checks, then writes in separate transactions, so a second tab's late seed puts can land after another tab's first copy. Harmless while the central copy equals the seed. (Review line 57.) | app/src/store/seed.js:36-46 | LOW |
+| 16-04 | The live Bar list's Search row has no stated target, against the rule that every live link on /components leads to /components. (Review line 75.) | 16-04-PLAN.md:96; .planning/STATE.md:227 | LOW |
+| 16-11 | Being behind is not remembered: a behind device opened offline shows nothing. (Review line 227.) | 16-11-PLAN.md:28,98 | LOW |
+| 16-01 | Task 1 writes "D16 — Settled" into the table row and heading before Mark approves; only the Status line says Proposed. D-06 asks for the entry first, so this is a wording nit. (Review line 16.) | 16-01-PLAN.md:109 | LOW |
+
+An extension of a known finding, not new: the consensus has 16-check.sh dropping the policy conformance step; this review adds that the tool itself cannot run once the gate stands (R16).
+
+LOW concerns I read and do not count as true: the "· proposed" section title (16-04) follows the convention already built at app/src/ui/ComponentsActions.jsx:349; the second `VERSION_SCHEMA_VERSION` (16-06) is already pinned by newRecipe.test.js per the comment at app/src/domain/newRecipe.js:25-26; "/this-device when not behind is not stated" (16-11) is stated at 16-11-PLAN.md:83; the `listFiles` symlink throw (16-05) is already handled by the plan's own "list skips symbolic links" (16-05-PLAN.md:104).
+
+#### Not checked
+
+- Nothing on the iPad or on sprinkl.es, and no Playwright run: no Phase 16 code exists to measure.
+- `d1 info DB` and `d1 migrations apply` were read in wrangler's help and bundled code, not run against the account.
+- That a D1 location or jurisdiction cannot be changed later.
+- R12 turns on where the executor puts the wrapped-db test; I judged the plan text only.
+- 13 of the 25 LOW concerns were not opened (among them the 1100 cut decided twice, the 10 s service worker wait, the D1 round trips).
+- The board link was confirmed by grep: getting-your-copy.html:1303 holds `href="/privacy"` with the words "Privacy and network policy".
 

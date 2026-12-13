@@ -6,14 +6,14 @@ current_phase: 16
 current_phase_name: The central store and each device's first copy
 status: executing
 stopped_at: Phase 16 context gathered
-last_updated: "2026-12-13T20:37:17.214Z"
+last_updated: "2026-12-13T22:27:53.659Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 15 complete, transitioned to Phase 16
-state_head: cd877ad96646dc88bf09f4b9c8b26a538e55f29d
+state_head: 944fa586d93f3952c616666a6ac1596daa253892
 progress:
   total_phases: 7
   completed_phases: 3
-  total_plans: 57
+  total_plans: 58
   completed_plans: 38
   percent: 43
 ---
@@ -251,6 +251,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 ### Blockers/Concerns
 
 - [v2.1 → Phase 16] Anything made at the hosted address before a device's first sign-in to the central store is replaced at that sign-in (SYNC-02). The export-first row goes on Mark's List before Phase 16's first deploy. The devices' current copies, at the address the preview build is served from, are a different origin and nothing in v2.1 touches them.
+- [v2.1 → Phase 16] sprinkl.es is frozen from plan 16-05's merge until plan 16-15's deploy: no deploy between waves for this phase, and no hotfix path exists in that window (review round 2, rows A8, F3, Q3). A defect that cannot wait stops the phase and goes to Mark as a decide row.
 - [v2.1 → Phases 15 to 18] Device checks of the shell and of sync run on the hosted address after a deploy: a service worker registers only over HTTPS, and from Phase 16 the data API exists only where the Worker runs. Screen-only checks, Phase 13's included, can still use the production build over the LAN.
 - [Phase 15 → Phase 18] After an Access sign-out the worker still opens the device's own copy (Mark: not a bug, 2026-12-08); sign-out (SIGN-05) must account for it.
 - [v2.1 → Phase 17] No build that sends records to the central store is deployed until CLASH-01 to CLASH-03 and SYNC-06 are in it.

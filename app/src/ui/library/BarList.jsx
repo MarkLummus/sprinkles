@@ -10,6 +10,19 @@
 // are), a row with onPress is a button; `state` forces a row's look (hover, pressed or focus) and is the
 // specimens' hook only, as data-state is on every library piece. Closed, the list is left out of the markup.
 //
+// Closing, in the board's words (round-4-bar-list.html, "Opening it, moving through it, closing it"):
+// - Enter, Space or a tap on Tools opens it with focus kept on Tools; Tab walks the rows in the DOM order,
+//   Shift+Tab from Search returns to Tools with the list open, and focus moving to anything outside the
+//   component (Tab past Export, Shift+Tab from Tools) closes it. A focusout with no relatedTarget does not:
+//   on WebKit a tap on a button blurs the focused element with none, so taps outside close it through a
+//   pointerdown listener on document instead.
+// - Escape with focus on Tools or in the list closes it and puts focus on Tools. The listener stands on
+//   document in the capture phase and stops the event there, as the Places fly-out's does (Shell.jsx), so
+//   RecipePage's bubble-phase pen listener never sees it and an untouched pen stays open (review K14).
+//   With focus elsewhere it does nothing. Both listeners stand only while the list is open.
+// - Choosing Search closes it; choosing Import or Export closes it before onPress runs and leaves focus on
+//   Tools. No arrow keys.
+//
 // Every link and button carries a literal tabIndex={0} after any spread: WebKit without Safari's
 // tab-to-highlight preference (every browser on the iPad) Tabs only into controls that carry an explicit
 // tabindex. Why: .planning/notes/2026-10-01-engineering-notes.md. The rows' raw buttons are why this file
@@ -17,7 +30,7 @@
 //
 // React 19 passes ref as an ordinary prop; it is named here and handed to the Tools button, as is every
 // other prop the caller passes (data-state, data-live): the wrapper div carries nothing from the caller.
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { BarButton } from './BarButton.jsx';
 import './base.css';
@@ -47,6 +60,9 @@ const ROW_ICONS = {
   ),
 };
 
+// What a tap can land on and leave focus with.
+const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]';
+
 function RowIcon({ name }) {
   const drawing = ROW_ICONS[name];
   if (!drawing) throw new Error(`BarList: unknown row icon "${name}"; use ${Object.keys(ROW_ICONS).join(', ')}`);
@@ -61,8 +77,46 @@ function RowIcon({ name }) {
 // eslint-disable-next-line no-unused-vars
 export function BarList({ ref, icon, label, rows, open, onOpenChange, className, style, ...rest }) {
   const listId = useId();
+  const rootRef = useRef(null);
+  // The Tools button is the wrapper's first child.
+  const focusTools = () => rootRef.current?.firstElementChild?.focus();
+
+  useEffect(() => {
+    if (!open) return undefined;
+    function handleKeyDown(event) {
+      if (event.key !== 'Escape' || !rootRef.current?.contains(document.activeElement)) return;
+      event.stopPropagation();
+      onOpenChange(false);
+      focusTools();
+    }
+    function handlePointerDown(event) {
+      const root = rootRef.current;
+      if (!root || root.contains(event.target)) return;
+      const focusWasInside = root.contains(document.activeElement);
+      onOpenChange(false);
+      if (focusWasInside && !event.target.closest?.(FOCUSABLE)) focusTools();
+    }
+    document.addEventListener('keydown', handleKeyDown, true);
+    document.addEventListener('pointerdown', handlePointerDown, true);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown, true);
+      document.removeEventListener('pointerdown', handlePointerDown, true);
+    };
+  }, [open, onOpenChange]);
+
+  function handleBlur(event) {
+    const next = event.relatedTarget;
+    if (open && next && !event.currentTarget.contains(next)) onOpenChange(false);
+  }
+
+  function choose(row) {
+    onOpenChange(false);
+    row.onPress?.();
+    focusTools();
+  }
+
   return (
-    <div className="sc-barlist">
+    <div ref={rootRef} className="sc-barlist" onBlur={handleBlur}>
       <BarButton
         ref={ref}
         icon={icon}
@@ -83,13 +137,20 @@ export function BarList({ ref, icon, label, rows, open, onOpenChange, className,
                   aria-current={row.current ? 'page' : undefined}
                   data-state={row.state}
                   className="sc-ring sc-baritem"
+                  onClick={() => onOpenChange(false)}
                   tabIndex={0}
                 >
                   <RowIcon name={row.icon} />
                   {row.words}
                 </RouterLink>
               ) : (
-                <button type="button" className="sc-ring sc-baritem" onClick={row.onPress} data-state={row.state} tabIndex={0}>
+                <button
+                  type="button"
+                  className="sc-ring sc-baritem"
+                  onClick={() => choose(row)}
+                  data-state={row.state}
+                  tabIndex={0}
+                >
                   <RowIcon name={row.icon} />
                   {row.words}
                 </button>

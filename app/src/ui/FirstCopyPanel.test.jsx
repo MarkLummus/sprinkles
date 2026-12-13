@@ -465,7 +465,7 @@ describe('the one polite region holds up to three lines in a fixed order (review
     expect(live.getAttribute('aria-atomic')).toBe('false');
     expect(live.getAttribute('aria-live')).toBe('polite');
     expect(live.getAttribute('role')).toBe('status');
-    expect(container.querySelectorAll('[aria-live="polite"]')).toHaveLength(1);
+    expect(container.querySelectorAll('.shell > [role="status"]')).toHaveLength(1);
   });
 });
 

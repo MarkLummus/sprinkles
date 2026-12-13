@@ -1,4 +1,4 @@
-import { createContext, useCallback, useEffect, useRef, useState } from 'react';
+import { createContext, Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { repository } from '../store/repository.js';
 import { exportStore, importStore } from '../store/transfer.js';
@@ -13,6 +13,7 @@ import { PageNotice, PageNoticeContext, usePageNotice } from './PageNotice.jsx';
 import { BarButton } from './library/BarButton.jsx';
 import { useNewBuild } from './useNewBuild.js';
 import { useFirstCopy } from './firstCopyContext.js';
+import { ShellUpdateContext } from './shellUpdate.js';
 
 // One source of truth for the App's five destinations (DESIGN.md "App
 // marks", D-09, D-10, D-16): the rail, the bottom tab row, and router.jsx's
@@ -302,6 +303,13 @@ export function Shell() {
   const firstCopy = useFirstCopy();
   const noCopy = firstCopy.central && !firstCopy.joined;
   const Panel = firstCopy.Panel;
+  // The region's lines, in their fixed order; a line with no text is left out.
+  const BEHIND_LINE = ''; // plan 16-11 fills this slot with "Update needed." while the device is behind
+  const regionLines = [
+    ['first', firstCopy.spoken ?? ''],
+    ['behind', BEHIND_LINE],
+    ['offer', showUpdate && !busy && !refused ? 'Update ready.' : ''],
+  ].filter(([, text]) => text !== '');
   const [placesOpen, setPlacesOpen] = useState(false);
   const open = flyout && placesOpen;
   const headRef = useRef(null);
@@ -590,17 +598,30 @@ export function Shell() {
 
   return (
     <div className="shell">
-      {/* D-14 (sketch 020): "Update ready." is said once, politely, when the offer shows. The region
-          is mounted at every width from the first render, with no tabIndex, and only its text
-          follows the width and the offer: a live region that is inserted already holding text is
-          not reliably announced, and widening a window across 724 then changes text inside a region
-          that is already present. Below 724 it stays empty (D-16). While Updating it stays empty too,
-          so a pass below 724 and back during the press does not say it again. After a press that could
-          not write a kept draft it stays empty while the offer stands, because the page notice says why
-          and that line is what is heard (look-update-why-line; 15-REVIEW.md IN-06). Nothing else on the
-          page changes. */}
-      <p className="visually-hidden" role="status" aria-live="polite">
-        {showUpdate && !busy && !refused ? 'Update ready.' : ''}
+      {/* The shell's one polite region, with one owner (this component) and up to three lines in a fixed
+          order, each its own child span, present only while its state holds:
+            1. the first-copy line, the panel's spoken line (Phase 16, set through FirstCopyProvider's
+               setSpoken: "Getting your copy.", "Ready. Sprinkles now works without a connection.", ...);
+            2. the behind line (plan 16-11 fills the slot below with "Update needed." while the device is
+               behind);
+            3. the offer line, "Update ready." (D-14, sketch 020), derived as Phase 15 derived it.
+          Nothing is cleared by a timer: a line stands while its state holds, and a new line is a new span
+          added to a region that already holds the others, so only it is announced. role status implies
+          aria-atomic true, which would read every standing line again each time one arrived, so it is set
+          false here (review K56, E25, round 2 F6; no screen reader has heard it).
+          The region is mounted at every width from the first render, with no tabIndex, and only its spans
+          follow the state: a live region that is inserted already holding text is not reliably announced,
+          and widening a window across 724 then changes text inside a region that is already present.
+          The offer line stays out below 724 (D-16), while Updating (so a pass below 724 and back during the
+          press does not say it again), and after a press that could not write a kept draft, because the page
+          notice says why and that line is what is heard (look-update-why-line; 15-REVIEW.md IN-06). */}
+      <p className="visually-hidden" role="status" aria-live="polite" aria-atomic="false">
+        {regionLines.map(([key, text], index) => (
+          <Fragment key={key}>
+            {index > 0 ? ' ' : null}
+            <span>{text}</span>
+          </Fragment>
+        ))}
       </p>
       <header className="shell__head" ref={headRef}>
         {/* With no copy the Places button is left out and its seat stays: the lead keeps the seat rule
@@ -727,30 +748,33 @@ export function Shell() {
         )}
         {open && <div className="shell__scrim" aria-hidden="true" onClick={closePlaces} />}
         <main className="shell__main" inert={open}>
-          {catalogStale ? (
-            // The placeholder page's own pattern (Placeholder.jsx): the place's
-            // name as its title and one sentence naming its status. The rail is
-            // the way out, and every route it reaches shows this page too.
-            <div className="list-page place">
-              <h1 className="place__title">Import</h1>
-              <p className="place__note">{IMPORT_RELOAD_LINE}</p>
-            </div>
-          ) : (
-            <>
-              {/* The Shell's own notice, drawn only while no routed page has
-                  registered one, so each page holds exactly one .page-status. */}
-              {!routeOwnsNotice && <PageNotice message={shellNotice} />}
-              {noCopy && pathname !== '/privacy' ? (
-                <Panel />
-              ) : (
-                <ImportGuardContext value={guardImport}>
-                  <PageNoticeContext value={registerPageNotice}>
-                    <Outlet context={storeRevision} />
-                  </PageNoticeContext>
-                </ImportGuardContext>
-              )}
-            </>
-          )}
+          {/* The one Update (review K53): every page presses through the bar's own pressUpdate. */}
+          <ShellUpdateContext value={{ shown: showUpdate, busy, refused, press: pressUpdate }}>
+            {catalogStale ? (
+              // The placeholder page's own pattern (Placeholder.jsx): the place's
+              // name as its title and one sentence naming its status. The rail is
+              // the way out, and every route it reaches shows this page too.
+              <div className="list-page place">
+                <h1 className="place__title">Import</h1>
+                <p className="place__note">{IMPORT_RELOAD_LINE}</p>
+              </div>
+            ) : (
+              <>
+                {/* The Shell's own notice, drawn only while no routed page has
+                    registered one, so each page holds exactly one .page-status. */}
+                {!routeOwnsNotice && <PageNotice message={shellNotice} />}
+                {noCopy && pathname !== '/privacy' ? (
+                  <Panel />
+                ) : (
+                  <ImportGuardContext value={guardImport}>
+                    <PageNoticeContext value={registerPageNotice}>
+                      <Outlet context={storeRevision} />
+                    </PageNoticeContext>
+                  </ImportGuardContext>
+                )}
+              </>
+            )}
+          </ShellUpdateContext>
         </main>
       </div>
       {/* D-16: below the phone step the rail becomes a bottom tab row of

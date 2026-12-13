@@ -31,10 +31,19 @@ const EXPECTED_CONFIG = {
   preview_urls: false,
   routes: [{ pattern: 'sprinkl.es', custom_domain: true }],
   assets: { directory: './dist', binding: 'ASSETS', run_worker_first: true },
+  // Plan 16-06 writes placeholders: the D1 id and ACCESS_AUD are zeros. Plan 16-14 records the real
+  // values; until then the deploy gate (plan 16-05) refuses the placeholders.
+  d1_databases: [
+    { binding: 'DB', database_name: 'sprinkles', database_id: '00000000-0000-0000-0000-000000000000', migrations_dir: 'worker/migrations' },
+  ],
+  vars: {
+    ACCESS_TEAM_DOMAIN: 'mark-fc5.cloudflareaccess.com',
+    ACCESS_AUD: '0'.repeat(64),
+  },
 };
 
-// The committed Worker configuration holds exactly the approved keys and values (D-08): no vars, no
-// secrets, no other key.
+// The committed Worker configuration holds exactly the approved keys and values (D-08): the two vars
+// above (no secrets), no other key.
 function configProblems(config) {
   const problems = [];
   for (const key of Object.keys(config)) if (!(key in EXPECTED_CONFIG)) problems.push(`unexpected key: ${key}`);
@@ -95,6 +104,18 @@ describe('the hosting config (HOST-01, HOST-04)', () => {
 
   it('has exactly the assets keys directory, binding and run_worker_first', () => {
     expect(Object.keys(config.assets).sort()).toEqual(['binding', 'directory', 'run_worker_first']);
+  });
+
+  it('has exactly the vars ACCESS_TEAM_DOMAIN and ACCESS_AUD, each the team domain or 64 lowercase hex (HOST-05)', () => {
+    expect(Object.keys(config.vars).sort()).toEqual(['ACCESS_AUD', 'ACCESS_TEAM_DOMAIN']);
+    for (const value of Object.values(config.vars)) {
+      expect(value === 'mark-fc5.cloudflareaccess.com' || /^[0-9a-f]{64}$/.test(value)).toBe(true);
+    }
+  });
+
+  it('binds D1 as DB with migrations in worker/migrations', () => {
+    expect(config.d1_databases).toHaveLength(1);
+    expect(config.d1_databases[0]).toMatchObject({ binding: 'DB', migrations_dir: 'worker/migrations' });
   });
 });
 

@@ -21,8 +21,6 @@ export default defineConfig({
           cloudflareTest(async () => ({
             wrangler: { configPath: './wrangler.jsonc' },
             miniflare: {
-              // Task 2 of plan 16-06 removes this line once wrangler.jsonc binds DB itself.
-              d1Databases: ['DB'],
               bindings: { TEST_MIGRATIONS: await readD1Migrations('./worker/migrations') },
             },
           })),

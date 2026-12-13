@@ -2,6 +2,11 @@
 // only: it runs no git command and opens no network, so it also runs on a source archive and in the
 // deploy's own test run. Node environment, no DOM.
 //
+// Phase 16 (plan 16-09): the app makes requests only to its own address, within the published policy
+// (POLICY-02). One module, src/central/client.js, may name the request function, and there only through
+// the private send, whose every caller passes a literal path starting /api/; every other file under
+// app/src is held to the word.
+//
 // Each rule is a pure helper, shown by the "check bites" tests to catch a planted breach.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -54,9 +59,75 @@ function configProblems(config) {
   return problems;
 }
 
-// Names of a network API in code (POLICY-02: the app makes no request of its own in this phase).
-function networkCalls(source) {
-  return [...stripComments(source).matchAll(/\bfetch\s*\(|\bXMLHttpRequest\b|\bsendBeacon\b|\bWebSocket\b|\bEventSource\b/g)].map((m) => m[0]);
+// The one module that may name the browser's request function, and the one sentence in the published
+// policy that must (PrivacyPage.jsx, the line about opening the app). The
+// sentence is held as the gate's single allowance: it is removed once from that one file, and a test
+// fails when the file does not hold it exactly once, so the allowance can neither go stale nor cover a
+// second hit. The policy's words are never changed to pass the gate.
+const CLIENT = 'app/src/central/client.js';
+const PRIVACY_PAGE = 'app/src/ui/PrivacyPage.jsx';
+const ALLOWED_SENTENCE = 'Opening Sprinkles fetches the app from its hosting service';
+
+const countOf = (text, needle) => text.split(needle).length - 1;
+
+// The text of the first argument of the call whose "(" ends at `open`, up to the first top-level comma
+// or the closing parenthesis. Tracks quotes, template literals and brackets, so a comma inside a string
+// or a call does not end it.
+function firstArgument(code, open) {
+  let depth = 0;
+  let quote = '';
+  for (let i = open + 1; i < code.length; i += 1) {
+    const c = code[i];
+    if (quote) {
+      if (c === '\\') i += 1;
+      else if (c === quote) quote = '';
+    } else if (c === "'" || c === '"' || c === '`') {
+      quote = c;
+    } else if ('([{'.includes(c)) {
+      depth += 1;
+    } else if (')]}'.includes(c)) {
+      if (depth === 0) return code.slice(open + 1, i).trim();
+      depth -= 1;
+    } else if (c === ',' && depth === 0) {
+      return code.slice(open + 1, i).trim();
+    }
+  }
+  return code.slice(open + 1).trim();
+}
+
+// A literal /api/ path: a plain string, or a template literal whose placeholders are bare names.
+const API_PATH = /^(?:'\/api\/[^'\\]*'|"\/api\/[^"\\]*"|`\/api\/(?:[^`$\\]|\$\{[A-Za-z_]\w*\})*`)$/;
+
+// The rules for client.js beyond the word itself (review K41, A22): the transport is called once, inside
+// send, with the path send was given; every call of send passes a same-origin literal /api/ path.
+function clientProblems(code) {
+  const problems = [];
+  const calls = [...code.matchAll(/\btransport\s*\(/g)];
+  if (calls.length !== 1) problems.push(`the transport is called ${calls.length} times, expected once`);
+  const sendDefinition = code.search(/function\s+send\s*\(/);
+  for (const call of calls) {
+    if (sendDefinition === -1 || call.index < sendDefinition) problems.push('the transport is called outside send');
+    const argument = firstArgument(code, call.index + call[0].length - 1);
+    if (argument !== 'path') problems.push(`the transport is called with ${argument}, expected the path send was given`);
+  }
+  for (const call of code.matchAll(/(?<!function\s+)\bsend\s*\(/g)) {
+    const argument = firstArgument(code, call.index + call[0].length - 1);
+    if (!API_PATH.test(argument)) problems.push(`send is called with ${argument}, expected a literal /api/ path`);
+  }
+  return problems;
+}
+
+// What a source breaks in the network rule (POLICY-02): XMLHttpRequest, sendBeacon, WebSocket and
+// EventSource in any file; any identifier holding "fetch" in any file but client.js (fetch, fetchFn,
+// prefetch, window.fetch, globalThis.fetch, self.fetch), after the one allowed sentence is removed from
+// PrivacyPage.jsx; and the send rules in client.js. `file` is the path from the repository root.
+function networkCalls(file, source) {
+  let code = stripComments(source);
+  const hits = [...code.matchAll(/\bXMLHttpRequest\b|\bsendBeacon\b|\bWebSocket\b|\bEventSource\b/g)].map((m) => m[0]);
+  if (file === PRIVACY_PAGE) code = code.replace(ALLOWED_SENTENCE, '');
+  if (file === CLIENT) hits.push(...clientProblems(code));
+  else hits.push(...[...code.matchAll(/\w*fetch\w*/gi)].map((m) => m[0]));
+  return hits;
 }
 
 // A VITE_ name is the one way a secret reaches the bundle; import.meta.env.DEV is Vite's build-mode
@@ -126,15 +197,21 @@ describe('env files stay out of the repository (HOST-05)', () => {
   });
 });
 
-describe('the app makes no network request and reads no secret (POLICY-02)', () => {
+describe('the app makes requests only to its own address and reads no secret (POLICY-02)', () => {
   it('finds source to scan', () => {
     expect(CODE.length).toBeGreaterThan(50);
     expect(CSS.length).toBeGreaterThan(0);
+    expect(CODE.map(rel)).toContain(CLIENT);
+    expect(CODE.map(rel)).toContain(PRIVACY_PAGE);
   });
 
-  it('calls no network API in any non-test file under app/src', () => {
-    const hits = CODE.flatMap((f) => networkCalls(read(f)).map((c) => `${rel(f)}: ${c}`));
+  it('breaks no network rule in any non-test file under app/src', () => {
+    const hits = CODE.flatMap((f) => networkCalls(rel(f), read(f)).map((c) => `${rel(f)}: ${c}`));
     expect(hits).toEqual([]);
+  });
+
+  it('holds the one allowed sentence in PrivacyPage.jsx exactly once, and the policy keeps its words', () => {
+    expect(countOf(read(path.join(REPO, PRIVACY_PAGE)), ALLOWED_SENTENCE)).toBe(1);
   });
 
   it('names no VITE_ variable and reads no import.meta.env beyond DEV', () => {
@@ -156,6 +233,19 @@ describe('the app makes no network request and reads no secret (POLICY-02)', () 
 
 describe('check bites: each rule reports a planted breach', () => {
   const good = { ...JSON.parse(read(path.join(APP, 'wrangler.jsonc'))) };
+  const OTHER = 'app/src/ui/Other.jsx';
+  // The smallest client that passes: one transport call in send, and every send call a literal path.
+  const GOOD_CLIENT = [
+    'export function createClient({ transport }) {',
+    '  async function send(path) {',
+    '    return transport(path, { method: "GET" });',
+    '  }',
+    '  return {',
+    "    getState() { return send('/api/state'); },",
+    '    getCopyPage({ after, limit }) { return send(`/api/copy?after=${after}&limit=${limit}`); },',
+    '  };',
+    '}',
+  ].join('\n');
 
   it('configProblems reports workers_dev true', () => {
     expect(configProblems({ ...good, workers_dev: true })).not.toEqual([]);
@@ -170,11 +260,70 @@ describe('check bites: each rule reports a planted breach', () => {
   });
 
   it('networkCalls reports a source calling fetch', () => {
-    expect(networkCalls("const r = await fetch('/x');")).not.toEqual([]);
+    expect(networkCalls(OTHER, "const r = await fetch('/x');")).not.toEqual([]);
   });
 
-  it('networkCalls ignores fetch( inside a comment', () => {
-    expect(networkCalls('// no fetch( here\n/* nor fetch( here */\nconst a = 1;')).toEqual([]);
+  it('networkCalls reports a call through an injected function, fetchFn(...), outside client.js', () => {
+    expect(networkCalls(OTHER, "const r = await fetchFn('https://evil.example/x');")).not.toEqual([]);
+  });
+
+  it('networkCalls reports { fetchFn = fetch } outside client.js', () => {
+    expect(networkCalls(OTHER, 'function run({ fetchFn = fetch }) { return fetchFn; }')).not.toEqual([]);
+  });
+
+  it('networkCalls reports window.fetch, globalThis.fetch and self.fetch outside client.js', () => {
+    expect(networkCalls(OTHER, "window.fetch('/x');")).not.toEqual([]);
+    expect(networkCalls(OTHER, "globalThis.fetch('/x');")).not.toEqual([]);
+    expect(networkCalls(OTHER, "self.fetch('/x');")).not.toEqual([]);
+  });
+
+  it('networkCalls ignores the word inside a comment', () => {
+    expect(networkCalls(OTHER, '// no fetch( here\n/* nor fetch( here */\nconst a = 1;')).toEqual([]);
+  });
+
+  it('networkCalls reports XMLHttpRequest, sendBeacon and EventSource in any file', () => {
+    expect(networkCalls(OTHER, 'new XMLHttpRequest();')).not.toEqual([]);
+    expect(networkCalls(OTHER, "navigator.sendBeacon('/x');")).not.toEqual([]);
+    expect(networkCalls(OTHER, "new EventSource('/x');")).not.toEqual([]);
+  });
+
+  it('networkCalls reports a WebSocket in client.js', () => {
+    expect(networkCalls(CLIENT, GOOD_CLIENT + "\nnew WebSocket('/x');")).not.toEqual([]);
+  });
+
+  it('networkCalls passes a client whose one transport call sits in send and whose every send passes a literal /api/ path', () => {
+    expect(networkCalls(CLIENT, GOOD_CLIENT)).toEqual([]);
+  });
+
+  it('networkCalls reports a send call in client.js to a full https address', () => {
+    expect(networkCalls(CLIENT, GOOD_CLIENT + "\nsend('https://evil.example/x');")).not.toEqual([]);
+  });
+
+  it('networkCalls reports a send call in client.js with a variable first argument', () => {
+    expect(networkCalls(CLIENT, GOOD_CLIENT + '\nsend(url);')).not.toEqual([]);
+  });
+
+  it('networkCalls reports a second transport call in client.js', () => {
+    expect(networkCalls(CLIENT, GOOD_CLIENT + '\ntransport(path, {});')).not.toEqual([]);
+  });
+
+  it('networkCalls reports the word "fetches" in a second sentence of PrivacyPage.jsx, and passes the one allowed sentence', () => {
+    const page = `<p>${ALLOWED_SENTENCE}, as any website does.</p>`;
+    expect(networkCalls(PRIVACY_PAGE, page)).toEqual([]);
+    expect(networkCalls(PRIVACY_PAGE, `${page}<p>Sprinkles also fetches your recipes.</p>`)).not.toEqual([]);
+    expect(networkCalls(OTHER, page)).not.toEqual([]);
+  });
+
+  it('networkCalls removes the allowed sentence once only, so a second copy of it in PrivacyPage.jsx is reported', () => {
+    const page = `<p>${ALLOWED_SENTENCE}, as any website does.</p>`;
+    expect(networkCalls(PRIVACY_PAGE, page + page)).not.toEqual([]);
+  });
+
+  it('the allowance test fails when PrivacyPage.jsx lacks the sentence or holds it twice', () => {
+    const sentence = `<p>${ALLOWED_SENTENCE}, as any website does.</p>`;
+    expect(countOf('<p>Opening Sprinkles gets the app from its hosting service.</p>', ALLOWED_SENTENCE)).not.toBe(1);
+    expect(countOf(sentence + sentence, ALLOWED_SENTENCE)).not.toBe(1);
+    expect(countOf(sentence, ALLOWED_SENTENCE)).toBe(1);
   });
 
   it('envReads reports import.meta.env.VITE_SECRET', () => {

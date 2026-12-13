@@ -36,7 +36,10 @@ const DATA = path.join(SRC, 'data');
 // file inside app/src/data is allowed too (data modules import data modules).
 // app/src/store/catalog.js is deliberately not on this list: it reads the
 // tables through the repository, and must never join it.
-const ALLOWED_OUTSIDE_DATA = ['store/seed.js', 'ui/catalog.fixtures.jsx', 'store/storeFile.fixtures.js'];
+// central/firstCopy.js (plan 16-09) is on it for two reads that are not reference tables: the ids of
+// the seeded records, which the central copy must hold (data/seed-recipes.js), and the newest per-record
+// shape this device reads (VERSION_SCHEMA_VERSION in data/olive-oil.js).
+const ALLOWED_OUTSIDE_DATA = ['store/seed.js', 'ui/catalog.fixtures.jsx', 'store/storeFile.fixtures.js', 'central/firstCopy.js'];
 
 const SOURCE_FILE = /\.(js|jsx|mjs)$/;
 const TEST_FILE = /\.test\.(js|jsx|mjs)$/;

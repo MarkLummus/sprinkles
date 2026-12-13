@@ -5,15 +5,20 @@ import {
   PLACEHOLDER_HTML,
   POLICY_MARKER,
   TEAM_HOST,
+  bundleArgs,
+  bundleEnv,
   childEnv,
   classifyOutside,
   dirtyPaths,
   fingerprintsOf,
   holdsSecret,
+  installedDrift,
+  migrationsLeft,
   outsideTargets,
   scanDist,
   setupHint,
   stageDigest,
+  stagedWorkerFiles,
   versionIdsFrom,
 } from './deploy-checks.mjs';
 
@@ -524,5 +529,103 @@ describe('stageDigest', () => {
     const one = [{ name: 'ab', bytes: Buffer.from('c') }];
     const two = [{ name: 'a', bytes: Buffer.from('bc') }];
     expect(stageDigest(one)).not.toBe(stageDigest(two));
+  });
+});
+
+describe('stagedWorkerFiles (Phase 16: the Worker is a folder)', () => {
+  const listed = [
+    'app/worker/index.js',
+    'app/worker/api.js',
+    'app/worker/auth.js',
+    'app/worker/seed.generated.js',
+    'app/worker/migrations/0001_central.sql',
+    'app/worker/index.test.js',
+    'app/worker/api.workers.test.js',
+    'app/worker/test-setup.js',
+    'app/worker-dev/index.js',
+    'app/src/main.jsx',
+  ];
+
+  it('keeps the Worker and its migrations, relative to app/', () => {
+    expect(stagedWorkerFiles(listed)).toEqual([
+      'worker/index.js',
+      'worker/api.js',
+      'worker/auth.js',
+      'worker/seed.generated.js',
+      'worker/migrations/0001_central.sql',
+    ]);
+  });
+
+  it('drops tests, the test setup, app/worker-dev and anything outside app/worker', () => {
+    const kept = stagedWorkerFiles(listed);
+    for (const name of ['worker/index.test.js', 'worker/api.workers.test.js', 'worker/test-setup.js', 'worker-dev/index.js', 'src/main.jsx']) {
+      expect(kept).not.toContain(name);
+    }
+  });
+
+  it('gives [] for no paths', () => {
+    expect(stagedWorkerFiles([])).toEqual([]);
+  });
+});
+
+describe('bundleArgs and bundleEnv', () => {
+  it('bundleArgs is a dry run with the bundle folder of the stage', () => {
+    const args = bundleArgs('/stage');
+    expect(args.slice(0, 2)).toEqual(['deploy', '--dry-run']);
+    expect(args).toContain('--outdir');
+    expect(args[args.indexOf('--outdir') + 1]).toBe('/stage/bundle');
+  });
+
+  it('bundleEnv drops every CLOUDFLARE_ and CF_ variable and turns metrics off, without touching the parent', () => {
+    const parent = { PATH: '/usr/bin', CLOUDFLARE_API_TOKEN: 't', CLOUDFLARE_ACCOUNT_ID: 'a', CF_API_KEY: 'k', CF_ANYTHING: 'x', HOME: '/h' };
+    const env = bundleEnv(parent);
+    expect(env).toEqual({ PATH: '/usr/bin', HOME: '/h', WRANGLER_SEND_METRICS: 'false' });
+    expect(parent.CLOUDFLARE_API_TOKEN).toBe('t');
+  });
+});
+
+describe('migrationsLeft', () => {
+  it("answers 'none' for wrangler's no-migrations line", () => {
+    expect(migrationsLeft('Resource location: local\n\n\u2705 No migrations to apply!\n')).toBe('none');
+  });
+
+  it("answers 'some' when wrangler lists migrations to be applied", () => {
+    expect(migrationsLeft('Migrations to be applied:\n\u250c\u2500 name\n0001_central.sql')).toBe('some');
+  });
+
+  it.each([[''], ['changed wording: nothing left'], [undefined], [null]])("answers 'unknown' for %j", (output) => {
+    expect(migrationsLeft(output)).toBe('unknown');
+  });
+
+  it("answers 'unknown' for the words without their punctuation", () => {
+    expect(migrationsLeft('No migrations to apply')).toBe('unknown');
+    expect(migrationsLeft('Migrations to be applied')).toBe('unknown');
+  });
+});
+
+describe('installedDrift (PACKAGES, review K19)', () => {
+  const pkg = { dependencies: { idb: '8.0.3', jose: '6.2.18' }, devDependencies: { vitest: '5.0.0' } };
+  const lock = { packages: { 'node_modules/idb': { version: '8.0.3' }, 'node_modules/jose': { version: '6.2.18' }, 'node_modules/vitest': { version: '5.0.0' } } };
+
+  it('is [] when every dependency is installed at its locked version', () => {
+    expect(installedDrift(pkg, lock, (name) => lock.packages[`node_modules/${name}`].version)).toEqual([]);
+  });
+
+  it('names a dependency installed at another version', () => {
+    expect(installedDrift(pkg, lock, (name) => (name === 'jose' ? '6.2.17' : '8.0.3'))).toEqual(['jose']);
+  });
+
+  it('names a dependency that is not installed', () => {
+    expect(installedDrift(pkg, lock, (name) => (name === 'jose' ? undefined : '8.0.3'))).toEqual(['jose']);
+  });
+
+  it('names a dependency the lockfile does not hold', () => {
+    expect(installedDrift(pkg, { packages: {} }, () => '1.0.0')).toEqual(['idb', 'jose']);
+  });
+
+  it('reads no devDependency', () => {
+    const seen = [];
+    installedDrift(pkg, lock, (name) => { seen.push(name); return lock.packages[`node_modules/${name}`].version; });
+    expect(seen).toEqual(['idb', 'jose']);
   });
 });

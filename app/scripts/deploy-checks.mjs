@@ -1,6 +1,7 @@
 // Phase 14, D-09 / D-10 / D-11 / D-21: the pure checks behind `npm --prefix app run deploy`.
 // Pure so the tests need no git, Keychain or network. Node built-ins only.
 import { createHash } from 'node:crypto';
+import path from 'node:path';
 
 // The app's one address is the bare apex since Phase 14.1 (Mark, 2026-12-03). The deploy checks only this host;
 // the retired host is proved gone once, at retirement (D-13).
@@ -258,4 +259,51 @@ export function childEnv(parentEnv, { token, accountId }) {
 // command line.
 export function setupHint(service) {
   return `security add-generic-password -U -a "$USER" -s ${service} -w`;
+}
+
+// Phase 16, STORE-06. The Worker is a folder: the staged files are every path under app/worker except
+// the tests and their setup. `paths` are the lines of `git ls-tree -r --name-only <commit> app/worker`;
+// the names returned are relative to app/ ('worker/api.js'). app/worker-dev and anything else is dropped.
+export function stagedWorkerFiles(paths) {
+  return paths
+    .filter((p) => p.startsWith('app/worker/'))
+    .map((p) => p.slice('app/'.length))
+    .filter((p) => !p.endsWith('.test.js') && !p.endsWith('.workers.test.js') && path.posix.basename(p) !== 'test-setup.js');
+}
+
+// The dry run that proves the staged tree bundles: no account, no upload (BUNDLE).
+export function bundleArgs(stageDir) {
+  return ['deploy', '--dry-run', '--outdir', path.join(stageDir, 'bundle')];
+}
+
+// The parent's env without any CLOUDFLARE_ or CF_ key and with wrangler's metrics off: the dry run
+// reads nothing from the account, so it gets no token and no account id.
+export function bundleEnv(parentEnv) {
+  const env = {};
+  for (const [key, value] of Object.entries(parentEnv)) {
+    if (key.startsWith('CLOUDFLARE_') || key.startsWith('CF_')) continue;
+    env[key] = value;
+  }
+  env.WRANGLER_SEND_METRICS = 'false';
+  return env;
+}
+
+// Wrangler 4.169.0's own words for `d1 migrations list`, measured with --local (review round 2 F13):
+// 'none' when nothing is left to apply, 'some' when a migration is, 'unknown' for any other output, so
+// a changed wording can never read as a pass.
+export function migrationsLeft(listOutput) {
+  const text = typeof listOutput === 'string' ? listOutput : '';
+  if (text.includes('No migrations to apply!')) return 'none';
+  if (text.includes('Migrations to be applied:')) return 'some';
+  return 'unknown';
+}
+
+// PACKAGES (review K19): the names in pkg.dependencies whose installed version differs from the lockfile's,
+// or is missing. The digest skips node_modules, so this is what holds the bundled packages to the lock.
+export function installedDrift(pkg, lock, readInstalledVersion) {
+  return Object.keys(pkg?.dependencies ?? {}).filter((name) => {
+    const installed = readInstalledVersion(name);
+    const locked = lock?.packages?.[`node_modules/${name}`]?.version;
+    return installed === undefined || installed !== locked;
+  });
 }

@@ -16,7 +16,7 @@ D17 (2026-09-19) settles the connected workspaces and vocabulary in `05-domain-a
 
 GSD owns delivery coordination; Impeccable owns design decisions and design QA. They must not run competing implementation efforts on the same files. Mark owns product and visual approval.
 
-Accepted D02 makes external-recipe troubleshooting a discovery/evaluation workflow, not a dedicated product entry point. Keep pilot tooling separate from the customer-facing roadmap unless a specific capability is approved. The proposed batch and diagnostic surfaces below concern the maker's own recipes and recorded batches. Accepted D16 leaves storage and synchronization architecture open; consult the existing storage research before proposing an architecture, and do not assume local-first storage or Google Drive sync.
+Accepted D02 makes external-recipe troubleshooting a discovery/evaluation workflow, not a dedicated product entry point. Keep pilot tooling separate from the customer-facing roadmap unless a specific capability is approved. The proposed batch and diagnostic surfaces below concern the maker's own recipes and recorded batches. D16 settled storage (each device keeps a full copy; one central copy per signed-in maker in Cloudflare; see the register's D16); follow D16 and do not propose a different architecture or Google Drive sync.
 
 ## First milestone context — olive oil recipe development
 

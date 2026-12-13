@@ -19,7 +19,7 @@
 | D13 — Accepted | Preserve existing branding as incumbent evidence; confirm its authority before expansion or replacement | Existing design todos | No new visual identity inferred from community research. |
 | D14 — Accepted as revised | Prioritize recipe development, using the in-progress olive oil recipe to review the recipe and first-batch notes, explore adjustments, preserve versions, and prepare the next recipe through the review/print experience | Mark's current recipe-development work and available assets | Olive oil source is an alternate-format printout plus batch prep notes; other structured recipes establish format references. This does not commit photo/file import. Implementation belongs to GSD and Impeccable. |
 | D15 — Accepted | Use a manual, reviewed import-and-advice pilot with follow-up when available | User proposal; EV01–EV05 | Evaluate usefulness before claiming automated effectiveness. No automatic posting or publication of source data. |
-| D16 — Accepted | Keep storage and synchronization architecture open | Mark's storage research and clarification | No commitment to local-only, local-first, cloud-based storage, or Google Drive sync. |
+| D16 — Settled | Each device keeps a full copy; one central copy per signed-in maker in Mark's Cloudflare account | Mark's approval, Phase 16 | Not chosen: local-only storage, cloud-only storage, Google Drive sync. Moving off Cloudflare reopens D16. |
 | D17 — Accepted | Connected workspaces, gram-governed Notebook, original-unit imports, and approved product vocabulary | Mark's approval, 2026-09-19 | Preserve recipe/version/batch relationships; Adapt follows maker intent; Sheet and Recipe Sheet are synonymous; delivery scope remains separate. |
 | D18 — Accepted | Sprinkles distinguishes assets from processes | Mark's approval, 2026-09-23 | Assets are kept and reused; processes change them and leave a dated record citing the exact asset state used. The two stay distinguishable and are joined deliberately. Internal framing; not interface labels. |
 
@@ -27,7 +27,7 @@ Research identifiers F01–F08 refer to the [research synthesis](research-refere
 
 ## Specific choices still open
 
-D17 below settles the connected workspaces, measurement domains, and vocabulary on 2026-09-19. D01–D16 remain accepted; D17 narrows D12's open Template/Base terminology without deciding ratings or the Optimize/Scale labels.
+D17 below settles the connected workspaces, measurement domains, and vocabulary on 2026-09-19. D01–D16 remain accepted; D16 was revised and settled in Phase 16. D17 narrows D12's open Template/Base terminology without deciding ratings or the Optimize/Scale labels.
 
 | Choice | Recommended starting point | Needed before |
 |---|---|---|
@@ -101,7 +101,7 @@ When Mark approves a decision, record date, status, and any conditions here. Pro
 
 **Rationale:** Named by Mark while separating the recipe record from the Sheet (GSD Phase 03.5): the Sheet is a resource the maker keeps; a batch and its tastings are a process that happened. The same shape already governs D04's recipe/version/batch separation and D17's lineage terms, and extends to Import and Adapt.
 
-**Open questions:** Whether each process gets a first-class record type or some (Add to Recipe Book, Develop in Notebook) record only as fields on the asset they change; decided when each process is shaped. D16's storage question stays open.
+**Open questions:** Whether each process gets a first-class record type or some (Add to Recipe Book, Develop in Notebook) record only as fields on the asset they change; decided when each process is shaped. D16 settled the storage question in Phase 16.
 
 **Affected artifacts:** PRODUCT.md (Product Principle 7); domain guide; DESIGN.md Context Boundary Rule; recipe surface brief (`route-recipe.md` § "03.5 revision").
 
@@ -414,7 +414,7 @@ D04–D13 and D15 were accepted by Mark as written; D14 was accepted with the re
 
 **Success:** Mark can use Sprinkles to develop and prepare the next version of the olive oil recipe, retaining the previous recipe and batch context. Success does not require proof that the next batch tastes better.
 
-**Boundaries:** The printout is working-case source material, not a commitment to photo or file import. Other structured recipes are format references, not an already-structured olive oil recipe. Automated diagnosis is not required to interpret notes or choose adjustments. D03's import-channel sequencing, D02's discovery boundary, and D16's open storage decision remain in force.
+**Boundaries:** The printout is working-case source material, not a commitment to photo or file import. Other structured recipes are format references, not an already-structured olive oil recipe. Automated diagnosis is not required to interpret notes or choose adjustments. D03's import-channel sequencing, D02's discovery boundary, and D16's storage decision remain in force.
 
 **Open questions:** Asset locations/content, detailed acceptance criteria, and design and technical choices will be addressed through Mark's GSD and Impeccable workflows. This handoff does not prescribe architecture, implementation steps, or code reuse.
 
@@ -426,21 +426,19 @@ D04–D13 and D15 were accepted by Mark as written; D14 was accepted with the re
 
 **Supersedes:** The unaccepted proposal to sequence delivery around trusted inputs/history before assisted diagnosis.
 
-### D16 — Keep storage architecture open
+### D16 — Settled: a full copy on each device, one central copy in Cloudflare
 
-**Status:** Accepted  
-**Date:** 2026-09-05  
+**Status:** Accepted as revised  
+**Date:** 2026-12-13  
 **Owner:** Mark  
 **Scope:** Product architecture and framework handoffs
 
-**Decision:** Sprinkles does not currently commit to local-only, local-first, or cloud-based storage, or to Google Drive synchronization.
+**Decision:** Each device keeps a full copy of the maker's recipes, versions and batches, and works with no connection. One central copy is held for each signed-in maker in Mark's Cloudflare account: a Worker in front of a D1 database, behind the Cloudflare login. A device's first sign-in replaces its copy with the central one, and never merges. After that, changes travel between the device and the central copy on events, never on a timer. Kept drafts and the reference tables stay on each device. Sync never deletes a record. The record shape has its own data version, and a device that is behind updates before it writes. Not chosen: local-only storage, cloud-only storage, Google Drive sync.
 
-**Rationale:** The storage approach requires consideration of the existing architecture research. Product documents must not preempt that evaluation.
+**Rationale:** Every device keeps working with no connection, and there is one central copy for the devices to share. Replace-never-merge keeps a device's first sign-in simple: there is no pairing of records to get wrong.
 
-**Open questions:** Storage architecture, synchronization approach, and provider selection.
+**Supersedes:** "Keep storage architecture open" (accepted 2026-09-05).
 
-**Revisit trigger:** Review the existing storage research alongside the requirements for access, synchronization, privacy, reliability, and operating cost.
+**Revisit trigger:** Moving off Cloudflare, or a second maker (decision 14).
 
-**Affected artifacts:** Product brief; D14 in this register; architecture context supplied to GSD.
-
-**Alignment:** Reconciled across the handoff packet on 2026-09-05: product brief, D14, packet index, requirements guidance, and framework handoff context leave storage/synchronization architecture open. Original source documents are unchanged and must not override this accepted decision.
+**Affected artifacts:** Product brief; D14 in this register; requirements and framework handoffs; packet index; architecture context supplied to GSD.

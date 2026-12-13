@@ -74,7 +74,7 @@ Sprinkles focuses on personal recipe development and learning from batches. Its 
 
 It does not promise a perfect recipe, an exact diagnosis from incomplete information, or an accurate model of every ingredient transformation. Importing a method does not certify its food safety.
 
-Storage and synchronization architecture remain open decisions. The product does not prescribe local-only, local-first, or cloud-based storage, or a particular synchronization provider. Platform, implementation technology, deployment, supported equipment families, and detailed security and data-sharing policies remain to be specified.
+D16 settled storage (each device keeps a full copy; one central copy per signed-in maker in Cloudflare; see the register's D16). Platform, implementation technology, deployment, supported equipment families, and detailed security and data-sharing policies remain to be specified.
 
 ## First product milestone
 

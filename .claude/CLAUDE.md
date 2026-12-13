@@ -14,7 +14,7 @@ Product truth lives in `product-requirements/` (read `README.md` first). This fi
 
 - **Product authority**: The decision register governs; Mark approves scope and design. Neither framework may resolve an open decision by running first.
 - **Tech stack (ratified)**: React with JSX, bundled by Vite, as recorded in `CLAUDE.md` — ratified in Phase 1 on real code. TypeScript is not adopted. Domain math lives in framework-free modules.
-- **Persistence (provisional)**: A local store behind a small repository seam, labeled provisional, so D16 stays open and the backend can be replaced without touching the domain.
+- **Persistence (settled, D16)**: Each device keeps a full copy behind the repository seam, and one central copy per signed-in maker sits in a Cloudflare D1 database behind a Worker and the Cloudflare login.
 - **Ingredient data**: The seed dataset began as the old-sprinkles transcription (Phase 1); v2.0 seeds a larger reviewed library with provenance, and every seed dataset is rows in a store table. Batches snapshot coefficients regardless.
 - **Codebase mapping**: Deferred until real code lands in this repo; the JSX mockups are not a codebase.
 - **Privacy**: No external model calls or network import without a stated policy (TRUST-01, IMP-01).

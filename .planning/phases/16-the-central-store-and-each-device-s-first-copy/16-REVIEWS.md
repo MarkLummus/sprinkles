@@ -4121,9 +4121,9 @@ Each was raised by one reviewer and confirmed against the code. Under the consen
 - **MEDIUM (Astra). The phase check drops Phase 15's `--pens`, offer and policy conformance (16-15),** though this phase changes the bar and ReadingLayout.
 - **MEDIUM (Qwen). `check-api-inside` gets the 400 `dataversion` answer, not a 200 (16-15),** and the row does not say that is the pass. No plan scripts an inside request, which success criterion 4 asks for. `16-15-PLAN.md:92`, `16-07-PLAN.md:29`.
 - **MEDIUM (Qwen). The `table-per-kind` option stops the phase for a replan and the row does not say so (16-01).** `16-01-PLAN.md:111` and `:162`, `16-06-PLAN.md:85`.
-- **MEDIUM (Ergo). `/api/state` is expected to answer `seq 0, total 0` after the seed has run (16-07, 16-08).** `16-07-PLAN.md:106` against `16-08-PLAN.md:115`.
+- **MEDIUM (Ergo, Astra, Neon, Astra 6.3; not single-reviewer). `/api/state` is expected to answer `seq 0, total 0` after the seed has run (16-07, 16-08).** `16-07-PLAN.md:106` against `16-08-PLAN.md:115`.
 - **MEDIUM (Ergo). 16-01 re-asks choices CONTEXT gives to Claude,** which makes wave 2 onward wait on Mark.
-- **MEDIUM (Ergo). The status item can show below 724 (16-11, 16-12).**
+- **MEDIUM (Ergo, Carbon; not single-reviewer). The status item can show below 724 (16-11, 16-12).** `app/src/styles/shell.css:1301-1303` hides only `.shell__place`.
 - **MEDIUM (GLM). A wrong AUD tag gives a silent 403 that the panel reports as a connection problem (16-07, 16-09).**
 
 ### Divergent Views

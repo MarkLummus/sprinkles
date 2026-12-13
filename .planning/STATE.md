@@ -5,11 +5,11 @@ milestone_name: Central storage and hosting on Cloudflare
 current_phase: 16
 current_phase_name: The central store and each device's first copy
 status: planning
-stopped_at: Phase 15 complete, ready to plan Phase 16
-last_updated: "2026-12-08T04:38:03.994Z"
-last_activity: 2026-12-07
+stopped_at: Phase 16 context gathered
+last_updated: "2026-12-13T03:14:01.427Z"
+last_activity: 2026-12-08
 last_activity_desc: Phase 15 complete, transitioned to Phase 16
-state_head: 50ad23d8b6cb0431bc5de564982a592e1b784001
+state_head: f4082b69f58f4d11ec039fa92ddc6468255e2c79
 progress:
   total_phases: 7
   completed_phases: 3
@@ -360,9 +360,9 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-08T04:38:33.000Z
-Stopped at: Phase 15 complete, ready to plan Phase 16
-Resume file: None
+Last session: 2026-12-13T03:14:01.079Z
+Stopped at: Phase 16 context gathered
+Resume file: .planning/phases/16-the-central-store-and-each-device-s-first-copy/16-CONTEXT.md
 
 ## Operator Next Steps
 

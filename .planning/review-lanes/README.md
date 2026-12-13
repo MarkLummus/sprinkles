@@ -21,6 +21,10 @@ The other instances stay defined in `review.reviewer_instances` and are not defa
 
 ## Running a review
 
+The `plan-review` project skill (`.claude/skills/plan-review/`) runs these steps and holds Bishop's two
+briefs as fixed text: `/plan-review N` for a review, `/plan-review N --trial <instance>` to try new lanes.
+The steps are kept here as the reference.
+
 1. Run `/gsd-review --phase N` with no reviewer flag. `--all` leaves configured instances out.
 2. Check the OpenRouter balance first (`curl https://openrouter.ai/api/v1/credits` with the key from the
    shell environment). The six-lane Phase 16 run cost about $21.60, and Astra 6.3 alone about $4.50.

@@ -93,10 +93,12 @@ bug whose cause needs measuring goes to `/gsd-quick`.
 
 ## Plan reviews
 
-`/gsd-review` runs the lanes in `review.default_reviewers` and skips Claude. Alongside them, run Claude
-Fable as a separate lane with `.planning/review-lanes/fable-lane.sh` on the same prompt file, and have
-Bishop score every lane before the consensus is written. The steps, the same-prompt rule and the lane
-trial results are in `.planning/review-lanes/README.md`.
+For a big phase, review the plans with `/plan-review N` (project skill): it runs `/gsd-review` with the
+lanes in `review.default_reviewers`, runs Claude Fable as a separate lane with
+`.planning/review-lanes/fable-lane.sh` on the same prompt file, and has Bishop score every lane before the
+consensus is written. `/plan-review N --trial <instance>` tries new reviewer models. Plain `/gsd-review` is
+enough for a small phase. The same-prompt rule and the lane trial results are in
+`.planning/review-lanes/README.md`.
 
 ## DESIGN.md is a map
 

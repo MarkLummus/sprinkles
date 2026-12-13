@@ -340,6 +340,11 @@ function StatusSection() {
             3 changes waiting
           </BarStatusItem>
         </Live>
+        <Live tag="Live, with a name and a second phrase (hidden from 983 down, kept in its name)">
+          <BarStatusItem data-live="status-second" to={to} state="attention" name="This device" second="3 waiting">
+            Update needed
+          </BarStatusItem>
+        </Live>
       </div>
     </section>
   );

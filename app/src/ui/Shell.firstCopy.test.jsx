@@ -33,6 +33,7 @@ import { startNewBuildWatch } from '../offline/newBuild.js';
 import { DATA_VERSION } from '../domain/dataVersion.js';
 import { Shell, UPDATE_REFUSED_STATUS } from './Shell.jsx';
 import { FirstCopyProvider } from './FirstCopyPanel.jsx';
+import { PrivacyPage } from './PrivacyPage.jsx';
 import { CatalogFixture } from './catalog.fixtures.jsx';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -117,6 +118,7 @@ async function mountShell({
   openedAt = '/notebook?tab=1#top',
   runOptions = RUN_OPTIONS,
   limit = 10,
+  realPolicy = false,
 }) {
   installMatchMedia(initialWidth);
   const container = document.createElement('div');
@@ -152,9 +154,13 @@ async function mountShell({
                   <Route
                     path="/privacy"
                     element={
-                      <p>
-                        Privacy page <Link to="/">Back</Link>
-                      </p>
+                      realPolicy ? (
+                        <PrivacyPage />
+                      ) : (
+                        <p>
+                          Privacy page <Link to="/">Back</Link>
+                        </p>
+                      )
                     }
                   />
                 </Route>
@@ -622,5 +628,78 @@ describe('two tabs opened on an empty device (SYNC-01 concurrency)', () => {
     expect([...applied].sort()).toEqual([false, true]);
     const stored = await createRepository().exportAll();
     expect([stored.recipes.length, stored.versions.length, stored.batches.length]).toEqual([8, 19, 12]);
+  });
+});
+
+// ---- Task 3: the policy before the copy (D-11) ----
+
+describe('the policy page under the panel\'s bar (D-11, review K44)', () => {
+  // What the keyboard can reach, in document order: links and buttons with tabindex 0, outside anything hidden.
+  const tabStops = (container) =>
+    [...container.querySelectorAll('a[href], button, [tabindex="0"]')].filter(
+      (node) => node.getAttribute('tabindex') !== '-1' && node.closest('[aria-hidden="true"]') === null,
+    );
+  const backLink = (container) => container.querySelector('div.sc-read > a.sc-link--back');
+
+  it("the panel's link shows the policy page under the bar: no Places, the wordmark as text, the title in focus, Back reading Back", async () => {
+    const repository = await emptyDevice();
+    const central = fakeCentral({ failOnPage: 2 });
+    const { container, where } = await mountShell({ repository, transport: central, entry: '/notebook', realPolicy: true });
+    await reached(container, "Couldn't finish");
+
+    await act(async () => policyLink(container).click());
+    expect(where.current.pathname).toBe('/privacy');
+    expect(container.querySelector('div.sc-read h1.sc-h1').textContent).toBe('Privacy and network policy');
+    expect(container.querySelector('.sc-panel')).toBeNull();
+    expect(container.querySelector('[aria-label="Places"]')).toBeNull();
+    expect(container.querySelector('.shell__brand').textContent).toBe('Sprinkles');
+    expect(container.querySelector('.shell__brand a')).toBeNull();
+    expect(document.activeElement).toBe(container.querySelector('div.sc-read h1.sc-h1'));
+    expect(backLink(container).textContent).toBe('Back');
+    expect(backLink(container).getAttribute('href')).toBe('/notebook');
+  });
+
+  it('Tab goes to Update when it is offered, then Back', async () => {
+    const repository = await emptyDevice();
+    const { container } = await mountShell({ repository, transport: fakeCentral({ failOnPage: 2 }), entry: '/notebook', realPolicy: true });
+    await reached(container, "Couldn't finish");
+    await buildWaits();
+    await act(async () => policyLink(container).click());
+
+    const stops = tabStops(container);
+    expect(stops[0]).toBe(barUpdate(container));
+    expect(stops[1]).toBe(backLink(container));
+  });
+
+  it("Back shows the panel in the state reached, Working with its count or Couldn't finish, and the copy is not run again", async () => {
+    const repository = await emptyDevice();
+    const central = fakeCentral({ failOnPage: 2 });
+    const { container, where } = await mountShell({ repository, transport: central, entry: '/notebook', realPolicy: true });
+    await reached(container, "Couldn't finish");
+    const asked = central.requests.length;
+
+    await act(async () => policyLink(container).click());
+    await act(async () => backLink(container).click());
+    expect(where.current.pathname).toBe('/notebook');
+    expect(title(container)).toBe("Couldn't finish");
+    expect(document.activeElement).toBe(container.querySelector('h1.sc-h1'));
+    expect(central.requests).toHaveLength(asked);
+  });
+
+  it('opened straight at /privacy: Back goes to Home\'s address, where the panel stands', async () => {
+    const repository = await emptyDevice();
+    const { container, where } = await mountShell({ repository, transport: fakeCentral(), entry: '/privacy', realPolicy: true });
+    expect(backLink(container).textContent).toBe('Back');
+    expect(backLink(container).getAttribute('href')).toBe('/');
+    await act(async () => backLink(container).click());
+    expect(where.current.pathname).toBe('/');
+    await reached(container, 'Ready');
+  });
+
+  it('once the copy is here the page is as before: Back reads Home', async () => {
+    const repository = await emptyDevice();
+    const { container } = await mountShell({ repository, transport: fakeCentral(), joined: true, entry: '/privacy', realPolicy: true });
+    expect(backLink(container).textContent).toBe('Home');
+    expect(backLink(container).getAttribute('href')).toBe('/');
   });
 });

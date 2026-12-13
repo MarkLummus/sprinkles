@@ -19,6 +19,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter, useNavigate } from 'react-router';
 import { PrivacyPage } from './PrivacyPage.jsx';
+import { FirstCopyContext } from './firstCopyContext.js';
 import { askToKeepStorage, resetKeptAnswer } from '../offline/persistence.js';
 import { BELOW_724_QUERY } from './useBelowDesktop.js';
 
@@ -30,17 +31,18 @@ function Navigator() {
   return null;
 }
 
-function mountPage(entry = '/privacy') {
+function mountPage(entry = '/privacy', firstCopy = null) {
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
+  const page = (
+    <MemoryRouter initialEntries={[entry]}>
+      <Navigator />
+      <PrivacyPage />
+    </MemoryRouter>
+  );
   act(() => {
-    root.render(
-      <MemoryRouter initialEntries={[entry]}>
-        <Navigator />
-        <PrivacyPage />
-      </MemoryRouter>,
-    );
+    root.render(firstCopy ? <FirstCopyContext value={firstCopy}>{page}</FirstCopyContext> : page);
   });
   mounted.push({ root, container });
   return container;
@@ -569,5 +571,54 @@ describe('PrivacyPage Home Screen advice (OFFL-03, D-11, D-12, D-16, sketch 020)
     Element.prototype.scrollIntoView = vi.fn();
     const page = mountPage('/privacy#what-stays');
     expect(document.activeElement).toBe(page.querySelector('h2#what-stays'));
+  });
+});
+
+// Phase 16 plan 17 (D-11, review K44): read before the copy. On a device with no copy the page shows as
+// built, under the panel's bar, and its Back link goes to the panel; the Home Screen advice (which talks of
+// Export and Import, both out of the bar) is left out of the markup; the storage line stays.
+describe('PrivacyPage before the first copy (SYNC-01, D-11, review K44)', () => {
+  const noCopy = (panelAddress) => ({ central: true, joined: false, panelAddress });
+  const first = (page) => page.querySelector('div.sc-read').firstElementChild;
+  const adviceTitles = (page) => [...page.querySelectorAll('.sc-advice h3.sc-h3')].map(text);
+
+  it('reads "Back" and goes to the address the panel stood on', () => {
+    const link = first(mountPage('/privacy', noCopy('/notebook')));
+    expect(link.classList.contains('sc-link--back')).toBe(true);
+    expect(text(link)).toBe('Back');
+    expect(link.getAttribute('href')).toBe('/notebook');
+  });
+
+  it('keeps the panel\'s search and hash on the way back', () => {
+    expect(first(mountPage('/privacy', noCopy('/notebook?tab=1#top'))).getAttribute('href')).toBe('/notebook?tab=1#top');
+  });
+
+  it('with no panel address (opened straight at /privacy) goes to Home\'s address', () => {
+    const link = first(mountPage('/privacy', noCopy(null)));
+    expect(text(link)).toBe('Back');
+    expect(link.getAttribute('href')).toBe('/');
+  });
+
+  it('leaves the Home Screen advice out of the markup on an iPad Safari tab, and keeps the storage line', async () => {
+    actAsSafariTab();
+    const page = mountPage('/privacy', noCopy('/'));
+    await answer('refused');
+    expect(page.textContent).not.toContain('Export. In this Safari tab, tap Export in the bar.');
+    expect(page.textContent).not.toContain('Add Sprinkles to Home Screen');
+    expect(adviceTitles(page)).toEqual(['Kept on this device?']);
+  });
+
+  it('once the copy is here, or with no provider, the page is as before: Back reads "Home" and the advice shows', async () => {
+    for (const firstCopy of [{ central: true, joined: true, panelAddress: '/notebook' }, { central: false, joined: true }, null]) {
+      actAsSafariTab();
+      const page = mountPage('/privacy', firstCopy);
+      // eslint-disable-next-line no-await-in-loop
+      await answer('refused');
+      expect(text(first(page))).toBe('Home');
+      expect(first(page).getAttribute('href')).toBe('/');
+      expect(adviceTitles(page)).toEqual(['Kept on this device?', 'Add Sprinkles to Home Screen']);
+      for (const name of changedNavigator) delete navigator[name];
+      changedNavigator = [];
+    }
   });
 });

@@ -2,8 +2,8 @@
 // getting-your-copy.html's and getting-your-copy-additions.html's (.planning/sketches/021-sync-in-the-bar),
 // approved by Mark; library pieces only (COMP-01), so no control, heading or class of its own is drawn
 // here. Every way the copy can end has its state (plan 16-17): Couldn't finish, No connection (D-12),
-// Ready with or without the offline sentence (D-10), and the title takes focus on arrival and on each
-// change of state (decision 30).
+// Sign in again (D-13), Update needed through the one Update, Ready with or without the offline sentence
+// (D-10), and the title takes focus on arrival and on each change of state (decision 30).
 //
 // src/main.jsx is the one module that imports this file, and only inside the branch the build switch
 // makes live, so a build made without SPRINKLES_CENTRAL holds none of it and none of src/central/ (review
@@ -11,9 +11,11 @@
 // imports nothing of the central code. The module does nothing at import beyond declaring: no client is
 // made and nothing is called at the top level, so a build that never renders it can leave it out.
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
+import { getState } from '../central/client.js';
 import { runFirstCopy } from '../central/firstCopy.js';
 import { FirstCopyContext } from './firstCopyContext.js';
+import { useShellUpdate } from './shellUpdate.js';
 import { StatePanel } from './library/StatePanel.jsx';
 import { Button } from './library/Button.jsx';
 import { TextLink } from './library/TextLink.jsx';
@@ -28,6 +30,11 @@ const STOPPED_TITLE = "Couldn't finish";
 const STOPPED_BODY = 'Nothing was changed on this device. Check the connection, then try again.';
 const NO_CONNECTION_TITLE = 'No connection';
 const NO_CONNECTION_BODY = 'Sprinkles needs a connection once, to get your copy. Nothing was changed on this device.';
+const SIGNED_OUT_TITLE = 'Sign in again';
+const SIGNED_OUT_BODY = 'Your sign-in ran out. Nothing was changed on this device. Sign in, then your copy comes.';
+const TOO_OLD_TITLE = 'Update needed';
+const TOO_OLD_BODY = 'This device has an older Sprinkles. Update it, then your copy comes.';
+const TOO_OLD_BODY_NOT_YET = 'This device has an older Sprinkles. Update shows in the bar when it is ready, then your copy comes.';
 const POLICY_LINK = 'Privacy and network policy';
 
 // What the Shell's polite region says (the board's Notes: "Said aloud"), through setSpoken.
@@ -36,9 +43,47 @@ const SPOKEN_READY = 'Ready. Sprinkles now works without a connection.';
 const SPOKEN_READY_PLAIN = 'Ready.';
 const SPOKEN_STOPPED = "Couldn't finish.";
 const SPOKEN_NO_CONNECTION = 'No connection.';
+const SPOKEN_SIGNED_OUT = 'Sign in again.';
 
 // The ends a maker can run again: Try again (and, later, Sign in) begin a new run only from one of these.
 const RETRYABLE = ['stopped', 'noConnection', 'signedOut'];
+
+// D-13: the address a device comes back to after signing in again carries a signin parameter, so the service
+// worker (sw/routes.js, isSignInReturn) leaves that one navigation to the network, where Access answers it.
+// The app takes the parameter off as soon as it starts: the provider leaves it out of openedAt, and the panel
+// takes it off the router's own location (review round 2 A47, A48).
+function dropSignin(search) {
+  const kept = search
+    .replace(/^\?/, '')
+    .split('&')
+    .filter((part) => part !== '' && part !== 'signin' && !part.startsWith('signin='));
+  return kept.length > 0 ? `?${kept.join('&')}` : '';
+}
+
+// Splits an address into its path, search and hash, so a parameter is added or taken off the search alone.
+function partsOf(address) {
+  const hashAt = address.indexOf('#');
+  const hash = hashAt === -1 ? '' : address.slice(hashAt);
+  const beforeHash = hashAt === -1 ? address : address.slice(0, hashAt);
+  const searchAt = beforeHash.indexOf('?');
+  return {
+    path: searchAt === -1 ? beforeHash : beforeHash.slice(0, searchAt),
+    search: searchAt === -1 ? '' : beforeHash.slice(searchAt),
+    hash,
+  };
+}
+
+function withoutSignin(address) {
+  if (typeof address !== 'string') return address;
+  const { path, search, hash } = partsOf(address);
+  return path + dropSignin(search) + hash;
+}
+
+function withSignin(address) {
+  const { path, search, hash } = partsOf(address);
+  const kept = dropSignin(search);
+  return `${path}${kept === '' ? '?signin' : `${kept}&signin`}${hash}`;
+}
 
 const IDLE = { phase: 'idle', received: null, total: null, end: null };
 
@@ -58,6 +103,7 @@ export function FirstCopyProvider({
   openedAt,
   client,
   reload = (url) => window.location.replace(url),
+  navigate = (url) => window.location.assign(url),
   limit = 200,
   runOptions,
   children,
@@ -69,6 +115,9 @@ export function FirstCopyProvider({
   const startedRef = useRef(false);
   const runningRef = useRef(false);
   const lastEndRef = useRef(null);
+  const signingInRef = useRef(false);
+  const [signingIn, setSigningIn] = useState(false);
+  const opened = useMemo(() => withoutSignin(openedAt), [openedAt]);
 
   const finish = useCallback((end) => {
     runningRef.current = false;
@@ -102,23 +151,44 @@ export function FirstCopyProvider({
     begin();
   }, [begin]);
 
+  // Sign in (D-13) asks the central store's state first, so a press never leaves the page for nothing: no
+  // connection turns the panel to No connection and the page stays; still signed out loads the address the
+  // panel stands on with the signin parameter, from the network, so the maker comes back where they opened
+  // the app; signed in again elsewhere (or any other answer) runs the copy, which ends where it ends.
+  const signIn = useCallback(async () => {
+    if (signingInRef.current) return;
+    signingInRef.current = true;
+    setSigningIn(true);
+    try {
+      const answer = await (client?.getState ?? getState)();
+      if (!answer.ok && answer.kind === 'offline') finish({ end: 'noConnection' });
+      else if (!answer.ok && answer.kind === 'signedOut') navigate(withSignin(panelAddress ?? '/'));
+      else retry();
+    } finally {
+      signingInRef.current = false;
+      setSigningIn(false);
+    }
+  }, [client, finish, navigate, panelAddress, retry]);
+
   const value = useMemo(
     () => ({
       central: true,
       joined,
-      openedAt,
+      openedAt: opened,
       panelAddress,
       spoken,
       run,
       start,
       retry,
+      signIn,
+      signingIn,
       markJoined: () => markJoined(true),
       setPanelAddress,
       setSpoken,
       reload,
       Panel: FirstCopyPanel,
     }),
-    [joined, openedAt, panelAddress, spoken, run, start, retry, reload],
+    [joined, opened, panelAddress, spoken, run, start, retry, signIn, signingIn, reload],
   );
   return <FirstCopyContext value={value}>{children}</FirstCopyContext>;
 }
@@ -131,6 +201,10 @@ function stateOf(run) {
       return run.end.offline === true ? 'ready' : 'readyPlain';
     case 'noConnection':
       return 'noConnection';
+    case 'signedOut':
+      return 'signedOut';
+    case 'tooOld':
+      return 'tooOld';
     default:
       return 'stopped';
   }
@@ -142,17 +216,29 @@ const SPOKEN = {
   readyPlain: SPOKEN_READY_PLAIN,
   stopped: SPOKEN_STOPPED,
   noConnection: SPOKEN_NO_CONNECTION,
+  signedOut: SPOKEN_SIGNED_OUT,
+  // Update needed is said by the title taking focus; the standing "Getting your copy." would be false.
+  tooOld: '',
 };
 
 export function FirstCopyPanel() {
-  const { run, start, retry, openedAt, markJoined, reload, setPanelAddress, setSpoken } = useContext(FirstCopyContext);
+  const { run, start, retry, signIn, signingIn, openedAt, markJoined, reload, setPanelAddress, setSpoken } = useContext(FirstCopyContext);
   const location = useLocation();
-  const address = location.pathname + location.search + location.hash;
+  const routerNavigate = useNavigate();
+  const update = useShellUpdate();
+  const search = dropSignin(location.search);
+  const address = location.pathname + search + location.hash;
   const titleRef = useRef(null);
 
   useEffect(() => {
     start();
   }, [start]);
+
+  // Back from the sign-in: take the signin parameter off the router's own location, so the router and the
+  // address agree (history.replaceState would leave the router, made at module load, still holding it).
+  useEffect(() => {
+    if (search !== location.search) routerNavigate(address, { replace: true });
+  }, [search, location.search, address, routerNavigate]);
 
   // The address the panel stands on: the policy page's Back goes here.
   useEffect(() => {
@@ -207,6 +293,41 @@ export function FirstCopyPanel() {
             {tryAgain}
             {policy}
           </>
+        }
+      />
+    );
+  }
+  if (state === 'signedOut') {
+    return (
+      <StatePanel
+        titleRef={titleRef}
+        title={SIGNED_OUT_TITLE}
+        body={SIGNED_OUT_BODY}
+        actions={
+          <>
+            <Button busy={signingIn} onClick={signIn}>
+              Sign in
+            </Button>
+            {policy}
+          </>
+        }
+      />
+    );
+  }
+  if (state === 'tooOld') {
+    // Update is the bar's own, pressed through the Shell (K53): both read Updating together, a refusal is the
+    // page notice once. Before the new build has arrived there is no button and the title holds focus.
+    return (
+      <StatePanel
+        titleRef={titleRef}
+        title={TOO_OLD_TITLE}
+        body={update.shown ? TOO_OLD_BODY : TOO_OLD_BODY_NOT_YET}
+        actions={
+          update.shown ? (
+            <Button busy={update.busy} onClick={update.press}>
+              {update.busy ? 'Updating' : 'Update'}
+            </Button>
+          ) : null
         }
       />
     );

@@ -189,6 +189,8 @@ const actionsOf = (container) => [...container.querySelectorAll('.sc-panel .sc-a
 const buttonNamed = (container, name) => [...container.querySelectorAll('button')].find((button) => button.textContent === name);
 const policyLink = (container) => container.querySelector('.sc-panel a[href="/privacy"]');
 const press = (container, name) => act(async () => buttonNamed(container, name).click());
+// The panel's own button: the bar's Update comes first in the document, so a name alone would find it.
+const pressPanel = (container) => act(async () => container.querySelector('.sc-panel button').click());
 const reached = (container, name) => settled(() => title(container) === name);
 const snapshot = async (repository) => ({ all: await repository.exportAll(), sync: await repository.deviceSyncState() });
 
@@ -574,7 +576,7 @@ describe('Too old: the central store holds a newer data version, through the one
 
     let release;
     flushControl.impl = () => new Promise((resolve) => (release = resolve));
-    await press(container, 'Update');
+    await pressPanel(container);
     expect(barUpdate(container).textContent).toBe('Updating');
     expect(container.querySelector('.sc-panel button').textContent).toBe('Updating');
 
@@ -590,7 +592,7 @@ describe('Too old: the central store holds a newer data version, through the one
     await buildWaits();
 
     flushControl.impl = async () => false;
-    await press(container, 'Update');
+    await pressPanel(container);
     expect([...container.querySelectorAll('.page-status')].map((node) => node.textContent)).toEqual([UPDATE_REFUSED_STATUS]);
   });
 });

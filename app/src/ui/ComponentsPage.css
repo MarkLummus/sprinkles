@@ -213,3 +213,21 @@
 .cp-bar--74 {
   width: 74%;
 }
+
+/* The Bar list's stage (round-4-bar-list.html). The board stands the list inside the shell bar's tools row, a
+   flex container whose text is the app body's size; /components sets neither, so the page frame does: a flex
+   row, so the list's wrapper is a flex item as it is in the bar, and the body size the app's own bar inherits
+   (the page's font-size: initial is for the other boards). */
+.cp-bar-list {
+  display: flex;
+  font-size: var(--sheet-size-table-body);
+}
+
+/* The room an open Bar list takes under its Tools button, which the board's stage holds as height: the list
+   stands 2 gaps and a rule below the button, and is three rows (the touch minimum each) in a 1-gap padding
+   and a rule on every side. A page frame, not a library rule: the list itself is absolutely placed. */
+.cp-bar-open {
+  padding-block-end: calc(
+    2 * var(--gap-xs) + var(--app-rule-row) + 3 * var(--touch-min) + 2 * var(--gap-xs) + 2 * var(--app-rule-row)
+  );
+}

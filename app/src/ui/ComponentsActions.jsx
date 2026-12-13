@@ -3,6 +3,7 @@
 // (inert, so they are not Tab stops, D-15), then the component once live. The words are the
 // board's (D-16). Only library components and plain elements here: the scan reads this file as a
 // new one and fails a raw control.
+import { useState } from 'react';
 import { Button } from './library/Button.jsx';
 import { Body } from './library/Body.jsx';
 import { Heading } from './library/Heading.jsx';
@@ -10,10 +11,14 @@ import { TextLink } from './library/TextLink.jsx';
 import { StatusMark } from './library/StatusMark.jsx';
 import { BarStatusItem } from './library/BarStatusItem.jsx';
 import { BarButton } from './library/BarButton.jsx';
+import { BarList } from './library/BarList.jsx';
 
 const BOARD = 'actions-and-places';
 // The round-3 amendment's board (sketch 018, Phase 15): the Bar button, decision 41.
 const AMENDMENT = 'round-3-amendment';
+// The round-4 Bar list board (sketch 018, Phase 16): decision 45.
+const BAR_LIST = 'round-4-bar-list';
+const BAR_LIST_SECTION = '45 · The Bar list · proposed';
 // The board's two no-break spaces between buttons in a row of real words.
 const GAP = '  ';
 
@@ -380,6 +385,77 @@ function BarButtonSection() {
   );
 }
 
+// The Bar list's rows as the board draws them. Every Search row leads to /components, as the file's other
+// specimens do (/components holds no link that leaves the page, ComponentsPage.test.jsx); the board's
+// href="/search" is not compared by the runner. A row's `state` forces its look, as data-state does on a
+// button.
+const barRows = (rowStates = {}) => [
+  { icon: 'search', words: 'Search', to: '/components', ...rowStates.search },
+  { icon: 'import', words: 'Import', ...rowStates.import },
+  { icon: 'export', words: 'Export', ...rowStates.export },
+];
+
+// One Bar list on /components: the cell's rows and Tools button forced into a look, held open or closed by
+// the caller. A still never opens (the stage is inert), so its onOpenChange does nothing. The wrapper
+// reserves the room the list takes under Tools, which the board's stage holds as height.
+function BarListStill({ index, tag, open = false, tools, rows }) {
+  return (
+    <Still board={BAR_LIST} section={BAR_LIST_SECTION} index={index} tag={tag}>
+      <div className={open ? 'cp-bar-list cp-bar-open' : 'cp-bar-list'}>
+        <BarList icon="tools" label="Tools" open={open} onOpenChange={() => {}} rows={barRows(rows)} {...tools} />
+      </div>
+    </Still>
+  );
+}
+
+// The live Bar list holds its own open state, as a page that uses it does. The runner drives only Tools
+// through rest, hover, pressed and focus; it never clicks, so the open list is held by the stills.
+function BarListLive() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="cp-bar-list cp-bar-open" data-live="barlist">
+      <BarList icon="tools" label="Tools" open={open} onOpenChange={setOpen} rows={barRows()} />
+    </div>
+  );
+}
+
+// The round-4 Bar list section (sketch 018 decision 45): the board's ten stills in its order, then the
+// piece once live. The other sections of the board (the steps, the Tab path, the screen reader, the CSS and
+// what was measured) are text and are held by BarList.test.jsx.
+function BarListSection() {
+  return (
+    <section className="cp-sec" data-board-sec={BAR_LIST_SECTION}>
+      <Heading kind="block">{BAR_LIST_SECTION}</Heading>
+      <div className="cp-row">
+        <BarListStill index={0} tag="Rest" />
+        <BarListStill index={1} tag="Hover · fine pointer only, subtle surface" tools={{ 'data-state': 'hover' }} />
+        <BarListStill index={2} tag="Pressed · the pressed surface" tools={{ 'data-state': 'pressed' }} />
+        <BarListStill index={3} tag="Focus · ink ring, 10px corner" tools={{ 'data-state': 'focus' }} />
+      </div>
+      <div className="cp-row">
+        <BarListStill index={4} tag="Open · the pressed look held, words kept" open />
+        <BarListStill index={5} tag="Open, Tools focused" open tools={{ 'data-state': 'focus' }} />
+        <BarListStill index={6} tag="Open, Search focused" open rows={{ search: { state: 'focus' } }} />
+      </div>
+      <div className="cp-row">
+        <BarListStill index={7} tag="A row, hover · fine pointer only" open rows={{ import: { state: 'hover' } }} />
+        <BarListStill index={8} tag="A row, pressed" open rows={{ import: { state: 'pressed' } }} />
+        <BarListStill
+          index={9}
+          tag="On the Search page: Search is current (the subtle surface, as Search in the bar today)"
+          open
+          rows={{ search: { current: true } }}
+        />
+      </div>
+      <div className="cp-row">
+        <Live>
+          <BarListLive />
+        </Live>
+      </div>
+    </section>
+  );
+}
+
 export function ComponentsActions() {
   const filled = 'Button · Filled';
   const outline = 'Button · Outline';
@@ -451,6 +527,10 @@ export function ComponentsActions() {
     <section className="cp-board" data-board={AMENDMENT}>
       <Heading kind="section">Round 3 amendment</Heading>
       <BarButtonSection />
+    </section>
+    <section className="cp-board" data-board={BAR_LIST}>
+      <Heading kind="section">Round 4 amendment</Heading>
+      <BarListSection />
     </section>
     </>
   );

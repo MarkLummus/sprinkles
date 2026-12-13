@@ -18,9 +18,11 @@
 import './base.css';
 import './BarButton.css';
 
-// One entry today: the Update icon, a circle with an arrow at its end (24 viewBox, 1.5 stroke, no fill).
+// The icons (24 viewBox, 1.5 stroke, no fill): Update is a circle with an arrow at its end; Tools (Phase 16,
+// decision 45) is three lines, the button the Bar list opens from.
 const ICONS = {
   update: ['M19 12a7 7 0 1 1-2.05-4.95', 'M17 3.3v3.75h-3.75'],
+  tools: ['M4 7h16', 'M4 12h16', 'M4 17h16'],
 };
 
 // className, style and disabled are taken out and never applied (COMP-01, D-07, D-04).

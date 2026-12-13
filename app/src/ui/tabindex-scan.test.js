@@ -34,7 +34,8 @@ import path from 'node:path';
 // The components that may hold a raw button, checkbox, radio or select (D-19):
 // the four shared ones, and the library Button (Phase 13, D-05), which holds its
 // own raw button beside them and never renders or imports ui/Button.jsx, and the library Bar button
-// (Phase 15, decision 41), which holds its own raw button for the shell bar's Update.
+// (Phase 15, decision 41), which holds its own raw button for the shell bar's Update, and the library Bar
+// list (Phase 16, decision 45), whose Import and Export rows are its own raw buttons.
 const SHARED_CONTROL_FILES = [
   'ui/Button.jsx',
   'ui/Checkbox.jsx',
@@ -42,6 +43,7 @@ const SHARED_CONTROL_FILES = [
   'ui/Select.jsx',
   'ui/library/Button.jsx',
   'ui/library/BarButton.jsx',
+  'ui/library/BarList.jsx',
 ];
 
 // The one exemption, to both rules. A stale entry fails the real-tree test,

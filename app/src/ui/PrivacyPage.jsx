@@ -15,6 +15,13 @@
 // the Home Screen advice follows the storage line: a titled block, then Steps, then a closing paragraph and the
 // sentence on clearing website data. Words are the record's (ADVICE below); below 724 on the iPad the narrow-window
 // sentence stands before the steps, because the bar leaves out Export and Import there (shell.css).
+//
+// Phase 16 (SYNC-01, D-11, review K44): on a device with no copy yet the page shows as built under the first
+// copy's bar, reached from the panel's policy link. Its Back link then reads "Back" and goes to the address the
+// panel stood on (or to Home's address when /privacy was opened straight), and the Home Screen advice is left
+// out of the markup: it talks of Export and Import, and neither is in the bar until the copy is here. The
+// storage line stays. The first copy is read through firstCopyContext.js, never through FirstCopyPanel.jsx,
+// which src/main.jsx alone imports. Once the copy is here the page is exactly as before.
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { useLocation } from 'react-router';
 import { ReadingLayout } from './library/ReadingLayout.jsx';
@@ -26,6 +33,7 @@ import { Steps, Step } from './library/Steps.jsx';
 import { subscribeKeptAnswer, keptAnswerSnapshot, storageLineState } from '../offline/persistence.js';
 import { readDevice, isSafariTab, isIosSafariTab, iosDevice } from '../offline/safariTab.js';
 import { useBelow724 } from './useBelowDesktop.js';
+import { useFirstCopy } from './firstCopyContext.js';
 
 // Sketch 020's README table, the words that ship (D-09, D-14), keyed by storageLineState.
 const KEPT_WORDS = {
@@ -74,7 +82,9 @@ export function PrivacyPage() {
   const answer = useSyncExternalStore(subscribeKeptAnswer, keptAnswerSnapshot);
   const device = readDevice();
   const state = storageLineState(answer, isSafariTab(device));
-  const advice = isIosSafariTab(device) ? ADVICE[iosDevice(device)] : null;
+  const firstCopy = useFirstCopy();
+  const beforeCopy = firstCopy.central && !firstCopy.joined;
+  const advice = !beforeCopy && isIosSafariTab(device) ? ADVICE[iosDevice(device)] : null;
   // A hook, so called whether or not the advice shows; only the iPad's words carry a narrow-window sentence.
   const below724 = useBelow724();
   useEffect(() => {
@@ -99,8 +109,8 @@ export function PrivacyPage() {
   return (
     <ReadingLayout
       back={
-        <TextLink variant="back" to="/">
-          Home
+        <TextLink variant="back" to={beforeCopy ? (firstCopy.panelAddress ?? '/') : '/'}>
+          {beforeCopy ? 'Back' : 'Home'}
         </TextLink>
       }
       title="Privacy and network policy"

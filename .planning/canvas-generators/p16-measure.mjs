@@ -38,6 +38,8 @@ const FRAME = (asBuilt) => [...document.querySelectorAll('[data-measure]')].map(
   const sb = q('.sc-state'); if (sb) { res.state = rel(sb).wh; const b = q('.sc-state .sc-btn'); if (b) res.button = rel(b).wh; }
   const n = q('.page-status'); if (n && n.textContent) { const nb = B(n); res.notice = `${r1(nb.width)} by ${r1(nb.height)}`; res.foot = r1(o.bottom - nb.bottom); }
   const t = q('.sc-read .sc-h1'); if (t && t.nextElementSibling) { const next = [...f.querySelectorAll('.sc-read > *')].find((e) => e !== t && B(e).height > 0 && B(e).top >= B(t).bottom - 0.5); if (next) res.titleGap = r1(B(next).top - B(t).bottom); }
+  { const br = q('.shell__brand'); if (br) { const rg = document.createRange(); rg.selectNodeContents(br); res.brandX = r1(rg.getBoundingClientRect().x - o.x); res.brandW = r1(rg.getBoundingClientRect().width); res.brandY = r1(rg.getBoundingClientRect().y - o.y); res.barHeight = r1(B(f.querySelector('.shell__head')).height); res.brandLink = !!br.querySelector('a'); res.places = !!q('.shell__menu'); }
+    res.stops = [...f.querySelectorAll('a[href], button')].filter((e) => e.tabIndex >= 0 && getComputedStyle(e).display !== 'none').map((e) => e.getAttribute('aria-label') || e.textContent.trim()).join(', ') || 'none'; } // D-14, 2026-12-13
   return [f.dataset.measure, res];
 });
 

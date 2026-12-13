@@ -24,6 +24,8 @@ const FRAME = () => [...document.querySelectorAll('[data-measure]')].map((f) => 
     res.advice = [...f.querySelectorAll('.sc-advice h3')].map((e) => e.textContent).join(' | '); }
   const n = q('.page-status'); if (n && n.textContent) { res.notice = wh(n); res.foot = r1(o.bottom - B(n).bottom); res.noticeX = r1(B(n).x - o.x); res.noticeFixed = getComputedStyle(n.parentElement).position; }
   const sb = q('.sc-state'); if (sb) res.state = wh(sb);
+  { const br = q('.shell__brand'); if (br) { const rg = document.createRange(); rg.selectNodeContents(br); res.brandX = r1(rg.getBoundingClientRect().x - o.x); res.brandW = r1(rg.getBoundingClientRect().width); res.brandY = r1(rg.getBoundingClientRect().y - o.y); res.barHeight = r1(B(f.querySelector('.shell__head')).height); res.brandLink = !!br.querySelector('a'); res.places = !!q('.shell__menu'); }
+    res.stops = [...f.querySelectorAll('a[href], button')].filter((e) => e.tabIndex >= 0 && getComputedStyle(e).display !== 'none').map((e) => e.getAttribute('aria-label') || e.textContent.trim()).join(', ') || 'none'; } // D-14, 2026-12-13
   return [f.dataset.measure, res];
 });
 async function run(engine) {

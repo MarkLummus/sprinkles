@@ -1,8 +1,8 @@
 {
- "at": "2026-12-13T19:41:25.142Z",
+ "at": "2026-12-13T19:51:34.247Z",
  "webkit": {
   "heights": {
-   "R4_CopyMore": 6659
+   "R4_CopyMore": 6718
   },
   "docW": 1366,
   "errors": [],
@@ -19,7 +19,14 @@
    "bodyLines": 2,
    "link": "189.3 by 18.2",
    "panelFoot": 51.7,
-   "overflowX": false
+   "overflowX": false,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": false,
+   "places": false,
+   "stops": "Privacy and network policy"
   },
   "pol1": {
    "width": 1366,
@@ -33,7 +40,14 @@
    "backX": 44,
    "backY": 48,
    "backToTitle": 15.3,
-   "advice": "Kept on this device?"
+   "advice": "Kept on this device?",
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": false,
+   "places": false,
+   "stops": "Back"
   },
   "pol2": {
    "width": 1366,
@@ -48,7 +62,14 @@
    "backX": 44,
    "backY": -487,
    "backToTitle": 15.3,
-   "advice": "Kept on this device?"
+   "advice": "Kept on this device?",
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": false,
+   "places": false,
+   "stops": "Update, Back"
   },
   "nc": {
    "width": 1366,
@@ -65,7 +86,14 @@
    "link": "189.3 by 18.2",
    "linkGap": 8,
    "panelFoot": 54.9,
-   "overflowX": false
+   "overflowX": false,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": false,
+   "places": false,
+   "stops": "Try again, Privacy and network policy"
   },
   "si": {
    "width": 1366,
@@ -82,7 +110,14 @@
    "link": "189.3 by 18.2",
    "linkGap": 8,
    "panelFoot": 54.9,
-   "overflowX": false
+   "overflowX": false,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": false,
+   "places": false,
+   "stops": "Sign in, Privacy and network policy"
   },
   "why1": {
    "width": 1366,
@@ -102,7 +137,14 @@
    "notice": "583.7 by 50",
    "foot": 20,
    "noticeX": 391.1,
-   "noticeFixed": "fixed"
+   "noticeFixed": "fixed",
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": false,
+   "places": false,
+   "stops": "Update, Update"
   },
   "why2": {
    "width": 1366,
@@ -116,12 +158,19 @@
    "foot": 20,
    "noticeX": 391.1,
    "noticeFixed": "fixed",
-   "state": "640 by 121.2"
+   "state": "640 by 121.2",
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Update needed, Update, Search, Import, Export, Update"
   }
  },
  "chromium": {
   "heights": {
-   "R4_CopyMore": 6588
+   "R4_CopyMore": 6647
   },
   "docW": 1366,
   "errors": [],
@@ -138,7 +187,14 @@
    "bodyLines": 2,
    "link": "187.9 by 18.2",
    "panelFoot": 51.7,
-   "overflowX": false
+   "overflowX": false,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": false,
+   "places": false,
+   "stops": "Privacy and network policy"
   },
   "pol1": {
    "width": 1366,
@@ -152,7 +208,14 @@
    "backX": 44,
    "backY": 48,
    "backToTitle": 15,
-   "advice": "Kept on this device?"
+   "advice": "Kept on this device?",
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": false,
+   "places": false,
+   "stops": "Back"
   },
   "pol2": {
    "width": 1366,
@@ -167,7 +230,14 @@
    "backX": 44,
    "backY": -487,
    "backToTitle": 15,
-   "advice": "Kept on this device?"
+   "advice": "Kept on this device?",
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": false,
+   "places": false,
+   "stops": "Update, Back"
   },
   "nc": {
    "width": 1366,
@@ -184,7 +254,14 @@
    "link": "187.9 by 18.2",
    "linkGap": 8,
    "panelFoot": 54.9,
-   "overflowX": false
+   "overflowX": false,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": false,
+   "places": false,
+   "stops": "Try again, Privacy and network policy"
   },
   "si": {
    "width": 1366,
@@ -201,7 +278,14 @@
    "link": "187.9 by 18.2",
    "linkGap": 8,
    "panelFoot": 54.9,
-   "overflowX": false
+   "overflowX": false,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": false,
+   "places": false,
+   "stops": "Sign in, Privacy and network policy"
   },
   "why1": {
    "width": 1366,
@@ -221,7 +305,14 @@
    "notice": "578.1 by 50",
    "foot": 20,
    "noticeX": 393.9,
-   "noticeFixed": "fixed"
+   "noticeFixed": "fixed",
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": false,
+   "places": false,
+   "stops": "Update, Update"
   },
   "why2": {
    "width": 1366,
@@ -235,7 +326,14 @@
    "foot": 20,
    "noticeX": 393.9,
    "noticeFixed": "fixed",
-   "state": "640 by 121.2"
+   "state": "640 by 121.2",
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Update needed, Update, Search, Import, Export, Update"
   }
  }
 }

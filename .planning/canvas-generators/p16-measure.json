@@ -1,11 +1,10 @@
 {
- "at": "2026-12-13T01:44:49.827Z",
+ "at": "2026-12-13T19:51:40.964Z",
  "webkit": {
   "heights": {
    "R4_Behind": 4326,
-   "R4_Copy": 3642,
+   "R4_Copy": 3878,
    "R4_Library": 1216,
-   "R4_Narrow": 5714,
    "R4_Notices": 4828,
    "R4_Page": 5676,
    "R4_Place": 2490,
@@ -35,7 +34,14 @@
    "toolsStart": 631.7,
    "clear": 425.7,
    "rightGutter": 48,
-   "gap": 20
+   "gap": 20,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Update needed, Update, Search, Import, Export, Rename, Version, Hide details, Next version, Print sheet, Balance, Hide, Freezing · PAC, 24.1, target 22–26, inside 22–26, estimated: Whole milk, Heavy cream, Allulose, and Fine sea salt, Sweetness · POD, 13.0, target 12–16, inside 12–16, estimated: Whole milk, Heavy cream, and Allulose, Fat, 18.0%, target 16–20%, inside 16–20%, Milk solids · MSNF, 8.5%, target 7.5–10%, inside 7.5–10%, estimated: Whole milk, and Heavy cream, Sugar, 13.5%, no target set, Solids, 40.8%, target 38–42%, inside 38–42%, estimated: Whole milk, and Heavy cream, Watch for, Hide, Batch, Hide, churned 2 Aug 2026, Correct, Record another, Tasting, Hide, tasted date unknown"
   },
   "behind2": {
    "width": 1366,
@@ -62,7 +68,14 @@
    "gap": 20,
    "state": "640 by 121.2",
    "button": "91.3 by 44",
-   "titleGap": 20
+   "titleGap": 20,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Update needed, Update, Search, Import, Export, Update"
   },
   "behind3": {
    "width": 1366,
@@ -80,7 +93,14 @@
    "clear": 555.2,
    "rightGutter": 48,
    "state": "640 by 121.2",
-   "titleGap": 20
+   "titleGap": 20,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Update needed, Search, Import, Export"
   },
   "saveA1": {
    "width": 1366,
@@ -104,7 +124,14 @@
    "toolsStart": 631.7,
    "clear": 425.7,
    "rightGutter": 48,
-   "gap": 20
+   "gap": 20,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Update needed, Update, Search, Import, Export"
   },
   "saveA2": {
    "width": 1366,
@@ -128,7 +155,14 @@
    "toolsStart": 564,
    "clear": 358,
    "rightGutter": 48,
-   "gap": 20
+   "gap": 20,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Update needed · 1 waiting, Update, Search, Import, Export"
   },
   "saveB": {
    "width": 1366,
@@ -154,7 +188,14 @@
    "rightGutter": 48,
    "gap": 20,
    "notice": "401.7 by 50",
-   "foot": 20
+   "foot": 20,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Update needed, Update, Search, Import, Export, Rename, Version, Hide details, Step 1, done differently, Step 2, done differently, Step 3, done differently, Step 4, done differently, Step 5, done differently, Step 6, done differently, Step 7, done differently, Step 8, done differently, Step 9, done differently, Step 10, done differently, Balance, Hide, Watch for, Hide, Add tasting, Cancel, Save batch, Add tasting, Cancel, Save batch"
   },
   "after1": {
    "width": 1366,
@@ -178,7 +219,14 @@
    "toolsStart": 552,
    "clear": 346,
    "rightGutter": 48,
-   "gap": 20
+   "gap": 20,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Update needed · 1 waiting, Updating, Search, Import, Export"
   },
   "after2": {
    "width": 1366,
@@ -194,7 +242,14 @@
    "toolsSame": true,
    "toolsStart": 811.7,
    "clear": 605.7,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Sending, Search, Import, Export"
   },
   "after3": {
    "width": 1366,
@@ -210,7 +265,14 @@
    "toolsSame": true,
    "toolsStart": 796.7,
    "clear": 590.7,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Up to date, Search, Import, Export"
   },
   "copy1": {
    "width": 1366,
@@ -219,7 +281,14 @@
    "toolsSame": false,
    "h1": "34px/800",
    "body": "15px/400",
-   "count": "14px/600"
+   "count": "14px/600",
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": false,
+   "places": false,
+   "stops": "Privacy and network policy"
   },
   "copy2": {
    "width": 1366,
@@ -227,7 +296,14 @@
    "toolsX": "",
    "toolsSame": false,
    "h1": "34px/800",
-   "body": "15px/400"
+   "body": "15px/400",
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": false,
+   "places": false,
+   "stops": "Start"
   },
   "copy3": {
    "width": 1366,
@@ -235,7 +311,14 @@
    "toolsX": "",
    "toolsSame": false,
    "h1": "34px/800",
-   "body": "15px/400"
+   "body": "15px/400",
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": false,
+   "places": false,
+   "stops": "Try again, Privacy and network policy"
   },
   "copy4": {
    "width": 1366,
@@ -252,7 +335,14 @@
    "toolsStart": 1204.7,
    "clear": 998.7,
    "h1": "34px/800",
-   "body": "15px/400"
+   "body": "15px/400",
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": false,
+   "places": false,
+   "stops": "Update, Update"
   },
   "copy5": {
    "width": 1366,
@@ -260,883 +350,28 @@
    "toolsX": "",
    "toolsSame": false,
    "h1": "34px/800",
-   "body": "15px/400"
+   "body": "15px/400",
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": false,
+   "places": false,
+   "stops": "none"
   },
   "lib44b": {
    "width": 720,
    "state": "640 by 98.7",
    "button": "107.9 by 44",
-   "titleGap": 32
+   "titleGap": 32,
+   "stops": "Send now"
   },
   "lib44a": {
    "width": 720,
    "state": "640 by 98.7",
    "button": "107.9 by 44",
-   "titleGap": 20
-  },
-  "nbuilt10240": {
-   "width": 1025,
-   "status": {
-    "x": 272.2,
-    "y": 6,
-    "w": 183,
-    "h": 44,
-    "wh": "183 by 44"
-   },
-   "update": {
-    "x": 475.2,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "608.5, 739.4, 867.8",
-   "toolsSame": false,
-   "toolsStart": 272.2,
-   "clear": 66.2,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nbuilt10241": {
-   "width": 1025,
-   "status": {
-    "x": 206,
-    "y": 6,
-    "w": 258.3,
-    "h": 44,
-    "wh": "258.3 by 44"
-   },
-   "update": {
-    "x": 484.3,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "617.5, 748.5, 876.9",
-   "toolsSame": false,
-   "toolsStart": 206,
-   "clear": 0,
-   "rightGutter": 38.9,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "no",
-   "gap": 20
-  },
-  "nbuilt9000": {
-   "width": 901,
-   "status": {
-    "x": 206,
-    "y": 6,
-    "w": 183,
-    "h": 44,
-    "wh": "183 by 44"
-   },
-   "update": {
-    "x": 409,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "542.3, 673.2, 801.6",
-   "toolsSame": false,
-   "toolsStart": 206,
-   "clear": 0,
-   "rightGutter": -9.8,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "no",
-   "gap": 20
-  },
-  "nbuilt9001": {
-   "width": 901,
-   "status": {
-    "x": 206,
-    "y": 6,
-    "w": 258.3,
-    "h": 44,
-    "wh": "258.3 by 44"
-   },
-   "update": {
-    "x": 484.3,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "617.5, 748.5, 876.9",
-   "toolsSame": false,
-   "toolsStart": 206,
-   "clear": 0,
-   "rightGutter": -85.1,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "no",
-   "gap": 20
-  },
-  "nbuilt7600": {
-   "width": 761,
-   "status": {
-    "x": 206,
-    "y": 6,
-    "w": 183,
-    "h": 44,
-    "wh": "183 by 44"
-   },
-   "update": {
-    "x": 409,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "542.3, 673.2, 801.6",
-   "toolsSame": false,
-   "toolsStart": 206,
-   "clear": 0,
-   "rightGutter": -149.8,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "no",
-   "gap": 20
-  },
-  "nbuilt7601": {
-   "width": 761,
-   "status": {
-    "x": 206,
-    "y": 6,
-    "w": 258.3,
-    "h": 44,
-    "wh": "258.3 by 44"
-   },
-   "update": {
-    "x": 484.3,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "617.5, 748.5, 876.9",
-   "toolsSame": false,
-   "toolsStart": 206,
-   "clear": 0,
-   "rightGutter": -225.1,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "no",
-   "gap": 20
-  },
-  "nbuilt7240": {
-   "width": 725,
-   "status": {
-    "x": 206,
-    "y": 6,
-    "w": 183,
-    "h": 44,
-    "wh": "183 by 44"
-   },
-   "update": {
-    "x": 409,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "542.3, 673.2, 801.6",
-   "toolsSame": false,
-   "toolsStart": 206,
-   "clear": 0,
-   "rightGutter": -185.8,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "no",
-   "gap": 20
-  },
-  "nbuilt7241": {
-   "width": 725,
-   "status": {
-    "x": 206,
-    "y": 6,
-    "w": 258.3,
-    "h": 44,
-    "wh": "258.3 by 44"
-   },
-   "update": {
-    "x": 484.3,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "617.5, 748.5, 876.9",
-   "toolsSame": false,
-   "toolsStart": 206,
-   "clear": 0,
-   "rightGutter": -261.1,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "no",
-   "gap": 20
-  },
-  "nicons10240": {
-   "width": 1025,
-   "status": {
-    "x": 499.7,
-    "y": 6,
-    "w": 183,
-    "h": 44,
-    "wh": "183 by 44"
-   },
-   "update": {
-    "x": 694.7,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "820, 876, 932",
-   "toolsSame": false,
-   "toolsStart": 499.7,
-   "clear": 293.7,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 12
-  },
-  "nicons10241": {
-   "width": 1025,
-   "status": {
-    "x": 424.5,
-    "y": 6,
-    "w": 258.3,
-    "h": 44,
-    "wh": "258.3 by 44"
-   },
-   "update": {
-    "x": 694.7,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "820, 876, 932",
-   "toolsSame": false,
-   "toolsStart": 424.5,
-   "clear": 218.5,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 12
-  },
-  "nicons9000": {
-   "width": 901,
-   "status": {
-    "x": 375.7,
-    "y": 6,
-    "w": 183,
-    "h": 44,
-    "wh": "183 by 44"
-   },
-   "update": {
-    "x": 570.7,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "696, 752, 808",
-   "toolsSame": false,
-   "toolsStart": 375.7,
-   "clear": 169.7,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 12
-  },
-  "nicons9001": {
-   "width": 901,
-   "status": {
-    "x": 300.5,
-    "y": 6,
-    "w": 258.3,
-    "h": 44,
-    "wh": "258.3 by 44"
-   },
-   "update": {
-    "x": 570.7,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "696, 752, 808",
-   "toolsSame": false,
-   "toolsStart": 300.5,
-   "clear": 94.5,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 12
-  },
-  "nicons7600": {
-   "width": 761,
-   "status": {
-    "x": 235.7,
-    "y": 6,
-    "w": 183,
-    "h": 44,
-    "wh": "183 by 44"
-   },
-   "update": {
-    "x": 430.7,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "556, 612, 668",
-   "toolsSame": false,
-   "toolsStart": 235.7,
-   "clear": 29.7,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 12
-  },
-  "nicons7601": {
-   "width": 761,
-   "status": {
-    "x": 236.5,
-    "y": 6,
-    "w": 182.2,
-    "h": 44,
-    "wh": "182.2 by 44"
-   },
-   "update": {
-    "x": 430.7,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "556, 612, 668",
-   "toolsSame": false,
-   "toolsStart": 236.5,
-   "clear": 30.5,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 12
-  },
-  "nicons7240": {
-   "width": 725,
-   "status": {
-    "x": 206,
-    "y": 6,
-    "w": 183,
-    "h": 44,
-    "wh": "183 by 44"
-   },
-   "update": {
-    "x": 401,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "526.3, 582.3, 638.3",
-   "toolsSame": false,
-   "toolsStart": 206,
-   "clear": 0,
-   "rightGutter": 41.7,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "no",
-   "gap": 12
-  },
-  "nicons7241": {
-   "width": 725,
-   "status": {
-    "x": 206,
-    "y": 6,
-    "w": 182.2,
-    "h": 44,
-    "wh": "182.2 by 44"
-   },
-   "update": {
-    "x": 400.2,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "525.5, 581.5, 637.5",
-   "toolsSame": false,
-   "toolsStart": 206,
-   "clear": 0,
-   "rightGutter": 42.5,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "no",
-   "gap": 12
-  },
-  "nrows10240": {
-   "width": 1025,
-   "status": {
-    "x": 659.7,
-    "y": 6,
-    "w": 183,
-    "h": 44,
-    "wh": "183 by 44"
-   },
-   "update": {
-    "x": 862.7,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "",
-   "toolsSame": false,
-   "toolsStart": 659.7,
-   "clear": 453.7,
-   "barH": 97,
-   "tallest": 44,
-   "rightGutter": 48,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nrows10241": {
-   "width": 1025,
-   "status": {
-    "x": 584.5,
-    "y": 6,
-    "w": 258.3,
-    "h": 44,
-    "wh": "258.3 by 44"
-   },
-   "update": {
-    "x": 862.7,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "",
-   "toolsSame": false,
-   "toolsStart": 584.5,
-   "clear": 378.5,
-   "barH": 97,
-   "tallest": 44,
-   "rightGutter": 48,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nrows9000": {
-   "width": 901,
-   "status": {
-    "x": 535.7,
-    "y": 6,
-    "w": 183,
-    "h": 44,
-    "wh": "183 by 44"
-   },
-   "update": {
-    "x": 738.7,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "",
-   "toolsSame": false,
-   "toolsStart": 535.7,
-   "clear": 329.7,
-   "barH": 97,
-   "tallest": 44,
-   "rightGutter": 48,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nrows9001": {
-   "width": 901,
-   "status": {
-    "x": 460.5,
-    "y": 6,
-    "w": 258.3,
-    "h": 44,
-    "wh": "258.3 by 44"
-   },
-   "update": {
-    "x": 738.7,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "",
-   "toolsSame": false,
-   "toolsStart": 460.5,
-   "clear": 254.5,
-   "barH": 97,
-   "tallest": 44,
-   "rightGutter": 48,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nrows7600": {
-   "width": 761,
-   "status": {
-    "x": 395.7,
-    "y": 6,
-    "w": 183,
-    "h": 44,
-    "wh": "183 by 44"
-   },
-   "update": {
-    "x": 598.7,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "",
-   "toolsSame": false,
-   "toolsStart": 395.7,
-   "clear": 189.7,
-   "barH": 97,
-   "tallest": 44,
-   "rightGutter": 48,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nrows7601": {
-   "width": 761,
-   "status": {
-    "x": 320.5,
-    "y": 6,
-    "w": 258.3,
-    "h": 44,
-    "wh": "258.3 by 44"
-   },
-   "update": {
-    "x": 598.7,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "",
-   "toolsSame": false,
-   "toolsStart": 320.5,
-   "clear": 114.5,
-   "barH": 97,
-   "tallest": 44,
-   "rightGutter": 48,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nrows7240": {
-   "width": 725,
-   "status": {
-    "x": 359.7,
-    "y": 6,
-    "w": 183,
-    "h": 44,
-    "wh": "183 by 44"
-   },
-   "update": {
-    "x": 562.7,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "",
-   "toolsSame": false,
-   "toolsStart": 359.7,
-   "clear": 153.7,
-   "barH": 97,
-   "tallest": 44,
-   "rightGutter": 48,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nrows7241": {
-   "width": 725,
-   "status": {
-    "x": 284.5,
-    "y": 6,
-    "w": 258.3,
-    "h": 44,
-    "wh": "258.3 by 44"
-   },
-   "update": {
-    "x": 562.7,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "",
-   "toolsSame": false,
-   "toolsStart": 284.5,
-   "clear": 78.5,
-   "barH": 97,
-   "tallest": 44,
-   "rightGutter": 48,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nmenu10240": {
-   "width": 1025,
-   "status": {
-    "x": 539.6,
-    "y": 6,
-    "w": 183,
-    "h": 44,
-    "wh": "183 by 44"
-   },
-   "update": {
-    "x": 742.5,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "875.8",
-   "toolsSame": false,
-   "toolsStart": 539.6,
-   "clear": 333.6,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nmenu10241": {
-   "width": 1025,
-   "status": {
-    "x": 464.3,
-    "y": 6,
-    "w": 258.3,
-    "h": 44,
-    "wh": "258.3 by 44"
-   },
-   "update": {
-    "x": 742.5,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "875.8",
-   "toolsSame": false,
-   "toolsStart": 464.3,
-   "clear": 258.3,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nmenu9000": {
-   "width": 901,
-   "status": {
-    "x": 415.6,
-    "y": 6,
-    "w": 183,
-    "h": 44,
-    "wh": "183 by 44"
-   },
-   "update": {
-    "x": 618.5,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "751.8",
-   "toolsSame": false,
-   "toolsStart": 415.6,
-   "clear": 209.6,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nmenu9001": {
-   "width": 901,
-   "status": {
-    "x": 340.3,
-    "y": 6,
-    "w": 258.3,
-    "h": 44,
-    "wh": "258.3 by 44"
-   },
-   "update": {
-    "x": 618.5,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "751.8",
-   "toolsSame": false,
-   "toolsStart": 340.3,
-   "clear": 134.3,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nmenu7600": {
-   "width": 761,
-   "status": {
-    "x": 275.6,
-    "y": 6,
-    "w": 183,
-    "h": 44,
-    "wh": "183 by 44"
-   },
-   "update": {
-    "x": 478.5,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "611.8",
-   "toolsSame": false,
-   "toolsStart": 275.6,
-   "clear": 69.6,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nmenu7601": {
-   "width": 761,
-   "status": {
-    "x": 276.3,
-    "y": 6,
-    "w": 182.2,
-    "h": 44,
-    "wh": "182.2 by 44"
-   },
-   "update": {
-    "x": 478.5,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "611.8",
-   "toolsSame": false,
-   "toolsStart": 276.3,
-   "clear": 70.3,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nmenu7240": {
-   "width": 725,
-   "status": {
-    "x": 239.6,
-    "y": 6,
-    "w": 183,
-    "h": 44,
-    "wh": "183 by 44"
-   },
-   "update": {
-    "x": 442.5,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "575.8",
-   "toolsSame": false,
-   "toolsStart": 239.6,
-   "clear": 33.6,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nmenu7241": {
-   "width": 725,
-   "status": {
-    "x": 240.3,
-    "y": 6,
-    "w": 182.2,
-    "h": 44,
-    "wh": "182.2 by 44"
-   },
-   "update": {
-    "x": 442.5,
-    "y": 6,
-    "w": 113.3,
-    "h": 44,
-    "wh": "113.3 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "575.8",
-   "toolsSame": false,
-   "toolsStart": 240.3,
-   "clear": 34.3,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 20
+   "titleGap": 20,
+   "stops": "Send now"
   },
   "not1": {
    "width": 1366,
@@ -1154,7 +389,14 @@
    "clear": 590.7,
    "rightGutter": 48,
    "notice": "259 by 50",
-   "foot": 20
+   "foot": 20,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Up to date, Search, Import, Export, Rename, Version, Hide details, Next version, Print sheet, Balance, Hide, Freezing · PAC, 24.1, target 22–26, inside 22–26, estimated: Whole milk, Heavy cream, Allulose, and Fine sea salt, Sweetness · POD, 13.0, target 12–16, inside 12–16, estimated: Whole milk, Heavy cream, and Allulose, Fat, 18.0%, target 16–20%, inside 16–20%, Milk solids · MSNF, 8.5%, target 7.5–10%, inside 7.5–10%, estimated: Whole milk, and Heavy cream, Sugar, 13.5%, no target set, Solids, 40.8%, target 38–42%, inside 38–42%, estimated: Whole milk, and Heavy cream, Watch for, Hide, Batch, Hide, churned 2 Aug 2026, Correct, Record another, Tasting, Hide, tasted date unknown"
   },
   "not2": {
    "width": 1366,
@@ -1172,7 +414,14 @@
    "clear": 590.7,
    "rightGutter": 48,
    "notice": "634.8 by 74",
-   "foot": 20
+   "foot": 20,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Up to date, Search, Import, Export, Rename, Version, Hide details, Step 1, done differently, Step 2, done differently, Step 3, done differently, Step 4, done differently, Step 5, done differently, Step 6, done differently, Step 7, done differently, Step 8, done differently, Step 9, done differently, Step 10, done differently, Balance, Hide, Watch for, Hide, Add tasting, Cancel, Save batch, Add tasting, Cancel, Save batch"
   },
   "not3": {
    "width": 1366,
@@ -1190,7 +439,14 @@
    "clear": 551.7,
    "rightGutter": 48,
    "notice": "626.6 by 50",
-   "foot": 20
+   "foot": 20,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, 1 thing to look at, Search, Import, Export, Rename, Version, Hide details, Next version, Print sheet, Balance, Hide, Freezing · PAC, 24.1, target 22–26, inside 22–26, estimated: Whole milk, Heavy cream, Allulose, and Fine sea salt, Sweetness · POD, 13.0, target 12–16, inside 12–16, estimated: Whole milk, Heavy cream, and Allulose, Fat, 18.0%, target 16–20%, inside 16–20%, Milk solids · MSNF, 8.5%, target 7.5–10%, inside 7.5–10%, estimated: Whole milk, and Heavy cream, Sugar, 13.5%, no target set, Solids, 40.8%, target 38–42%, inside 38–42%, estimated: Whole milk, and Heavy cream, Watch for, Hide, Batch, Hide, churned 2 Aug 2026, Correct, Record another, Tasting, Hide, tasted date unknown"
   },
   "not4": {
    "width": 1366,
@@ -1206,7 +462,14 @@
    "toolsSame": true,
    "toolsStart": 757.7,
    "clear": 551.7,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, 1 thing to look at, Search, Import, Export"
   },
   "page1": {
    "width": 1366,
@@ -1225,7 +488,14 @@
    "rightGutter": 48,
    "state": "640 by 98.7",
    "button": "107.9 by 44",
-   "titleGap": 20
+   "titleGap": 20,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Up to date, Search, Import, Export, Send now, Sign out, Privacy and network policy"
   },
   "page2": {
    "width": 1366,
@@ -1244,7 +514,14 @@
    "rightGutter": 48,
    "state": "640 by 98.7",
    "button": "107.9 by 44",
-   "titleGap": 20
+   "titleGap": 20,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, 3 things to look at, Search, Import, Export, Send now, Open batch, Clear, Open version, Clear, Open batch, Clear, Clear, Sign out, Privacy and network policy"
   },
   "page3": {
    "width": 1366,
@@ -1263,7 +540,14 @@
    "rightGutter": 48,
    "state": "640 by 121.2",
    "button": "127.9 by 44",
-   "titleGap": 20
+   "titleGap": 20,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Sign in again · 3 waiting, Search, Import, Export, Sign in again, Sign out, Privacy and network policy"
   },
   "page4": {
    "width": 1366,
@@ -1282,7 +566,14 @@
    "rightGutter": 48,
    "state": "640 by 98.7",
    "button": "97.3 by 44",
-   "titleGap": 20
+   "titleGap": 20,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Sending, Search, Import, Export, Sending, Sign out, Privacy and network policy"
   },
   "placeA": {
    "width": 1366,
@@ -1306,7 +597,14 @@
    "toolsStart": 663.4,
    "clear": 457.4,
    "rightGutter": 48,
-   "gap": 20
+   "gap": 20,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Up to date, Update, Search, Import, Export, Mexican Chocolate, Record tasting, Keep developing, Enter Sheet code, Mexican Chocolate, Record tasting, Keep developing, Olive Oil Ice Cream, circulator, Next version, Adapt, Pineapple, Next version, Adapt, Underbelly Light Base, Record batch, Coconut, Record tasting, Keep developing, Mocha, Record tasting, Keep developing, Standard Base, Record batch, Strawberry, Next version, Adapt, Privacy and network policy"
   },
   "placeA2": {
    "width": 1366,
@@ -1322,7 +620,14 @@
    "toolsSame": true,
    "toolsStart": 747.5,
    "clear": 541.5,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, 3 changes waiting, Search, Import, Export"
   },
   "placeA3": {
    "width": 1366,
@@ -1346,7 +651,14 @@
    "toolsStart": 538.9,
    "clear": 332.9,
    "rightGutter": 48,
-   "gap": 20
+   "gap": 20,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, 3 things to look at · 12 waiting, Update, Search, Import, Export"
   },
   "placeB": {
    "width": 1366,
@@ -1371,7 +683,14 @@
    "clear": 471.4,
    "rightGutter": 48,
    "gap": 471.4,
-   "fromLead": 6
+   "fromLead": 6,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Up to date, Update, Search, Import, Export, Mexican Chocolate, Record tasting, Keep developing, Enter Sheet code, Mexican Chocolate, Record tasting, Keep developing, Olive Oil Ice Cream, circulator, Next version, Adapt, Pineapple, Next version, Adapt, Underbelly Light Base, Record batch, Coconut, Record tasting, Keep developing, Mocha, Record tasting, Keep developing, Standard Base, Record batch, Strawberry, Next version, Adapt, Privacy and network policy"
   },
   "placeB2": {
    "width": 1366,
@@ -1388,7 +707,14 @@
    "toolsStart": 950.5,
    "clear": 555.5,
    "rightGutter": 48,
-   "fromLead": 6
+   "fromLead": 6,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, 3 changes waiting, Search, Import, Export"
   },
   "placeB3": {
    "width": 1366,
@@ -1413,7 +739,14 @@
    "clear": 346.9,
    "rightGutter": 48,
    "gap": 346.9,
-   "fromLead": 6
+   "fromLead": 6,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, 3 things to look at · 12 waiting, Update, Search, Import, Export"
   },
   "so1": {
    "width": 1366,
@@ -1432,7 +765,14 @@
    "rightGutter": 48,
    "state": "640 by 98.7",
    "button": "107.9 by 44",
-   "titleGap": 20
+   "titleGap": 20,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, 3 changes waiting, Search, Import, Export, Send now, Sign out, Cancel, Sign out and keep copy, Remove copy and 3 unsent changes, Privacy and network policy"
   },
   "so2": {
    "width": 1366,
@@ -1440,7 +780,14 @@
    "toolsX": "",
    "toolsSame": false,
    "h1": "34px/800",
-   "body": "15px/400"
+   "body": "15px/400",
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Sign in"
   },
   "st0": {
    "width": 1366,
@@ -1456,7 +803,14 @@
    "toolsSame": true,
    "toolsStart": 796.7,
    "clear": 590.7,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Up to date, Search, Import, Export"
   },
   "st1": {
    "width": 1366,
@@ -1472,7 +826,14 @@
    "toolsSame": true,
    "toolsStart": 757,
    "clear": 551,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, 1 change waiting, Search, Import, Export"
   },
   "st2": {
    "width": 1366,
@@ -1488,7 +849,14 @@
    "toolsSame": true,
    "toolsStart": 747.5,
    "clear": 541.5,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, 3 changes waiting, Search, Import, Export"
   },
   "st3": {
    "width": 1366,
@@ -1504,7 +872,14 @@
    "toolsSame": true,
    "toolsStart": 811.7,
    "clear": 605.7,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Sending, Search, Import, Export"
   },
   "st4": {
    "width": 1366,
@@ -1520,7 +895,14 @@
    "toolsSame": true,
    "toolsStart": 821.4,
    "clear": 615.4,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Offline, Search, Import, Export"
   },
   "st5": {
    "width": 1366,
@@ -1536,7 +918,14 @@
    "toolsSame": true,
    "toolsStart": 751.4,
    "clear": 545.4,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Offline · 3 waiting, Search, Import, Export"
   },
   "st6": {
    "width": 1366,
@@ -1552,7 +941,14 @@
    "toolsSame": true,
    "toolsStart": 782.2,
    "clear": 576.2,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Sign in again, Search, Import, Export"
   },
   "st7": {
    "width": 1366,
@@ -1568,7 +964,14 @@
    "toolsSame": true,
    "toolsStart": 712.2,
    "clear": 506.2,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Sign in again · 3 waiting, Search, Import, Export"
   },
   "st8": {
    "width": 1366,
@@ -1592,7 +995,14 @@
    "toolsStart": 631.7,
    "clear": 425.7,
    "rightGutter": 48,
-   "gap": 20
+   "gap": 20,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Update needed, Update, Search, Import, Export"
   },
   "st9": {
    "width": 1366,
@@ -1608,7 +1018,14 @@
    "toolsSame": true,
    "toolsStart": 704.4,
    "clear": 498.4,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Couldn't send · 3 waiting, Search, Import, Export"
   },
   "st10": {
    "width": 1366,
@@ -1624,7 +1041,14 @@
    "toolsSame": true,
    "toolsStart": 757.7,
    "clear": 551.7,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, 1 thing to look at, Search, Import, Export"
   },
   "st11": {
    "width": 1366,
@@ -1640,16 +1064,22 @@
    "toolsSame": true,
    "toolsStart": 672.2,
    "clear": 466.2,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, 3 things to look at · 12 waiting, Search, Import, Export"
   },
   "statesToolsSame": "yes, all 12, to the half pixel"
  },
  "chromium": {
   "heights": {
    "R4_Behind": 4311,
-   "R4_Copy": 3586,
+   "R4_Copy": 3822,
    "R4_Library": 1215,
-   "R4_Narrow": 5714,
    "R4_Notices": 4828,
    "R4_Page": 5657,
    "R4_Place": 2471,
@@ -1679,7 +1109,14 @@
    "toolsStart": 638.8,
    "clear": 432.8,
    "rightGutter": 48,
-   "gap": 20
+   "gap": 20,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Update needed, Update, Search, Import, Export, Rename, Version, Hide details, Next version, Print sheet, Balance, Hide, Freezing · PAC, 24.1, target 22–26, inside 22–26, estimated: Whole milk, Heavy cream, Allulose, and Fine sea salt, Sweetness · POD, 13.0, target 12–16, inside 12–16, estimated: Whole milk, Heavy cream, and Allulose, Fat, 18.0%, target 16–20%, inside 16–20%, Milk solids · MSNF, 8.5%, target 7.5–10%, inside 7.5–10%, estimated: Whole milk, and Heavy cream, Sugar, 13.5%, no target set, Solids, 40.8%, target 38–42%, inside 38–42%, estimated: Whole milk, and Heavy cream, Watch for, Hide, Batch, Hide, churned 2 Aug 2026, Correct, Record another, Tasting, Hide, tasted date unknown"
   },
   "behind2": {
    "width": 1366,
@@ -1706,7 +1143,14 @@
    "gap": 20,
    "state": "640 by 121.2",
    "button": "90.5 by 44",
-   "titleGap": 20
+   "titleGap": 20,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Update needed, Update, Search, Import, Export, Update"
   },
   "behind3": {
    "width": 1366,
@@ -1724,7 +1168,14 @@
    "clear": 560.1,
    "rightGutter": 48,
    "state": "640 by 121.2",
-   "titleGap": 20
+   "titleGap": 20,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Update needed, Search, Import, Export"
   },
   "saveA1": {
    "width": 1366,
@@ -1748,7 +1199,14 @@
    "toolsStart": 638.8,
    "clear": 432.8,
    "rightGutter": 48,
-   "gap": 20
+   "gap": 20,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Update needed, Update, Search, Import, Export"
   },
   "saveA2": {
    "width": 1366,
@@ -1772,7 +1230,14 @@
    "toolsStart": 570.9,
    "clear": 364.9,
    "rightGutter": 48,
-   "gap": 20
+   "gap": 20,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Update needed · 1 waiting, Update, Search, Import, Export"
   },
   "saveB": {
    "width": 1366,
@@ -1798,7 +1263,14 @@
    "rightGutter": 48,
    "gap": 20,
    "notice": "399.7 by 50",
-   "foot": 20
+   "foot": 20,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Update needed, Update, Search, Import, Export, Rename, Version, Hide details, Step 1, done differently, Step 2, done differently, Step 3, done differently, Step 4, done differently, Step 5, done differently, Step 6, done differently, Step 7, done differently, Step 8, done differently, Step 9, done differently, Step 10, done differently, Balance, Hide, Watch for, Hide, Add tasting, Cancel, Save batch, Add tasting, Cancel, Save batch"
   },
   "after1": {
    "width": 1366,
@@ -1822,7 +1294,14 @@
    "toolsStart": 559.5,
    "clear": 353.5,
    "rightGutter": 48,
-   "gap": 20
+   "gap": 20,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Update needed · 1 waiting, Updating, Search, Import, Export"
   },
   "after2": {
    "width": 1366,
@@ -1838,7 +1317,14 @@
    "toolsSame": true,
    "toolsStart": 816.4,
    "clear": 610.4,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Sending, Search, Import, Export"
   },
   "after3": {
    "width": 1366,
@@ -1854,7 +1340,14 @@
    "toolsSame": true,
    "toolsStart": 801.6,
    "clear": 595.6,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Up to date, Search, Import, Export"
   },
   "copy1": {
    "width": 1366,
@@ -1863,7 +1356,14 @@
    "toolsSame": false,
    "h1": "34px/800",
    "body": "15px/400",
-   "count": "14px/600"
+   "count": "14px/600",
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": false,
+   "places": false,
+   "stops": "Privacy and network policy"
   },
   "copy2": {
    "width": 1366,
@@ -1871,7 +1371,14 @@
    "toolsX": "",
    "toolsSame": false,
    "h1": "34px/800",
-   "body": "15px/400"
+   "body": "15px/400",
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": false,
+   "places": false,
+   "stops": "Start"
   },
   "copy3": {
    "width": 1366,
@@ -1879,7 +1386,14 @@
    "toolsX": "",
    "toolsSame": false,
    "h1": "34px/800",
-   "body": "15px/400"
+   "body": "15px/400",
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": false,
+   "places": false,
+   "stops": "Try again, Privacy and network policy"
   },
   "copy4": {
    "width": 1366,
@@ -1896,7 +1410,14 @@
    "toolsStart": 1205.8,
    "clear": 999.8,
    "h1": "34px/800",
-   "body": "15px/400"
+   "body": "15px/400",
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": false,
+   "places": false,
+   "stops": "Update, Update"
   },
   "copy5": {
    "width": 1366,
@@ -1904,883 +1425,28 @@
    "toolsX": "",
    "toolsSame": false,
    "h1": "34px/800",
-   "body": "15px/400"
+   "body": "15px/400",
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": false,
+   "places": false,
+   "stops": "none"
   },
   "lib44b": {
    "width": 720,
    "state": "640 by 98.7",
    "button": "108.1 by 44",
-   "titleGap": 32
+   "titleGap": 32,
+   "stops": "Send now"
   },
   "lib44a": {
    "width": 720,
    "state": "640 by 98.7",
    "button": "108.1 by 44",
-   "titleGap": 20
-  },
-  "nbuilt10240": {
-   "width": 1025,
-   "status": {
-    "x": 280.5,
-    "y": 6,
-    "w": 179.3,
-    "h": 44,
-    "wh": "179.3 by 44"
-   },
-   "update": {
-    "x": 479.8,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "612, 741.8, 868.8",
-   "toolsSame": false,
-   "toolsStart": 280.5,
-   "clear": 74.5,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nbuilt10241": {
-   "width": 1025,
-   "status": {
-    "x": 206,
-    "y": 6,
-    "w": 254,
-    "h": 44,
-    "wh": "254 by 44"
-   },
-   "update": {
-    "x": 480,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "612.2, 742, 869",
-   "toolsSame": false,
-   "toolsStart": 206,
-   "clear": 0,
-   "rightGutter": 47.8,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "no",
-   "gap": 20
-  },
-  "nbuilt9000": {
-   "width": 901,
-   "status": {
-    "x": 206,
-    "y": 6,
-    "w": 179.3,
-    "h": 44,
-    "wh": "179.3 by 44"
-   },
-   "update": {
-    "x": 405.3,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "537.5, 667.3, 794.3",
-   "toolsSame": false,
-   "toolsStart": 206,
-   "clear": 0,
-   "rightGutter": -1.5,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "no",
-   "gap": 20
-  },
-  "nbuilt9001": {
-   "width": 901,
-   "status": {
-    "x": 206,
-    "y": 6,
-    "w": 254,
-    "h": 44,
-    "wh": "254 by 44"
-   },
-   "update": {
-    "x": 480,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "612.2, 742, 869",
-   "toolsSame": false,
-   "toolsStart": 206,
-   "clear": 0,
-   "rightGutter": -76.2,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "no",
-   "gap": 20
-  },
-  "nbuilt7600": {
-   "width": 761,
-   "status": {
-    "x": 206,
-    "y": 6,
-    "w": 179.3,
-    "h": 44,
-    "wh": "179.3 by 44"
-   },
-   "update": {
-    "x": 405.3,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "537.5, 667.3, 794.3",
-   "toolsSame": false,
-   "toolsStart": 206,
-   "clear": 0,
-   "rightGutter": -141.5,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "no",
-   "gap": 20
-  },
-  "nbuilt7601": {
-   "width": 761,
-   "status": {
-    "x": 206,
-    "y": 6,
-    "w": 254,
-    "h": 44,
-    "wh": "254 by 44"
-   },
-   "update": {
-    "x": 480,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "612.2, 742, 869",
-   "toolsSame": false,
-   "toolsStart": 206,
-   "clear": 0,
-   "rightGutter": -216.2,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "no",
-   "gap": 20
-  },
-  "nbuilt7240": {
-   "width": 725,
-   "status": {
-    "x": 206,
-    "y": 6,
-    "w": 179.3,
-    "h": 44,
-    "wh": "179.3 by 44"
-   },
-   "update": {
-    "x": 405.3,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "537.5, 667.3, 794.3",
-   "toolsSame": false,
-   "toolsStart": 206,
-   "clear": 0,
-   "rightGutter": -177.5,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "no",
-   "gap": 20
-  },
-  "nbuilt7241": {
-   "width": 725,
-   "status": {
-    "x": 206,
-    "y": 6,
-    "w": 254,
-    "h": 44,
-    "wh": "254 by 44"
-   },
-   "update": {
-    "x": 480,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "612.2, 742, 869",
-   "toolsSame": false,
-   "toolsStart": 206,
-   "clear": 0,
-   "rightGutter": -252.2,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "no",
-   "gap": 20
-  },
-  "nicons10240": {
-   "width": 1025,
-   "status": {
-    "x": 504.5,
-    "y": 6,
-    "w": 179.3,
-    "h": 44,
-    "wh": "179.3 by 44"
-   },
-   "update": {
-    "x": 695.8,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "820, 876, 932",
-   "toolsSame": false,
-   "toolsStart": 504.5,
-   "clear": 298.5,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 12
-  },
-  "nicons10241": {
-   "width": 1025,
-   "status": {
-    "x": 429.8,
-    "y": 6,
-    "w": 254,
-    "h": 44,
-    "wh": "254 by 44"
-   },
-   "update": {
-    "x": 695.8,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "820, 876, 932",
-   "toolsSame": false,
-   "toolsStart": 429.8,
-   "clear": 223.8,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 12
-  },
-  "nicons9000": {
-   "width": 901,
-   "status": {
-    "x": 380.5,
-    "y": 6,
-    "w": 179.3,
-    "h": 44,
-    "wh": "179.3 by 44"
-   },
-   "update": {
-    "x": 571.8,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "696, 752, 808",
-   "toolsSame": false,
-   "toolsStart": 380.5,
-   "clear": 174.5,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 12
-  },
-  "nicons9001": {
-   "width": 901,
-   "status": {
-    "x": 305.8,
-    "y": 6,
-    "w": 254,
-    "h": 44,
-    "wh": "254 by 44"
-   },
-   "update": {
-    "x": 571.8,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "696, 752, 808",
-   "toolsSame": false,
-   "toolsStart": 305.8,
-   "clear": 99.8,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 12
-  },
-  "nicons7600": {
-   "width": 761,
-   "status": {
-    "x": 240.5,
-    "y": 6,
-    "w": 179.3,
-    "h": 44,
-    "wh": "179.3 by 44"
-   },
-   "update": {
-    "x": 431.8,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "556, 612, 668",
-   "toolsSame": false,
-   "toolsStart": 240.5,
-   "clear": 34.5,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 12
-  },
-  "nicons7601": {
-   "width": 761,
-   "status": {
-    "x": 241.5,
-    "y": 6,
-    "w": 178.3,
-    "h": 44,
-    "wh": "178.3 by 44"
-   },
-   "update": {
-    "x": 431.8,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "556, 612, 668",
-   "toolsSame": false,
-   "toolsStart": 241.5,
-   "clear": 35.5,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 12
-  },
-  "nicons7240": {
-   "width": 725,
-   "status": {
-    "x": 206,
-    "y": 6,
-    "w": 179.3,
-    "h": 44,
-    "wh": "179.3 by 44"
-   },
-   "update": {
-    "x": 397.3,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "521.5, 577.5, 633.5",
-   "toolsSame": false,
-   "toolsStart": 206,
-   "clear": 0,
-   "rightGutter": 46.5,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "no",
-   "gap": 12
-  },
-  "nicons7241": {
-   "width": 725,
-   "status": {
-    "x": 206,
-    "y": 6,
-    "w": 178.3,
-    "h": 44,
-    "wh": "178.3 by 44"
-   },
-   "update": {
-    "x": 396.3,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "520.5, 576.5, 632.5",
-   "toolsSame": false,
-   "toolsStart": 206,
-   "clear": 0,
-   "rightGutter": 47.5,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "no",
-   "gap": 12
-  },
-  "nrows10240": {
-   "width": 1025,
-   "status": {
-    "x": 664.5,
-    "y": 6,
-    "w": 179.3,
-    "h": 44,
-    "wh": "179.3 by 44"
-   },
-   "update": {
-    "x": 863.8,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "",
-   "toolsSame": false,
-   "toolsStart": 664.5,
-   "clear": 458.5,
-   "barH": 97,
-   "tallest": 44,
-   "rightGutter": 48,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nrows10241": {
-   "width": 1025,
-   "status": {
-    "x": 589.8,
-    "y": 6,
-    "w": 254,
-    "h": 44,
-    "wh": "254 by 44"
-   },
-   "update": {
-    "x": 863.8,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "",
-   "toolsSame": false,
-   "toolsStart": 589.8,
-   "clear": 383.8,
-   "barH": 97,
-   "tallest": 44,
-   "rightGutter": 48,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nrows9000": {
-   "width": 901,
-   "status": {
-    "x": 540.5,
-    "y": 6,
-    "w": 179.3,
-    "h": 44,
-    "wh": "179.3 by 44"
-   },
-   "update": {
-    "x": 739.8,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "",
-   "toolsSame": false,
-   "toolsStart": 540.5,
-   "clear": 334.5,
-   "barH": 97,
-   "tallest": 44,
-   "rightGutter": 48,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nrows9001": {
-   "width": 901,
-   "status": {
-    "x": 465.8,
-    "y": 6,
-    "w": 254,
-    "h": 44,
-    "wh": "254 by 44"
-   },
-   "update": {
-    "x": 739.8,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "",
-   "toolsSame": false,
-   "toolsStart": 465.8,
-   "clear": 259.8,
-   "barH": 97,
-   "tallest": 44,
-   "rightGutter": 48,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nrows7600": {
-   "width": 761,
-   "status": {
-    "x": 400.5,
-    "y": 6,
-    "w": 179.3,
-    "h": 44,
-    "wh": "179.3 by 44"
-   },
-   "update": {
-    "x": 599.8,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "",
-   "toolsSame": false,
-   "toolsStart": 400.5,
-   "clear": 194.5,
-   "barH": 97,
-   "tallest": 44,
-   "rightGutter": 48,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nrows7601": {
-   "width": 761,
-   "status": {
-    "x": 325.8,
-    "y": 6,
-    "w": 254,
-    "h": 44,
-    "wh": "254 by 44"
-   },
-   "update": {
-    "x": 599.8,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "",
-   "toolsSame": false,
-   "toolsStart": 325.8,
-   "clear": 119.8,
-   "barH": 97,
-   "tallest": 44,
-   "rightGutter": 48,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nrows7240": {
-   "width": 725,
-   "status": {
-    "x": 364.5,
-    "y": 6,
-    "w": 179.3,
-    "h": 44,
-    "wh": "179.3 by 44"
-   },
-   "update": {
-    "x": 563.8,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "",
-   "toolsSame": false,
-   "toolsStart": 364.5,
-   "clear": 158.5,
-   "barH": 97,
-   "tallest": 44,
-   "rightGutter": 48,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nrows7241": {
-   "width": 725,
-   "status": {
-    "x": 289.8,
-    "y": 6,
-    "w": 254,
-    "h": 44,
-    "wh": "254 by 44"
-   },
-   "update": {
-    "x": 563.8,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "",
-   "toolsSame": false,
-   "toolsStart": 289.8,
-   "clear": 83.8,
-   "barH": 97,
-   "tallest": 44,
-   "rightGutter": 48,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nmenu10240": {
-   "width": 1025,
-   "status": {
-    "x": 545.8,
-    "y": 6,
-    "w": 179.3,
-    "h": 44,
-    "wh": "179.3 by 44"
-   },
-   "update": {
-    "x": 745.2,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "877.3",
-   "toolsSame": false,
-   "toolsStart": 545.8,
-   "clear": 339.8,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nmenu10241": {
-   "width": 1025,
-   "status": {
-    "x": 471.1,
-    "y": 6,
-    "w": 254,
-    "h": 44,
-    "wh": "254 by 44"
-   },
-   "update": {
-    "x": 745.2,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "877.3",
-   "toolsSame": false,
-   "toolsStart": 471.1,
-   "clear": 265.1,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nmenu9000": {
-   "width": 901,
-   "status": {
-    "x": 421.8,
-    "y": 6,
-    "w": 179.3,
-    "h": 44,
-    "wh": "179.3 by 44"
-   },
-   "update": {
-    "x": 621.2,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "753.3",
-   "toolsSame": false,
-   "toolsStart": 421.8,
-   "clear": 215.8,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nmenu9001": {
-   "width": 901,
-   "status": {
-    "x": 347.1,
-    "y": 6,
-    "w": 254,
-    "h": 44,
-    "wh": "254 by 44"
-   },
-   "update": {
-    "x": 621.2,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "753.3",
-   "toolsSame": false,
-   "toolsStart": 347.1,
-   "clear": 141.1,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nmenu7600": {
-   "width": 761,
-   "status": {
-    "x": 281.8,
-    "y": 6,
-    "w": 179.3,
-    "h": 44,
-    "wh": "179.3 by 44"
-   },
-   "update": {
-    "x": 481.2,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "613.3",
-   "toolsSame": false,
-   "toolsStart": 281.8,
-   "clear": 75.8,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nmenu7601": {
-   "width": 761,
-   "status": {
-    "x": 282.9,
-    "y": 6,
-    "w": 178.3,
-    "h": 44,
-    "wh": "178.3 by 44"
-   },
-   "update": {
-    "x": 481.2,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "613.3",
-   "toolsSame": false,
-   "toolsStart": 282.9,
-   "clear": 76.9,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nmenu7240": {
-   "width": 725,
-   "status": {
-    "x": 245.8,
-    "y": 6,
-    "w": 179.3,
-    "h": 44,
-    "wh": "179.3 by 44"
-   },
-   "update": {
-    "x": 445.2,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "577.3",
-   "toolsSame": false,
-   "toolsStart": 245.8,
-   "clear": 39.8,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 20
-  },
-  "nmenu7241": {
-   "width": 725,
-   "status": {
-    "x": 246.9,
-    "y": 6,
-    "w": 178.3,
-    "h": 44,
-    "wh": "178.3 by 44"
-   },
-   "update": {
-    "x": 445.2,
-    "y": 6,
-    "w": 112.2,
-    "h": 44,
-    "wh": "112.2 by 44"
-   },
-   "lead": "158 by 44",
-   "toolsX": "577.3",
-   "toolsSame": false,
-   "toolsStart": 246.9,
-   "clear": 40.9,
-   "rightGutter": 48,
-   "barH": 57,
-   "tallest": 44,
-   "fits": "yes",
-   "gap": 20
+   "titleGap": 20,
+   "stops": "Send now"
   },
   "not1": {
    "width": 1366,
@@ -2798,7 +1464,14 @@
    "clear": 595.6,
    "rightGutter": 48,
    "notice": "256 by 50",
-   "foot": 20
+   "foot": 20,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Up to date, Search, Import, Export, Rename, Version, Hide details, Next version, Print sheet, Balance, Hide, Freezing · PAC, 24.1, target 22–26, inside 22–26, estimated: Whole milk, Heavy cream, Allulose, and Fine sea salt, Sweetness · POD, 13.0, target 12–16, inside 12–16, estimated: Whole milk, Heavy cream, and Allulose, Fat, 18.0%, target 16–20%, inside 16–20%, Milk solids · MSNF, 8.5%, target 7.5–10%, inside 7.5–10%, estimated: Whole milk, and Heavy cream, Sugar, 13.5%, no target set, Solids, 40.8%, target 38–42%, inside 38–42%, estimated: Whole milk, and Heavy cream, Watch for, Hide, Batch, Hide, churned 2 Aug 2026, Correct, Record another, Tasting, Hide, tasted date unknown"
   },
   "not2": {
    "width": 1366,
@@ -2816,7 +1489,14 @@
    "clear": 595.6,
    "rightGutter": 48,
    "notice": "578.2 by 74",
-   "foot": 20
+   "foot": 20,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Up to date, Search, Import, Export, Rename, Version, Hide details, Step 1, done differently, Step 2, done differently, Step 3, done differently, Step 4, done differently, Step 5, done differently, Step 6, done differently, Step 7, done differently, Step 8, done differently, Step 9, done differently, Step 10, done differently, Balance, Hide, Watch for, Hide, Add tasting, Cancel, Save batch, Add tasting, Cancel, Save batch"
   },
   "not3": {
    "width": 1366,
@@ -2834,7 +1514,14 @@
    "clear": 556.7,
    "rightGutter": 48,
    "notice": "578.2 by 74",
-   "foot": 20
+   "foot": 20,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, 1 thing to look at, Search, Import, Export, Rename, Version, Hide details, Next version, Print sheet, Balance, Hide, Freezing · PAC, 24.1, target 22–26, inside 22–26, estimated: Whole milk, Heavy cream, Allulose, and Fine sea salt, Sweetness · POD, 13.0, target 12–16, inside 12–16, estimated: Whole milk, Heavy cream, and Allulose, Fat, 18.0%, target 16–20%, inside 16–20%, Milk solids · MSNF, 8.5%, target 7.5–10%, inside 7.5–10%, estimated: Whole milk, and Heavy cream, Sugar, 13.5%, no target set, Solids, 40.8%, target 38–42%, inside 38–42%, estimated: Whole milk, and Heavy cream, Watch for, Hide, Batch, Hide, churned 2 Aug 2026, Correct, Record another, Tasting, Hide, tasted date unknown"
   },
   "not4": {
    "width": 1366,
@@ -2850,7 +1537,14 @@
    "toolsSame": true,
    "toolsStart": 762.7,
    "clear": 556.7,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, 1 thing to look at, Search, Import, Export"
   },
   "page1": {
    "width": 1366,
@@ -2869,7 +1563,14 @@
    "rightGutter": 48,
    "state": "640 by 98.7",
    "button": "108.1 by 44",
-   "titleGap": 20
+   "titleGap": 20,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Up to date, Search, Import, Export, Send now, Sign out, Privacy and network policy"
   },
   "page2": {
    "width": 1366,
@@ -2888,7 +1589,14 @@
    "rightGutter": 48,
    "state": "640 by 98.7",
    "button": "108.1 by 44",
-   "titleGap": 20
+   "titleGap": 20,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, 3 things to look at, Search, Import, Export, Send now, Open batch, Clear, Open version, Clear, Open batch, Clear, Clear, Sign out, Privacy and network policy"
   },
   "page3": {
    "width": 1366,
@@ -2907,7 +1615,14 @@
    "rightGutter": 48,
    "state": "640 by 121.2",
    "button": "127.8 by 44",
-   "titleGap": 20
+   "titleGap": 20,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Sign in again · 3 waiting, Search, Import, Export, Sign in again, Sign out, Privacy and network policy"
   },
   "page4": {
    "width": 1366,
@@ -2926,7 +1641,14 @@
    "rightGutter": 48,
    "state": "640 by 98.7",
    "button": "96.5 by 44",
-   "titleGap": 20
+   "titleGap": 20,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Sending, Search, Import, Export, Sending, Sign out, Privacy and network policy"
   },
   "placeA": {
    "width": 1366,
@@ -2950,7 +1672,14 @@
    "toolsStart": 669.4,
    "clear": 463.4,
    "rightGutter": 48,
-   "gap": 20
+   "gap": 20,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Up to date, Update, Search, Import, Export, Mexican Chocolate, Record tasting, Keep developing, Enter Sheet code, Mexican Chocolate, Record tasting, Keep developing, Olive Oil Ice Cream, circulator, Next version, Adapt, Pineapple, Next version, Adapt, Underbelly Light Base, Record batch, Coconut, Record tasting, Keep developing, Mocha, Record tasting, Keep developing, Standard Base, Record batch, Strawberry, Next version, Adapt, Privacy and network policy"
   },
   "placeA2": {
    "width": 1366,
@@ -2966,7 +1695,14 @@
    "toolsSame": true,
    "toolsStart": 754.7,
    "clear": 548.7,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, 3 changes waiting, Search, Import, Export"
   },
   "placeA3": {
    "width": 1366,
@@ -2990,7 +1726,14 @@
    "toolsStart": 547.8,
    "clear": 341.8,
    "rightGutter": 48,
-   "gap": 20
+   "gap": 20,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, 3 things to look at · 12 waiting, Update, Search, Import, Export"
   },
   "placeB": {
    "width": 1366,
@@ -3015,7 +1758,14 @@
    "clear": 477.4,
    "rightGutter": 48,
    "gap": 477.4,
-   "fromLead": 6
+   "fromLead": 6,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Up to date, Update, Search, Import, Export, Mexican Chocolate, Record tasting, Keep developing, Enter Sheet code, Mexican Chocolate, Record tasting, Keep developing, Olive Oil Ice Cream, circulator, Next version, Adapt, Pineapple, Next version, Adapt, Underbelly Light Base, Record batch, Coconut, Record tasting, Keep developing, Mocha, Record tasting, Keep developing, Standard Base, Record batch, Strawberry, Next version, Adapt, Privacy and network policy"
   },
   "placeB2": {
    "width": 1366,
@@ -3032,7 +1782,14 @@
    "toolsStart": 954,
    "clear": 562.7,
    "rightGutter": 48,
-   "fromLead": 6
+   "fromLead": 6,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, 3 changes waiting, Search, Import, Export"
   },
   "placeB3": {
    "width": 1366,
@@ -3057,7 +1814,14 @@
    "clear": 355.8,
    "rightGutter": 48,
    "gap": 355.8,
-   "fromLead": 6
+   "fromLead": 6,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, 3 things to look at · 12 waiting, Update, Search, Import, Export"
   },
   "so1": {
    "width": 1366,
@@ -3076,7 +1840,14 @@
    "rightGutter": 48,
    "state": "640 by 98.7",
    "button": "108.1 by 44",
-   "titleGap": 20
+   "titleGap": 20,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, 3 changes waiting, Search, Import, Export, Send now, Sign out, Cancel, Sign out and keep copy, Remove copy and 3 unsent changes, Privacy and network policy"
   },
   "so2": {
    "width": 1366,
@@ -3084,7 +1855,14 @@
    "toolsX": "",
    "toolsSame": false,
    "h1": "34px/800",
-   "body": "15px/400"
+   "body": "15px/400",
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Sign in"
   },
   "st0": {
    "width": 1366,
@@ -3100,7 +1878,14 @@
    "toolsSame": true,
    "toolsStart": 801.6,
    "clear": 595.6,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Up to date, Search, Import, Export"
   },
   "st1": {
    "width": 1366,
@@ -3116,7 +1901,14 @@
    "toolsSame": true,
    "toolsStart": 761.7,
    "clear": 555.7,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, 1 change waiting, Search, Import, Export"
   },
   "st2": {
    "width": 1366,
@@ -3132,7 +1924,14 @@
    "toolsSame": true,
    "toolsStart": 754.7,
    "clear": 548.7,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, 3 changes waiting, Search, Import, Export"
   },
   "st3": {
    "width": 1366,
@@ -3148,7 +1947,14 @@
    "toolsSame": true,
    "toolsStart": 816.4,
    "clear": 610.4,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Sending, Search, Import, Export"
   },
   "st4": {
    "width": 1366,
@@ -3164,7 +1970,14 @@
    "toolsSame": true,
    "toolsStart": 827.7,
    "clear": 621.7,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Offline, Search, Import, Export"
   },
   "st5": {
    "width": 1366,
@@ -3180,7 +1993,14 @@
    "toolsSame": true,
    "toolsStart": 759.8,
    "clear": 553.8,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Offline · 3 waiting, Search, Import, Export"
   },
   "st6": {
    "width": 1366,
@@ -3196,7 +2016,14 @@
    "toolsSame": true,
    "toolsStart": 787.3,
    "clear": 581.3,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Sign in again, Search, Import, Export"
   },
   "st7": {
    "width": 1366,
@@ -3212,7 +2039,14 @@
    "toolsSame": true,
    "toolsStart": 719.4,
    "clear": 513.4,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Sign in again · 3 waiting, Search, Import, Export"
   },
   "st8": {
    "width": 1366,
@@ -3236,7 +2070,14 @@
    "toolsStart": 638.8,
    "clear": 432.8,
    "rightGutter": 48,
-   "gap": 20
+   "gap": 20,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Update needed, Update, Search, Import, Export"
   },
   "st9": {
    "width": 1366,
@@ -3252,7 +2093,14 @@
    "toolsSame": true,
    "toolsStart": 712.1,
    "clear": 506.1,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Couldn't send · 3 waiting, Search, Import, Export"
   },
   "st10": {
    "width": 1366,
@@ -3268,7 +2116,14 @@
    "toolsSame": true,
    "toolsStart": 762.7,
    "clear": 556.7,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, 1 thing to look at, Search, Import, Export"
   },
   "st11": {
    "width": 1366,
@@ -3284,7 +2139,14 @@
    "toolsSame": true,
    "toolsStart": 680,
    "clear": 474,
-   "rightGutter": 48
+   "rightGutter": 48,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, 3 things to look at · 12 waiting, Search, Import, Export"
   },
   "statesToolsSame": "yes, all 12, to the half pixel"
  }

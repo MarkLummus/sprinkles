@@ -4,6 +4,7 @@
 #   R4_Place    Where the sync state lives in the bar: A, first in the tools, left of Update (where R3_Offer drew its placeholder); B, beside the wordmark. For Mark's pick.
 #   R4_States   The Bar status item in its five states (SYNC-05), in place A, with Update beside it; what the bar says when two hold; its words and what is announced.
 #   R4_Copy     "Getting your copy" and its ready end (SYNC-01, SYNC-02), with the stop and the case where this device's Sprinkles is too old to take the copy (STORE-04).
+#               Redrawn 2026-12-13 for 16-CONTEXT D-14 (Mark's answer): no Places in the bar while the panel stands, the wordmark plain text in its built place.
 #   R4_Behind   The "update the app" message (STORE-04), drawn against round 3's Update offer: the bar, the page it leads to, and what a Save does (two answers, for Mark's pick).
 #   R4_Library  The one library gap Part A meets: a Reading layout page with no date line (the page the status item leads to). Proposed sketch 018 decision 44.
 #   Part B (P16_PART=B, or all)
@@ -88,10 +89,16 @@ def reading(*parts, dated=None):
     return f'<div class="sc-read{"" if dated is not None else " sc-read--undated"}">{parts[0]}{d}{"".join(parts[1:])}</div>'
 
 # ---- the bar ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-def head(st=None, upd=None, src='head', place='A', tools=True):
+NOPLACES_CSS = '.asb .shell__lead--no-places{padding-inline-start:var(--touch-min);min-height:var(--touch-min)}'   # D-14: Places' seat kept empty, so the wordmark does not move (R4_Copy and R4_CopyMore only)
+def head(st=None, upd=None, src='head', place='A', tools=True, places=True):
     """The built bar. st = (words, state[, data-state]) puts the Bar status item in: place A first in the tools (left of Update), place B at the end of the wordmark group.
     upd: None leaves Update out; 'rest' or 'busy' draws it. tools=False leaves Search, Import and Export (and the status item) out, as Getting your copy does."""
     h = CAP[src]['html']
+    if not places:
+        # D-14 (Mark, 2026-12-13): while a panel stands, and on the policy page reached from it, Places is not in the markup and the wordmark is plain text, in its built place.
+        i = h.index('<button type="button" class="shell__menu"'); j = h.index('</button>', i) + len('</button>'); a = '<a tabindex="0" href="/" data-discover="true">Sprinkles</a>'
+        assert a in h and h.count('<div class="shell__lead">') == 1
+        h = (h[:i] + h[j:]).replace(a, 'Sprinkles', 1).replace('<div class="shell__lead">', '<div class="shell__lead shell__lead--no-places">', 1)
     s = status(*st) if st else ''
     u = UPDATE(busy=(upd == 'busy')) if upd else ''
     if not tools:
@@ -209,10 +216,10 @@ def build_states():
                  sec('In the bar, state by state', 'On Home at 1366. Update is drawn where a state goes with it; otherwise it is not offered.', *strips), look, order, notes)
 
 def copy_win(title, words, count=None, actions=None, upd=None, measure='', focus=True):
-    return window(head(upd=upd, tools=False), f'<main class="shell__main">{panel(title, words, count, actions, focus)}</main>', 0, 400, measure)
+    return window(head(upd=upd, tools=False, places=False), f'<main class="shell__main">{panel(title, words, count, actions, focus)}</main>', 0, 400, measure)
 
 def build_copy():
-    w1 = sec('Getting your copy', 'A device signing in for the first time. The State panel stands in the page\'s place under the bar, whatever address was opened; no scrim, nothing covered. The bar holds Places and the wordmark only: there is no copy yet to search, import into, export or report on. Its title has focus (decision 30). The count is records, in figures.',
+    w1 = sec('Getting your copy', 'A device signing in for the first time. The State panel stands in the page\'s place under the bar, whatever address was opened; no scrim, nothing covered. The bar holds the wordmark only: there is no copy yet to search, import into, export or report on. Its title has focus (decision 30). The count is records, in figures.',
              bleed(copy_win(COPY_T, COPY_B, COPY_N, link(POLICY, '/privacy'), measure='copy1')))
     w2 = sec('Its ready end', 'Said only once the copy is stored and the app itself is kept for use without a connection (Phase 15). Start goes to the address first opened. Focus moves to the title, so "Ready" is said.',
              bleed(copy_win(READY_T, READY_B, None, btn(READY_GO), measure='copy2')))
@@ -227,6 +234,11 @@ def build_copy():
                     'The count moves as records arrive ("%s"); with nothing counted yet it is left out of the markup.' % COPY_N,
                     'Said aloud: "Getting your copy." when it starts; "Ready. Sprinkles now works without a connection." at the end; "Couldn\'t finish." if it stops. Not every count.',
                     'Update stays in the bar whenever a new build is waiting, here too (round 3, D-05). Nothing else in the bar shows until Start.']),
+                box('The bar while the panel stands (16-CONTEXT D-14, Mark\'s answer of 2026-12-13; redrawn that day)', [
+                    '<b>No Places.</b> The button is left out of the markup in every state on this board (Getting your copy, Ready, Couldn\'t finish, Too old), in No connection and Sign in again, and on the policy page reached from the panel (R4_CopyMore). It returns on Start, with the tools and the status item.',
+                    '<b>The wordmark is plain text, not a link,</b> in the same states: its link goes to Home, and Home is where the panel stands. It is a link again on Start.',
+                    '<b>The wordmark does not move.</b> Places\' seat, 44 by 44 (the touch size), stays empty to its left, so nothing jumps when Places returns and the bar keeps its height: in this bar nothing moves when the state changes. Measured: the wordmark at x %s, y %s here, the bar %s tall; with Places, on This device (R4_Behind), at x %s, y %s, the bar %s tall. Without the seat the wordmark would stand at x 48 and the bar would be 51 tall (52 in Chrome).' % (both('copy1.brandX'), both('copy1.brandY'), both('copy1.barHeight'), both('behind1.brandX'), both('behind1.brandY'), both('behind1.barHeight')),
+                    '<b>Tab order.</b> The bar has no stop of its own and nothing takes the wordmark\'s place: Update is the first stop when it is offered, then the panel\'s action and its link. Too old before the new build has arrived has no stop at all; the title holds focus until Update appears. The stops in the markup, Too old with Update offered: %s.' % both('copy4.stops')]),
                 tbox('The words (they ship with Mark\'s approval)', tbl(['', 'Title', 'Line', 'Action'], [['Working', COPY_T, COPY_B, f'count "{COPY_N}", link "{POLICY}"'], ['Ready', READY_T, READY_B, READY_GO],
                                                            ['Stopped', STOP_T, STOP_B, f'{STOP_GO}, link "{POLICY}"'], ['Too old', OLD_T, OLD_B, 'Update'], ['Too old, update not here yet', OLD_T, OLD_WAIT, '—']])),
                 box('Measured (the board as a plain page, 1366, coarse pointer; WebKit, Chrome in brackets where it differs)', [
@@ -492,9 +504,9 @@ def build_boards(out, plain=False):
     if plain: c = c.replace(p15.CAVEAT_BLOB, p15.CAVEAT_LOCAL)
     for key, fn in builds():
         b = fn(); h = max(int(PM.get(e, {}).get('heights', {}).get(key, 3000)) for e in ('webkit', 'chromium'))
-        if plain: open(f'{out}/measure-{key}.html', 'w').write(f'<!doctype html><html><head><meta charset="utf-8"><style>body{{margin:0}}{c}</style></head><body>{b}</body></html>')
+        if plain: open(f'{out}/measure-{key}.html', 'w').write(f'<!doctype html><html><head><meta charset="utf-8"><style>body{{margin:0}}{c}{NOPLACES_CSS if key == "R4_Copy" else ""}</style></head><body>{b}</body></html>')
         else:
-            assert h <= CAP_H, (key, h); open(f'{out}/project/{key}.dc.html', 'w').write(printstart.board(TITLES[key], b, 1366, h, c))
+            assert h <= CAP_H, (key, h); open(f'{out}/project/{key}.dc.html', 'w').write(printstart.board(TITLES[key], b, 1366, h, c + (NOPLACES_CSS if key == 'R4_Copy' else '')))
         sizes[key] = (1366, h)
     return sizes
 

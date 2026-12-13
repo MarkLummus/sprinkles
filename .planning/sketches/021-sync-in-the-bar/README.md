@@ -127,13 +127,13 @@ Not verified: nothing on the iPad, upright or in Split View or Stage Manager; no
 
 ## Additions after the plan review (drawn 2026-12-13, not approved)
 
-`getting-your-copy-additions.html` (canvas board `R4_CopyMore`, https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#artboard-f2592de2b6a1, on the round 4 page right of `R4_Library`), snapshotted as served at canvas version 1797190913-f1f4, read 2026-12-13. Made by `canvas-generators/p16d.py`; the served board equals what it generates, byte for byte (checked with cmp). **For Mark's look on `look-p16-copy-additions`.** The scope is his three answers of 2026-12-13 to the Phase 16 plan review (`16-CONTEXT.md` D-11, D-12, D-13; `16-REVIEWS.md` "Consensus Summary"). The new words are proposals until he approves them. The board is snapshotted before the look so the replan has one drawing to hold the build to; if he changes a word, the board is redrawn and snapshotted again. `getting-your-copy.html` (`R4_Copy`) is approved and not changed.
+`getting-your-copy-additions.html` (canvas board `R4_CopyMore`, https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#artboard-f2592de2b6a1, on the round 4 page right of `R4_Library`), snapshotted as served at canvas version 1797190913-f1f4, read 2026-12-13, and again at 1797191511-2615 the same day after the redraw for D-14 (see "No Places while the panel stands" below). Made by `canvas-generators/p16d.py`; the served board equals what it generates, byte for byte (checked with cmp). **For Mark's look on `look-p16-copy-additions`.** The scope is his three answers of 2026-12-13 to the Phase 16 plan review (`16-CONTEXT.md` D-11, D-12, D-13; `16-REVIEWS.md` "Consensus Summary"). The new words are proposals until he approves them. The board is snapshotted before the look so the replan has one drawing to hold the build to; if he changes a word, the board is redrawn and snapshotted again. `getting-your-copy.html` (`R4_Copy`) is approved; this board did not change it, and the D-14 redraw changed its bars and added one Notes box only.
 
 ### What each part settles
 
 **D-11, the policy before the copy.** The panel's link "Privacy and network policy" opens `/privacy` on a device with no copy, and the page shows as built. The panel does not stand in its place.
 
-- The bar is the panel's bar, as `R4_Copy` draws it: Places and the wordmark, no status item, no Search, Import or Export, and Update when a new build waits.
+- The bar is the panel's bar, as `R4_Copy` draws it since D-14: the wordmark only, as plain text, with no Places, no status item, no Search, Import or Export, and Update when a new build waits.
 - The way back is the page's own Back link, the library's Back link at the head of the Reading layout. On a device with no copy it reads "Back" (it reads "Home" once the copy is here) and goes to the address the panel stood on; opened straight at `/privacy`, to Home's address, where the panel stands. Back shows the panel in the state it has reached.
 - The Home Screen advice (sketch 020) is left out of the markup while the device has no copy: its first step is "Export. In this Safari tab, tap Export in the bar.", and this bar has no Export. The storage line "Kept on this device?" stays. Every other word on the page is as built.
 - The link stands on Getting your copy and Couldn't finish (approved) and on the two new states below.
@@ -157,10 +157,10 @@ Where the words come from: "No connection" is round 4's phrase (`this-device-pag
 `canvas-generators/p16d-measure.mjs` (`p16d-measure.json`, taken 2026-12-13T19:41Z), Playwright WebKit and Chrome, 1366 x 1024, coarse pointer, the board as a plain page. WebKit first, Chrome in brackets where it differs.
 
 - The new panels: title 34/800, line 15/400, each line in two lines at 598.9 wide (542.1). "Try again" 104.1 by 44 (102.4); "Sign in" 87.6 by 44 (87.4); the policy link 189.3 by 18.2 (187.9), 8 right of the button, as on Couldn't finish.
-- The policy page under the panel's bar: the bar 57 tall, its lead group 158 by 44, no tools and no status item. The Back link "Back" 63.3 by 20 (64 by 20) at x 44, 48 under the bar's foot; as built with "Home" it is 69.8 by 20. The Page title 15.3 (15) below it. One titled block on the page, "Kept on this device?".
+- The policy page under the panel's bar: the bar 57 tall, its lead group 158 by 44, no tools and no status item. The wordmark at x 92, y 9 (8.5), where it stands with Places. The Back link "Back" 63.3 by 20 (64 by 20) at x 44, 48 under the bar's foot; as built with "Home" it is 69.8 by 20. The Page title 15.3 (15) below it. One titled block on the page, "Kept on this device?".
 - Update, when a new build waits, at x 1204.7 (1205.8) in the bar with its tools left out.
 - The refusal notice 583.7 by 50 (578.1 by 50), 20 above the window's foot, under the panel and on This device alike.
-- Board height 6659 (6588). The snapshot opened as a plain page in both engines at 1366 with a coarse pointer: no failed request, no page error, 1366 wide, 6659 tall.
+- Board height 6718 (6647) since the D-14 redraw; 6659 (6588) before it. The snapshot opened as a plain page in both engines at 1366 with a coarse pointer: no failed request, no page error, 1366 wide, 6718 tall.
 
 ### Not verified
 
@@ -168,8 +168,8 @@ Where the words come from: "No connection" is round 4's phrase (`this-device-pag
 - Nothing is built: no copy was fetched, no connection was dropped, no sign-in ran out, no Update was refused. Each state is drawn with the library's built markup.
 - The policy page was captured in Playwright WebKit on the Mac (`p16d-capture.mjs`, the build of eebcbab1; `app/` has not changed since), which shows the storage line in its Safari state and no Home Screen advice. The page was not captured as an iPad Safari tab shows it, with the advice; leaving the advice out there is this board's proposal, not a measurement.
 - That no pen can be open while a panel stands, so that a refused Update is not expected on the Too old panel, was read from the code, not run.
-- The Tab order on the policy page under the panel's bar was not walked. No screen reader run.
-- What Places opens while the panel stands is not drawn here or on `R4_Copy`; `R4_Copy` keeps Places in the bar (review concern 3 is about the build leaving its list out).
+- The Tab order on the policy page under the panel's bar was read from the markup (Update when offered, then Back), not walked with a keyboard. No screen reader run.
+- What Places opens while the panel stands is settled by D-14: Places is not in the bar there (see below). Review concern 3 no longer has a button to press.
 - The board inside the canvas page itself (it was opened as a plain page).
 
 ### How to regenerate
@@ -178,3 +178,41 @@ Where the words come from: "No connection" is round 4's phrase (`this-device-pag
 2. `python3 p16d.py measure <out>`, then `node p16d-measure.mjs <out>`; repeat once so the notes' figures and the height settle.
 3. `python3 p16d.py <canvas.json read from the artifact root> <out>`, then publish the board and the index after reading the artifact root.
 4. `python3 snapshot021.py <dir holding the served project/R4_CopyMore.dc.html> .planning/sketches`.
+
+## No Places while the panel stands (D-14, redrawn 2026-12-13)
+
+Mark's answer of 2026-12-13, `16-CONTEXT.md` D-14: until the device has its copy the bar shows the wordmark only, and Update when one is waiting. He chose it knowing the approved board would be redrawn. The plan review had found that the plans kept the Places button but left its list out, so a press dimmed the page and a Tab press threw (`app/src/ui/Shell.jsx:363`).
+
+**Boards changed, two.** Both republished at canvas version 1797191511-2615 and snapshotted as served; each equals what its generator makes, byte for byte (checked with cmp).
+
+- `getting-your-copy.html` (`R4_Copy`, approved; `p16.py`): the five bars (Getting your copy, Ready, Couldn't finish, Too old with and without Update). One sentence under the first heading now reads "The bar holds the wordmark only", and Notes has one new box, "The bar while the panel stands". Nothing else on the board changed. Height 3878 (3822 in Chrome); it was 3642 (3586).
+- `getting-your-copy-additions.html` (`R4_CopyMore`, not approved; `p16d.py`): six bars (the panel above the policy page, the policy page twice, No connection, Sign in again, the Too old panel with the refusal notice), and the notes that named Places or the wordmark's link. Its seventh bar, This device with the refusal notice, keeps Places: that device has its copy.
+
+**Boards checked and not changed.** `update-needed.html`, `this-device-page.html`, `five-states.html`, `notices.html`, `tools-from-724-to-1099.html` and `place-in-the-bar.html` draw no panel: every frame is a device that has its copy. They still regenerate byte for byte. `sign-out.html` draws one panel, "Signed out" (after Sign out with the copy kept, opened with no connection), under a bar with Places and the wordmark as a link. It is not changed: D-14 names the states of a device that has no copy yet, and this device keeps one (Phase 18). Whether that bar loses Places too is Mark's to say; it is not drawn either way here.
+
+**The rule, as the boards' Notes state it.**
+
+- Places is left out of the markup in every panel state (Getting your copy, Ready, Couldn't finish, No connection, Sign in again, Too old) and on the policy page reached from the panel. It returns on Start, with the tools and the status item.
+- The wordmark is plain text, not a link, in the same states: its link goes to Home, and Home is where the panel stands. It is a link again on Start. On the policy page the Back link is the one way back.
+- The wordmark does not move. Places' seat, 44 by 44 (the touch size), stays empty to its left, so nothing jumps when Places returns and the bar keeps its height, as the bar's own rule has it ("nothing moves when the state changes"). The boards draw it with one rule on the lead group, `.shell__lead--no-places{padding-inline-start:var(--touch-min);min-height:var(--touch-min)}`, added to these two boards' CSS only.
+- Tab order: the bar has no stop of its own, and nothing takes the wordmark's place. Update is the first stop when it is offered; then the panel's action and its link, or the policy page's Back. Too old before the new build has arrived has no stop at all: the title holds focus until Update appears.
+
+**Measured** (`p16-measure.mjs` and `p16d-measure.mjs`, into their json files; Playwright WebKit and Chrome, 1366 x 1024, coarse pointer, the boards as plain pages; WebKit first, Chrome in brackets where it differs).
+
+- The wordmark's words at x 92, y 9 (8.5), 96.3 wide (97.8), in all eleven redrawn bars; with Places, on This device, at x 92, y 9 (8.5). The bar 57 tall in every one. The lead group 158 by 44, as before. Update, when offered, at x 1204.7 (1205.8), as before.
+- With Places only taken out and no seat kept, measured before the rule was added: the wordmark at x 48 and the bar 51 tall (52) wherever Update is not offered, 57 where it is. That is why the rule holds the height as well as the place.
+- Stops in the markup: Getting your copy, the policy link; Ready, Start; Couldn't finish and No connection, Try again then the policy link; Sign in again, Sign in then the policy link; Too old, Update then Update, or none before the new build has arrived; the policy page, Update when offered, then Back.
+- Both snapshots opened as plain pages in both engines: no failed request, no page error, 1366 wide.
+
+**Line numbers.** Neither file gained or lost a line: each still has 1314 lines with the whole board on line 1303, so `getting-your-copy.html:1303` (the policy link) and every other citation of line 1303 hold.
+
+**Not verified.**
+
+- Nothing on the iPad or any device. Device-unverified in full: the figures are Playwright WebKit and Chrome on the Mac.
+- Nothing is built. The seat rule is drawn in the board's CSS; the build's own way to keep the wordmark at x 92 and the bar 57 tall is the plan's.
+- The Tab order was read from the markup, not walked with a keyboard, and not on the iPad with the Magic Keyboard. A panel with no stop at all (Too old before the new build has arrived) was not tried there: where Tab goes from the title is not known.
+- No screen reader run: that the wordmark as plain text is passed over, or read, was not heard.
+- Below 1366 nothing is drawn: the panel's bar from 724 to 1099, and below 724, takes the same rule but was not measured.
+- The boards inside the canvas page itself (they were opened as plain pages).
+
+Regenerate: `python3 p16.py measure <out>` and `node p16-measure.mjs <out>` in a folder that holds only p16.py's pages (the script measures every `measure-R4_*.html` it finds), then `python3 p16.py <canvas.json> <out>`; `p16d.py` as above. Publish only `R4_Copy`, `R4_CopyMore` and the index with their two heights; `p16.py` also rewrites the page's title note, which is not sent.

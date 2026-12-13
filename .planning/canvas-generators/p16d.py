@@ -8,6 +8,8 @@
 # As built: p16-capture.json (the bar and the stylesheet, a scratch build of main at eebcbab1; app/ has not changed since) and p16d-capture.mjs (/privacy from the same build).
 # The library pieces are p16.py's, in the markup the built components write.
 #   node p16d-capture.mjs <dist> <commit> ; python3 p16d.py measure <out> ; node p16d-measure.mjs <out> ; python3 p16d.py <canvas.json read from the artifact root> <out>
+# 2026-12-13, later: 16-CONTEXT D-14 (Mark's answer). Every bar that stands with a panel, and the policy page's bar, is drawn without Places and with the wordmark as plain text, in its
+# built place (p16.head(places=False), p16.NOPLACES_CSS); R4_Copy is redrawn the same way by p16.py. The This device frame keeps Places: that device has its copy.
 # Snapshotted by snapshot021.py into .planning/sketches/021-sync-in-the-bar/getting-your-copy-additions.html so Phase 16's plans can cite it; the look is still Mark's.
 import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -41,9 +43,9 @@ def both(path, fmt='%s'):
 # ---- the pages ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 NOTICE = '<div class="page-status-anchor"><p class="page-status%s" role="status" aria-live="polite">%s</p></div>'
 def panel_win(title, words, actions=None, upd=None, measure='', h=400, notice=None, count=None):
-    """The State panel in the page's place under the panel's bar (R4_Copy's: Places and the wordmark, no tools; Update when a new build waits). The title has focus."""
+    """The State panel in the page's place under the panel's bar (R4_Copy's: the wordmark only, no Places, no tools; Update when a new build waits; D-14). The title has focus."""
     n = NOTICE % (' lb-new', notice) if notice else ''
-    return window(head(upd=upd, tools=False), f'<main class="shell__main">{n}{panel(title, words, count, actions, True)}</main>', 0, h, measure)
+    return window(head(upd=upd, tools=False, places=False), f'<main class="shell__main">{n}{panel(title, words, count, actions, True)}</main>', 0, h, measure)
 def policy_main(focus=True):
     """/privacy as built (p16d-capture.json), with the one change a device with no copy needs: the Back link reads "Back" and leads to the panel. The capture is WebKit on the
     Mac, so it holds the storage line in its Safari state and no Home Screen advice, which is what this board proposes for a device with no copy on the iPad too."""
@@ -52,24 +54,25 @@ def policy_main(focus=True):
     m = m.replace(old, new, 1); t = '<h1 class="sc-h1" tabindex="-1">'; assert t in m
     return m.replace(t, f'<h1 class="sc-h1" tabindex="-1"{p15.FOCUS_ATTR}>', 1) if focus else m
 def policy_win(scroll, h, measure, focus=True, upd=None):
-    return window(head(upd=upd, tools=False), policy_main(focus), scroll, h, measure)
+    return window(head(upd=upd, tools=False, places=False), policy_main(focus), scroll, h, measure)
 assert len(CAPD['blocks']) == 1 and CAPD['blocks'][0]['title'] == 'Kept on this device?' and 'Add Sprinkles to Home Screen' not in CAPD['privacyMain']['html']
 
 def SUB():
-    return ('Phase 16, drawn 2026-12-13 for Mark\'s look, after the plan review (16-REVIEWS.md) and his three answers of that day (16-CONTEXT D-11, D-12, D-13). Three additions to Getting your copy '
-            '(R4_Copy, approved, not changed here) and one note. 1366 only. Not approved: the new words are proposals. The pages are the build\'s own markup and CSS (a scratch build of main at %s, '
+    return ('Phase 16, drawn 2026-12-13 for Mark\'s look, after the plan review (16-REVIEWS.md) and his answers of that day (16-CONTEXT D-11, D-12, D-13; D-14, no Places while the panel stands, drawn into every bar here). Three additions to Getting your copy '
+            '(R4_Copy, approved, redrawn that day for D-14 only) and one note. 1366 only. Not approved: the new words are proposals. The pages are the build\'s own markup and CSS (a scratch build of main at %s, '
             'Playwright WebKit, coarse pointer); the new parts are the library\'s own pieces. Purple words and frames are notes and are not in the app.' % COMMIT)
 
 def build():
     d11 = sec('D-11 · The policy, read before the copy',
               'The panel\'s link "%s" opens the policy page, /privacy, on a device that has no copy yet. The page shows as built, under the same bar the panel stands under; the panel does not stand in its place. Its Back link reads "%s" and leads to the panel. Nothing in the panel changes: the link is drawn as R4_Copy draws it.' % (POLICY, BACK),
-              bleed(panel_win(p16.COPY_T, p16.COPY_B, link(POLICY, '/privacy'), measure='copyA', count=p16.COPY_N)), cap('The panel as approved on R4_Copy, unchanged. Its link is the library\'s Standalone link, to /privacy.'),
-              bleed(policy_win(0, 1024, 'pol1'), 28), cap('The link pressed: the policy page, at its top. The bar is the panel\'s: Places and the wordmark, no status item, no Search, Import or Export. The Page title has focus (decision 30). Framed in purple: the one word that differs from the built page, "%s" where a device with its copy reads "Home".' % BACK),
+              bleed(panel_win(p16.COPY_T, p16.COPY_B, link(POLICY, '/privacy'), measure='copyA', count=p16.COPY_N)), cap('The panel as approved on R4_Copy, under its bar without Places (D-14). Its link is the library\'s Standalone link, to /privacy.'),
+              bleed(policy_win(0, 1024, 'pol1'), 28), cap('The link pressed: the policy page, at its top. The bar is the panel\'s: the wordmark only, as plain text, with no Places (D-14), no status item, no Search, Import or Export. The Page title has focus (decision 30). Framed in purple: the one word that differs from the built page, "%s" where a device with its copy reads "Home".' % BACK),
               bleed(policy_win(max(0, CAPD['staysY'] - 24), 520, 'pol2', focus=False, upd='rest'), 28), cap('Further down, with a new build waiting: Update stands in the bar here as on the panel (round 3, D-05). "Kept on this device?" shows as built. The Home Screen advice is left out of the markup while the device has no copy (see the notes).'),
               box('How it behaves (proposed)', [
-                  '<b>The way back.</b> The page\'s own Back link, the library\'s Back link at the head of the Reading layout, where "Home" stands today. It reads "%s" and goes to the address the panel stood on; opened straight at /privacy, to Home\'s address, where the panel stands. The wordmark leads there too. Back shows the panel in the state it has reached: Getting your copy, Ready, or one of the stops.' % BACK,
+                  '<b>The way back.</b> The page\'s own Back link, the library\'s Back link at the head of the Reading layout, where "Home" stands today. It reads "%s" and goes to the address the panel stood on; opened straight at /privacy, to Home\'s address, where the panel stands. It is the one way back: the wordmark is plain text here (D-14). Back shows the panel in the state it has reached: Getting your copy, Ready, or one of the stops.' % BACK,
                   '<b>Why "%s" and not a name.</b> The library\'s Back link names where it goes, and here that is a panel whose title changes with its state (Getting your copy, Ready, Couldn\'t finish, No connection, Sign in again, Update needed). One word that is true in every state.' % BACK,
-                  '<b>The bar.</b> The panel\'s bar, as R4_Copy draws it and words it: "The bar holds Places and the wordmark only", with Update when a new build waits. No status item and no tools until Start. This board changes nothing in it.',
+                  '<b>The bar (D-14, Mark\'s answer of 2026-12-13).</b> The panel\'s bar, as R4_Copy draws it and words it: "The bar holds the wordmark only", with Update when a new build waits. No Places, no status item and no tools until Start. The wordmark is plain text, not a link, and keeps its place: Places\' seat stays empty to its left, so nothing jumps when Places returns.',
+                  '<b>Tab order on this page.</b> The bar has no stop of its own, and nothing takes the wordmark\'s place: Update when it is offered, then Back. The stops in the markup, with Update offered: %s.' % both('pol2.stops'),
                   '<b>The Home Screen advice is left out</b> while the device has no copy (in a Safari tab on the iPad or iPhone, where it shows today). Its first step is "Export. In this Safari tab, tap Export in the bar.", and this bar has no Export; there is nothing on the device to carry across yet. The storage line "Kept on this device?" stays: it is about this browser, not the copy. Once the copy is here the page is as built.',
                   '<b>Every other word on the page is as built</b> (sketch 019 and sketch 020, approved). The date line does not change: no policy sentence changes.',
                   '<b>Reached from</b> Getting your copy, Couldn\'t finish, No connection and Sign in again, each of which carries the link. The page is part of the app Sprinkles keeps for use without a connection (Phase 15), so it opens with no connection too.']))
@@ -112,13 +115,13 @@ def build():
                 box('Measured (the board as a plain page, 1366, coarse pointer; WebKit, Chrome in brackets where it differs)', [
                     'The panels: title %s, line %s; "%s" %s, the link %s to its right; the Sign in again line runs %s wide in %s line(s).' % (both('nc.h1'), both('nc.body'), NC_GO, both('nc.button'), both('nc.linkGap', '%spx'), both('si.bodyW', '%spx'), both('si.bodyLines')),
                     'The policy page under the panel\'s bar: the Back link %s at x %s, y %s under the bar\'s foot; as built with "Home" it is %s by %s. The Page title %s below it.' % (both('pol1.back'), both('pol1.backX'), both('pol1.backY'), round(CAPD['back']['w'], 1), round(CAPD['back']['h'], 1), both('pol1.backToTitle', '%spx')),
-                    'The bar with its tools left out: the lead group %s; Update, when offered, at x %s.' % (both('pol1.lead'), both('pol2.updateX')),
+                    'The bar with its tools and Places left out: the lead group %s, the wordmark at x %s, y %s, where it stands with Places (x %s, y %s on the This device frame of this board); the bar %s tall; Update, when offered, at x %s.' % (both('pol1.lead'), both('pol1.brandX'), both('pol1.brandY'), both('why2.brandX'), both('why2.brandY'), both('pol1.barHeight'), both('pol2.updateX')),
                     'The refusal notice: %s under the panel and %s on This device, its foot %s above the window\'s.' % (both('why1.notice'), both('why2.notice'), both('why1.foot', '%spx')),
-                    'Not verified: nothing on the iPad; no screen reader run; nothing is built, so no copy was fetched, no sign-in ran out and no Update was refused. The Tab order on the policy page with the panel\'s bar was not walked.']))
+                    'Not verified: nothing on the iPad; no screen reader run; nothing is built, so no copy was fetched, no sign-in ran out and no Update was refused. The Tab order was read from the markup, not walked with a keyboard.']))
     return p15.board('Getting your copy: the policy first, no connection, signed out', SUB(), d11, d12, d13, why, notes)
 
 def build_board(out, plain=False):
-    c = p16.css()
+    c = p16.css() + p16.NOPLACES_CSS
     if plain: c = c.replace(p15.CAVEAT_BLOB, p15.CAVEAT_LOCAL)
     b = build(); h = max(int(PM.get(e, {}).get('heights', {}).get(KEY, 3000)) for e in ('webkit', 'chromium'))
     if plain: open(f'{out}/measure-{KEY}.html', 'w').write(f'<!doctype html><html><head><meta charset="utf-8"><style>body{{margin:0}}{c}</style></head><body>{b}</body></html>')

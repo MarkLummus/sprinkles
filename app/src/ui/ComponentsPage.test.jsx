@@ -109,8 +109,10 @@ describe('the /components page', () => {
     expect(current.length).toBeGreaterThan(0);
     // A Current text link is a span with no tab stop. The Bar status item is the exception: on its own page
     // it stays a link (the board draws it so, and it leads to its page), carrying aria-current and a tab stop.
+    // So is the Bar list's current row (decision 45; the board's "On the Search page" cell draws a link), and
+    // only inside .sc-barlist.
     for (const node of current) {
-      if (node.hasAttribute('data-status')) {
+      if (node.hasAttribute('data-status') || node.closest('.sc-barlist')) {
         expect(node.tagName).toBe('A');
         expect(node.getAttribute('tabindex')).toBe('0');
         continue;

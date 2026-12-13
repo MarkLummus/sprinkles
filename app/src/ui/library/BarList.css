@@ -1,0 +1,102 @@
+/* The Bar list (Phase 16, sketch 018 decision 45). Ported rule for rule from round-4-bar-list.html (the
+   .sc-barlist, .sc-barlist__list and .sc-baritem rules, the .asw1024 scope dropped); every value reads an
+   existing token: no new token, no shadow, no scrim. The list stands under the Tools button, its right edge
+   on the button's right edge, 6px below the bar's foot; its z-index is the import-errors panel's.
+
+   Each row is the Bar button's drawing (an icon and words, no border, no fill) as a link or a button.
+   app.css's a and button:hover set border-width, padding and decoration on every element, and a single
+   class loses to them; the repeated class restates border-width and padding at (0,2,0), so a row keeps its
+   size from rest to hover, pressed and focus. Pressed repeats the class once more so it outranks the hover
+   and current looks whatever the order. The words keep weight 400 so the list keeps its width on every page;
+   Tools is never current. The [data-state] rules are the library's specimen convention. */
+.sc-barlist {
+  position: relative;
+  display: inline-flex;
+}
+
+/* Open: the pressed look held, words kept. */
+.sc-barlist > .sc-barbtn.sc-barbtn[aria-expanded="true"] {
+  background: var(--app-surface-pressed);
+}
+
+.sc-barlist__list {
+  position: absolute;
+  z-index: var(--app-z-import-errors);
+  inset-block-start: calc(100% + 2 * var(--gap-xs) + var(--app-rule-row));
+  inset-inline-end: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  padding: var(--gap-xs);
+  list-style: none;
+  background: var(--app-background);
+  border: var(--app-rule-row) solid var(--app-divider);
+  border-radius: var(--app-radius-control);
+}
+
+.sc-barlist__list > li {
+  display: flex;
+  margin: 0;
+  padding: 0;
+}
+
+.sc-baritem {
+  box-sizing: border-box;
+  appearance: none;
+  -webkit-appearance: none;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--gap-xs);
+  min-height: var(--touch-min);
+  margin: 0;
+  padding: var(--gap-s) var(--gap-m);
+  border: 0 solid transparent;
+  border-radius: var(--app-radius-control);
+  background: none;
+  color: var(--app-text);
+  font-family: var(--face-grotesk);
+  font-size: var(--app-size-meta);
+  font-weight: 400;
+  line-height: normal;
+  white-space: nowrap;
+  text-decoration: none;
+  text-align: start;
+  cursor: pointer;
+}
+
+.sc-baritem.sc-baritem {
+  border-width: 0;
+  padding: var(--gap-s) var(--gap-m);
+}
+
+.sc-baritem > svg {
+  flex: none;
+  width: var(--app-size-icon);
+  height: var(--app-size-icon);
+}
+
+/* Hover: the subtle surface, under a fine pointer only. */
+@media (hover: hover) {
+  .sc-baritem:hover {
+    background: var(--app-surface-subtle);
+  }
+}
+
+.sc-baritem[data-state="hover"] {
+  background: var(--app-surface-subtle);
+}
+
+/* Where you are: the subtle surface, as Search in the bar is today. */
+.sc-baritem[aria-current="page"] {
+  background: var(--app-surface-subtle);
+}
+
+/* Pressed on every pointer. */
+.sc-baritem.sc-baritem:active,
+.sc-baritem.sc-baritem[data-state="pressed"] {
+  background: var(--app-surface-pressed);
+}

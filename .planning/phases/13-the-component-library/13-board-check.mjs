@@ -5,7 +5,11 @@
 //
 // Usage from the repo root:
 //   PROBE_DIST=<scratch build> node .planning/phases/13-the-component-library/13-board-check.mjs \
-//     <spec.mjs> [<spec.mjs> ...] [--selftest] [--complete] [--evidence <dir>]
+//     <spec.mjs> [<spec.mjs> ...] [--selftest] [--complete] [--evidence <dir>] [--engine webkit|chrome]
+//
+// --engine (Phase 16, plan 16-04): webkit by default, so every earlier caller runs as it did; chrome launches
+// playwright-core's chromium with { channel: 'chrome' }, the installed Google Chrome, as 15-offer-conform.mjs
+// does. The BOARD line names the engine; a FAIL line is followed by none, so a caller greps the line it needs.
 //
 // The contract is the one written in 13-03-PLAN.md ("The engine contract") and staged across plan
 // 13-03 (loading, the ready barrier, the two contexts, the spec reading, the stills, live rest,
@@ -41,13 +45,21 @@ if (!existsSync(PLAYWRIGHT_CORE)) {
 }
 
 const USAGE =
-  'Usage: PROBE_DIST=<dist> node 13-board-check.mjs <spec.mjs> [<spec.mjs> ...] [--selftest] [--complete] [--evidence <dir>]';
+  'Usage: PROBE_DIST=<dist> node 13-board-check.mjs <spec.mjs> [<spec.mjs> ...] [--selftest] [--complete] [--evidence <dir>] [--engine webkit|chrome]';
 const argv = process.argv.slice(2);
 const SELFTEST = argv.includes('--selftest');
 const COMPLETE = argv.includes('--complete');
 const evidenceAt = argv.indexOf('--evidence');
 const EVIDENCE = evidenceAt >= 0;
-const SPEC_FILES = argv.filter((arg, i) => !arg.startsWith('--') && !(EVIDENCE && i === evidenceAt + 1));
+const engineAt = argv.indexOf('--engine');
+const ENGINE = engineAt >= 0 ? argv[engineAt + 1] : 'webkit';
+if (engineAt >= 0 && !['webkit', 'chrome'].includes(ENGINE)) {
+  console.error(USAGE);
+  process.exit(1);
+}
+const SPEC_FILES = argv.filter(
+  (arg, i) => !arg.startsWith('--') && !(EVIDENCE && i === evidenceAt + 1) && !(engineAt >= 0 && i === engineAt + 1),
+);
 if (SPEC_FILES.length === 0) {
   console.error(USAGE);
   process.exit(1);
@@ -95,7 +107,7 @@ if (EVIDENCE) {
   mkdirSync(EVIDENCE_DIR, { recursive: true });
 }
 
-const { webkit } = await import(pathToFileURL(PLAYWRIGHT_CORE).href);
+const { webkit, chromium } = await import(pathToFileURL(PLAYWRIGHT_CORE).href);
 
 const VIEWPORT = { width: 1366, height: 1024 };
 const GEOMETRY_TOLERANCE = 1; // boxes, offsets, a link's or the Word's ::after
@@ -326,7 +338,7 @@ function compareElements(boardElems, pageElems, { section, cellIndex, tagMap }) 
 // Browser, contexts, barrier
 // ---------------------------------------------------------------------------
 const servers = await startServers({ appRoot: DIST });
-const browser = await webkit.launch();
+const browser = ENGINE === 'chrome' ? await chromium.launch({ channel: 'chrome' }) : await webkit.launch();
 
 async function newContext(hasTouch) {
   const context = await browser.newContext({ viewport: VIEWPORT, hasTouch, deviceScaleFactor: 1, serviceWorkers: 'block' });
@@ -772,7 +784,7 @@ if (SELFTEST) {
 
 await finish(false);
 if (failCount > 0) {
-  console.log(`BOARD FAIL ${failCount} lines`);
+  console.log(`BOARD FAIL ${failCount} lines (${ENGINE})`);
   process.exit(1);
 }
-console.log(`BOARD PASS ${stills.length} cells, ${liveCount} live`);
+console.log(`BOARD PASS ${stills.length} cells, ${liveCount} live (${ENGINE})`);

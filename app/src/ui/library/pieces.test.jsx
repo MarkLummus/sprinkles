@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// The library Actions, InPlaceChoice, EntryList, EntryRow, StatePanel and ReadingLayout (Phase 13,
+// The library Actions, InPlaceChoice, EntryList, EntryRow, StatePanel, ReadingLayout and BarList (Phase 13,
 // COMP-01, D-07): the row of Buttons the choice and the panel share, the question answered where it was
 // asked, the list of things a person can open or clear, the panel that stands in for a page, and the
 // page that is read. jsdom, mounted through React's real render cycle; the import
@@ -22,6 +22,7 @@ import { Button } from './Button.jsx';
 import { Heading } from './Heading.jsx';
 import { Steps, Step } from './Steps.jsx';
 import { TextLink } from './TextLink.jsx';
+import { BarList } from './BarList.jsx';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -443,6 +444,21 @@ describe('library ReadingLayout', () => {
   });
 });
 
+describe('library BarList', () => {
+  it('drops className and style, open and closed (decision 45, COMP-01)', () => {
+    for (const open of [false, true]) {
+      const { container, unmount } = mount(
+        <BarList icon="tools" label="Tools" open={open} onOpenChange={() => {}} rows={[{ icon: 'search', words: 'Search', to: '/x' }]} className="mine" style={{ color: 'red' }} />,
+      );
+      const wrapper = container.querySelector('div.sc-barlist');
+      expect(wrapper.className).toBe('sc-barlist');
+      for (const node of container.querySelectorAll('*')) expect(node.hasAttribute('style')).toBe(false);
+      expect(container.querySelector('.mine')).toBeNull();
+      unmount();
+    }
+  });
+});
+
 describe('the composites set a heading\'s vertical margins as margin-block (13-03 port rule 8)', () => {
   it.each([
     ['StatePanel', /\.sc-panel \.sc-h1\s*\{[^}]*margin-block:/],
@@ -456,7 +472,7 @@ describe('the composites set a heading\'s vertical margins as margin-block (13-0
 });
 
 describe('the new library files', () => {
-  it.each(['Actions', 'InPlaceChoice', 'EntryRow', 'StatePanel', 'ReadingLayout', 'Steps'])('%s.jsx imports its own stylesheet and no store, domain or old shared control', (name) => {
+  it.each(['Actions', 'InPlaceChoice', 'EntryRow', 'StatePanel', 'ReadingLayout', 'Steps', 'BarList'])('%s.jsx imports its own stylesheet and no store, domain or old shared control', (name) => {
     const source = readFileSync(path.join(HERE, `${name}.jsx`), 'utf8');
     expect(source).toContain(`import './${name}.css';`);
     expect(source).not.toMatch(/from '\.\.\/\.\.\/(store|domain)/);

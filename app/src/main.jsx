@@ -18,6 +18,8 @@ import { App } from './router.jsx';
 // makes live (vite.config.js, review K47). With the switch off the branch is dead and the bundler leaves
 // FirstCopyPanel.jsx and src/central/ out of the build (review round 2 A23, Q5).
 import { FirstCopyProvider } from './ui/FirstCopyPanel.jsx';
+// Phase 16 (STORE-04): likewise the one importer of DeviceState.jsx, mounted only on a device that has joined.
+import { DeviceStateProvider } from './ui/DeviceState.jsx';
 import { registerSW } from 'virtual:pwa-register';
 import { startNewBuildWatch } from './offline/newBuild.js';
 import { askToKeepStorage } from './offline/persistence.js';
@@ -76,7 +78,16 @@ if (damaged) {
     <StrictMode>
       <FirstCopyProvider repository={repository} joined={joined} openedAt={openedAt}>
         <CatalogProvider initialCatalog={catalogFrom(lists)}>
-          <App />
+          {/* A device that has joined asks the central store once when it opens and counts what waits; a
+              device with no copy has nothing to ask about and mounts none (it joins through Start's full
+              reload, so this is never stale within a page's life). */}
+          {joined ? (
+            <DeviceStateProvider repository={repository}>
+              <App />
+            </DeviceStateProvider>
+          ) : (
+            <App />
+          )}
         </CatalogProvider>
       </FirstCopyProvider>
     </StrictMode>,

@@ -11,9 +11,11 @@ import { NEW_RECIPE_PATH } from './notebookPaths.js';
 import { PAGE_LOAD_ERROR } from './RecipePage.jsx';
 import { PageNotice, PageNoticeContext, usePageNotice } from './PageNotice.jsx';
 import { BarButton } from './library/BarButton.jsx';
+import { BarStatusItem } from './library/BarStatusItem.jsx';
 import { useNewBuild } from './useNewBuild.js';
 import { useFirstCopy } from './firstCopyContext.js';
 import { ShellUpdateContext } from './shellUpdate.js';
+import { useDeviceState } from './deviceStateContext.js';
 
 // One source of truth for the App's five destinations (DESIGN.md "App
 // marks", D-09, D-10, D-16): the rail, the bottom tab row, and router.jsx's
@@ -303,8 +305,15 @@ export function Shell() {
   const firstCopy = useFirstCopy();
   const noCopy = firstCopy.central && !firstCopy.joined;
   const Panel = firstCopy.Panel;
+  // Phase 16 (STORE-04, D-08): whether this device is behind the central store, and how many records wait.
+  // Read from the context main.jsx's provider fills (never mounted here: a default build, a device with no
+  // copy and every Shell test have no provider and read { behind: false, waiting: 0 }). The status item and
+  // its spoken line stand from 724 up only: below 724 is not drawn, and the phone's bar has no room for the
+  // item (review K55); a spoken line with nothing on screen to find is worse than none.
+  const { behind, waiting } = useDeviceState();
+  const showStatus = behind && !below724;
   // The region's lines, in their fixed order; a line with no text is left out.
-  const BEHIND_LINE = ''; // plan 16-11 fills this slot with "Update needed." while the device is behind
+  const BEHIND_LINE = showStatus ? 'Update needed.' : '';
   const regionLines = [
     ['first', firstCopy.spoken ?? ''],
     ['behind', BEHIND_LINE],
@@ -602,8 +611,8 @@ export function Shell() {
           order, each its own child span, present only while its state holds:
             1. the first-copy line, the panel's spoken line (Phase 16, set through FirstCopyProvider's
                setSpoken: "Getting your copy.", "Ready. Sprinkles now works without a connection.", ...);
-            2. the behind line (plan 16-11 fills the slot below with "Update needed." while the device is
-               behind);
+            2. the behind line, "Update needed." (plan 16-11), while the device is behind and the status item
+               stands (from 724 up);
             3. the offer line, "Update ready." (D-14, sketch 020), derived as Phase 15 derived it.
           Nothing is cleared by a timer: a line stands while its state holds, and a new line is a new span
           added to a region that already holds the others, so only it is announced. role status implies
@@ -663,6 +672,21 @@ export function Shell() {
               and it stands inside the bar, which does not print. Pressed, it reads "Updating" with the
               pressed look held (aria-busy) while the kept drafts are written and the page reloads. When
               a kept draft cannot be written it returns to Update, and the page notice says why. */}
+          {/* Phase 16 (STORE-04, sketch 021 update-needed.html): while the device is behind, the status item
+              stands first, left of Update, and leads to /this-device. Its words are "Update needed", and
+              "Update needed · N waiting" when something waits (D-08; the count is the second phrase, hidden
+              below 984 by the library and kept in the item's name). */}
+          {showStatus && (
+            <BarStatusItem
+              to="/this-device"
+              state="attention"
+              name="This device"
+              second={waiting > 0 ? `${waiting} waiting` : undefined}
+              current={pathname === '/this-device'}
+            >
+              Update needed
+            </BarStatusItem>
+          )}
           {showUpdate && (
             <BarButton icon="update" busy={busy} onClick={pressUpdate}>
               {busy ? 'Updating' : 'Update'}

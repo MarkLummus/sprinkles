@@ -147,6 +147,17 @@ function outsideAddresses(text) {
   return found;
 }
 
+// Phase 16 (plan 16-11): DeviceState.jsx reaches src/central/, so a file that imports it pulls the central
+// code into the build; main.jsx is its one importer, inside the branch the build switch makes live. Reports
+// each file of `files` (paths from the repository root, with their source) other than main.jsx that names
+// the module in an import or a dynamic import, comments stripped.
+const DEVICE_STATE_IMPORTER = 'app/src/main.jsx';
+function deviceStateImporters(files) {
+  return files
+    .filter(([file, source]) => file !== DEVICE_STATE_IMPORTER && /\bimport\b[^;]*['"][^'"]*\/DeviceState\.jsx['"]/.test(stripComments(source)))
+    .map(([file]) => file);
+}
+
 function sourceFiles(dir) {
   const out = [];
   for (const entry of readdirSync(dir)) {
@@ -210,6 +221,12 @@ describe('the app makes requests only to its own address and reads no secret (PO
     expect(hits).toEqual([]);
   });
 
+  it('has no importer of DeviceState.jsx but main.jsx (it reaches src/central/)', () => {
+    expect(CODE.map(rel)).toContain(DEVICE_STATE_IMPORTER);
+    expect(deviceStateImporters(CODE.map((f) => [rel(f), read(f)]))).toEqual([]);
+    expect(read(path.join(REPO, DEVICE_STATE_IMPORTER))).toContain('./ui/DeviceState.jsx');
+  });
+
   it('holds the one allowed sentence in PrivacyPage.jsx exactly once, and the policy keeps its words', () => {
     expect(countOf(read(path.join(REPO, PRIVACY_PAGE)), ALLOWED_SENTENCE)).toBe(1);
   });
@@ -246,6 +263,17 @@ describe('check bites: each rule reports a planted breach', () => {
     '  };',
     '}',
   ].join('\n');
+
+  it('deviceStateImporters reports an import of DeviceState.jsx from the Shell, and passes main.jsx', () => {
+    const line = "import { DeviceStateProvider } from './DeviceState.jsx';";
+    expect(deviceStateImporters([['app/src/ui/Shell.jsx', line]])).toEqual(['app/src/ui/Shell.jsx']);
+    expect(deviceStateImporters([['app/src/router.jsx', "const x = import('./ui/DeviceState.jsx');"]])).toEqual(['app/src/router.jsx']);
+    expect(deviceStateImporters([['app/src/main.jsx', "import { DeviceStateProvider } from './ui/DeviceState.jsx';"]])).toEqual([]);
+  });
+
+  it('deviceStateImporters ignores the file name inside a comment', () => {
+    expect(deviceStateImporters([['app/src/ui/Shell.jsx', "// DeviceState.jsx stays out: import from './DeviceState.jsx' is main.jsx's alone"]])).toEqual([]);
+  });
 
   it('configProblems reports workers_dev true', () => {
     expect(configProblems({ ...good, workers_dev: true })).not.toEqual([]);

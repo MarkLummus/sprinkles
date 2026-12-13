@@ -32,8 +32,9 @@ import {
 } from 'fake-indexeddb';
 import { DB_NAME, DB_VERSION, STEP_ASIDE_MS, openStore, upgradeStores } from './db.js';
 
-// Every store a profile at DB_VERSION holds.
-const ALL_STORES = ['versions', 'batches', 'recipes', 'drafts', 'library', 'machines', 'styles', 'scales', 'problems'];
+// Every store a profile at DB_VERSION holds. Plan 16-03 moved this list on
+// purpose when DB_VERSION went to 11: syncMeta and syncState joined it.
+const ALL_STORES = ['versions', 'batches', 'recipes', 'drafts', 'library', 'machines', 'styles', 'scales', 'problems', 'syncMeta', 'syncState'];
 
 // idb's wrapper reaches for these IDB constructors on the global object,
 // not only `indexedDB` itself (Node has none of them natively) — set once,

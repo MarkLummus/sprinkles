@@ -4,7 +4,7 @@
 // IndexedDB builds the version-10 fixture, so this file imports no idb.
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
-import { describe, it, beforeEach, expect } from 'vitest';
+import { describe, it, beforeEach, expect, vi } from 'vitest';
 import { createRepository } from './repository.js';
 import { DB_NAME, DB_VERSION } from './db.js';
 
@@ -174,5 +174,153 @@ describe('a version-10 profile takes a first copy (SYNC-02, STORE-03)', () => {
     expect(await rawRead('batches')).toEqual(copy.batches);
     expect((await rawRead('syncMeta')).length).toBe(bases.length);
     expect(await rawRead('syncState')).toEqual([state]);
+  });
+});
+
+// A draft as the drafts store keeps it: keyed by versionId, carrying a kind.
+const draftOf = (kind, versionId, payload = {}) => ({
+  shapeVersion: 1,
+  versionId,
+  kind,
+  payload,
+  amendingBatchId: null,
+  amendBaseline: null,
+  amendOpener: 'correct',
+  penOpenedAt: null,
+  updatedAt: '2026-12-13T09:00:00.000Z',
+});
+
+describe('the first copy keeps the drafts that fit it (D-04, D-07)', () => {
+  it('keeps a plan draft on a version in the copy and a create draft that fits; removes a record draft and an edit draft on versions the copy lacks', async () => {
+    await storeVersion10Profile([
+      ...oldProfile(),
+      ['drafts', draftOf('plan', 'v1')],
+      ['drafts', draftOf('record', 'old-version')],
+      ['drafts', draftOf('create', 'v-new', { recipeId: 'r-new', versionId: 'v-new', name: 'Lemon' })],
+      ['drafts', draftOf('edit', 'old-edit')],
+    ]);
+    const repository = createRepository();
+    await repository.applyFirstCopy(theCopy());
+
+    const kept = (await repository.listDrafts()).map((draft) => `${draft.kind}:${draft.versionId}`).sort();
+    expect(kept).toEqual(['create:v-new', 'plan:v1']);
+  });
+
+  it('removes a record draft on a version the copy lacks', async () => {
+    await storeVersion10Profile([...oldProfile(), ['drafts', draftOf('record', 'old-version')]]);
+    const repository = createRepository();
+    await repository.applyFirstCopy(theCopy());
+    expect(await repository.listDrafts()).toEqual([]);
+  });
+
+  it('removes a create draft that does not fit', async () => {
+    await storeVersion10Profile([...oldProfile(), ['drafts', { ...draftOf('create', 'v-new', { recipeId: 'r-new', versionId: 'v-new', name: 'Lemon' }), shapeVersion: -1 }]]);
+    const repository = createRepository();
+    await repository.applyFirstCopy(theCopy());
+    expect(await repository.listDrafts()).toEqual([]);
+  });
+});
+
+describe('the waiting count (D-08)', () => {
+  it('is 0 right after the copy and 1 after one version is changed through the repository', async () => {
+    await storeVersion10Profile(oldProfile());
+    const repository = createRepository();
+    await repository.applyFirstCopy(theCopy());
+    expect(await repository.waitingCount()).toBe(0);
+
+    await repository.saveVersion({ ...copy.versions[0], name: 'One, changed' });
+    expect(await repository.waitingCount()).toBe(1);
+  });
+
+  it('counts a record the device made after the copy, and is 0 on a device with no copy and no records', async () => {
+    await storeVersion10Profile([]);
+    const repository = createRepository();
+    expect(await repository.waitingCount()).toBe(0);
+    await repository.applyFirstCopy(theCopy());
+    await repository.saveBatch({ id: 'b-new', versionId: 'v1' });
+    expect(await repository.waitingCount()).toBe(1);
+  });
+});
+
+describe('the store change signal (D-08)', () => {
+  async function joined() {
+    await storeVersion10Profile(oldProfile());
+    const repository = createRepository();
+    await repository.applyFirstCopy(theCopy());
+    const listener = vi.fn();
+    const unsubscribe = repository.subscribeStoreChange(listener);
+    return { repository, listener, unsubscribe };
+  }
+
+  it('a saveVersion calls the listener once and raises the revision by one; a saveDraft calls it not at all', async () => {
+    const { repository, listener } = await joined();
+    const before = repository.storeChangeRevision();
+    expect(typeof before).toBe('number');
+
+    await repository.saveVersion({ ...copy.versions[0], name: 'changed' });
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(repository.storeChangeRevision()).toBe(before + 1);
+
+    await repository.saveDraft(draftOf('plan', 'v1'));
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(repository.storeChangeRevision()).toBe(before + 1);
+  });
+
+  it('a saveBatch and a saveRecipe each call the listener once', async () => {
+    const { repository, listener } = await joined();
+    await repository.saveBatch({ id: 'b2', versionId: 'v1' });
+    expect(listener).toHaveBeenCalledTimes(1);
+    await repository.saveRecipe({ id: 'r1', name: 'Renamed' });
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it('an applied applyFirstCopy calls the listener once; one that returns applied false calls it not at all', async () => {
+    await storeVersion10Profile(oldProfile());
+    const repository = createRepository();
+    const listener = vi.fn();
+    repository.subscribeStoreChange(listener);
+    const before = repository.storeChangeRevision();
+
+    expect(await repository.applyFirstCopy(theCopy())).toEqual({ applied: true });
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(repository.storeChangeRevision()).toBe(before + 1);
+
+    expect(await repository.applyFirstCopy(theCopy())).toEqual({ applied: false });
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(repository.storeChangeRevision()).toBe(before + 1);
+  });
+
+  it('a library write calls the listener not at all', async () => {
+    const { repository, listener } = await joined();
+    await repository.putAllLibrary([{ id: 'lib-2', entry: { name: 'Cream' } }]);
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('a saveFirstVersionOver that resolves saved false calls the listener not at all', async () => {
+    const { repository, listener } = await joined();
+    const before = repository.storeChangeRevision();
+    const result = await repository.saveFirstVersionOver({
+      recipe: { id: 'r-none', name: 'None' },
+      version: { id: 'v-none' },
+      expected: { version: { id: 'v-none' }, recipe: { id: 'r-none' } },
+    });
+    expect(result.saved).toBe(false);
+    expect(listener).not.toHaveBeenCalled();
+    expect(repository.storeChangeRevision()).toBe(before);
+  });
+
+  it('a write that rejects calls the listener not at all', async () => {
+    const { repository, listener } = await joined();
+    const before = repository.storeChangeRevision();
+    await expect(repository.putAll([{ name: 'no id' }])).rejects.toBeTruthy();
+    expect(listener).not.toHaveBeenCalled();
+    expect(repository.storeChangeRevision()).toBe(before);
+  });
+
+  it('after unsubscribe the listener is not called', async () => {
+    const { repository, listener, unsubscribe } = await joined();
+    unsubscribe();
+    await repository.saveVersion({ ...copy.versions[0], name: 'changed again' });
+    expect(listener).not.toHaveBeenCalled();
   });
 });

@@ -118,7 +118,8 @@
       "opencode-carbon",
       "opencode-ergo",
       "opencode-qwen",
-      "opencode-glm"
+      "opencode-glm",
+      "opencode-neon"
     ],
     "parallel_lanes": true,
     "reviewer_instances": {
@@ -141,6 +142,10 @@
       "opencode-glm": {
         "cli": "opencode",
         "model": "openrouter/z-ai/glm-5.4"
+      },
+      "opencode-neon": {
+        "cli": "opencode",
+        "model": "openrouter/google/gemini-4-neon"
       }
     }
   }

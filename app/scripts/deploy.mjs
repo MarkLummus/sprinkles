@@ -22,6 +22,7 @@ import {
   MAIN_HOST,
   OUTSIDE_USER_AGENT,
   PLACEHOLDER_HTML,
+  SHELL_TOKEN_NAMES,
   TEAM_HOST,
   WORKERS_DEV_SUBDOMAIN,
   bundleArgs,
@@ -42,7 +43,6 @@ import {
   versionIdsFrom,
 } from './deploy-checks.mjs';
 
-const SHELL_TOKEN_NAMES = ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_API_KEY', 'CF_API_TOKEN', 'CF_API_KEY'];
 const BINARY_FILE = /\.(woff2|woff|ttf|otf)$/i;
 const ENV_FILE = /(^|\/)\.(env|dev\.vars)/;
 

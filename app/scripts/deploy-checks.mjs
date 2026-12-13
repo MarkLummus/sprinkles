@@ -15,6 +15,9 @@ export const WORKERS_DEV_SUBDOMAIN = 'mark-fc5';
 export const KEYCHAIN_TOKEN = 'sprinkles-cloudflare-api-token';
 export const KEYCHAIN_ACCOUNT = 'sprinkles-cloudflare-account-id';
 
+// Variables wrangler reads a token from; the token stays in the Keychain, so none may be set in the shell (D-11).
+export const SHELL_TOKEN_NAMES = ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_API_KEY', 'CF_API_TOKEN', 'CF_API_KEY'];
+
 // D-21: repository-root folders whose changes do not block a deploy.
 export const IGNORED_PREFIXES = ['.planning/', '.impeccable/'];
 

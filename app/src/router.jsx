@@ -16,6 +16,7 @@ import { PageNoticeContext } from './ui/PageNotice.jsx';
 import { DeskOnly } from './ui/DeskOnly.jsx';
 import { ComponentsPage } from './ui/ComponentsPage.jsx';
 import { PrivacyPage } from './ui/PrivacyPage.jsx';
+import { ThisDevicePage } from './ui/ThisDevicePage.jsx';
 
 // A different version, or a different batch of the same version, must be a
 // different page instance (one-pen-rule-leaks.md Evidence 8-9). React
@@ -173,6 +174,9 @@ export const router = createBrowserRouter([
       { path: '/components', Component: ComponentsPage },
       // Phase 14 (POLICY-01, D-12): the privacy and network policy, reached from Home's foot link
       { path: '/privacy', Component: PrivacyPage },
+      // Phase 16 (STORE-04, D-08): the page the bar's status item leads to; reached by that item and by
+      // address, never from PLACES.
+      { path: '/this-device', Component: ThisDevicePage },
     ],
   },
 ]);

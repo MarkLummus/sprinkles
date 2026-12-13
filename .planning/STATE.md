@@ -4,16 +4,16 @@ milestone: v2.1
 milestone_name: Central storage and hosting on Cloudflare
 current_phase: 16
 current_phase_name: The central store and each device's first copy
-status: planning
+status: executing
 stopped_at: Phase 16 context gathered
-last_updated: "2026-12-13T03:14:01.427Z"
+last_updated: "2026-12-13T04:58:03.942Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 15 complete, transitioned to Phase 16
-state_head: f4082b69f58f4d11ec039fa92ddc6468255e2c79
+state_head: ac6abd41b8cf4b5e74954e10b2135b3a74c006db
 progress:
   total_phases: 7
   completed_phases: 3
-  total_plans: 38
+  total_plans: 55
   completed_plans: 38
   percent: 43
 ---
@@ -29,9 +29,9 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 
 ## Current Position
 
-Phase: 16 — The central store and each device's first copy
+Phase: 16 (The central store and each device's first copy) — READY TO EXECUTE
 Plan: Not started
-Status: Ready to plan
+Status: Ready to execute
 Last activity: 2026-12-08 — Phase 15 complete (UAT 5 passed, 1 deferred; verification passed with Mark's iPhone override; SECURITY threats_open 0), transitioned to Phase 16
 
 Progress: [████░░░░░░] 43% (3 of 7 v2.1 phases)

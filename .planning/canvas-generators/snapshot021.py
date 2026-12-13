@@ -17,7 +17,10 @@ SERVED = {'R4_Place': '021-sync-in-the-bar/place-in-the-bar.html', 'R4_States': 
           'R4_Copy': '021-sync-in-the-bar/getting-your-copy.html', 'R4_Behind': '021-sync-in-the-bar/update-needed.html',
           'R4_Page': '021-sync-in-the-bar/this-device-page.html', 'R4_Notices': '021-sync-in-the-bar/notices.html',
           'R4_SignOut': '021-sync-in-the-bar/sign-out.html', 'R4_Library': '018-control-library/round-4-amendment.html',
-          'R4_Narrow': '021-sync-in-the-bar/tools-from-724-to-1099.html', 'R4_ToolsList': '018-control-library/round-4-bar-list.html'}
+          'R4_Narrow': '021-sync-in-the-bar/tools-from-724-to-1099.html', 'R4_ToolsList': '018-control-library/round-4-bar-list.html',
+          # 2026-12-13, after the Phase 16 plan review (16-CONTEXT D-11 to D-13): p16d.py's one board, snapshotted as served at canvas version 1797190913-f1f4 so the replan can
+          # cite it. NOT APPROVED when snapshotted: its new words wait on Mark's look (look-p16-copy-additions).
+          'R4_CopyMore': '021-sync-in-the-bar/getting-your-copy-additions.html'}
 if __name__ == '__main__':
     SRC, DEST = sys.argv[1], sys.argv[2]
     for k, out in SERVED.items():

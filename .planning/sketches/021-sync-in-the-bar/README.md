@@ -31,6 +31,7 @@ Canvas page "v2.1 round 4: sync in the bar" (https://claude.ai/artifact/JHwDoAYH
 | `sign-out.html` | `R4_SignOut` (https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#artboard-11be708d6e59) | Sign out as the library's In-place choice, in each state; on the page; after signing out with the copy kept and opened with no connection. |
 | `../018-control-library/round-4-amendment.html` | `R4_Library` (https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#artboard-09736d417de8) | The library amendment this round needs: a Reading layout page with no date line (sketch 018 decision 44). Kept in sketch 018, the library's one authority, and not copied here. |
 | `tools-from-724-to-1099.html` | `R4_Narrow` (https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#artboard-461aaea646de) | **Option C, approved by Mark 2026-12-13** (`look-p17-tools-list-option-c`, Done, no note; confirmed at Phase 16 planning, 16-CONTEXT D-09). The bar from 1099 down to 724 with Search, Import and Export folded into one Tools button: at 1024, 900, 760 and 724 with the typical and the longest status line beside Update; at the cuts (1100 and 1099, 984 and 983); the list open over Home at 1024 and 724; and, for comparison and not a target, the bar with no change. Redrawn with C only on 2026-12-13 by `p16c.py` (the earlier board of this name drew A, B and C as options and was never snapshotted; A and B are not approved). Snapshotted at canvas version 1797131334-25d0, read 2026-12-13. The library board that goes with it, `R4_ToolsList` (https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#artboard-d48f96b19d4f; sketch 018 decision 45, the Bar list), was approved on the same row and is kept in sketch 018 as `../018-control-library/round-4-bar-list.html`, the library's one authority, and not copied here. See "Option C" at the foot of this file. |
+| `getting-your-copy-additions.html` | `R4_CopyMore` (https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#artboard-f2592de2b6a1) | **Not approved: for Mark's look (`look-p16-copy-additions`).** Drawn 2026-12-13 after the Phase 16 plan review, for 16-CONTEXT D-11, D-12 and D-13: the policy page as a device with no copy sees it, with Back to the panel; the panel states "No connection" and "Sign in again"; and where the reason shows when Update cannot go ahead on the Too old panel or on This device. `getting-your-copy.html` is not changed. See "Additions after the plan review" at the foot of this file. |
 
 ## How to regenerate
 
@@ -123,3 +124,57 @@ Measured (`canvas-generators/p16c-measure.mjs`, `p16c-measure.json`, taken 2026-
 - Board height 5486 (5467). The snapshot opened as a plain page in both engines at 1366 with a coarse pointer (2026-12-13): no failed request, no page error, 1366 wide, 5486 tall.
 
 Not verified: nothing on the iPad, upright or in Split View or Stage Manager; no screen reader run; nothing is built. The Tab order was walked in Playwright on the board, not on the iPad with the Magic Keyboard. Escape and an outside tap are drawn, not run.
+
+## Additions after the plan review (drawn 2026-12-13, not approved)
+
+`getting-your-copy-additions.html` (canvas board `R4_CopyMore`, https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#artboard-f2592de2b6a1, on the round 4 page right of `R4_Library`), snapshotted as served at canvas version 1797190913-f1f4, read 2026-12-13. Made by `canvas-generators/p16d.py`; the served board equals what it generates, byte for byte (checked with cmp). **For Mark's look on `look-p16-copy-additions`.** The scope is his three answers of 2026-12-13 to the Phase 16 plan review (`16-CONTEXT.md` D-11, D-12, D-13; `16-REVIEWS.md` "Consensus Summary"). The new words are proposals until he approves them. The board is snapshotted before the look so the replan has one drawing to hold the build to; if he changes a word, the board is redrawn and snapshotted again. `getting-your-copy.html` (`R4_Copy`) is approved and not changed.
+
+### What each part settles
+
+**D-11, the policy before the copy.** The panel's link "Privacy and network policy" opens `/privacy` on a device with no copy, and the page shows as built. The panel does not stand in its place.
+
+- The bar is the panel's bar, as `R4_Copy` draws it: Places and the wordmark, no status item, no Search, Import or Export, and Update when a new build waits.
+- The way back is the page's own Back link, the library's Back link at the head of the Reading layout. On a device with no copy it reads "Back" (it reads "Home" once the copy is here) and goes to the address the panel stood on; opened straight at `/privacy`, to Home's address, where the panel stands. Back shows the panel in the state it has reached.
+- The Home Screen advice (sketch 020) is left out of the markup while the device has no copy: its first step is "Export. In this Safari tab, tap Export in the bar.", and this bar has no Export. The storage line "Kept on this device?" stays. Every other word on the page is as built.
+- The link stands on Getting your copy and Couldn't finish (approved) and on the two new states below.
+
+**D-12, No connection.** Its own state, not a variant of Couldn't finish: no copy was started, so nothing "couldn't finish". It shows when a device has no copy and the first request does not get through, and when Try again is pressed on Couldn't finish with the connection still down. Couldn't finish stays for a copy that began and stopped.
+
+**D-13, Sign in again.** The central store answers that the device is not signed in, before a first copy has finished. Sign in loads the page fresh from the network, so the sign-in page appears; back from it the panel is Getting your copy. Pressed with no connection, the panel turns to No connection and the page does not leave.
+
+| State | Title | Line | Action | Said aloud |
+|-------|-------|------|--------|------------|
+| No connection (D-12) | "No connection" | "Sprinkles needs a connection once, to get your copy. Nothing was changed on this device." | "Try again", link "Privacy and network policy" | "No connection." |
+| Signed out (D-13) | "Sign in again" | "Your sign-in ran out. Nothing was changed on this device. Sign in, then your copy comes." | "Sign in", link "Privacy and network policy" | "Sign in again." |
+| The policy before the copy (D-11) | "Privacy and network policy", as built | as built, without the Home Screen advice | Back link "Back" | the Page title, on arrival, by focus |
+
+Where the words come from: "No connection" is round 4's phrase (`this-device-page.html`, `sign-out.html`); "Nothing was changed on this device." is Couldn't finish's sentence; "Sign in again" and "Your sign-in ran out." are This device's (`this-device-page.html`, SIGN-04); "then your copy comes" is the Too old panel's; "Sign in" is the button of the "Signed out" panel on `sign-out.html` and D-13's word. On This device the button reads "Sign in again"; the board says so and leaves the choice of one word to Mark.
+
+**Update cannot go ahead, pressed on the Too old panel or on This device (review concern 8).** Already settled; the board draws only the place. The reason is the page notice at the foot of the window, in the words as built, "This version is open in another tab. Save or cancel it there before updating." (`app/src/ui/Shell.jsx:58`, built by quick-261208-06w to the canvas board `R3_UpdateWhy`, which is not snapshotted in sketch 020). The rule is worded on `notices.html:1303`, in its Notes box "Where": "A reason goes there, never in the bar (R3_UpdateWhy)", and on `update-needed.html:1303` for the held Save. The notice is the shell's, so it stands in the same place on every page and under the panel. Update in the bar and Update on the page are one action: both read "Updating" together and both go back to "Update" together.
+
+### Measured
+
+`canvas-generators/p16d-measure.mjs` (`p16d-measure.json`, taken 2026-12-13T19:41Z), Playwright WebKit and Chrome, 1366 x 1024, coarse pointer, the board as a plain page. WebKit first, Chrome in brackets where it differs.
+
+- The new panels: title 34/800, line 15/400, each line in two lines at 598.9 wide (542.1). "Try again" 104.1 by 44 (102.4); "Sign in" 87.6 by 44 (87.4); the policy link 189.3 by 18.2 (187.9), 8 right of the button, as on Couldn't finish.
+- The policy page under the panel's bar: the bar 57 tall, its lead group 158 by 44, no tools and no status item. The Back link "Back" 63.3 by 20 (64 by 20) at x 44, 48 under the bar's foot; as built with "Home" it is 69.8 by 20. The Page title 15.3 (15) below it. One titled block on the page, "Kept on this device?".
+- Update, when a new build waits, at x 1204.7 (1205.8) in the bar with its tools left out.
+- The refusal notice 583.7 by 50 (578.1 by 50), 20 above the window's foot, under the panel and on This device alike.
+- Board height 6659 (6588). The snapshot opened as a plain page in both engines at 1366 with a coarse pointer: no failed request, no page error, 1366 wide, 6659 tall.
+
+### Not verified
+
+- Nothing on the iPad or any device. Device-unverified in full: the figures are Playwright WebKit and Chrome on the Mac.
+- Nothing is built: no copy was fetched, no connection was dropped, no sign-in ran out, no Update was refused. Each state is drawn with the library's built markup.
+- The policy page was captured in Playwright WebKit on the Mac (`p16d-capture.mjs`, the build of eebcbab1; `app/` has not changed since), which shows the storage line in its Safari state and no Home Screen advice. The page was not captured as an iPad Safari tab shows it, with the advice; leaving the advice out there is this board's proposal, not a measurement.
+- That no pen can be open while a panel stands, so that a refused Update is not expected on the Too old panel, was read from the code, not run.
+- The Tab order on the policy page under the panel's bar was not walked. No screen reader run.
+- What Places opens while the panel stands is not drawn here or on `R4_Copy`; `R4_Copy` keeps Places in the bar (review concern 3 is about the build leaving its list out).
+- The board inside the canvas page itself (it was opened as a plain page).
+
+### How to regenerate
+
+1. `node p16d-capture.mjs <dist> <commit>`: `/privacy` from the same scratch build as `p16-capture.mjs`, WebKit, 1366, coarse, into `p16d-capture.json`.
+2. `python3 p16d.py measure <out>`, then `node p16d-measure.mjs <out>`; repeat once so the notes' figures and the height settle.
+3. `python3 p16d.py <canvas.json read from the artifact root> <out>`, then publish the board and the index after reading the artifact root.
+4. `python3 snapshot021.py <dir holding the served project/R4_CopyMore.dc.html> .planning/sketches`.

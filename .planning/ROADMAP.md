@@ -292,7 +292,7 @@ Plans:
   4. A request to the data API that does not carry a sign-in it can verify is refused, shown by scripted requests from outside and inside the login; every central record belongs to the maker taken from the verified sign-in, so a test with a second identity sees none of Mark's records
   5. A device whose data version is behind the central store's is told to update the app before it can write, and can still read and Export its own copy; a record in a newer shape is never written into an older copy; the update pattern is written down, and this phase's own storage change followed it, tried on a copy in the old shape before it deployed
 
-**Plans:** 10/20 plans executed in 10 waves (replanned 2026-12-13 against the plan review, 16-REVIEW-COVERAGE.md; 16-20 split from 16-10 at the plan check)
+**Plans:** 12/20 plans executed in 10 waves (replanned 2026-12-13 against the plan review, 16-REVIEW-COVERAGE.md; 16-20 split from 16-10 at the plan check)
 
 Plans:
 **Wave 1**
@@ -314,8 +314,8 @@ Plans:
 - [x] 16-08-PLAN.md — the seed built into the Worker, written once per maker, GET /api/copy; two makers; nothing removes a record; the Worker held to the /api contract
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 16-10-PLAN.md — Getting your copy from a fresh device to Start under the wordmark-only bar (D-14); the SPRINKLES_CENTRAL build switch; one polite region and one Update
-- [ ] 16-18-PLAN.md — the local dev entry (signed in, or as a lapsed sign-in), the Phase 15 walk's server able to run it, the Playwright fake and joiner
+- [x] 16-10-PLAN.md — Getting your copy from a fresh device to Start under the wordmark-only bar (D-14); the SPRINKLES_CENTRAL build switch; one polite region and one Update
+- [x] 16-18-PLAN.md — the local dev entry (signed in, or as a lapsed sign-in), the Phase 15 walk's server able to run it, the Playwright fake and joiner
 
 **Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 16-11-PLAN.md — Update needed in the bar and on This device, with the waiting count kept fresh; Export still works while behind
@@ -384,7 +384,7 @@ Phases execute in numeric order: 13 → 14 → 15 → 16 → 17 → 18. Phase 14
 | 13. The component library | v2.1 | 11/11 | Complete    | 2026-11-30 |
 | 14. The hosted address behind the login | v2.1 | 8/8 | Complete    | 2026-12-03 |
 | 15. Sprinkles opens with no connection | v2.1 | 13/13 | Complete    | 2026-12-07 |
-| 16. The central store and each device's first copy | v2.1 | 10/20 | In Progress | - |
+| 16. The central store and each device's first copy | v2.1 | 12/20 | In Progress | - |
 | 17. Changes travel between the devices | v2.1 | 0/TBD | Not started | - |
 | 18. Leaving a device, and the proof on Mark's devices | v2.1 | 0/TBD | Not started | - |
 

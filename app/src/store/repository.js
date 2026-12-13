@@ -2,6 +2,8 @@ import { openStore } from './db.js';
 import { normaliseCode, sheetCodeProblems, SheetCodeError } from '../domain/sheetCode.js';
 import { firstVersionRefusal, sameRecord, VersionChangedError } from '../domain/firstVersion.js';
 import { draftFamily } from '../domain/draft.js';
+import { draftsKeptAtFirstCopy } from '../domain/firstCopyDrafts.js';
+import { countWaiting } from '../domain/waiting.js';
 import { catalogConflicts, mergeById, CatalogConflictError } from './seedTables.js';
 
 // The one write both createVersion and saveVersion make: the read of every stored
@@ -85,6 +87,26 @@ export function createRepository() {
     },
   });
 
+  // The store's change signal (D-08): a revision number and the listeners of
+  // this repository, so a screen can recount what waits after a Save. Raised
+  // after a transaction over recipes, versions or batches has completed, never
+  // on a failed one, a draft write or a reference-table write. It reaches this
+  // tab only: Phase 17 sends changes between tabs and devices. A listener that
+  // throws must not turn a committed write into a rejected one, so each is
+  // called on its own.
+  let revision = 0;
+  const listeners = new Set();
+  function changed() {
+    revision += 1;
+    for (const listener of [...listeners]) {
+      try {
+        listener();
+      } catch {
+        // The write is committed; a failing listener is the listener's own.
+      }
+    }
+  }
+
   async function seedTable(storeName, records) {
     if (!SEED_TABLE_NAMES.includes(storeName)) {
       throw new TypeError(`${storeName} is not a seed table`);
@@ -146,7 +168,8 @@ export function createRepository() {
     // read as a successful save in each of them. Called without `expected`
     // (the store's tests and fixtures) it writes as it always did.
     async saveVersion(version, { expected } = {}) {
-      return putVersionChecked(await dbPromise, version, expected ?? null);
+      await putVersionChecked(await dbPromise, version, expected ?? null);
+      changed();
     },
     // A new version is stored the same way. IndexedDB serialises the
     // transaction against any other versions transaction, so two tabs creating
@@ -158,7 +181,8 @@ export function createRepository() {
       if (typeof version?.sheetCode !== 'string' || version.sheetCode !== normaliseCode(version.sheetCode)) {
         throw new TypeError(`version ${version?.id} needs a sheetCode in the form XXXX-XXXX`);
       }
-      return putVersionChecked(await dbPromise, version);
+      await putVersionChecked(await dbPromise, version);
+      changed();
     },
     // A creation's Save (MAKE-10): the recipe, its root version and the removal
     // of the version's create draft are ONE readwrite transaction over recipes,
@@ -195,6 +219,7 @@ export function createRepository() {
         for (const request of [...queued, done]) request.catch(() => {});
         throw error;
       }
+      changed();
     },
     // Save over a first version (STRUCT-04, D-03, D-06): the recipe, the version
     // and the removal of the kept edit draft are ONE readwrite transaction, and
@@ -246,6 +271,7 @@ export function createRepository() {
         queued.push(tx.objectStore('versions').put(version));
         if (draft && draft.kind === 'edit') queued.push(tx.objectStore('drafts').delete(version.id));
         await Promise.all([...queued, done]);
+        changed();
         return { saved: true };
       } catch (error) {
         try {
@@ -265,7 +291,8 @@ export function createRepository() {
       const db = await dbPromise;
       const tx = db.transaction('versions', 'readwrite');
       await Promise.all(versions.map((version) => tx.store.put(version)));
-      return tx.done;
+      await tx.done;
+      changed();
     },
     async listBatchesForVersion(versionId) {
       const db = await dbPromise;
@@ -277,7 +304,9 @@ export function createRepository() {
     },
     async saveBatch(batch) {
       const db = await dbPromise;
-      return db.put('batches', batch);
+      const key = await db.put('batches', batch);
+      changed();
+      return key;
     },
     async getAllBatches() {
       const db = await dbPromise;
@@ -287,7 +316,8 @@ export function createRepository() {
       const db = await dbPromise;
       const tx = db.transaction('batches', 'readwrite');
       await Promise.all(batches.map((batch) => tx.store.put(batch)));
-      return tx.done;
+      await tx.done;
+      changed();
     },
     async listRecipes() {
       const db = await dbPromise;
@@ -299,13 +329,16 @@ export function createRepository() {
     },
     async saveRecipe(recipe) {
       const db = await dbPromise;
-      return db.put('recipes', recipe);
+      const key = await db.put('recipes', recipe);
+      changed();
+      return key;
     },
     async putAllRecipes(recipes) {
       const db = await dbPromise;
       const tx = db.transaction('recipes', 'readwrite');
       await Promise.all(recipes.map((recipe) => tx.store.put(recipe)));
-      return tx.done;
+      await tx.done;
+      changed();
     },
     // A library record is `{ id, entry }`, `id` being the data/library.js key
     // and `entry` that entry unchanged (Phase 6 D-02). getLibraryEntry returns
@@ -426,6 +459,7 @@ export function createRepository() {
         for (const request of [...queued, done]) request.catch(() => {});
         throw error;
       }
+      changed();
     },
     // D-07a: an export reads the eight stores it carries in one readonly
     // transaction, so a second tab writing mid-export cannot give a backup
@@ -577,14 +611,22 @@ export function createRepository() {
           await done;
           return { applied: false };
         }
+        // The drafts that do not fit the copy go with the device's own records
+        // (D-04, D-07); the rule is the pure draftsKeptAtFirstCopy.
+        const { remove } = draftsKeptAtFirstCopy(
+          await tx.objectStore('drafts').getAll(),
+          new Set(versions.map((version) => version.id)),
+        );
         for (const name of ['recipes', 'versions', 'batches', 'syncMeta']) queued.push(tx.objectStore(name).clear());
         const copy = { recipes, versions, batches };
         for (const name of Object.keys(copy)) {
           for (const row of copy[name]) queued.push(tx.objectStore(name).put(row));
         }
         for (const base of bases) queued.push(tx.objectStore('syncMeta').put(base));
+        for (const versionId of remove) queued.push(tx.objectStore('drafts').delete(versionId));
         queued.push(tx.objectStore('syncState').put(state));
         await Promise.all([...queued, done]);
+        changed();
         return { applied: true };
       } catch (error) {
         try {
@@ -595,6 +637,39 @@ export function createRepository() {
         for (const request of [...queued, done]) request.catch(() => {});
         throw error;
       }
+    },
+    // D-08: how many of the device's recipes, versions and batches differ from
+    // the base the device last had from the central store (a record with no
+    // base counts). The four stores are read in one readonly transaction, so
+    // the count is of one moment.
+    async waitingCount() {
+      const db = await dbPromise;
+      const tx = db.transaction(['recipes', 'versions', 'batches', 'syncMeta'], 'readonly');
+      const [recipes, versions, batches, meta] = await Promise.all([
+        tx.objectStore('recipes').getAll(),
+        tx.objectStore('versions').getAll(),
+        tx.objectStore('batches').getAll(),
+        tx.objectStore('syncMeta').getAll(),
+        tx.done,
+      ]);
+      const records = [
+        ...recipes.map((body) => ({ tbl: 'recipes', id: body.id, body })),
+        ...versions.map((body) => ({ tbl: 'versions', id: body.id, body })),
+        ...batches.map((body) => ({ tbl: 'batches', id: body.id, body })),
+      ];
+      return countWaiting(records, new Map(meta.map((row) => [row.key, row.base])));
+    },
+    // The change signal in the shape React's useSyncExternalStore takes: the
+    // subscription returns its own unsubscribe, and the revision is the
+    // snapshot.
+    subscribeStoreChange(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    storeChangeRevision() {
+      return revision;
     },
   };
 }

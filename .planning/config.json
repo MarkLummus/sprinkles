@@ -115,17 +115,13 @@
     },
     "default_reviewers": [
       "opencode-astra",
-      "opencode-carbon",
-      "opencode-ergo",
-      "opencode-qwen",
-      "opencode-glm",
-      "opencode-neon"
+      "opencode-qwen"
     ],
     "parallel_lanes": true,
     "reviewer_instances": {
       "opencode-astra": {
         "cli": "opencode",
-        "model": "openrouter/openai/gpt-6-astra"
+        "model": "openrouter/openai/gpt-6.3-astra"
       },
       "opencode-carbon": {
         "cli": "opencode",

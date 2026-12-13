@@ -91,6 +91,13 @@ choice rather than assuming one.
 `/gsd-quick-batch` for related fixes. A known one-line CSS fix goes to `/gsd-fast`; a layout
 bug whose cause needs measuring goes to `/gsd-quick`.
 
+## Plan reviews
+
+`/gsd-review` runs the lanes in `review.default_reviewers` and skips Claude. Alongside them, run Claude
+Fable as a separate lane with `.planning/review-lanes/fable-lane.sh` on the same prompt file, and have
+Bishop score every lane before the consensus is written. The steps, the same-prompt rule and the lane
+trial results are in `.planning/review-lanes/README.md`.
+
 ## DESIGN.md is a map
 
 Since 2026-11-21 (commit 9056fad4) `DESIGN.md` holds the frontmatter tokens and a short map only.

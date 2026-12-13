@@ -3,7 +3,7 @@ status: complete
 phase: 15-sprinkles-opens-with-no-connection
 source: [15-VERIFICATION.md]
 started: 2026-12-07T14:18:24.000Z
-updated: 2026-12-08T04:21:34.436Z
+updated: 2026-12-13T01:14:33.000Z
 ---
 
 ## Current Test
@@ -34,8 +34,9 @@ reported: "Mark's List, 2026-12-08T04:04Z: \"pass.\""
 
 ### 5. Row 23, check-update-across-deploys (iPad, sprinkl.es). Waits for the next deploy of a changed build, so it may fall after this phase
 expected: A pen holding ink and a second tab survive a real deploy: Update in the bar, 'Updating', reload, the line and the added word back, 'Draft kept. Cancel discards it.', the second tab not reloaded and still offering Update
-result: skipped
-reason: "Deferred follow-up: the deploy of 2026-12-08T03:55Z (Cloudflare version 814b6281) went out before the check started, so sprinkl.es and main now hold the same build; the check waits for the next deploy of a changed build. Success criterion 2 has its device proof on the spike host (check-spike-update-with-pen, passed). The row stays open on Mark's List."
+result: pass
+reported: "Mark's List, 2026-12-13T01:14Z: \"pass.\""
+note: "Run after the production deploy of b94f878c (Cloudflare version 0b5352b2, DEPLOY PASS) on 2026-12-13. First skipped on 2026-12-08: the deploy of 2026-12-08T03:55Z (Cloudflare version 814b6281) went out before the check started, so the check waited for the next deploy of a changed build."
 
 ### 6. Row 24, check-sign-in-with-the-worker (Mac Safari). Also closes security threat T-15-28
 expected: The sign-in completes with Sprinkles installed: after the session runs out, a navigation shows the Access sign-in (or, as on the spike, what shows is written), the sign-in returns to Sprinkles, and /nope.js after sign-in is a blank page, not the sign-in page again (15-device-checks.md row 24)
@@ -46,10 +47,10 @@ note: "Step 1 expected Cloudflare's signed-out page; the worker answered the pos
 ## Summary
 
 total: 6
-passed: 5
+passed: 6
 issues: 0
 pending: 0
-skipped: 1
+skipped: 0
 blocked: 0
 
 ## Gaps
@@ -61,3 +62,4 @@ blocked: 0
 - test: 5
   idea: "check-update-across-deploys waits for the next deploy of a changed build; Claude tells Mark before that deploy"
   deferred_at: 2026-12-08
+  resolved_at: 2026-12-13 (passed on the iPad after the deploy of b94f878c)

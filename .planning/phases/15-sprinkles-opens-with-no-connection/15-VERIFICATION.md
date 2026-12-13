@@ -212,6 +212,8 @@ overrides:
 
 Row 23 would need either its own override or a run after the next deploy of a changed build. Mark accepted both iPhone overrides and the deferred row 23 in chat on 2026-12-08T04:37:51.000Z (row 23 stays open on Mark's List as check-update-across-deploys; 15-UAT.md records it as a deferred follow-up).
 
+Update, 2026-12-13: row 23 has since passed. Mark ran it on the iPad after the production deploy of b94f878c (Cloudflare version 0b5352b2) and wrote "pass." on the row (closed 2026-12-13T01:14:10Z); 15-UAT.md test 5 now reads pass. The override record above stands as written.
+
 ### Human Verification Required
 
 #### 1. iPhone, success criteria 1 and 3 (rows 19 and 21)
@@ -225,6 +227,7 @@ Row 23 would need either its own override or a run after the next deploy of a ch
 **Test:** On the iPad at sprinkl.es with a pen holding ink and a second Sprinkles tab, wait for a deploy of a changed build, press Update in the first tab.
 **Expected:** "Updating", reload, the line and the added word back, "Draft kept. Cancel discards it.", the second tab not reloaded and still offering Update.
 **Why human:** Needs a deploy of a changed build. Claude tells Mark before that deploy (15-UAT.md, Deferred Follow-Ups). It is also the first device check of the dos and dot code.
+**Result (2026-12-13):** passed on the iPad after the deploy of b94f878c.
 
 ### Gaps Summary
 

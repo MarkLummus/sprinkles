@@ -23,6 +23,16 @@ export function isAppRoute(pathname) {
   return !(parts.length === 1 && /\.[A-Za-z0-9]+$/.test(parts[0]));
 }
 
+// Phase 16 (D-13): the address a device comes back to after signing in again carries a signin parameter
+// (FirstCopyPanel.jsx adds it before it leaves for the sign-in, and takes it off when the app starts). A
+// navigation that carries it is never answered with the precached app page: it goes to the network, where
+// Access answers it, so the sign-in comes from there and not from the cache. The precache's own route
+// ignores only utm_ and fbclid parameters, so it never matched such an address either. Any signin
+// parameter counts; no app route uses one (T-16-40).
+export function isSignInReturn(url) {
+  return url.searchParams.has('signin');
+}
+
 // Success criterion 4: a sign-in page is never kept in place of the app. This is the Workbox
 // fetchDidSucceed callback that sw.js adds with addPlugins, so it runs on the raw network response of
 // every precache fetch; a throw fails the install, and the previous worker keeps serving (Pitfall 4).

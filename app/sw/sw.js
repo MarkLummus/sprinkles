@@ -14,7 +14,7 @@
 // (routes.js): a missing file stays missing, and the sign-in's return path reaches the Worker.
 import { addPlugins, cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching';
 import { registerRoute } from 'workbox-routing';
-import { isAppRoute, precacheGuard } from './routes.js';
+import { isAppRoute, isSignInReturn, precacheGuard } from './routes.js';
 
 // The guard runs on the raw network response of every precache fetch (routes.js): a login page, a
 // cross-origin answer or a file of the wrong kind fails the install, and the old worker keeps serving.
@@ -24,9 +24,11 @@ cleanupOutdatedCaches();
 
 precacheAndRoute(self.__WB_MANIFEST);
 
+// D-13: a navigation that carries the signin parameter is left to the network, so the sign-in that a
+// lapsed session needs comes from Access and never from the precached page.
 registerRoute(
   ({ request, url }) =>
-    request.mode === 'navigate' && url.origin === self.location.origin && isAppRoute(url.pathname),
+    request.mode === 'navigate' && url.origin === self.location.origin && isAppRoute(url.pathname) && !isSignInReturn(url),
   createHandlerBoundToURL('/index.html'),
 );
 

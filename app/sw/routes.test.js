@@ -5,7 +5,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import worker from '../worker/index.js';
-import { isAppRoute, precacheGuard } from './routes.js';
+import { isAppRoute, isSignInReturn, precacheGuard } from './routes.js';
 
 const ORIGIN = 'https://sprinkl.test';
 const INDEX_BODY = '<div id="root"></div>';
@@ -21,6 +21,22 @@ describe('isAppRoute', () => {
   it.each(['/', '', '/apis', '/notebook/a/imported.v1', '/notebook/x.js', '/privacy/', '/notebook'])('%j is an app route', (pathname) => {
     expect(isAppRoute(pathname)).toBe(true);
   });
+});
+
+describe('isSignInReturn (D-13)', () => {
+  it.each(['https://sprinkl.es/?signin', 'https://sprinkl.es/notebook?signin=1', 'https://sprinkl.es/notebook?tab=1&signin', 'https://sprinkl.es/privacy?signin#top'])(
+    '%s is a sign-in return',
+    (address) => {
+      expect(isSignInReturn(new URL(address))).toBe(true);
+    },
+  );
+
+  it.each(['https://sprinkl.es/', 'https://sprinkl.es/?q=signin', 'https://sprinkl.es/signin', 'https://sprinkl.es/notebook?tab=1#signin'])(
+    '%s is not',
+    (address) => {
+      expect(isSignInReturn(new URL(address))).toBe(false);
+    },
+  );
 });
 
 const response = ({ type = 'basic', url, contentType, text = '' }) => ({
@@ -165,6 +181,13 @@ describe('the shape of sw.js', () => {
   it('exports nothing and names no address', () => {
     expect(text).not.toMatch(/^\s*export\b/m);
     expect(text).not.toMatch(/https?:\/\//);
+  });
+
+  it("the one route's predicate leaves a sign-in return to the network (D-13)", () => {
+    const route = text.slice(text.indexOf('registerRoute('), text.indexOf("createHandlerBoundToURL('/index.html')"));
+    expect(route).toContain('isAppRoute(url.pathname)');
+    expect(route).toContain('!isSignInReturn(url)');
+    expect(text).toMatch(/import \{[^}]*isSignInReturn[^}]*\} from '\.\/routes\.js'/);
   });
 
   it('binds the navigation route to /index.html', () => {

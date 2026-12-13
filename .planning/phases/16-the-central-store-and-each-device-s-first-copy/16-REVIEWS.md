@@ -1,6 +1,6 @@
 ---
 phase: 16
-reviewers: [opencode-astra, opencode-carbon, opencode-ergo, opencode-qwen, opencode-glm, opencode-neon]
+reviewers: [opencode-astra, opencode-carbon, opencode-ergo, opencode-qwen, opencode-glm, opencode-neon, opencode-astra63, claude-fable]
 reviewed_at: 2026-12-13T17:09:09Z
 plans_reviewed: [16-01-PLAN.md, 16-02-PLAN.md, 16-03-PLAN.md, 16-04-PLAN.md, 16-05-PLAN.md, 16-06-PLAN.md, 16-07-PLAN.md, 16-08-PLAN.md, 16-09-PLAN.md, 16-10-PLAN.md, 16-11-PLAN.md, 16-12-PLAN.md, 16-13-PLAN.md, 16-14-PLAN.md, 16-15-PLAN.md, 16-16-PLAN.md, 16-17-PLAN.md]
 models:
@@ -10,6 +10,8 @@ models:
   opencode-qwen: "openrouter/qwen/qwen4-max#high"
   opencode-glm: "openrouter/z-ai/glm-5.4#high"
   opencode-neon: "openrouter/google/gemini-4-neon#high"
+  opencode-astra63: "openrouter/openai/gpt-6.3-astra#high"
+  claude-fable: "claude-fable-5-2 (reasoning=high)"
 model_sources:
   opencode-astra: "pinned"
   opencode-carbon: "pinned"
@@ -17,9 +19,11 @@ model_sources:
   opencode-qwen: "pinned"
   opencode-glm: "pinned"
   opencode-neon: "pinned"
+  opencode-astra63: "pinned"
+  claude-fable: "pinned"
 ---
 
-> Note: opencode-astra, opencode-carbon, opencode-ergo, opencode-qwen, opencode-glm and opencode-neon share the opencode adapter; their consensus is cross-model, not cross-tool.
+> Note: opencode-astra, opencode-carbon, opencode-ergo, opencode-qwen, opencode-glm and opencode-neon share the opencode adapter; their consensus is cross-model, not cross-tool. opencode-astra63 (same adapter) and claude-fable (a fresh Claude Code agent given the same prompt file, with one added line asking it not to inflate severity) ran after the first six, on a byte-identical prompt; the Consensus Summary was written from the first six and the "Later reviewers" section adds what these two changed.
 
 # Cross-AI Plan Review — Phase 16
 
@@ -2645,6 +2649,1052 @@ Completes `FirstCopyPanel` (`Stopped`, `Too old` with/without offered build, `D-
 
 ---
 
+## OpenCode Review (opencode-astra63)
+
+I found a gap in the replacement check: `validateStoreFile` validates individual records, but the app checks parent links and Sheet codes later, during import. I’ll test that distinction against the seed and trace the upgrade and release checks against the existing code.
+The local probes confirmed that the validator accepts a missing recipe, duplicate Sheet codes, duplicate version IDs, and even an empty record set. I also confirmed that two `createRepository()` calls share one database, so that setup tests two tabs, not two devices. I’ll include concrete acceptance checks for both gaps.
+
+## 16-01
+
+**Summary:** The approval sequence is appropriate for POLICY-03, but the plan unnecessarily reopens a settled product decision and leaves contradictory statements in authoritative project documents. The decision register should tell one consistent story before the central store is provisioned.
+
+**Strengths**
+
+- The revised-decision format has a genuine precedent. `product-requirements/03-decision-register.md:404-427` records D14 with an explicit status, rationale, boundaries and superseded proposal.
+- The blocking approval and second-look procedure in `16-01-PLAN.md:132-164` implements D-06's requirement that Mark approve the actual wording, including revisions, before central writes.
+- The proposed row checker reuses a working mechanism. `.planning/phases/15-sprinkles-opens-with-no-connection/15-row-check.mjs:66-81` checks ID uniqueness, kind prefixes and exactly one recommended decision option.
+
+**Concerns**
+
+- **HIGH — The `file-number` option contradicts D-03.** `16-01-PLAN.md:111,162` offers to couple the data version to the export format, including changes unrelated to record shape. `.planning/phases/16-the-central-store-and-each-device-s-first-copy/16-CONTEXT.md:32-36` and `.planning/REQUIREMENTS.md:34` explicitly require the data version to rise only when record shape changes. The option's own explanation acknowledges this conflict.
+- **MEDIUM — The documentation sweep misses the product packet's entry point.** `product-requirements/README.md:22-25` explicitly says storage and synchronization architecture remain open. It is the first document future planners are instructed to read. `.planning/PROJECT.md:123` also says the open decision governs; appending a sentence rather than replacing that assertion leaves a contradiction.
+- **MEDIUM — The proposed status is internally inconsistent before approval.** `16-01-PLAN.md:109` instructs the executor to credit Mark's approval and describe D16 as settled while the section's status still says proposed.
+- **LOW — The schema checkpoint exceeds the discretion originally delegated.** `16-CONTEXT.md:87-91` assigns names and starting values to implementation discretion. The alternative schema would require substantial replanning, rather than merely settling names.
+
+**Suggestions**
+
+- Remove `file-number` as an executable alternative. Record the independent number and header as the implementation proposal.
+- Keep the register visibly proposed until approval, then update the table, section and current-tense references together.
+- Include `product-requirements/README.md` in the sweep and check both affected statements in `PRODUCT.md:13,119`.
+- Record the complete approved paragraph or its digest, rather than only its first sentence, so later verification can detect wording drift.
+
+**Risk assessment: MEDIUM.** The approval mechanism is sound, but an offered answer could invalidate the protocol assumed by the remainder of the phase.
+
+## 16-02
+
+**Summary:** Exact pins, an independent installation and lockfile comparison are sensible. The remaining weakness is that the installation used for execution is not necessarily the dependency tree whose lockfile was reviewed.
+
+**Strengths**
+
+- The selected versions match the repository's established exact-pin convention in `app/package.json:13-31`.
+- The existing Vitest and Wrangler versions are genuinely the ones assumed by the research: `app/package.json:27,31`.
+- The comparison at `16-02-PLAN.md:100` checks every existing lockfile entry for removal or version movement, providing considerably better protection against incidental upgrades than reviewing the two manifest lines alone.
+
+**Concerns**
+
+- **MEDIUM — The final installation is not tied to the reviewed lockfile.** `16-02-PLAN.md:116-124` installs with `--no-save` into the main checkout, potentially before the branch's lockfile lands. Its verification checks package-file existence, not installed versions or resolution in the checkout that will execute the next plan.
+- **MEDIUM — The install-script prohibition is stronger than its verification.** `16-02-PLAN.md:25,95-100` examines the two direct packages and disables scripts for the scratch installation. The main installation does not use the same restriction. The existing lockfile already contains packages with installation scripts at `app/package-lock.json:5111,5402,8838`.
+- **LOW — One acceptance criterion assumes a particular worktree layout.** `16-02-PLAN.md:107` treats the absence of `node_modules/jose` as evidence that the lockfile-only operation was used. That is unreliable when dependencies are shared or already installed.
+
+**Suggestions**
+
+- Make the merged, reviewed lockfile the input to the dependency installation used for subsequent execution.
+- Verify both installed package versions and their successful resolution from the actual execution directory.
+- Define the installation-script rule in terms of newly introduced packages, and inspect the added dependency entries accordingly.
+
+**Risk assessment: MEDIUM.** The dependency choices are reasonable; reproducibility across the main checkout and linked worktrees needs tightening.
+
+## 16-03
+
+**Summary:** This is the most consequential local-storage plan. The proposed transaction boundary is strong, but the draft rule does not implement the approved fit condition, and there are defects in the proposed upgrade proof. The plan also overlooks an existing record-comparison helper.
+
+**Strengths**
+
+- The guarded store additions fit the actual upgrade structure. `app/src/store/db.js:36-77` confines destructive reset behavior to profiles below version 10 and creates stores conditionally.
+- The transaction pattern is appropriate. `app/src/store/repository.js:387-428` demonstrates the necessary combination of queued requests, explicit abort on synchronous failure, and handling outstanding rejected promises.
+- Checking the joined marker inside the same readwrite transaction as the replacement is the right mechanism for serializing competing first-copy attempts.
+- Existing tests already establish a useful preservation baseline at `app/src/store/db.test.js:438-463`.
+
+**Concerns**
+
+- **HIGH — Membership in the version-ID set is insufficient to preserve a draft.** `16-03-PLAN.md:145-149` deliberately postpones fit checking. D-04 requires both presence and a successful fit test. `app/src/domain/draft.js:307-341` checks the version's shape, catalog, draft values and, for amendments, the presence of the amended batch. A retained version can lose the particular batch a draft amends.
+- **HIGH — A stale retained edit can affect other workflows before restoration.** `app/src/domain/firstVersion.js:50-55` treats a fitting edit-shaped draft as an active edit, and `app/src/ui/Shell.jsx:307-315,488-495` uses retained drafts to refuse Import. Leaving cleanup until someone visits the affected version can therefore produce observable incorrect behavior.
+- **MEDIUM — The proposed export equality proof will fail.** `app/src/store/transfer.js:793-807` generates a new `exportedAt` value on each invocation. I confirmed this with two exports of an unchanged in-memory repository: `exportedAt` was the only differing field. Also, `app/src/store/repository.js:554` creates the repository singleton at module evaluation, so an incorrectly ordered fixture import can upgrade the database before the purported pre-upgrade measurement.
+- **MEDIUM — Unknown draft handling needs an explicit guard.** `app/src/domain/draft.js:557-561` throws for unknown kinds. The proposed behavior says malformed drafts should be discarded, which requires checking the kind before calling `draftFamily`, or handling its exception deliberately.
+- **LOW — There is already an exact comparison primitive.** `app/src/domain/firstVersion.js:58-81` exposes `sameRecord`, which ignores object-key order, preserves array order and distinguishes primitive types. A new equality implementation risks unnecessary divergence.
+- **LOW — The `idb` prohibition names the wrong file.** `16-03-PLAN.md:44` names `repository.js`; the actual importer is `app/src/store/db.js:1,86-91`.
+
+**Suggestions**
+
+- Pass the incoming versions, grouped batches and catalog to the pure draft-selection function. Use `draftMatchesVersion`, `draftMatchesCreate` and `draftMatchesEdit` as appropriate.
+- Add fixtures for an amendment whose batch disappeared, a retained version with an incompatible row structure, and malformed draft kinds.
+- Compare normalized exports with a fixed clock or exclude only `exportedAt`. Construct the old profile before loading modules that open the live database.
+- Exercise the failure case on an **unjoined** database, including a failure after draft deletion has been queued. Assert the marker, bases, records and drafts all roll back.
+- Reuse `sameRecord` unless measurement demonstrates a need for a different implementation.
+
+**Risk assessment: HIGH.** This operation permanently replaces local records. The distinction between a draft's target existing and the draft still fitting must be resolved before implementation.
+
+## 16-04
+
+**Summary:** The component's interaction specification is unusually clear, but two mandatory verification claims are incompatible with the existing repository. The raw-control scan needs a narrowly scoped amendment, and the cited board runner currently launches only WebKit.
+
+**Strengths**
+
+- `app/src/ui/library/BarButton.jsx:28-47` already forwards a ref and accessibility attributes, fixes literal `tabIndex={0}`, and prevents caller styling. Reusing it for Tools is appropriate.
+- The proposed disclosure behavior closely matches `.planning/sketches/018-control-library/CONTRACT.md:94-100`, including keyboard order, Search as a link, Import and Export as buttons, and the absence of menu-style arrow keys.
+- The requirements for a controlled open state and removal of the closed list from the DOM give the shell a usable integration contract.
+
+**Concerns**
+
+- **HIGH — The existing scan will reject the proposed row buttons.** `app/src/ui/tabindex-scan.test.js:38-44` enumerates the files permitted to render raw buttons. `rawControlsOutsideShared` at lines 191-193 applies that list, and the real-tree test at lines 495-514 scans all source JSX, including library files. `BarList.jsx` is absent from the list and the plan's modified-file manifest omits the scanner.
+- **MEDIUM — The two-engine acceptance claim is unsupported.** `.planning/phases/13-the-component-library/13-board-check.mjs:98,328-332` imports and launches WebKit only. The command in `16-04-PLAN.md:99` cannot establish Chromium conformance.
+- **MEDIUM — Escape can reach an underlying pen.** `app/src/ui/RecipePage.jsx:301-315` installs a document-level Escape listener that cancels an untouched pen. The existing Places disclosure deliberately intercepts Escape in capture at `app/src/ui/Shell.jsx:345-358,375-376`. The new list needs equivalent protection.
+- **LOW — The focus-return interface is underspecified.** The proposed props at `16-04-PLAN.md:96` omit an explicit Tools-button ref contract, although the shell must later restore focus to that button after closing an Import error panel.
+
+**Suggestions**
+
+- Add only `ui/library/BarList.jsx` to the shared-control allowlist, with a planted failure showing that other library files remain covered.
+- Add a Chromium-capable runner or explicitly assign that proof to a later conformance run that exercises the same component states.
+- Specify propagation handling and test Escape while an untouched recipe pen is underneath the list.
+- Expose the native Tools button's ref and define how the component combines it with its own focus-management ref.
+
+**Risk assessment: HIGH for execution readiness; MEDIUM for the component itself.** The component design is viable, but the specified acceptance commands cannot all pass as written.
+
+## 16-05
+
+**Summary:** The staged-bundle proof is a worthwhile extension of the deploy process. The migration gate, however, currently equates a successful process exit with a completed migration. The installed Wrangler implementation shows that assumption can be false.
+
+**Strengths**
+
+- The staging change addresses a concrete limitation: `app/scripts/deploy.mjs:211-225` currently fetches exactly two files from the gated commit.
+- Running a real dry-run bundle before migration addresses an important failure mode that the existing fake executor cannot exercise. The stage and digest infrastructure already exists at `app/scripts/deploy.mjs:54-73,263-264,338-347`.
+- Extending the existing outside-target classifier is appropriate. `app/scripts/deploy-checks.mjs:81-94` already requires a positive redirect to the configured Access host for a main target.
+
+**Concerns**
+
+- **HIGH — `MIGRATE PASS` can be printed without applying a migration.** `16-05-PLAN.md:106` uses the spawn path and treats exit 0 as proof. `app/scripts/deploy.mjs:49-51` inherits terminal input. The installed Wrangler implementation at `app/node_modules/wrangler/wrangler-dist/cli.js:121398-121404` returns normally when the confirmation is declined. Its noninteractive behavior is different, as shown at lines 35884-35888.
+- **HIGH — A successful migration followed by a failed upload lacks a concrete recovery procedure.** `app/scripts/deploy.mjs:338-361` currently rechecks and then uploads. Introducing a remote schema change between those steps creates a persistent intermediate state. A successful bundle proves resolution, not successful upload or activation.
+- **MEDIUM — Migration failure is not necessarily an all-or-nothing rollback of the entire pending set.** The installed Wrangler documentation at `app/node_modules/wrangler/wrangler-dist/cli.js:121310-121315` explicitly says previous successful migrations remain applied when a later migration fails.
+- **MEDIUM — The dependency tree is outside the stage integrity proof.** `16-05-PLAN.md:104` excludes the linked dependency directory from the digest. `app/scripts/deploy.mjs:350` subsequently invokes a fresh deploy operation. The plan should establish that the final bundle is generated from the same reviewed dependency tree.
+- **MEDIUM — The generic database-command runner is broader than this phase needs.** `16-05-PLAN.md:165-171` proposes a general statement classifier for a handful of provisioning and measurement operations. This unnecessarily increases maintenance and verification scope.
+
+**Suggestions**
+
+- Define deterministic migration invocation behavior and require a postcondition that the expected migration and central data version are present before upload.
+- Add cases for cancellation, zero unapplied migrations, partial migration success, and upload failure after migration success.
+- Document a forward-recovery procedure and the local database compatibility constraints on reverting a build.
+- Restrict the provisioning helper to named operations and the specific readouts required by the phase.
+- Test that the staged tree resolves the exact reviewed dependency versions.
+
+**Risk assessment: HIGH.** The deploy command becomes responsible for persistent remote changes; process exit alone is insufficient evidence that it is safe to upload.
+
+## 16-06
+
+**Summary:** The test-runtime split and version separation fit the existing stack. The immediate blocker is task ordering: the first task attempts to apply migrations through a database binding that the second task creates.
+
+**Strengths**
+
+- Preserving the Node default while adding a separate Worker project respects `app/vitest.config.js:3-9` and the existing per-file DOM test convention.
+- The proposed shape values are accurate: `app/src/store/transfer.js:63` defines 9, `app/src/data/olive-oil.js:14` defines 6, and `app/src/domain/batch.js:21` defines 4.
+- The exact configuration comparison at `app/tests/hosting-repo.test.js:25-45` provides an established mechanism for deliberately extending the approved configuration.
+
+**Concerns**
+
+- **HIGH — Task 1 depends on Task 2's binding.** `16-06-PLAN.md:99` applies migrations to `env.DB`; `app/wrangler.jsonc:1-10` currently contains no D1 binding. The plan's suggestion to create the migration file early does not create the binding. The binding is scheduled at `16-06-PLAN.md:122`.
+- **HIGH — The alternative protocol branch is not executable as specified.** `16-06-PLAN.md:85` allows a data version of 9, while lines 147-151 and the acceptance check require 1. The migration, header tests and later device scenarios depend on a consistent answer.
+- **MEDIUM — The shape pin is a reminder, not a semantic guarantee.** `app/src/domain/newRecipe.js:27,113` maintains another version constant. Its existing test at `app/src/domain/newRecipe.test.js:114` checks parity, but none of these numeric comparisons detects an unversioned change to the actual record structure.
+- **MEDIUM — Cursor uniqueness is an application convention rather than a database invariant.** The proposed ordinary index at `16-06-PLAN.md:122` permits equal sequence numbers for one maker. A copy paged strictly after one sequence value can skip records when that invariant is violated.
+
+**Suggestions**
+
+- Establish the test binding, migration and setup together before the first workerd execution, or run the first smoke test without D1 setup.
+- Specify a deterministic asset fixture for the Worker smoke test so a clean checkout without `dist` remains testable.
+- Establish one data-version branch before this plan begins.
+- Decide whether `(maker_id, seq)` must be unique and enforce or test that decision explicitly.
+- Add a representative record-shape fixture to complement the numeric pin.
+
+**Risk assessment: HIGH for task ordering; MEDIUM for architecture.** The proposed foundation is sound once its initialization sequence is corrected.
+
+## 16-07
+
+**Summary:** The request pipeline is well scoped, but several required tests cannot pass against the proposed implementation. The most important corrections concern the version-refusal contract, the existing Worker route assertions, and the difference between Worker/build version and central-store version.
+
+**Strengths**
+
+- The selected insertion point is correct. `app/worker/index.js:55-65` currently calls the asset binding before the application fallback, so an API branch before that call is necessary.
+- `app/sw/routes.js:10-23` already excludes `api` from app routes, and `app/sw/sw.js:25-31` limits the runtime navigation route to app navigations.
+- The explicit error categories and separate Node and workerd coverage at `16-07-PLAN.md:104-106,121-160` provide a reviewable contract for the client.
+
+**Concerns**
+
+- **HIGH — Version `0` has two contradictory expected outcomes.** `16-07-PLAN.md:104` rejects values not matching `/^[1-9][0-9]*$/` with 400. Line 160 requires `0` to receive 426. Both cannot be true.
+- **HIGH — The whitespace test does not exercise the stated input.** Line 160 expects `" 1"` to fail. I verified with the local Fetch `Headers` implementation that constructing this header normalizes it to `"1"`. A request-level test will not present the original whitespace to the handler.
+- **HIGH — The old route assertions need replacement, not just an additional case.** `app/worker/index.test.js:95-105` currently expects both `/api` and `/api/x` to return 404. The plan adds a 403 expectation for `/api/x` without explicitly changing that existing table.
+- **MEDIUM — Migration-in-progress responses can describe the wrong version.** `16-07-PLAN.md:104` compares the request against the Worker's version before consulting central metadata. During a version-changing deployment that sequence can report the old Worker version as the current central version.
+- **MEDIUM — The no-database-access assertion uses an insufficient proxy.** The proposed test at line 160 checks that no maker row appears. That establishes absence of persisted maker creation, not absence of database operations.
+- **MEDIUM — The first state test becomes obsolete once seeding lands.** `16-07-PLAN.md:106` pins the initial response to sequence and total zero. That expectation cannot survive the approved first-request seeding behavior without an explicit transition.
+
+**Suggestions**
+
+- Write a single table specifying malformed, valid-but-different and centrally unavailable version cases before implementing the handler.
+- Use a genuinely older positive version against a newer test configuration to prove the behind case.
+- Amend the existing API route assertions while retaining the separate `cdn-cgi` and `/apis` cases.
+- Exercise the migration gap explicitly, and ensure the service-unavailable response takes precedence whenever the running Worker cannot safely interpret the central schema.
+- Assert database-operation absence directly in the relevant handler tests.
+
+**Risk assessment: HIGH.** The implementation and test specifications currently disagree about externally observable protocol behavior.
+
+## 16-08
+
+**Summary:** The guarded seed and additive ledger are the correct architectural direction. The plan needs a more precise definition of the one-time write, the repeat path, sequence allocation, and the transition from an unseeded state handler to a seeded one.
+
+**Strengths**
+
+- The proposed source is correct. `app/src/data/seed-recipes.js:74-90` assembles the complete seed and stamps each stored version with its Sheet code.
+- I independently evaluated the seed through `app/src/store/seed.js:36-46`: it produces eight recipes, nineteen versions and twelve batches, matching the plan's 39-record assumption.
+- The concurrency, edited-body preservation and regenerated-file comparisons at `16-08-PLAN.md:138-148` directly exercise the costly D-01 and D-02 decisions.
+- Testing two makers with a changed record is materially stronger than checking record counts alone.
+
+**Concerns**
+
+- **HIGH — The generated seed omits the ledger field used by the researched algorithm.** `16-08-PLAN.md:115` generates `{ tbl, id, body }`; the ledger at line 148 records `addedIn`, but the plan never specifies how it reaches the runtime. `16-RESEARCH.md:369-383` uses that value to select newly introduced records.
+- **HIGH — Repeat requests can still execute maker-creation statements.** `16-07-PLAN.md:104` specifies an insert-then-select maker lookup. `16-08-PLAN.md:140` requires that a repeat request issue no write statement. An ignored insert is still a submitted write statement, even if it changes nothing.
+- **HIGH — The existing state test will become red.** The new seed is required to run before either route answers, while `16-07-PLAN.md:106` requires an initial state of zero records. `worker/api.workers.test.js` is not included in this plan's modified files.
+- **MEDIUM — Later seed sequence allocation is ambiguous.** `16-08-PLAN.md:115,141` says to use each record's position, but also requires that a single newly added record receive the next sequence. Enumerating the entire 40-record seed for a maker already holding 39 does not naturally produce sequence 40.
+- **MEDIUM — The query-budget assumption contradicts the research.** `16-08-PLAN.md:102` suggests chunking above roughly 45 records, whereas `16-RESEARCH.md:166` says a batch counts as one query for this particular limit. Premature chunking could weaken the atomic-write guarantee.
+
+**Suggestions**
+
+- Generate `addedIn` from the committed ledger and make the generator reject missing or inconsistent ledger entries.
+- Define the fast path as reading the maker first and issuing no writes when its seed revision is current.
+- Specify whether maker creation is part of the guarded transaction or how an interrupted maker-only creation is safely retried.
+- Update the state test in this plan to expect the seeded result, including a fresh sequence read.
+- Test upgrades from seed revision 1 to 2 and directly from an empty maker to 2, with concurrent requests and the same expected sequence invariants.
+
+**Risk assessment: HIGH.** The fixed IDs and seed source are proven; the durable revision and ordering behavior remains underspecified.
+
+## 16-09
+
+**Summary:** This plan contains the largest data-integrity gap in the phase. The proposed validator establishes that individual records have acceptable shapes, but it does not establish that the incoming copy is complete, internally consistent or safe to use as a replacement.
+
+**Strengths**
+
+- Centralizing network access is consistent with the existing source gate at `app/tests/hosting-repo.test.js:48-51,85-86,114-117`.
+- `app/src/store/catalog.js:11-19` already provides a repository-only read of all five reference tables required by the proposed validator.
+- The explicit separation between downloading, validating and committing is correct. `app/src/store/repository.js:387-428` provides a suitable transaction model.
+- The shared written API contract is a useful mechanism for reducing differences between the fake and the real Worker.
+
+**Concerns**
+
+- **HIGH — `validateStoreFile` does not establish a valid replacement.** `app/src/store/transfer.js:672-675,686-735` explicitly excludes checks that require repository knowledge. Parent and recipe resolution happen at lines 835-872, Sheet-code checks at 874-881, and catalog checks at 883-908. The proposed flow at `16-09-PLAN.md:107` invokes only the first validator.
+
+  I ran the actual validator against JSON-round-tripped seed data. The following all returned `{ ok: true, errors: [] }`:
+
+  | Input | Result |
+  |---|---|
+  | Complete 39-record seed | Accepted |
+  | Seed with one recipe removed | Accepted |
+  | Seed with one batch removed | Accepted |
+  | Two versions sharing a Sheet code | Accepted |
+  | Duplicate version record | Accepted |
+  | Empty recipes, versions and batches | Accepted |
+
+  These are reasonable outcomes for some partial import files. They are not sufficient evidence for a destructive first-copy replacement.
+
+- **HIGH — The paging loop lacks completeness and progress invariants.** `16-09-PLAN.md:107,130-135` requires a matching data version and successful parsing but does not require a constant total, strictly advancing cursor, unique record keys, matching envelope/body IDs or a final received count equal to the advertised total. A prematurely terminated successful response could therefore become the device's entire copy.
+- **HIGH — The promised two-device test is actually a two-tab test.** `app/src/store/repository.js:68-86` always calls `openStore` without a database name, and `app/src/store/db.js:90-91` always opens `DB_NAME`. I confirmed with `fake-indexeddb` that a record saved through one repository is visible through a separately created repository. `16-09-PLAN.md:132` correctly describes a same-database race, but it does not provide the separate-device rung of the test ladder.
+- **MEDIUM — The second-page failure case has no reachable second page with the default fixture.** The client requests 200 records and the seed has 39. The fake needs an explicit server page-size cap or a larger valid fixture.
+- **MEDIUM — Post-commit failures are not clearly distinguished from pre-commit failures.** A service-worker readiness rejection or timeout after `applyFirstCopy` cannot truthfully lead to “Nothing was changed on this device.”
+- **MEDIUM — The rewritten network scan may miss the actual call form.** The plan injects `fetchFn`, while `app/tests/hosting-repo.test.js:49-51` recognizes literal `fetch(` calls. The behavior of the production call site needs direct verification.
+
+**Suggestions**
+
+- Add a pure full-copy validator that checks the incoming records against **each other**, without resolving missing links against the outgoing local database.
+- Enforce page and envelope invariants before opening the replacement transaction. Reject incomplete copies, duplicate keys, non-progressing cursors and inconsistent totals.
+- Add an explicit test fixture for two independent device stores, alongside the same-database two-tab test.
+- Give the fake a controllable page size and assert that the expected page requests actually occurred.
+- Define a point of no return: after the transaction commits, offline readiness may affect the Ready wording, but must never produce the unchanged-device failure message.
+
+**Risk assessment: HIGH — release blocker.** The current validation proposal can authorize an incomplete replacement. Atomicity prevents half a transaction from landing; it does not make an incomplete input correct.
+
+## 16-10
+
+**Summary:** The shell-level first-copy gate fits the existing route hierarchy, but its interaction with navigation, developer workflows and the scratch Worker configuration is incomplete. These are observable behavior problems, not merely implementation details.
+
+**Strengths**
+
+- `app/src/main.jsx:28-49` already starts the service-worker lifecycle before asynchronous store initialization. That is a good place to begin coordinating first-copy readiness.
+- All current routes nest beneath `Shell` at `app/src/router.jsx:144-177`. Replacing the outlet is therefore capable of withholding recipe and editor pages during first copy.
+- `app/src/ui/library/StatePanel.jsx:13-22` supplies the title ref, optional count and actions required by the board without introducing another panel abstraction.
+- The proposed modification to the earlier board tool addresses a real dependency: `.planning/phases/13-the-component-library/13-board-check.mjs:344-374` waits for the components page in every fresh browser context.
+
+**Concerns**
+
+- **HIGH — The policy link is effectively unreachable while the first-copy gate is active.** `16-10-PLAN.md:29,108` withholds the outlet at every address. `app/src/ui/library/TextLink.jsx:54-56` navigates through React Router, and `/privacy` is itself an outlet child at `app/src/router.jsx:174-175`. Following the link can therefore show the same first-copy panel again.
+- **HIGH — The reduced bar retains a button whose controlled element is removed.** `app/src/ui/Shell.jsx:595-603` renders Places with `aria-controls="places"`. Its keyboard handler at lines 351-376 expects the navigation element at lines 683-702 to exist. Removing the rail while keeping the interactive trigger creates a broken disclosure and can leave the main area inert.
+- **HIGH — The dev configuration's asset path is wrong if copied literally.** Production uses `./dist` in `app/wrangler.jsonc:9`. The proposed configuration lives inside `worker-dev/`, while `.planning/phases/15-sprinkles-opens-with-no-connection/15-offline-walk.mjs:136-143` places `dist` at the scratch site's root. The relative asset path must reflect the config's directory.
+- **MEDIUM — Standard development loses its usable entry path.** `app/package.json:7` starts plain Vite; `app/vite.config.js:6-39` has no API proxy. A newly opened development profile will therefore lack the Worker responses required by this gate.
+- **MEDIUM — The existing import-guard cache can become stale after replacement.** `app/src/ui/Shell.jsx:307-334` reads drafts on route or location-state changes, not when first copy commits. A draft deleted by replacement can leave a stale Import refusal if Start remains at the same location.
+- **MEDIUM — “Nothing changed” needs a precise boundary.** `app/src/store/seed.js:36-46` writes local reference and seed records before the proposed first-copy run. A fresh profile is therefore not unchanged from pre-boot if the subsequent network operation fails.
+
+**Suggestions**
+
+- Define and test a policy-reading path during Working and Stopped that preserves the opening address and returns to the existing first-copy run.
+- Resolve the Places behavior against the board before coding. Do not retain a functional-looking disclosure with no target.
+- Set the dev assets location relative to `worker-dev/wrangler.jsonc`, and prove the built assets and API work from a clean scratch site.
+- Provide a documented local development command that serves the API alongside the development workflow.
+- Refresh shell draft state after a successful replacement and define the unchanged-device assertion relative to the pre-copy transaction state.
+
+**Risk assessment: HIGH.** The first-copy gate affects every route on every fresh profile, and currently has no complete navigation contract.
+
+## 16-11
+
+**Summary:** The Update-needed experience is appropriately scoped, but the proposed refresh mechanism cannot deliver the waiting count after ordinary saves. The status provider also needs an explicit mount point and one shared Update action.
+
+**Strengths**
+
+- The status component already supports the required state and current-page behavior at `app/src/ui/library/BarStatusItem.jsx:23-39`.
+- `app/src/ui/library/StateBlock.jsx:20-34` supports exactly one action and the proposed mark, lead and detail.
+- Reading the actual exported Blob in the test is a meaningful proof. `app/src/ui/Shell.jsx:424-435` constructs the JSON download directly from the repository.
+- The `/this-device` route can be added without changing the Places list, consistent with the existing standalone `/privacy` and `/components` routes at `app/src/router.jsx:171-175`.
+
+**Concerns**
+
+- **HIGH — `storeRevision` does not change after ordinary saves.** `16-11-PLAN.md:98` refreshes the waiting count when the store revision changes. `app/src/ui/Shell.jsx:255,512-516,575-576` increments that revision only after a successful Import. Ordinary saves go through `app/src/ui/RecipePage.jsx:436`, `app/src/ui/useVersionPen.js:215`, `app/src/ui/useBatchRecording.js:451,480` and `app/src/ui/CreationPage.jsx:780`. Those paths do not update the shell revision.
+- **HIGH — The provider is described but never explicitly mounted.** `16-11-PLAN.md:98` creates `DeviceStateProvider` and consumes it in the shell. The existing tree at `app/src/main.jsx:62-67` and `app/src/router.jsx:180-182` does not contain it. Its mount point must be above both the consuming shell and routed page, or the provider must wrap a child shell component.
+- **MEDIUM — Multiple `useNewBuild()` calls do not share all UI state.** `app/src/ui/useNewBuild.js:13-29` shares the external offer snapshot but owns `busy` and `refused` in each hook instance. `app/src/ui/Shell.jsx:468-471` additionally routes a failed press through the page notice. Calling `take` directly from the page can give different behavior from the bar.
+- **MEDIUM — A transient check result loses previously known information.** `16-11-PLAN.md:98,122-125` treats every non-426 result as unknown. A reload without connectivity after discovering a version mismatch can therefore remove the Update-needed indication.
+- **MEDIUM — The conformance setup does not produce an offered build by itself.** Restarting the server with `DEV_DATA_VERSION=2` changes the API response, but `app/src/offline/newBuild.js:98-125` depends on a genuinely waiting or newly controlling service worker. Changing an environment variable alone does not create one.
+
+**Suggestions**
+
+- Add a repository-level notification after committed record mutations, or an equivalent explicit save-completion event. Keep draft-only writes out of the waiting count.
+- Test a same-route recipe save, a version creation, a batch save, an import and a failed save. Verify that the count reflects records, not button presses.
+- Specify the provider mount and share the shell's Update state and action with the routed page.
+- Use an actual second build for the offered-Update conformance cases, independently of the simulated data-version mismatch.
+
+**Risk assessment: HIGH.** D-08 and the approved Save-while-behind experience will not work reliably with the proposed revision dependency.
+
+## 16-12
+
+**Summary:** The responsive Tools change is justified by the approved design, and the breakpoint coverage is strong. The plan nevertheless conflicts with existing shell tests and underspecifies how the new Import entry preserves existing behavior.
+
+**Strengths**
+
+- The proposed media-query hook follows a proven mechanism in `app/src/ui/useBelowDesktop.js:39-51`, including server-rendering safety and listener cleanup.
+- The widths in `16-12-PLAN.md:143` cover the actual transition boundaries documented in `.planning/sketches/021-sync-in-the-bar/README.md:108-121`.
+- Preserving the hidden file input outside the disclosure agrees with the current implementation in `app/src/ui/Shell.jsx:647-655` and the approved contract at `.planning/sketches/018-control-library/CONTRACT.md:98-99`.
+
+**Concerns**
+
+- **HIGH — Existing mandated tests directly contradict the new UI.** `app/src/ui/Shell.flyout.test.jsx:332-334` expects separate Import and Export buttons at 1024. Lines 425-432 expect focus to return to the header Import button at the same width. The mock evaluates arbitrary max-width queries at lines 35-40, so the new breakpoint will genuinely activate. This test file is absent from the plan's modified-file list.
+- **HIGH — The existing Import checks must remain on the new path.** `app/src/ui/Shell.jsx:483-506` handles open pens, kept creation and edit drafts, pending draft reads, and the edit route before opening the chooser. `16-12-PLAN.md:90` describes opening the hidden input, but does not explicitly require reuse of `chooseImportFile`.
+- **MEDIUM — Focus restoration needs to account for the new opener.** `app/src/ui/Shell.jsx:388-391` currently chooses only between the Import button and More. Neither is the Tools button at 1024.
+- **MEDIUM — The phone-width hiding rule does not cover the new status component.** `app/src/styles/shell.css:1297-1303` hides direct `.shell__place` children. The library status link uses `.sc-status`, and the proposed Tools component has a wrapper. Their omission below 724 must be explicit.
+- **LOW — Existing help text becomes inaccurate at the affected widths.** `app/src/ui/PrivacyPage.jsx:48-52` directs iPad users to tap Import and Export directly in the bar, and `PrivacyPage.test.jsx:387-393` pins those words.
+
+**Suggestions**
+
+- Amend `Shell.flyout.test.jsx` deliberately, preserving its phone-width and error-panel coverage.
+- Wire the list's Import row through the existing synchronous `chooseImportFile` function and test every existing refusal from Tools.
+- Make focus restoration select Import, Tools or More according to the active layout, including resize while the error panel is open.
+- Explicitly omit the new status and disclosure controls below 724.
+- Route the now-inaccurate iPad instructions for an approved wording correction.
+
+**Risk assessment: HIGH for execution readiness; MEDIUM for shipped behavior once corrected.** The existing suite cannot pass unchanged, and the Import guard is important to the app's draft-preservation guarantees.
+
+## 16-13
+
+**Summary:** A real WebKit migration walk is the correct high-value integration proof. The proposed old-build transition, however, does not account for the existing service worker's deliberate waiting behavior. The written update pattern also needs more precise failure semantics.
+
+**Strengths**
+
+- The previous walk already provides a real server-stop mechanism at `.planning/phases/15-sprinkles-opens-with-no-connection/15-offline-walk.mjs:175-185`, including verification that the port no longer accepts connections.
+- The previous walk dynamically enumerates routes at lines 210 and 505-515, then compares online and offline outcomes at lines 538-555. This is an excellent reusable foundation for the “every route” claim.
+- Building the older application separately is appropriate because `app/src/store/db.js:90-94` opens the database at an explicit version, making downgrade and migration behavior relevant.
+- The proposed change classification is consistent with `.planning/REQUIREMENTS.md:36`.
+
+**Concerns**
+
+- **HIGH — Reloading after replacing the server does not guarantee the new build runs.** `16-13-PLAN.md:106` says to replace the server and reload. `app/sw/sw.js:7-10,33-35` deliberately avoids automatic takeover. `app/src/offline/newBuild.js:98-125` implements explicit update acceptance. An installed build A may keep serving its cached app after build B is available.
+- **HIGH — The walk needs to distinguish upgrade preservation from intentional replacement.** `16-13-PLAN.md:106` inspects the final DB 11 state, where the old device-only recipe is supposed to be gone. Without an observation between upgrade and replacement, a destructive upgrade could produce the same final result.
+- **MEDIUM — The second-identity proof is too weak at the browser rung.** Both identities start with identical fixed records. Counting 39 rows and checking that the first maker's count remains unchanged does not establish which record bodies the second browser received. `app/src/data/seed-recipes.js:87-90` explains why the two seed sets are identical.
+- **MEDIUM — The proposed update pattern overstates rollback.** `16-13-PLAN.md:129` says a failed migration leaves the copy as it was. Wrangler's installed documentation at `app/node_modules/wrangler/wrangler-dist/cli.js:121314-121315` distinguishes rollback of the failing migration from earlier successful migrations.
+- **MEDIUM — Device migration failure needs a visible proof.** `app/src/main.jsx:46-51` currently gives a generic opening failure. An aborted-upgrade database test alone does not establish the requirement that the app tells the maker their copy was preserved.
+
+**Suggestions**
+
+- Extend the existing genuine-build Update walk, verify the new build marker, and explicitly accept the offer.
+- Hold the first-copy response after database opening. Inspect the old records and drafts at DB 11, then release the response and verify intentional replacement.
+- Add a distinctive first-maker record or edited body to the local fixture and assert its absence from the second device.
+- Document multi-migration behavior, interrupted device lifts and recovery after successful migration but failed Worker upload.
+- Reuse the dynamic route enumeration instead of maintaining a second handpicked route list.
+
+**Risk assessment: HIGH.** This is the phase's strongest possible proof of preservation, but its present transition can run the wrong build or fail to distinguish two very different causes of data removal.
+
+## 16-14
+
+**Summary:** The human checkpoints correctly recognize the irreversible effect of first sign-in. The provisioning and export evidence needs strengthening before it can reliably authorize that effect.
+
+**Strengths**
+
+- `16-14-PLAN.md:88,107-130` places provisioning after approval and gives Export an explicit blocking checkpoint.
+- The existing hosting test's exact configuration comparison at `app/tests/hosting-repo.test.js:38-45,89-98` is a useful safeguard against accidental configuration changes.
+- Deferring schema application to the deploy process keeps the deployment order visible and reviewable.
+
+**Concerns**
+
+- **HIGH — An existing database is accepted by name alone.** `16-14-PLAN.md:130` permits binding an already existing database called `sprinkles`. The phase requires a fresh seed-backed central store. A matching name does not establish that it is empty, belongs to this phase's provisioning effort, or is suitable for its first migration.
+- **HIGH — The export instructions promise the wrong filename.** `16-14-PLAN.md:90` says to expect a file named for today. `app/src/ui/Shell.jsx:428-430` always chooses `sprinkles-store.json`. Multiple exports can therefore be confusing or overwritten in the maker's chosen destination.
+- **HIGH — The export gate does not account for separate storage contexts or drafts.** `app/src/ui/PrivacyPage.jsx:48-55` explicitly identifies the Home Screen installation and Safari tab as separate copies. `app/src/store/repository.js:430-434` and `app/src/store/db.js:58-62` establish that drafts are not exported. A device-level confirmation alone does not establish that every important copy has been preserved.
+- **MEDIUM — The phone-width instruction may be impossible.** `app/src/styles/shell.css:1297-1303` removes the Export control below 724, and `app/src/ui/Shell.jsx:760-765` confirms that it is absent from More. The export checklist must distinguish a device with data from one whose UI cannot produce an export.
+- **MEDIUM — The approved Export answer is not explicitly written to the record.** `16-14-PLAN.md:110-130` receives the answer, but Task 3's recording instructions enumerate provisioning values and omit the export row's resolution and date. The subsequent deployment checkpoint expects that evidence.
+
+**Suggestions**
+
+- Reuse an existing database only when prior provisioning evidence identifies it and its expected state is confirmed. Otherwise stop for resolution.
+- Correct the filename and have Mark distinguish saved files by device and storage context.
+- Identify Safari and Home Screen copies separately, and surface the existing exclusion of kept drafts in the pre-deploy checklist.
+- Record the export row ID, resolved timestamp and outcome in `16-RECORD.md`; define an explicit disposition for any context that cannot be exported.
+- Distinguish inability to inspect the account from confirmed absence of the required provisioning capability.
+
+**Risk assessment: HIGH — release blocker.** A mistaken assumption here can cause the first deployed build to replace records that Mark reasonably believes he has already backed up.
+
+## 16-15
+
+**Summary:** A single phase-wide verification command is a good delivery mechanism. Its proposed result is currently stronger than the evidence it gathers, particularly for hosted API verification, production measurements, and the live upgrade experience.
+
+**Strengths**
+
+- The existing phase runner at `.planning/phases/15-sprinkles-opens-with-no-connection/15-check.sh:83-111` establishes a good precedent for requiring both successful executions and explicit PASS evidence.
+- The LAN sequence at `16-15-PLAN.md:72,90-94` correctly recognizes that a device must join before it can demonstrate the joined-but-behind state.
+- Requiring one origin and port for the two LAN runs is appropriate because the browser's local copy is origin-specific.
+- Recording the central schema version after deployment is meaningful operational evidence.
+
+**Concerns**
+
+- **HIGH — The inside-login check does not establish roadmap criterion 4.** `.planning/ROADMAP.md:292` calls for scripted evidence from outside and inside the login. `16-15-PLAN.md:92` instead asks Mark to visit `/api/state` manually and expect a data-version error. That demonstrates that an authenticated request reached the version check. The outside check at `app/scripts/deploy-checks.mjs:91-94` demonstrates the Access redirect. Neither result independently establishes a Worker refusal of an unverifiable sign-in in the hosted environment.
+- **HIGH — The first hosted acceptance rows omit the existing-build transition.** `app/sw/sw.js:7-10` and `app/src/offline/newBuild.js:98-125` establish that previously visited devices can remain on the old build until Update is accepted. The rows at `16-15-PLAN.md:92` assume that opening the address immediately starts first copy.
+- **HIGH — The phase can finish while key hosted evidence is outstanding.** `16-15-PLAN.md:124,135` resumes on deploy lines, then records A1, A3 and A5 as open. That is a valid UAT handoff, but it cannot itself establish all five roadmap success criteria.
+- **MEDIUM — A1 has no actual measurement row.** `16-15-PLAN.md:92` lists seven device and operational rows, none measuring repeated seed-write accounting. The two queries at line 135 read the data version and maker count. Neither measures rows written on a repeat request.
+- **MEDIUM — A5's median CPU figure is insufficient.** `16-RESEARCH.md:618` is specifically concerned about verification plus a roughly 255 KB first-copy response. A general Worker median can be dominated by inexpensive static-asset requests.
+- **MEDIUM — The all-checks runner drops relevant earlier checks.** `15-check.sh:89-105` runs the `--pens` walk, policy conformance and additional library board specifications. The proposed list at `16-15-PLAN.md:88` omits those even though this phase changes boot, Update, the shell and shared layouts.
+- **MEDIUM — The record assertions are largely existence checks.** `16-15-PLAN.md:120` verifies that the inside-check row exists in the file, not that it ran or reached its expected outcome.
+
+**Suggestions**
+
+- Define separate completion states for local verification, successful deployment, and hosted/device acceptance.
+- Specify the evidence accepted for each part of criterion 4. Keep the distinction between Access, the deployed authenticated path and the local Worker refusal tests explicit; resolve any remaining difference from the roadmap wording before claiming completion.
+- Add a hosted upgrade step from the currently installed Phase 15 build.
+- Assign the seed accounting and first-copy CPU measurements explicit collection steps and success criteria, or identify them as deferred operational measurements without claiming they were established.
+- Restore the relevant earlier regression checks and require actual PASS evidence from each.
+- Treat a failed hosted first copy or post-migration upload as a defined recovery state rather than an ordinary failed checklist item.
+
+**Risk assessment: HIGH — release blocker.** The proposed PASS line is useful for automated readiness, but it cannot currently support the full production acceptance claim.
+
+## 16-16
+
+**Summary:** The undated Reading layout is a straightforward, low-risk extension. The status item's second phrase needs a more careful accessibility and layout implementation, because the existing item is a flex container and the approved decision explicitly names the destination.
+
+**Strengths**
+
+- `app/src/ui/library/ReadingLayout.jsx:14-23` has one unconditional date paragraph, making the proposed undated variant a small, localized change.
+- `app/src/ui/library/ReadingLayout.css:14-23` already separates title and date spacing, so an undated modifier can preserve the dated layout.
+- `app/src/ui/library/BarStatusItem.jsx:26-39` forwards ordinary link attributes and already supplies `aria-current`; the existing component can support the required semantics.
+
+**Concerns**
+
+- **MEDIUM — The accessible-name assumption conflicts with an explicit approved decision.** `16-16-PLAN.md:78` opts to omit “This device” because it is missing from the board markup. `.planning/sketches/021-sync-in-the-bar/README.md:55,108` explicitly states that the link's name includes the page name and both phrases. The visual mockup's omission is not sufficient reason to drop that approved behavior.
+- **MEDIUM — The proposed span can change the spacing being measured.** `app/src/ui/library/BarStatusItem.css:12-17` uses `inline-flex` and a gap. Placing the first phrase directly beside a separate second-phrase span creates another flex item and therefore another gap. The existing compound specimens in `app/src/ui/ComponentsActions.jsx:282-292` pass one text string.
+- **MEDIUM — The library inventory does not exercise the new prop.** The output list at `16-16-PLAN.md:8-15` includes `ComponentsPieces.jsx` but not `ComponentsActions.jsx`, where the status specimens actually live. Existing compound-word specimens can remain visually correct while the new `second` implementation is unused.
+- **MEDIUM — The board test cannot establish both engine claims.** `13-board-check.mjs:98,329` loads and launches only WebKit.
+- **LOW — An unchanged consumer file is not proof of unchanged rendering.** `16-16-PLAN.md:104` uses a diff of `PrivacyPage.jsx` as evidence that shared Reading layout changes did not affect it. `app/src/ui/PrivacyPage.jsx:100-108` imports the changed layout and supplies a date.
+
+**Suggestions**
+
+- Follow the approved accessible-name wording and test the computed accessible name at both sides of the 983 breakpoint.
+- Keep both phrases inside one text wrapper so the icon-to-text gap does not become a phrase-to-phrase gap.
+- Add an actual second-phrase specimen to the actions inventory.
+- Verify the dated consumer through visual conformance, alongside the new undated state.
+
+**Risk assessment: MEDIUM.** The change is localized, but the proposed markup and spoken-name choices can produce a mismatch with the approved design.
+
+## 16-17
+
+**Summary:** The failure, retry and offline-readiness states are necessary and largely well specified. The remaining gaps concern what happens after the copy commits, whether the failure fixture really reaches its second page, and how the panel cooperates with the shell's existing Update and announcement machinery.
+
+**Strengths**
+
+- The board has a clear behavioral contract at `.planning/sketches/021-sync-in-the-bar/getting-your-copy.html:1303`: no count until records arrive, a full replacement, distinct failure and update states, and no announcement for every progress increment.
+- `app/src/ui/library/StatePanel.jsx:13-22` already omits the count element when absent and exposes the heading ref necessary for focus changes.
+- The D-10 variant and explicit tests at `16-17-PLAN.md:110-120` correctly distinguish having a local copy from having an offline-capable application.
+- Testing two tabs and retry rather than only the successful single-tab flow is appropriate.
+
+**Concerns**
+
+- **HIGH — The required stopped-and-retry test may never reach page two.** `16-17-PLAN.md:87` expects a second-page failure, while the client definition at `16-09-PLAN.md:107` requests 200 records against the current 39-record seed. Without an explicit fixture configuration, the first request finishes the whole copy.
+- **HIGH — The policy action conflicts with the outlet gate.** `16-17-PLAN.md:114` explicitly requires the panel to replace `/privacy` as well, while the Working and Stopped states offer a policy link. `app/src/ui/library/TextLink.jsx:54-56` implements normal router navigation. Test the link's destination, not merely its presence.
+- **MEDIUM — The panel's Update press needs to share busy and refusal behavior with the bar.** The board at `getting-your-copy.html:1303` says either offer reads “Updating” when pressed. `app/src/ui/useNewBuild.js:14-29` stores busy and refusal state locally in the hook instance, and `app/src/ui/Shell.jsx:468-471` supplies the existing refusal notice.
+- **MEDIUM — The polite region already has an owner.** `app/src/ui/Shell.jsx:581-592` uses the existing region for “Update ready.” A first-copy announcement arriving simultaneously with a build offer can overwrite or repeat the message unless precedence is defined.
+- **MEDIUM — The commit/readiness boundary needs a failure test.** `16-09-PLAN.md:90,134` provides a bounded readiness wait, but `16-17-PLAN.md:87-120` does not require a case where readiness fails or stalls after the database transaction has succeeded.
+- **MEDIUM — Reload between commit and Start is not covered.** `16-10-PLAN.md:108` considers an existing sync-state row sufficient to mount the normal app. The row is committed before Ready is displayed. A reload in that interval can skip the promised clear end entirely.
+
+**Suggestions**
+
+- Use a bounded-page fixture and verify request counts before asserting the retry flow.
+- Test successful policy navigation during Working and Stopped, followed by return to the ongoing copy.
+- Share the shell's Update controller and define live-region precedence for simultaneous state changes.
+- Add a matrix covering readiness resolution, rejection, timeout, reload before Start and a second tab that completes first.
+- Ensure that once replacement commits, no subsequent readiness failure results in “Nothing was changed on this device.”
+
+**Risk assessment: HIGH.** The individual states are sensible, but several transitions can contradict what is actually stored or what the maker is told.
+
+---
+
+## Cross-plan assessment
+
+**Recommendation: REVISE BEFORE EXECUTION.**
+
+All **17 of 17 plans** were reviewed against the repository at `348bb83b`. The application source has no differences from the plans' `38c7c158` baseline. I also ran focused, read-only Node checks using the actual seed, store validator, Fetch headers and in-memory IndexedDB. The proposed Phase 16 implementation does not yet exist, so these findings distinguish verified current behavior from defects in the proposed execution contracts. No files were changed and no remote operations were performed.
+
+The architectural direction is coherent: a central store behind a Worker, a local full copy, a single atomic replacement and an independently versioned record format. The primary risk is that the plans give several mechanisms more credit than their actual behavior warrants.
+
+### 1. Requirement coverage
+
+| Requirement | Assessment | Remaining gap |
+|---|---|---|
+| STORE-02 | Partial | Seed revision metadata, repeat-write behavior and first-state expectations disagree. |
+| STORE-03 | Partial | Central non-deletion is addressed, but incomplete first-copy input can still cause unintended local removal. |
+| STORE-04 | Partial | Version refusal cases conflict; ordinary saves cannot refresh the proposed waiting count. |
+| STORE-06 | Partial | Upgrade proof, migration completion and recovery semantics need correction. |
+| SIGN-02 | Partial | Local verification is planned; the hosted evidence does not establish the full stated criterion. |
+| SIGN-03 | Substantially covered | Strengthen browser-level isolation evidence using distinguishable records. |
+| SYNC-01 | Partial | Commit-to-Ready transitions, policy navigation and the existing-build upgrade remain unresolved. |
+| SYNC-02 | Partial | Atomic replacement is well designed, but completeness and draft compatibility checks are insufficient. |
+| POLICY-03 | Substantially covered | Remove the conflicting version choice and reconcile current-tense documentation. |
+
+All nine requirements have implementation work assigned. None is completely omitted. The concern is **adequacy of proof and consistency of the planned mechanisms**, rather than missing requirement IDs.
+
+### 2. Priority corrections
+
+| Priority | Correction | Plans | Why it matters |
+|---|---|---|---|
+| **P0** | Validate a complete, self-contained copy before clearing local records | 03, 09 | Prevents a valid-looking partial response from replacing the maker's data. |
+| **P0** | Apply the actual draft-fit rules during replacement | 03, 09 | Implements D-04 and prevents stale drafts from obstructing normal work. |
+| **P0** | Make the migration gate verify the resulting schema before upload | 05, 15 | Prevents a cancelled or incomplete migration from being reported as successful. |
+| **P0** | Make the export checkpoint accurate and storage-context aware | 14, 15 | Protects the only pre-replacement copies of existing work. |
+| **P0** | Exercise the real installed-build upgrade and define recovery | 13, 15 | Ensures the application actually reaches the intended build and preserves old-shape data until replacement. |
+| **P1** | Reconcile the version contract and remove the conflicting alternative | 01, 06, 07, 09 | Establishes one executable protocol. |
+| **P1** | Complete the seed ledger, sequence and repeat-write contract | 07, 08 | Establishes safe additive seeding. |
+| **P1** | Add a working post-save notification for the waiting count | 03, 11 | Makes the approved Update-needed experience work after real saves. |
+| **P1** | Resolve policy navigation, Places behavior and shared Update state | 10, 11, 17 | Prevents the first-copy gate from trapping the maker or giving inconsistent feedback. |
+| **P1** | Correct the existing test and browser-runner assumptions | 04, 06, 07, 12, 16 | Removes known execution blockers and false coverage claims. |
+| **P2** | Tighten dependency reproducibility and documentation consistency | 01, 02, 13 | Reduces maintenance and execution ambiguity. |
+
+### 3. Dependency and wave ordering
+
+The declared dependency graph is broadly reasonable, but I would make five changes before execution.
+
+| Current arrangement | Recommended adjustment |
+|---|---|
+| Six independent Wave 1 plans | Run the D16 drafting task first as required by `16-CONTEXT.md:59-63`, then permit independent local work while approval is outstanding. |
+| Board runners assumed to support Chromium | Introduce one explicit owner for the shared runner enhancement before either library plan claims two-engine acceptance. |
+| Worker test configuration before D1 binding | Make the binding, minimal migration and workerd setup one executable increment. |
+| Independent Worker and client protocol implementations in Wave 3 | Establish the written protocol first, including version semantics, page completeness and error precedence. Have both implementations consume that agreement. |
+| Deployment immediately followed by an open-ended UAT handoff | Separate deploy readiness, live operational verification, and completed maker acceptance as distinct outcomes. |
+
+There is also an operational issue with parallelism: both library plans build and run browser checks in Wave 1, and both UI plans do so in Wave 6. Their scratch outputs are distinct, which is good. Any shared browser-runner changes need a single owner, and dependency installation in the main checkout should not overlap builds relying on that same dependency tree.
+
+### 4. Minimum additional acceptance cases
+
+The following cases would provide more confidence than additional source-string checks.
+
+| Scenario | Required outcome |
+|---|---|
+| Final page contains fewer records than the advertised total | Replacement refused; old records, drafts and bases unchanged. |
+| Duplicate version ID or duplicate Sheet code | Replacement refused before the transaction. |
+| Missing recipe, parent version or referenced batch | Replacement refuses an internally inconsistent copy. |
+| Amendment's version survives but its batch disappears | Draft removed according to the approved fit rule. |
+| Two independent device stores and two tabs on one store | Independent devices each join; competing tabs apply exactly once. |
+| Service-worker readiness rejects after commit | Local copy remains usable; no false unchanged-device message. |
+| Reload after commit but before Ready or Start | Clear, deterministic continuation without repeating replacement. |
+| Previously installed Phase 15 build receives Phase 16 | Real Update path runs; DB 10 records survive upgrade until the copy is deliberately applied. |
+| Record saved while behind without a route change | Waiting count refreshes from the committed record. |
+| Migration cancelled or incomplete | No Worker upload; no migration-success claim. |
+| Migration succeeds but upload fails | Recorded, recoverable intermediate state. |
+| Existing database discovered during provisioning | No unverified adoption of existing contents. |
+| Policy link selected before first copy completes | Policy opens and the copy workflow remains recoverable. |
+| Hosted acceptance after deployment | Recorded outcomes distinguish the Access gate, deployed API behavior and actual device usability. |
+
+### 5. Scope and maintainability
+
+There is no need to bring Phase 17's sending, clash resolution or full sync-status interface forward to fix these issues.
+
+Several simplifications would improve the current plans:
+
+- Reuse `sameRecord` rather than introducing a second canonical equality implementation.
+- Reuse the route enumeration and genuine-build transition from the Phase 15 walk.
+- Establish one protocol fixture and one browser-conformance runner capability instead of repeating assumptions across plans.
+- Prefer behavioral assertions for preservation, cold-start operation and failed deployment over counts of matching source strings.
+- Keep production measurements explicitly assigned to the phase that will collect them.
+
+The plans contain a considerable amount of procedural detail. Some of that is justified by the cost of an irreversible storage transition, but it also creates maintenance overhead. Several of the identified contradictions occur because the same rule is independently specified in multiple plans.
+
+## Overall risk assessment: HIGH
+
+I would retain the proposed architecture and the majority of the wave structure, but require a focused revision pass before execution.
+
+The most important distinction is between **an atomic replacement and a correct replacement**. The repository already provides a credible mechanism for making a storage transaction all-or-nothing. It does not currently provide the proposed guarantee that all the records received from the central store constitute a complete and coherent replacement. The direct validator experiments demonstrate that gap.
+
+The other material weakness is the release proof: a successful bundle, a zero migration exit status and an outside-login redirect are each useful evidence, but they establish different things. The phase needs explicit evidence that the intended schema is active, the intended build is running, and the maker can actually complete the first-copy journey.
+
+**The acceptance question I would use before authorizing the first deploy is this:** If the central store returns an incomplete but individually valid set of records, can the implementation prove that Mark's existing copy will remain intact?
+
+Under the current plans, the answer is **no**.
+
+
+---
+
+## Claude Review (claude-fable)
+
+# Phase 16 plan review (Fable)
+
+Reviewer: Claude Fable 5.2, independent lane. Date: 2026-12-13. Repository at `348bb83b` (clean tree).
+
+How this was done. I read the whole task file, then checked the plans' claims against the repository with read-only commands and two small probes kept outside the repo (`/private/tmp/claude-501/s/890711166224/scratchpad/fable-probe/`). The probes ran the real seed data through `validateStoreFile` and counted words in the seed text. Paths below are relative to the repository root. "Task file :N" means line N of the review prompt, where the plan or research text stands.
+
+What I could not check is listed at the end. Severity follows the brief: HIGH only for a defect that would break the phase goal, lose data, break an existing guarantee or stop execution. I found none I would rate HIGH.
+
+---
+
+## 16-01
+
+**Summary.** A documents-and-decisions plan: D16 is rewritten as settled, three rows go to Mark, and after his approval "provisional" leaves `PROJECT.md` and `.claude/CLAUDE.md`. The line references are accurate and the gates are checkable. The weak points are one row option the phase cannot absorb and a few records the sweep does not reach.
+
+**Strengths**
+- Line references hold: the table row is `product-requirements/03-decision-register.md:22`, the section `:429`, the prose `:30`, `:104`, `:417`. The register has 4 "Accepted as revised" and 2 anchored `**Supersedes:**` lines at HEAD, so the `-ge 5` and `-ge 3` gates measure this plan's own edit.
+- `PROJECT.md` lines 86, 123, 131 and 146 are the four places that call D16 open or persistence provisional; `.claude/CLAUDE.md:17` is the Persistence bullet.
+- The row check is a copy of a working tool: `15-row-check.mjs:71-81` already enforces the kind prefix and exactly one recommended option.
+- The executor is told it cannot write to Mark's List and stops at a checkpoint, which matches how earlier phases worked.
+
+**Concerns**
+- **[LOW]** `decide-data-version-protocol` offers `file-number`, but D-03 already settled "its own number, separate from the database version and the build" (task file :340). Only `table-per-kind` triggers a replan. If Mark picks `file-number`, plans that hardcode 1 break: the shape pin `{1, 9, 6, 4}` (task file :2369), the 426 tests "for 0 and for 2 with dataVersion 1" (:2578), and the read-back "records that it reads 1" (:4107).
+- **[LOW]** Records outside the plan still describe D16 as it was: `product-requirements/README.md:9` ("D01–D16 retain their original accepta...") and `.planning/STATE.md:193` ("D16 stays open"). Plan 16-15's POLICY-03 sweep covers the register, `PROJECT.md`, `.claude/CLAUDE.md` and `PRODUCT.md` only. `PRODUCT.md:119` is handed to Sid with no plan owning it, yet 16-15 cannot pass without it.
+- **[LOW]** Five other wave-1 plans build the settled shape (database 11, the replace, the deploy) while the look row is still open. D-06 gates only central writes, so this is allowed, but a change from Mark to any of the eight points reworks landed code.
+
+**Suggestions**
+- Drop `file-number` from the row, or say on the row and in Task 3 that it stops the phase for a replan, as `table-per-kind` does.
+- Add `product-requirements/README.md:9` to Task 1 and to the sweep; give the `PRODUCT.md` step an owner and a row.
+
+**Risk Assessment: LOW.** No code; the one-way parts wait on Mark's own answers.
+
+---
+
+## 16-02
+
+**Summary.** Pins `jose` 6.2.18 and `@cloudflare/vitest-plugin` 1.10.0 behind a human check, with a lockfile-only install and a scratch proof. The method is careful and the research claims hold up against the registry and the lockfile.
+
+**Strengths**
+- Verified against the registry: plugin 1.10.0 depends on `miniflare 5.20261127.0-beta` and `esbuild 0.28.2`, exactly the versions already locked at `node_modules/miniflare` and `node_modules/esbuild` in `app/package-lock.json`, so no second miniflare or workerd arrives. Its only peer is `vitest ^4.1.0 || ^5.0.0`.
+- The "nothing moved" check compares every locked version with the base commit, which catches silent upgrades.
+- `--package-lock-only` keeps the task identical in a worktree.
+
+**Concerns**
+- **[LOW]** The human check and the install-script check cover only the two named packages. The plugin also brings `zod` and `cjs-module-lexer`, both absent from `app/package-lock.json` at HEAD. Task 3 then runs `npm install --no-save` in the main checkout with scripts enabled (task file :1562). The plugin lists no `wrangler` peer, so the stop rule about wrangler 4.169.0 (:1538) tests nothing.
+
+**Suggestions**
+- In Task 2 list the lockfile entries added and fail if any carries `hasInstallScript`; add `--ignore-scripts` to Task 3 (the workerd and esbuild binaries are already installed).
+
+**Risk Assessment: LOW.**
+
+---
+
+## 16-03
+
+**Summary.** The device side of the replace: database 11, `applyFirstCopy`, the drafts rule, the waiting count and the old-shape proof. It is the plan that deletes device records, and its design (one transaction, outside the upgrade, guarded by `syncState`) is sound. I traced the drafts rule against `draft.js` and it holds.
+
+**Strengths**
+- The two pinned tests are named correctly: `app/tests/db-upgrade-10.test.js:118` (`expect(DB_VERSION).toBe(10)`) is the only `toBe(10)` in that file, and `ALL_STORES` is at `app/src/store/db.test.js:36`.
+- The static ratchet reads `db.js` only (`app/src/store/db.test.js:519-527`), so keeping the clears in `repository.js` is necessary, not just tidy. The behavioural ratchet (`:432-480`) keeps covering a version-10 profile.
+- A kept amend draft whose device-only batch vanished cannot dangle: `draftMatchesVersion` requires `batches.find(... amendingBatchId)` (`app/src/domain/draft.js:333-334`) and the page deletes a draft that fails.
+- `draftMatchesCreate(record)` takes the record alone (`app/src/domain/draft.js:535`), so the pure `draftsKeptAtFirstCopy(drafts, copyVersionIds)` can call it with nothing else.
+- My probe showed all 39 seed records survive a JSON round trip unchanged, so a just-copied record equals its base and the count starts at 0.
+
+**Concerns**
+- **[LOW]** The prohibition "No module but repository.js imports idb" is wrong. `app/src/store/db.js:1` is the importer and `app/src/store/library.test.js:262` enforces "only store/db.js imports idb". An executor following the words would move the import.
+- **[LOW]** The new `.clear(` calls sit outside every ratchet. Nothing fails if a later edit adds a clear elsewhere in `repository.js`.
+- **[LOW]** `waitingCount()` reads every record and every base and deep-compares them on each call, and each `syncMeta` row keeps a second full copy of its record (about 255 KB for the seed, by my probe). The plan gives no change signal for when to recount; see 16-11.
+
+**Suggestions**
+- Reword the prohibition to "no module but `db.js` imports idb".
+- Add a static test that `.clear(` appears in `repository.js` only inside `applyFirstCopy`.
+- Have `applyFirstCopy` refuse a copy with no versions, so a caller bug cannot empty a device and mark it joined.
+
+**Risk Assessment: MEDIUM.** The design is right; the risk is that this is the one destructive write and its safety also depends on what 16-09 checks before calling it.
+
+---
+
+## 16-04
+
+**Summary.** Adds the Bar list to the library and holds it to its board. Decision 45 is recorded as approved, the board carries the CSS, and the scan rules allow what the plan builds.
+
+**Strengths**
+- Decision 45's approval is on record at `.planning/sketches/018-control-library/README.md:107`.
+- A react-router link inside the library is allowed: the new-file rules skip `ui/library/` (`app/src/ui/tabindex-scan.test.js:219-221`), and `TextLink.jsx:18,54` and `BarStatusItem.jsx:18,29` already import `Link as RouterLink` the same way.
+- The board holds the rules to copy (`round-4-bar-list.html:1296-1305`), including `.sc-baritem`, which no library stylesheet defines yet.
+- `--complete` is per spec (`13-board-check.mjs:590-637`), so running two specs does not fail on other boards' cells.
+
+**Concerns**
+- **[LOW]** Plan 16-02 says `npm --prefix app` "has hung in linked worktrees" (task file :1540), yet this plan's verify, and those of 16-07, 16-10, 16-11, 16-12, 16-13, 16-16 and 16-17, run `npm --prefix app run build` in the executor's worktree.
+- **[LOW]** The row icons are "the shell's own drawings, copied from the board", a second copy of the icons `Shell.jsx` draws at `:632-644`. Nothing holds the two equal.
+
+**Suggestions**
+- Use `(cd app && npm run build -- --outDir ...)` in every verify.
+- Note in the BarList header that the icons mirror the shell's, or import one source when 16-12 wires it.
+
+**Risk Assessment: LOW.**
+
+---
+
+## 16-05
+
+**Summary.** Teaches the deploy to stage a many-file Worker, prove it bundles, apply migrations before upload, refuse an unprovisioned config and check `/api` from outside, and adds an allow-listed wrangler runner. I checked every line reference against `deploy.mjs` and `deploy-checks.mjs`; they are accurate and the mechanics fit the existing code.
+
+**Strengths**
+- The symlink needs the list change the plan specifies: `listFiles` uses `entry.isDirectory()` (`app/scripts/deploy.mjs:54-62`), which is false for a link, so without "list skips symbolic links" the digest would try to read a directory.
+- STAGE today names exactly two files (`app/scripts/deploy.mjs:213-216`), so the folder Worker really cannot ship without this plan.
+- A Worker's own JSON 403 at `/api/state` already fails the outside check: a `main` target passes only on a redirect to the team host (`app/scripts/deploy-checks.mjs:91-94`).
+- BUNDLE before SECRETS means an unresolvable import ends the run before the Keychain is read or D1 is touched.
+- The config gate lands in wave 1, the same wave as database 11, so main cannot ship a half-built phase.
+
+**Concerns**
+- **[LOW]** `cf.mjs` allows "one SELECT or PRAGMA" and claims no write. A PRAGMA can change state (`PRAGMA name = value`, `PRAGMA optimize`).
+- **[LOW]** MIGRATE runs through `d.spawn`, which is `stdio: 'inherit'` (`app/scripts/deploy.mjs:49-52`). Whether wrangler prompts depends on whether the caller's stdin is a terminal (A10), and that is first learned during the real deploy.
+- **[LOW]** `deploy-bundle.test.mjs` spawns the real wrangler three or more times inside the default suite, so every `npm test` and every deploy's tests gate (`app/scripts/deploy.mjs:203-205`) pays for it.
+- **[LOW]** The config gate "applies in placeholder mode too". From this plan until 16-14, neither the app nor the fixed placeholder page (`app/scripts/deploy.mjs:131-135`) can be deployed, so the live site cannot take a fix for nine waves. The plan says so; the cost is worth Mark knowing.
+
+**Suggestions**
+- Allow only named read-only PRAGMAs (`table_info`, `table_list`, `index_list`) and refuse any `=`.
+- Spawn MIGRATE with stdin ignored or `CI=1`, so "unattended" is by construction.
+- Put the real-bundle test in its own Vitest project or behind an environment flag the deploy sets.
+- Let placeholder mode skip the D1 and AUD parts of the gate.
+
+**Risk Assessment: LOW to MEDIUM.** Well designed; what remains can only be measured on the first real deploy.
+
+---
+
+## 16-06
+
+**Summary.** Splits Vitest into two projects, writes migration 0001, binds D1 and the Access vars, and puts the data version in both builds. The choice of test runtime is surfaced as its own step, as the working agreement asks.
+
+**Strengths**
+- `app/vitest.config.js` is a flat ten-line config with no plugin and no setup file, so nothing is lost by moving to inline projects.
+- `app/wrangler.jsonc` is plain JSON with no comment (10 lines), so the hosting test's `JSON.parse` keeps working.
+- The "extra vars key" check-bites test (`app/tests/hosting-repo.test.js:143-145`) still bites once `vars` joins the expected config.
+- The plugin reads the wrangler config without requiring the assets folder to exist (`validateDirectoryExistence: false` at `app/node_modules/wrangler/wrangler-dist/cli.js:73377`), so a worktree without `dist` still starts.
+- Recording the passed-test count before and after is a real guard against losing tests in the split.
+
+**Concerns**
+- **[LOW]** `index.workers.test.js` asserts "GET / answers from ASSETS", but the binding points at `./dist` (`app/wrangler.jsonc:9`), which is untracked (`app/.gitignore:11`). The main checkout holds a hand-made build there (it contains `index 2.html`); a worktree holds none. The test's result depends on the machine.
+- **[LOW]** The migration writes `data_version` as a literal, a third copy of the number. The parity test covers the two JS modules only, and `schema.workers.test.js` checks that the row exists, not that it equals `DATA_VERSION`. A mismatch answers 503 to every request.
+- **[LOW]** The shape pin watches three numbers, not shapes. `VERSION_SCHEMA_VERSION` also exists as a private duplicate at `app/src/domain/newRecipe.js:27`, which the pin (reading `app/src/data/olive-oil.js:14`) does not see.
+
+**Suggestions**
+- Give the Worker test a fixture assets folder or a fake `ASSETS`.
+- Assert in workerd that `central_meta.data_version === String(DATA_VERSION)` after the migrations.
+- Have the pin's failure message name `newRecipe.js:27`, or export one constant.
+
+**Risk Assessment: LOW to MEDIUM.** The plugin and its `cloudflareTest` export are not installed here, so the research's scratch run is the only evidence that the config works.
+
+---
+
+## 16-07
+
+**Summary.** The API's spine: the Worker verifies the Access assertion itself, checks the data version, and answers `/api/state`. The refusal order (403, 400, 426, 405, 503, 404) leaks nothing before sign-in and the tests are specified case by case.
+
+**Strengths**
+- Routing is a deny-list on both sides (`app/worker/index.js:28`, `app/sw/routes.js:10`), so `/api` never becomes an app page and the service worker never intercepts it: `app/sw/sw.js:27-31` registers one navigation route and nothing else.
+- The parity sweep in `app/sw/routes.test.js:77-127` still passes with a 403, since it asserts only "the Worker answers the app page exactly when `isAppRoute` is true".
+- Header only, never the cookie; RS256 only; issuer, audience, `exp` and `iat` required; a service token (no email) refused.
+- The Phase 15 walk's scratch site really does copy `index.js` alone today (`15-offline-walk.mjs:136-142`), so the walk change is needed.
+
+**Concerns**
+- **[LOW]** An existing test must change, and the plan says "add". `app/worker/index.test.js:98` expects 404 for `/api/x` and `/api`; after Task 1 they answer 403. Task 1's verify runs only `--project worker`, so the break first shows in Task 3. The comments "The Worker is one file with no import" (`app/sw/routes.js:6`, `app/sw/routes.test.js:74`) go stale, and `routes.test.js` is not in `files_modified`.
+- **[LOW]** The maker is found by "INSERT ... ON CONFLICT DO NOTHING, then SELECT" on every verified request, so each app open sends a write statement that changes nothing. The seed path was designed to send no write on a repeat because production accounting of no-op writes is unknown (A1).
+
+**Suggestions**
+- Say "change the 404 test at `index.test.js:98` to 403" and run the app project in Task 1's verify.
+- SELECT the maker first and INSERT only when absent; keep ON CONFLICT for the race.
+
+**Risk Assessment: MEDIUM.** The code is well specified. The open risk is A3 (Access sending the header to this Worker), which no local test can show.
+
+---
+
+## 16-08
+
+**Summary.** The Worker seeds each maker once and serves the copy in pages. Seeding on the server is the right way to meet "three devices in any order". The seed write itself is specified less exactly than the research's verified pattern, and one scan will fail on its own generated file.
+
+**Strengths**
+- My probe confirms the numbers: 8 recipes, 19 versions, 12 batches, 39 in all, no id shared across tables, 255,192 bytes of JSON, the largest record 11,333 bytes (well under D1's per-row limit).
+- Seed ids are literals in `app/src/data/`, so two generations give the same ids.
+- The contract test holds the real Worker to the same written protocol the fake is held to.
+- "Read `seed_rev` first, send nothing when equal" makes a repeat cheap by construction.
+
+**Concerns**
+- **[MEDIUM]** D-02's "only what is new" is under-specified. The research's verified pattern carries `addedIn` on each record, binds it per record (`?7 > m.seed_rev`) and advances `seq` by `fresh.length` (task file :849-859). The plan drops `addedIn` from `SEED_RECORDS` (`{ tbl, id, body }`, :2743), takes `seq` "from m.seq plus the record's place", and does not say what the UPDATE sets `seq` to. Run literally at rev 2 with 40 records, the new record gets `seq = 39 + 40`, not "the next seq" that Task 2's test demands (:2769). Worse, if the counter advances by 1 while the row sits at 79, a later write reuses 79, and a `seq` cursor can skip a record at a page edge. The executor is left to invent a mechanism for stored state the plan itself rates costly to change.
+- **[LOW]** The scan "every SQL string literal that names records also names maker_id" runs over every non-test file under `app/worker`, which includes `seed.generated.js`. The seed text holds the word "records" 13 times with no `maker_id` (my probe), from the note at `app/src/data/library.js:227` ("Ice Ed records a negative PAC...").
+- **[LOW]** Plan 16-07's test expects a new maker's `/api/state` to answer "seq 0, total 0" (task file :2524). Once `ensureSeeded` runs "on every verified request" it answers 39 and 39. `api.workers.test.js` is not in this plan's `files_modified`.
+- **[LOW]** The flagged assumption "39 seed records fit the free plan's 50 queries ... above about 45 needs chunking" contradicts the research: a `db.batch()` counts as one query (task file :652, :848). The plan would write the wrong limit into a test comment.
+
+**Suggestions**
+- Keep the research's shape: `addedIn` on each record, a per-record guard, `seq` numbered over the new records only, and the UPDATE adding their count. State it in the action.
+- Scope the SQL scan to statements (`FROM records`, `INTO records`, `UPDATE records`) or to files other than `seed.generated.js`.
+- Add `api.workers.test.js` to `files_modified` and say what its first-request numbers become.
+
+**Risk Assessment: MEDIUM.** The tests would probably catch the `seq` problem, but the plan should not leave a one-way mechanism to be discovered in execution.
+
+---
+
+## 16-09
+
+**Summary.** The device's one network module, the first-copy run and the rewritten no-network gate. Validate-everything-then-apply-once is the right shape. Two of its guards are weaker than the plan says.
+
+**Strengths**
+- `validateStoreFile` takes exactly what the plan builds: `app: 'sprinkles'`, `schemaVersion`, the three record arrays and the five reference tables (`app/src/store/transfer.js:686-733`). My probe ran the 39 seed records through it with the catalog tables and it passed.
+- `redirect: 'manual'` with `opaqueredirect` read as "sign-in ran out" matches what Phase 15 saw on the real iPad (`15-10-SUMMARY.md:98`).
+- One written contract, tested on both sides, removes the usual drift between a fake and the server.
+- A second tab's `applied: false` ends Ready, so two tabs cannot double-apply.
+
+**Concerns**
+- **[MEDIUM]** The rewritten network gate does not bind the plan's own pattern. The gate matches direct calls only: `/\bfetch\s*\(|.../` (`app/tests/hosting-repo.test.js:49-51`). The client takes `fetchFn` and calls through it, and plan 16-10 passes "the global fetch" from a UI file (task file :3160). A call written `fetchFn(url)` is invisible to the rule "every fetch call's first argument starts /api/", and a bare `fetch` reference in any other file passes the rule "only client.js". The four planted breaches all use direct `fetch(`, so they pass while the real call sites go unchecked. POLICY-02 is then held by convention, not by the gate.
+- **[MEDIUM]** The check before the destructive replace is shape-only and has no completeness test. `validateStoreFile` does not look across records. My probe gave `ok: true` for a version whose `recipeId` names no recipe, a batch whose `versionId` names no version, and two versions sharing a Sheet code. Import refuses those in separate gates (`app/src/store/transfer.js:827` onward). `runFirstCopy` also stops when `next` is false without requiring `received === total`. Phase 16's central copy holds only the seed, so nothing bad can arrive yet, but T-16-20 claims more than is built, and Phase 17 inherits this path once devices write.
+- **[LOW]** The client always asks for `limit` 200, so the whole 255 KB copy is one response. Page size is the lever the research names for the 10 ms CPU limit (A5, task file :1104), and it is fixed in the client, so moving it needs a new build on every device.
+
+**Suggestions**
+- Gate on the identifier: no `fetch` token outside `client.js` (calls or references), and in `client.js` check the argument of `fetchFn(` calls too. Let `client.js` own the default so no UI file names `fetch`.
+- Before `applyFirstCopy`, require `received === total`, unique `tbl:id`, every version's recipe and every batch's version present, and unique Sheet codes. A pure function with tests is enough.
+- Use a smaller page (50) so the count moves and CPU has slack.
+
+**Risk Assessment: MEDIUM.**
+
+---
+
+## 16-10
+
+**Summary.** The panel from a fresh device to Start, the shell's reduced bar, the dev entry and the joins that keep earlier tools running. The build follows the approved board. The concerns are about what the board's rule means for devices that already hold a copy, and about the tools and workflows the gate cuts off.
+
+**Strengths**
+- A new route needs no routing change: both route lists are deny-lists, and the Worker's route sweep reads `router.jsx` itself (`app/worker/index.test.js:148-160`).
+- The local seed cannot overwrite a copy: `seedIfEmpty` returns when any version exists (`app/src/store/seed.js:42-46`), and a copied store always has versions.
+- New ids come from `freshId()` (`app/src/ui/NotebookPlace.jsx:136-137`), so a surviving create draft cannot collide with a seed id.
+- Landing the panel and the tool joins in one plan avoids a red board check between plans.
+- The dev entry calls the production `handleApi`, so local walks exercise the real pipeline.
+
+**Concerns**
+- **[MEDIUM]** A device that already holds recipes is locked out of them until a copy succeeds. The panel replaces every route and the bar drops Export. A new build takes over on the next open once every tab has closed, with no press (`app/sw/sw.js:7-9`). If that open is offline, or the copy fails for any reason, every address shows "Couldn't finish", where Phase 15 promised every route opens with no connection (task file :72). The board approves the panel in the page's place; it does not address a device that had a working copy a moment before. This is a decision for Mark, not something the executor should settle.
+- **[MEDIUM]** `npm run dev` and `vite preview` have no `/api`, so after this plan any profile that has not joined sits at "Couldn't finish". The research named this (Pitfall 4, task file :1007-1009) and recommended a bypass under `import.meta.env.DEV`, the one env read the hosting test allows (`app/tests/hosting-repo.test.js:55-60`). No plan builds it or says what replaces the dev server.
+- **[LOW]** `15-policy-conform.mjs` is not patched. It serves the build statically with service workers blocked and lets app-origin requests through (`:561-574`, `:1058`), so it will meet the panel at `/privacy`. `15-check.sh:100` runs it today; nothing in Phase 16 re-proves the policy page.
+- **[LOW]** `worker-dev/wrangler.jsonc` is to carry "the assets block as the production config's", which is `./dist` (`app/wrangler.jsonc:9`). From `app/worker-dev/` that path does not exist; the plan writes `../worker/migrations` for the migrations but not `../dist` for the assets.
+- **[LOW]** "The existing Shell tests pass unchanged" forces `useFirstCopy` to answer "joined" when no provider is mounted, because `Shell.test.jsx:16,26-27` renders the shell with `renderToStaticMarkup` and no provider. A missing provider in the real app would then skip the first copy silently.
+- **[LOW]** The pens walk builds its own contexts (`15-offline-walk.mjs:761`, `:829-850`). This plan's verify runs the plain and `--update` walks only, so whether the pens walk joins correctly is not shown here.
+
+**Suggestions**
+- Put the existing-device case to Mark as a decide row before this plan runs: keep the device usable from its own copy until the first copy succeeds, or accept the lock-out and say so in the deploy note.
+- Add the DEV bypass, or state that development now runs through the dev entry and give the command.
+- Patch `15-policy-conform.mjs` with `routeApi` and `joinDevice` as the board check gets.
+- Write `../dist` in the dev config; make the missing-provider case throw in the browser and default only in tests.
+
+**Risk Assessment: MEDIUM.**
+
+---
+
+## 16-11
+
+**Summary.** The behind state: a check on open, the status item in the bar, the This device page, and Export still working. The surfaces follow the board and STORE-04's Export claim gets a real test. The waiting count's refresh has no mechanism behind it.
+
+**Strengths**
+- Line references hold: `showUpdate` at `app/src/ui/Shell.jsx:293`, the Update button at `:627`, `handleExport` at `:424-435` with `anchor.download = 'sprinkles-store.json'` at `:430`, the route table from `app/src/router.jsx:144`.
+- Any failure other than 426 changes nothing on screen, so an offline or signed-out open stays quiet for a joined device.
+- The Export test records each request's method and path, which is the right proof that a behind device sends nothing.
+
+**Concerns**
+- **[MEDIUM]** The count is to be "refreshed when the store revision changes", but the only such signal is `storeRevision` in the shell (`app/src/ui/Shell.jsx:255`), which rises only after a successful import (`:576`; `app/src/ui/PrintSheet.jsx:22` says the same). A Save of a version or batch goes straight to the repository and moves nothing. The behaviour "after a version is saved through the repository, it reads Update needed · 1 waiting" cannot pass on the named mechanism. The executor must invent a store-change signal, which is a state-management choice the working agreement says to surface.
+- **[LOW]** "Update needed." is to be said through the polite region, which today holds one expression for "Update ready." (`app/src/ui/Shell.jsx:590-592`). A behind device is usually also offered an update, so two lines compete for one region and the plan sets no order. The Phase 15 walk asserts the region's exact text (`15-offline-walk.mjs:382`).
+
+**Suggestions**
+- Choose the signal in the plan: a small subscribe on the repository that fires after each committed write, or a recount on route change plus after each Save. Name it and test it.
+- State which line wins when both are true, and add that case to the tests.
+
+**Risk Assessment: MEDIUM.**
+
+---
+
+## 16-12
+
+**Summary.** Folds Search, Import and Export into Tools from 724 to 1099 using the library Bar list. Scope is tight and the closing rules are listed one by one.
+
+**Strengths**
+- `useBelow724` at `app/src/ui/useBelowDesktop.js:41-52` is a clean pattern to copy, guarded for node tests.
+- The cited CSS anchors exist: the 1099.98 block at `app/src/styles/shell.css:784`, `.shell__import-errors` at `:220`.
+- The behind device's Export from the Tools list is tested again here, so STORE-04 holds at the iPad's portrait width too.
+
+**Concerns**
+- **[LOW]** `app/src/styles/shell.test.js:161` pins "exactly six @media blocks" in `shell.css`. Adding rules "for the tools at these widths" in a new block fails it, and the test file is not in `files_modified`.
+- **[LOW]** Import "opens the hidden file input after the list closes". Today the picker opens synchronously inside the click (`app/src/ui/Shell.jsx:483-507`, the `click()` at `:506`), which is what keeps the user's activation in WebKit. If "after the list closes" becomes an effect or a timer, the iPad may refuse the picker. jsdom cannot show this, and neither the conformance script nor the portrait device row presses Import.
+
+**Suggestions**
+- Say that the close and the `click()` happen in the same handler; add a Playwright WebKit `filechooser` check at 1024 and one Import step to the portrait row.
+- Name `shell.test.js` in `files_modified`, or say the rules go into the existing blocks.
+
+**Risk Assessment: LOW to MEDIUM.**
+
+---
+
+## 16-13
+
+**Summary.** The WebKit walk of the first copy, including a profile made by the previous build, plus the written update pattern. This is the plan that tries the storage change on a copy in the old shape in the engine the iPad runs, which criterion 5 asks for.
+
+**Strengths**
+- The base commit `38c7c158` exists and `app/` has not changed since, so "the previous build" is the build now live.
+- `startServer`, `freePort`, `check` and `tally` are already exported from `15-offline-walk.mjs` (`:100-136`).
+- The old-profile mode covers a kept plan draft, a device-only record and the reference tables in one pass.
+- `.planning/codebase/CONVENTIONS.md` exists, so the mirror-by-hand step has a source.
+
+**Concerns**
+- **[LOW]** `--old-profile` says "serve the new build at the same origin ...; reload". The old build's service worker keeps serving until the new one is taken: there is no `skipWaiting` at install, only on a posted message (`app/sw/sw.js:7-9`, `:34`). One reload shows the old build, still at database 10. The walk has to take Update as the `--update` mode does.
+- **[LOW]** The new Conventions bullet leaves the existing one in place: device UAT "is served from `npm --prefix app run build && npm --prefix app run preview -- --host`" (`.claude/CLAUDE.md:47`, `.planning/codebase/CONVENTIONS.md:10`). After 16-10 that command cannot get a device past the panel.
+
+**Suggestions**
+- Write the Update step into the `--old-profile` action (nudge, wait for the offer, press, wait for the reload).
+- Amend the device-UAT bullet in the same task to name the dev entry.
+
+**Risk Assessment: LOW to MEDIUM.**
+
+---
+
+## 16-14
+
+**Summary.** Provisioning after approval: probe the token, collect the AUD tag and the export confirmation, create the remote database, write the real values. The ordering is right (nothing before the D16 approval; no migration here). The export row is the only guard on the phase's one data-losing act and it is too loose.
+
+**Strengths**
+- Probing before asking Mark for a token change avoids a needless dashboard task.
+- Leaving the migration to the deploy keeps the first remote write inside an announced deploy.
+- The verify refuses the placeholder id and the all-zero AUD by pattern.
+
+**Concerns**
+- **[MEDIUM]** `check-export-before-copy` asks Mark to export "on each device that holds recipes" and reply Done. Storage is per browser and per Home Screen app, as the policy page itself says (`app/src/ui/PrivacyPage.jsx:48`, `:60`), and below 724 the bar has no Export (`app/src/ui/Shell.jsx:765`). The replace then starts by itself when the new build first opens (`app/sw/sw.js:7-9`), with no prompt, by decision 4. A copy Mark did not think of is replaced without warning. How much is at stake depends on what his devices hold, which I cannot see.
+- **[LOW]** The row's "Expect: a file named for today" is wrong. Export always names the file `sprinkles-store.json` (`app/src/ui/Shell.jsx:430`), as plan 16-15's own row says.
+
+**Suggestions**
+- List the copies on the row, one step each: the Mac's browser, the iPad's Safari tab, the iPad's Home Screen app, the iPhone (say that it has no Export and what to do).
+- Correct the Expect line, and walk the row in WebKit before handing it over, as 16-15 does for its rows.
+
+**Risk Assessment: MEDIUM.**
+
+---
+
+## 16-15
+
+**Summary.** One script for every check, the first deploy of the data API, and the device rows. Rows are walked in WebKit first and the LAN rows get a server that stays up. The gap is the order of the first production measurements against a step that cannot be undone.
+
+**Strengths**
+- `check-api-inside` is a sound test of A3: a 400 naming the data version can only come from a request that passed the Worker's own sign-in check.
+- Two LAN rows in order (join, then behind) reflect that a device must join before it can be behind.
+- PHASE16 PASS has no exceptions, and the verify reads the script's last line.
+
+**Concerns**
+- **[MEDIUM]** A3 (Access sends the assertion), the AUD value and A5 (CPU) are first measured after the deploy, and the first row, `check-first-copy-mac`, joins a device before `check-api-inside` runs. If the API path fails in production, every device that takes the new build sits at "Couldn't finish", and it cannot go back: a device at database 11 cannot be opened by the old build, as plan 16-03 itself records (task file :1721). The service worker gives a safe window, since the new build waits for a press or for every tab to close, and `/api/state` can be opened in a signed-in browser without activating it. The plan does not use that window.
+- **[LOW]** PHASE16 PASS needs `PRODUCT.md` edited by Sid, a step no plan owns; it is a precondition here and a note in 16-01's output.
+- **[LOW]** `16-check.sh` runs less than `15-check.sh` did: no pens walk (`15-check.sh:89`), no `13-board-sheet.mjs` or `15-board-library.mjs` in the board step (`:103-104`), no policy conformance (`:100`). Phase 16 changes `BarButton`, `BarStatusItem` and `ReadingLayout`, whose specimens those specs hold.
+- **[LOW]** `check-worker-cpu` reads the median. The limit bites on the heaviest request (a first copy), so the median can pass while first copies fail.
+
+**Suggestions**
+- Order the rows: after DEPLOY PASS, run `check-api-inside` first and tell Mark to press nothing until it passes. Write what happens if it fails (fix forward; devices not yet updated keep working).
+- Add the dropped steps to `16-check.sh`, or record why each is left out.
+- Read the P99 and the count of exceeded-CPU errors.
+
+**Risk Assessment: MEDIUM.** The launch is a single step with no way back on a device.
+
+---
+
+## 16-16
+
+**Summary.** Two small library changes: a Reading layout with no date and the status item's second phrase. Both are approved and small.
+
+**Strengths**
+- Decision 44's approval is on record (`.planning/sketches/018-control-library/README.md:99`).
+- The change is exactly one line of markup today: `<p className="sc-date">{date}</p>` renders always (`app/src/ui/library/ReadingLayout.jsx:21`).
+- Hiding the second phrase with the clip pattern keeps it in the accessible name, which a `display: none` would not.
+
+**Concerns**
+- **[LOW]** The undated branch has no unit test. ReadingLayout's tests live in `app/src/ui/library/pieces.test.jsx:374-430`, which plan 16-04 edits in the same wave and this plan does not list.
+- **[LOW]** "The privacy page is unchanged" is shown by an empty diff of `PrivacyPage.jsx`, but the change is in `ReadingLayout.jsx` and its CSS, which the privacy page renders through. The Phase 15 policy conformance can still run in wave 1 and is skipped; after 16-10 it cannot run (see 16-10).
+
+**Suggestions**
+- Add a `ReadingLayout.test.jsx` for both branches.
+- Run `15-policy-conform.mjs --selftest` in this plan's verify while it still works.
+
+**Risk Assessment: LOW.**
+
+---
+
+## 16-17
+
+**Summary.** Completes the panel: Stopped, Too old, D-10's Ready, focus, the spoken lines and two tabs, each held to the board. The D-10 test is concrete. Two things are missing: what a device does when the sign-in has run out, and where the spoken lines live.
+
+**Strengths**
+- D-10 gets a real jsdom test with a mutation guard.
+- Too old offers Update only when a build is waiting, reusing `useNewBuild` (`app/src/ui/Shell.jsx:292`).
+- Try again restarts from the first page and relies on the single all-or-nothing apply.
+
+**Concerns**
+- **[MEDIUM]** A sign-in that has run out ends as "Couldn't finish ... Check the connection, then try again", and Try again can never succeed. The client names the case (`signedOut`), but the panel has one Stopped state. A reload does not reach the login, because every app-route navigation is answered from the precache (`app/sw/sw.js:27-31`); Phase 15 saw exactly this on the iPad (`15-10-SUMMARY.md:98`), and that a build can wait across the session's end (`:48`). "Sign in again" is Phase 17's. A Home Screen app has no address bar to reach the login another way. The window is narrow (a build installed before a one-month session ends, taken after) but the device is then stuck with wrong advice.
+- **[MEDIUM]** The lines are to be said "through the shell's polite region", which is one element in `Shell.jsx` (`:590-592`). This plan's `files_modified` has no `Shell.jsx`, and plan 16-11 edits `Shell.jsx` in the same wave for its own line. Either this executor edits an undeclared file beside 16-11's, or it adds a second region that the Phase 15 tools do not read (`15-offline-walk.mjs:328`). No order is set among "Update ready.", "Update needed." and the panel's lines.
+- **[LOW]** The panel's "Privacy and network policy" link leads nowhere: Task 2 requires "the panel stands in the Outlet's place at /, /notebook and /privacy alike" (task file :4439), so following the link shows the same panel. The policy cannot be read in the app at the moment it makes its first requests.
+
+**Suggestions**
+- Until Phase 17, give `signedOut` its own handling within the board's words, or raise it to Sid: at least one action that makes a real navigation to the login (a non-app path such as `/api/state`) and comes back.
+- Decide the region's owner: have 16-10 put the region's text in the first-copy context and let Shell read it, so this plan edits only `FirstCopyPanel.jsx`; or move 16-17 a wave after 16-11.
+- Exempt `/privacy` from the panel, or ask Sid whether the link should open the policy inside the panel.
+
+**Risk Assessment: MEDIUM.**
+
+---
+
+## Cross-plan assessment
+
+**Does the set reach the phase goal?** Yes, with the gaps below closed. Each success criterion has an owner: D16 first (16-01, enforced again by 16-14's precondition); the first copy with a clear end and an offline reopen (16-03, 16-09, 16-10, 16-17, 16-13); the seed once in any order and no removal (16-08); refusal without a verified sign-in and a second identity (16-07, 16-08, 16-13); behind, Export, the update pattern and the old-shape trial (16-11, 16-12, 16-13). The test ladder (node, a protocol-true fake, workerd, WebKit walks) is the strongest part of the design.
+
+**Dependencies and waves.** The declared order is consistent. Three places need attention:
+- Wave 6: 16-11 edits `Shell.jsx`, and 16-17 must also touch it for the spoken lines but does not list it.
+- Wave 1: 16-04 lists `pieces.test.jsx`, which is also where 16-16's ReadingLayout tests live.
+- Wave 4: 16-08 changes what 16-07's `api.workers.test.js` asserts without listing that file.
+
+**The themes that matter most**
+1. *The replace is guarded by a row, not by the app.* The copy starts by itself when the new build opens, the validation before it is shape-only, and the export row counts devices rather than copies (16-09, 16-14). Each piece is defensible; together they leave little margin.
+2. *A device that has not joined is locked out.* Offline, signed out, or after a failed first deploy, an existing device shows only "Couldn't finish" (16-10, 16-17, 16-15). The board approves the panel for a fresh device; the existing-device case was not put to Mark.
+3. *Production is first measured after the one-way step.* A3, A5, the AUD value and unattended migration are all first seen in the real deploy, and a device at database 11 cannot return to the old build (16-15).
+4. *The no-network gate allows what it should forbid.* The plans' own injectable-fetch pattern passes under the regex (16-09).
+5. *Development and earlier tools.* The dev server, `vite preview` and the policy conformance have no path past the panel, and the phase's one check runs less than Phase 15's did (16-10, 16-13, 16-15).
+
+**Scope.** I found no scope creep. The dev entry, `cf.mjs` and the contract file are each used by a later plan. The behind state cannot occur in production in this phase (the data version stays 1), so its surfaces are proven only against the dev entry; that is the right amount for STORE-04 now.
+
+**Security.** The Worker's own verification, the refusal order, owner-from-token, no CORS, `no-store`, no logging, and the outside check on every deploy are sound. Residual points are small: the PRAGMA allowance in `cf.mjs`, and the unchecked transitive packages in 16-02.
+
+**Overall risk: MEDIUM.** No single defect breaks the goal. The risk sits at the launch: an automatic, unrecoverable replace on devices, first verified in production after it can no longer be undone.
+
+**Concern counts:** HIGH 0, MEDIUM 10, LOW 38.
+
+**Not checked**
+- Anything that needs the real services: Access sending the assertion to this Worker (A3), production D1 accounting of no-op writes (A1), Worker CPU time (A5), the deploy token's D1 permission (A2), `wrangler d1 migrations apply --remote` running unattended (A10).
+- `@cloudflare/vitest-plugin` and `jose` are not installed, so I could not run the two-project config, `cloudflareTest`, or any workerd test; the research's scratch run is the only evidence.
+- I did not run the test suite, a build, wrangler, or any Playwright tool. Board geometry (boxes, gaps, the 983 rule) was not measured.
+- `deploy.test.mjs`'s fakes, `15-offer-conform.mjs` beyond its imports, and the body of `13-board-actions.mjs` and `13-board-pieces.mjs` were not read.
+- What Mark's devices currently hold, which sets the real stake of the export-first concern.
+
+
+---
+
 ## Consensus Summary
 
 Six reviewers read all 17 plans against the repository, and every one cited source lines. Bishop then checked every HIGH and MEDIUM concern in each review against the plan text and the code, and marked it confirmed, partial or refuted. The tables under "Verification coverage" at the end of this file hold those verdicts. Where a reviewer's section and a verdict table disagree, the verdict table stands: reviewers rated most findings one step too high, and nine of their concerns were refuted.
@@ -2706,6 +3756,43 @@ Each was raised by one reviewer and confirmed against the code. Under the consen
 | opencode-ergo | 11.8 min | 25 | 12 | 11 | 2 | 3 | 1 |
 | opencode-qwen | 8.4 min | 16 | 7 | 9 | 0 | 3 | 0 |
 | opencode-glm | 2.0 min | 18 | 6 | 10 | 2 | 8 | 1 |
+
+### Later reviewers (Astra 6.3 and Fable)
+
+Two more reviews ran on the same prompt after the summary above was written. Bishop scored both the same way.
+
+**One more confirmed HIGH (Astra 6.3 only):**
+
+- **HIGH. A device holding the Phase 15 build keeps serving it until Update is pressed (16-15).** The hosted device rows expect "Getting your copy" straight away. `app/sw/sw.js:7-9`, `16-15-PLAN.md:92`. This is the same mechanism as agreed concern 6, applied to the end-of-phase device rows.
+
+**Corroboration.** Astra 6.3 raised four of the HIGHs above unprompted (the validator, the policy link, Places with no nav, the waiting count). Fable raised five at lower severity (waiting count, the validator, local and preview serving, and the polite region at MEDIUM; the policy link at LOW) and missed `components-ring.test.js`, Places with no nav and the 16-15 old-build finding. So the validator (Astra, Astra 6.3, Fable), local and preview serving (GLM, Fable) and the polite region (Carbon, Fable) are no longer single-reviewer findings.
+
+**New confirmed MEDIUM findings:**
+
+- 16-01: `product-requirements/README.md:22` still says storage is open; no plan edits it. (Astra 6.3)
+- 16-04, 16-16: `13-board-check.mjs:98,329` launches WebKit only, yet both plans claim Chromium. (Astra 6.3)
+- 16-04: Escape on the Tools list also cancels an untouched pen (`app/src/ui/RecipePage.jsx:301-315`). (Astra 6.3)
+- 16-05: MIGRATE PASS prints if the wrangler prompt is declined in a terminal (`app/scripts/deploy.mjs:49-51`). (Astra 6.3)
+- 16-05: nothing ties the bundled jose to its pin; the digest skips node_modules. (Astra 6.3)
+- 16-06: Task 1 needs Task 2's D1 binding. Confirmed by reading; not run, the Workers Vitest plugin is not installed. (Astra 6.3)
+- 16-07: header `0` is 400 at `16-07-PLAN.md:104` and 426 at `:160`. (Astra 6.3)
+- 16-07, 16-08: every verified request still sends the maker INSERT, against "issues no write". (Astra 6.3 MEDIUM; Fable, rated LOW by Bishop)
+- 16-08: a later seed gets seq 79, not "the next seq" (`16-08-PLAN.md:115` against `:141`). (Astra 6.3; Fable partial, the plan's own test pins it)
+- 16-09: the paging loop never compares received with total; same root as the validator HIGH. (Astra 6.3)
+- 16-12: `app/src/ui/Shell.flyout.test.jsx:332-333,425-432` pins Import and Export at 1024; the file is not in `files_modified`. (Astra 6.3)
+- 16-13: no words or test for STORE-06's "the app says so" (`app/src/main.jsx:49`). (Astra 6.3)
+- 16-14: the export row expects "a file named for today"; the app writes `sprinkles-store.json` (`app/src/ui/Shell.jsx:430`). The gate counts devices, not the separate Safari and Home Screen copies; drafts are not exported; a phone has no Export control (`app/src/styles/shell.css:1301`). (Astra 6.3, Fable)
+- 16-14: Mark's exported answer is never written to `16-RECORD.md`, which 16-15 checks before deploying. (Astra 6.3)
+- 16-15: `check-api-inside` is not ordered before the first device joins; a failed API is fix-forward only (`16-15-PLAN.md:92`, `16-03-PLAN.md:115`). (Fable)
+- 16-10: an existing device that is offline at the new build's first open shows only "Couldn't finish" (`16-10-PLAN.md:29`). Partial; a decision for Mark. (Fable)
+- 16-16: the link's name drops "This device", against Mark's answer (`.planning/sketches/021-sync-in-the-bar/README.md:55`). (Astra 6.3)
+
+**Certain red tests found at LOW (Fable):** `app/worker/index.test.js:98` expects 404 for `/api/x` and will get 403 (16-07); the `maker_id` scan trips on `seed.generated.js` (16-08, `16-08-PLAN.md:170`).
+
+| Reviewer | Time | Scored | Confirmed | Partial | Refuted | Wrong citations | Confirmed HIGH (Bishop) |
+|---|---|---|---|---|---|---|---|
+| opencode-astra63 | 5.4 min | 73 | 53 | 19 | 1 | 0 | 5 |
+| claude-fable | 22.6 min | 10 (it rated nothing HIGH; 38 LOW not all checked) | 8 | 2 | 0 | 0 | 4 (all rated MEDIUM by the reviewer) |
 
 ---
 
@@ -3112,4 +4199,213 @@ Citations 1 to 3 are off by a line or two and the cited text exists; 4 and 5 are
 - `P/16-10-PLAN.md:108` puts the first-copy gate in `Shell.jsx`; `P/16-PATTERNS.md:210` and `P/16-RESEARCH.md:523` say to keep it out of `App` and `Shell`.
 - The bar gains a third writer of the one polite region and a new `joined` state read by `main.jsx`, `Shell.jsx` and `DeviceState.jsx`; neither is checked against `.planning/state-machines/INVENTORY.md` in any plan.
 
+### Verdict on the astra63 review of the Phase 16 plans (lane astra63, gpt-6.3-astra)
+
+Checked by Bishop on 2026-12-13 against the repo at 348bb83b (app/ unchanged from the plans' base 38c7c158).
+Paths are relative to /Users/mark/Documents/projects/sprinkles. `16-NN-PLAN.md` means
+`.planning/phases/16-the-central-store-and-each-device-s-first-copy/16-NN-PLAN.md`; RESEARCH and CONTEXT are in the same folder.
+
+The review holds 34 HIGH, 46 MEDIUM and 7 LOW concerns. Seven HIGH or MEDIUM concerns repeat another one in the same review
+and are scored once (noted in the claim column), which leaves 73 rows. All 73 were checked. The 7 LOW were counted, not checked.
+
+Counts: 53 confirmed, 19 partial, 1 refuted. Severity I give the confirmed rows: 5 HIGH, 26 MEDIUM, 22 LOW.
+
+How it was checked: plan text and repo files read at the cited lines; two probes run (validateStoreFile over damaged copies of the
+seed; Fetch Headers whitespace). Read, not run: X13 (wrangler source), X18 (the Workers Vitest plugin is not installed), X39 (Shell
+handlers), X70 (not measured here). Nothing was checked on a device or on sprinkl.es.
+
+The "new" column answers: does this finding appear in the Consensus Summary of 16-REVIEWS.md (lines 2648-2710)? It was filled in
+after every verdict was set.
+
+| id | plan | reviewer | claim | verdict | evidence | my severity | new |
+|---|---|---|---|---|---|---|---|
+| X1 | 16-01 | HIGH | The `file-number` answer offered to Mark contradicts D-03 (the data version rises only with a record shape). | partial | `16-01-PLAN.md:111` offers it, not recommended, and its own words name the conflict; `16-CONTEXT.md:89` leaves "whether STORE_SCHEMA_VERSION is tied to the data version" open, so offering it is allowed, but picking it would break `.planning/REQUIREMENTS.md:34`. | LOW | yes |
+| X2 | 16-01 | MEDIUM | The D16 sweep misses `product-requirements/README.md`, which still says storage is open. | confirmed | `product-requirements/README.md:22` ends "Storage and synchronization architecture remain open."; the file is in no plan's files_modified, and `16-01-PLAN.md:162` only appends to `.planning/PROJECT.md:123`, which keeps "keeps storage open and governs". | MEDIUM | yes |
+| X3 | 16-01 | MEDIUM | The register reads "Settled" and credits Mark's approval while its Status still says proposed. | confirmed | `16-01-PLAN.md:109`: heading and table cell "D16 — Settled", source "Mark's approval, Phase 16", Status "Proposed for Mark's approval"; it lasts only until Task 3 in the same plan. | LOW | yes |
+| X4 | 16-02 | MEDIUM | The install into the main checkout is not tied to the reviewed lockfile. | confirmed | `16-02-PLAN.md:120` runs `npm install --no-save jose@6.2.18 @cloudflare/vitest-plugin@1.10.0`; the check at `:124` tests only that two package.json files exist. | LOW | yes |
+| X5 | 16-02 | MEDIUM | "No package with an install script is installed" is stronger than what is verified. | confirmed | `16-02-PLAN.md:25` against `:95` (npm view of the two direct packages only) and `:120` (no `--ignore-scripts`); `app/package-lock.json:5111,5402,8838` already carry `hasInstallScript`. | LOW | yes |
+| X6 | 16-03 | HIGH | Keeping a draft because its version id is in the copy skips D-04's fit test. | partial | `16-03-PLAN.md:149` defers the fit test to the page, which is what `16-CONTEXT.md:42` says ("reopens as today when ... the existing fit test still passes"); `app/src/domain/draft.js:304-305` shows the page deletes a draft that no longer fits. | LOW | yes |
+| X7 | 16-03 | HIGH | A stale kept edit draft blocks Import before anyone visits its version. | partial | The cited code is right (`app/src/ui/Shell.jsx:314`, `app/src/domain/firstVersion.js:50-55`), but `draftMatchesEdit(record)` at `app/src/domain/draft.js:547` takes no version, so no existing fit test would have removed that draft at the copy either; the consequence does not follow. | LOW | yes |
+| X8 | 16-03 | MEDIUM | "exportStore's file identical before and after the upgrade" cannot hold. | confirmed | `app/src/store/transfer.js:797` writes `exportedAt: new Date().toISOString()` on each call, and exporting through the repository opens (so upgrades) the store first; `16-03-PLAN.md:172`. The test fails or is flaky as written. | LOW | yes |
+| X9 | 16-03 | MEDIUM | `draftFamily` throws on an unknown kind, so the drafts rule needs a guard. | partial | `app/src/domain/draft.js:557-561` throws; but `16-03-PLAN.md:142` already requires "a draft of an unknown kind ... is removed" with a named test, so the plan catches it. | LOW | yes |
+| X10 | 16-04 | HIGH | The control scan rejects the raw row buttons in `BarList.jsx`. | confirmed | `app/src/ui/tabindex-scan.test.js:38-45` lists the allowed files, `:191-194` reports any other; `16-04-PLAN.md:96` renders a raw button, `:107` requires the scan to pass, and the scan is not in files_modified. | MEDIUM | no |
+| X11 | 16-04, 16-16 | MEDIUM (twice) | The board runner cannot back the "WebKit and Chromium" claims. | confirmed | `.planning/phases/13-the-component-library/13-board-check.mjs:98` imports only `webkit`, `:329` launches only it; `16-04-PLAN.md:26,109,161` and `16-16-PLAN.md:26,106,157` claim both engines from that runner. | MEDIUM | yes |
+| X12 | 16-04 | MEDIUM | Escape on the Tools list also reaches the recipe page's pen listener. | confirmed | `app/src/ui/RecipePage.jsx:301-315` cancels an untouched pen on a document keydown; the fly-out stops it in capture at `app/src/ui/Shell.jsx:354-356`; `16-04-PLAN.md:122,129` asks for no such stop. Escape would close the list and the untouched pen together. | MEDIUM | yes |
+| X13 | 16-05 | HIGH | MIGRATE PASS can print when no migration was applied. | confirmed | `16-05-PLAN.md:106` spawns wrangler and trusts exit 0; `app/scripts/deploy.mjs:49-51` inherits the terminal; `app/node_modules/wrangler/wrangler-dist/cli.js:121400-121402` returns normally when the prompt is declined. `16-RESEARCH.md:415` had asked for the piped `d.exec`. It bites only when a person runs the deploy in a terminal and answers no; no postcondition is checked. | MEDIUM | yes |
+| X14 | 16-05 | HIGH | A migration followed by a failed upload has no recovery procedure. | partial | The order is as said (`app/scripts/deploy.mjs:338-350`), but `16-07-PLAN.md:104` answers 503 "updating" when the central version differs and `16-13-PLAN.md:129` writes that into the update pattern; only the plain "run the deploy again" step is unwritten. | LOW | yes |
+| X15 | 16-05, 16-13 | MEDIUM (twice) | A failed migration does not roll back earlier migrations of the same run. | confirmed | `app/node_modules/wrangler/wrangler-dist/cli.js:121314-121315`; `16-13-PLAN.md:129` writes "a failed migration leaves the copy as it was". Phase 16 has one migration, so only the written pattern is wrong. | LOW | yes |
+| X16 | 16-05 | MEDIUM | The packages the deploy bundles are outside the staged digest. | confirmed | `16-05-PLAN.md:104` (the list skips the node_modules link); `app/scripts/deploy.mjs:350` bundles again at upload. No gate compares the installed jose with the pin, and X4 installs it with `--no-save`. | MEDIUM | yes |
+| X17 | 16-05 | MEDIUM | `cf.mjs` is a broader command runner than the phase needs. | partial | `16-05-PLAN.md:165-166` allows four commands and one SELECT or PRAGMA, refusing all else; the breadth is a matter of taste, not a defect. | LOW | yes |
+| X18 | 16-06 | HIGH | Task 1 applies migrations to `env.DB` before Task 2 adds the binding. | confirmed (read, not run) | `16-06-PLAN.md:99` against `:122`; `app/wrangler.jsonc` has no `d1_databases`. The plan foresaw the missing folder, not the missing binding. | MEDIUM | no (the consensus lists it under "not verified by anyone") |
+| X19 | 16-06 | HIGH | The `file-number` branch (DATA_VERSION 9) cannot run against a plan that pins 1. | partial | `16-06-PLAN.md:85` allows 9 while the must_haves, the migration and the pin `{ 1, 9, 6, 4 }` at `:147` say 1; it is a flagged assumption and needs Mark to pick the answer that is not recommended. | LOW | yes |
+| X20 | 16-06 | MEDIUM | The shape pin compares constants and cannot see an unversioned shape change. | confirmed | `16-06-PLAN.md:147`; `app/src/domain/newRecipe.js:27` holds a second copy of the version constant. True by construction; the plan does not claim more. | LOW | yes |
+| X21 | 16-06 | MEDIUM | `(maker_id, seq)` is an ordinary index, so a unique cursor is a convention only. | confirmed | `16-06-PLAN.md:122` "index records_by_seq on (maker_id, seq)"; paging after a seq would skip a record sharing it. Needs a Worker bug to bite. | LOW | yes |
+| X22 | 16-07 | HIGH | Header value `0` is 400 by the rule and 426 by the test. | confirmed | `16-07-PLAN.md:104` ("not matching /^[1-9][0-9]*$/ is 400") against `:160` ("426 for 0 and for 2"). | MEDIUM | yes |
+| X23 | 16-07 | HIGH | The `" 1"` case never reaches the handler with its space. | confirmed (probe) | `new Headers({ 'X-Sprinkles-Data-Version': ' 1' }).get(...)` returns `"1"` in Node; `16-07-PLAN.md:160` expects 400 for it. | LOW | yes |
+| X24 | 16-07 | HIGH | The existing route test pins 404 for `/api` and `/api/x`. | confirmed | `app/worker/index.test.js:98-102`; `16-07-PLAN.md:160` adds a 403 case and does not say the table changes. The file is in files_modified, so the fix is in reach. | LOW | yes |
+| X25 | 16-07 | MEDIUM | During a deploy a 426 can name the old Worker's version. | partial | The order is as said (`16-07-PLAN.md:104`), but a device on a newer data version cannot exist before the upload that serves its build; only a rollback reaches it. | LOW | yes (the consensus refutes a different order claim) |
+| X26 | 16-07 | MEDIUM | "No makers row appears" does not show that no query ran. | confirmed | `16-07-PLAN.md:160`: the test can fail only for an insert. | LOW | yes |
+| X27 | 16-07, 16-08 | MEDIUM and HIGH | The `seq 0, total 0` state test goes red when 16-08 seeds before every route. | confirmed | `16-07-PLAN.md:106` against `16-08-PLAN.md:115`; `app/worker/api.workers.test.js` is not in 16-08's files_modified. | MEDIUM | no |
+| X28 | 16-08 | HIGH | The generated seed drops `addedIn`, which the researched algorithm needs. | partial | `16-08-PLAN.md:115` writes `{ tbl, id, body }` where `16-RESEARCH.md:369,383` use `addedIn`; but the plan's guard plus ON CONFLICT DO NOTHING still add only new records. What is lost is the numbering (X30). | LOW | yes |
+| X29 | 16-08 | HIGH | A repeat request still sends the maker INSERT, against "issues no write". | confirmed | `16-07-PLAN.md:104` (INSERT ... ON CONFLICT DO NOTHING, then SELECT, on every request) against `16-08-PLAN.md:38,140`. A statement recorder around `ensureSeeded` alone would pass while the request writes. | MEDIUM | yes |
+| X30 | 16-08 | MEDIUM | A later seed cannot give "the next seq" from "m.seq plus the record's place". | confirmed | `16-08-PLAN.md:115` against `:141`: a maker at 39 given the full 40-record seed gets seq 79 for the new record, not 40. | MEDIUM | yes |
+| X31 | 16-08 | MEDIUM | "Above about 45 records needs chunking" contradicts the research. | confirmed | `16-08-PLAN.md:102` against `16-RESEARCH.md:166` ("a db.batch() call counts as a single query"). No effect at 39 records. | LOW | yes |
+| X32 | 16-09 | HIGH | `validateStoreFile` does not show the copy is complete or coherent before the replace. | confirmed (probe) | Run against the seed: full, one recipe removed, one batch removed, one version removed, a duplicate version, two versions with one Sheet code, and an empty copy all return `ok: true`. `app/src/store/transfer.js:672-675` says why; `16-09-PLAN.md:28,107` rest the replace on it. | HIGH | no |
+| X33 | 16-09 | HIGH | The paging loop checks no total, no advancing cursor and no unique keys. | confirmed | `16-09-PLAN.md:107`: page "until next is false", then validate; nothing compares received with total. Same root as X32, so one fix; the HIGH is carried there. | MEDIUM | yes (as a detail; its root is X32) |
+| X34 | 16-09 | HIGH | The "two-device" test is two tabs on one database. | partial | `app/src/store/db.js:91` always opens DB_NAME, and `16-RESEARCH.md:438` did ask for differently named databases; but `16-09-PLAN.md:132` says "two repositories over one database" and separate devices are covered in workerd (16-08) and in the WebKit walk (16-13). | LOW | yes |
+| X35 | 16-09, 16-17 | MEDIUM and HIGH | "Failure on page 2" has no second page: limit 200, 39 records. | confirmed | `16-09-PLAN.md:107,130` and `16-17-PLAN.md:87`; the fake has no page cap. The test fails loudly (it ends Ready), so it is found on the first run. | LOW | yes |
+| X36 | 16-09, 16-17 | MEDIUM (twice) | A readiness failure after the commit could be reported as "nothing changed". | partial | `16-09-PLAN.md:29,134` already end such a run "ready" with offline false, and `16-17-PLAN.md:110` tests that Ready; only a rejected readiness promise has no named case. | LOW | yes |
+| X37 | 16-09 | MEDIUM | The rewritten network gate cannot see a call made through `fetchFn`. | confirmed | `16-09-PLAN.md:107` calls through an injected `fetchFn`; the gate at `:157` and `app/tests/hosting-repo.test.js:50` match the text `fetch(`. The literal-path rule checks nothing in the real call. | MEDIUM | no |
+| X38 | 16-10, 16-17 | HIGH (twice) | The panel's policy link leads back to the panel. | confirmed | Board link `href="/privacy"` at `.planning/sketches/021-sync-in-the-bar/getting-your-copy.html:1303`; `16-17-PLAN.md:114` puts the panel at `/privacy` too; `app/src/ui/library/TextLink.jsx:53` is a router link. A design answer for Mark. | HIGH | no |
+| X39 | 16-10 | HIGH | Places stays in the reduced bar while the nav it controls is left out. | confirmed (read, not run) | `16-10-PLAN.md:108`; `app/src/ui/Shell.jsx:600` `aria-controls="places"`; `:697` sets main inert while open; `:363` reads `navRef.current.querySelectorAll` with no guard, so Tab throws. The board draws the button with no nav. | HIGH | no |
+| X40 | 16-10 | HIGH | The dev config's assets path is wrong if copied from production. | confirmed | `16-10-PLAN.md:134` "the assets block as the production config's" (`./dist`, `app/wrangler.jsonc:9`) inside `worker-dev/`, while it corrects migrations_dir to `../worker/migrations`. wrangler dev fails to start, so it is found at once. | LOW | yes |
+| X41 | 16-10 | MEDIUM | `npm run dev` has no API, so no profile gets past the panel. | confirmed | `app/package.json:7`, `app/vite.config.js` (no proxy); `16-RESEARCH.md:521-523` asked for a bypass under `import.meta.env.DEV` and no plan has it. | MEDIUM | no (the consensus rates it HIGH) |
+| X42 | 16-10 | MEDIUM | The shell's kept-edit name can be stale after the replace. | confirmed | `app/src/ui/Shell.jsx:323-334` reads drafts only on a change of pathname or location.state; Start to the same address re-reads nothing. A removed edit draft keeps refusing Import until the next route change. | LOW | yes |
+| X43 | 16-10 | MEDIUM | "Nothing was changed" is not true of a fresh profile, which was seeded at boot. | partial | `app/src/store/seed.js:36-46` does run first, but it writes the seed, not the maker's records; the sentence stays true of what the maker owns. | LOW | yes |
+| X44 | 16-11 | HIGH | The waiting count refreshes on `storeRevision`, which a Save never changes. | confirmed | `16-11-PLAN.md:98`; the only writer is `app/src/ui/Shell.jsx:576`, after an Import; the saves at `RecipePage.jsx:436`, `useVersionPen.js:215`, `useBatchRecording.js:451,480` and `CreationPage.jsx:780` do not touch it. The must_have at `16-11-PLAN.md:31` cannot hold. | HIGH | no |
+| X45 | 16-11 | HIGH | `DeviceStateProvider` is never given a mount point. | partial | True of `16-11-PLAN.md:98`, but `app/src/router.jsx` (its `App`) is in files_modified and is an obvious mount; an executor's choice, tangled only with X44. | LOW | yes |
+| X46 | 16-11, 16-17 | MEDIUM (twice) | Update pressed from a page does not share busy or the refusal notice with the bar. | confirmed | `app/src/ui/useNewBuild.js:15-16` holds busy and refused per hook; the refusal line is only in `app/src/ui/Shell.jsx:468-471`; `16-11-PLAN.md:98` and `16-17-PLAN.md:120` call `take` directly. | MEDIUM | no |
+| X47 | 16-11 | MEDIUM | A reload with no connection forgets that the device is behind. | confirmed | `16-11-PLAN.md:27,98,122`: checked once on open, every answer but 426 is "unknown", nothing is kept. Phase 16 sends nothing, so only the status item is lost. | LOW | yes |
+| X48 | 16-11 | MEDIUM | DEV_DATA_VERSION 2 alone offers no new build for the conformance run. | partial | True, but `16-11-PLAN.md:154` builds on `15-offer-conform.mjs`, which makes a second build (`.planning/phases/15-sprinkles-opens-with-no-connection/15-offer-conform.mjs:318`). | LOW | yes |
+| X49 | 16-12 | HIGH | Existing fly-out tests pin Import and Export as buttons at 1024. | confirmed | `app/src/ui/Shell.flyout.test.jsx:332-333` and `:425-432`; the mock at `:35-40` answers any max-width query, so 1099.98 is true at 1024; `16-12-PLAN.md:93` runs the file and does not list it in files_modified. | MEDIUM | yes |
+| X50 | 16-12 | HIGH | Import from the Tools list is not required to go through `chooseImportFile`. | confirmed | `16-12-PLAN.md:90` "opens the hidden file input"; the refusals for an open pen and kept drafts are in `app/src/ui/Shell.jsx:483-506`; no behaviour line at `16-12-PLAN.md:109-116` tests them from Tools. | MEDIUM | no |
+| X51 | 16-12 | MEDIUM | Focus restoration does not account for Tools. | refuted | `16-12-PLAN.md:28` and the Task 2 behaviour at `:113` already require the error panel's Close to put focus on Tools. | - | - |
+| X52 | 16-12 | MEDIUM | The phone hiding rule does not cover the new pieces. | partial | `16-12-PLAN.md:90` renders Tools only "not below 724"; the status item has no such rule (`16-11-PLAN.md:98`) and `app/src/styles/shell.css:1301` hides only `.shell__place`. | LOW | no |
+| X53 | 16-13 | HIGH | "Reload" after swapping the server keeps the old build. | confirmed | `app/sw/sw.js:7-9` (no skipWaiting, no claim) and `:33-35`; `16-13-PLAN.md:106` says reload, then asserts database 11. The walk fails loudly. | MEDIUM | no |
+| X54 | 16-13 | HIGH | The walk's end state cannot tell a kept upgrade from a destructive one. | partial | True of the records at `16-13-PLAN.md:106`, but the kept draft reopening is asserted there and record preservation is proved in `16-03-PLAN.md:172` (fake-indexeddb, not WebKit). | LOW | yes |
+| X55 | 16-13 | MEDIUM | The second identity gets the same 39 seed records, so counts prove little. | partial | `16-13-PLAN.md:106`; isolation with a changed record is tested in workerd (`16-08-PLAN.md:44`). | LOW | yes |
+| X56 | 16-13 | MEDIUM | Nothing shows the app "says so" when a device's upgrade fails. | confirmed | `.planning/REQUIREMENTS.md:36` ends "that device's copy is left as it was and the app says so"; `app/src/main.jsx:49` says only "Couldn't open your recipes. Try reloading."; no plan names the words or a test. | MEDIUM | yes |
+| X57 | 16-14 | HIGH | An existing database named sprinkles is adopted by name. | confirmed | `16-14-PLAN.md:130`. The likely case is a re-run of this same plan, and a clashing table would fail MIGRATE. | LOW | yes |
+| X58 | 16-14 | HIGH | The export row expects "a file named for today". | confirmed | `16-14-PLAN.md:90` against `app/src/ui/Shell.jsx:430` (`sprinkles-store.json`, every time). A wrong Expect line on the hard gate before the replace, and every device's file has one name. | MEDIUM | yes |
+| X59 | 16-14 | HIGH | The export gate counts devices, not copies, and says nothing of drafts. | confirmed | `16-14-PLAN.md:90` "on each device"; `app/src/ui/PrivacyPage.jsx:53` says the Home Screen app and the Safari tab keep separate copies; `app/src/store/repository.js:432-433` keeps drafts out of the file. | MEDIUM | yes |
+| X60 | 16-14 | MEDIUM | A phone cannot export. | confirmed | `app/src/styles/shell.css:1301-1303` hides the tools below 724 and `app/src/ui/Shell.jsx:763-765` keeps them out of More; the row at `16-14-PLAN.md:90` has no line for it. | MEDIUM | yes |
+| X61 | 16-14 | MEDIUM | Mark's exported answer is never written to 16-RECORD.md. | confirmed | `16-14-PLAN.md:130` records provisioning values only; `16-15-PLAN.md:112` has the orchestrator check 16-RECORD.md for "Mark's exported answer" before the deploy. | MEDIUM | yes |
+| X62 | 16-15 | HIGH | The inside check does not meet criterion 4's "scripted requests ... inside the login". | partial | `16-15-PLAN.md:92` is a hand check of `/api/state`, not a script (`.planning/ROADMAP.md:292`); but a hosted request inside the login cannot be made unverifiable, and the refusals are scripted in workerd (`16-07-PLAN.md:160`). | MEDIUM | no |
+| X63 | 16-15 | HIGH | The hosted device rows skip the step from the installed Phase 15 build. | confirmed | `16-15-PLAN.md:92`: `check-first-copy-mac` and the iPad rows go from sign-in to "Getting your copy"; `app/sw/sw.js:7-9` keeps a visited device on the old build until Update is pressed. The rows are walked in a fresh WebKit context (`16-15-PLAN.md:94`), which cannot show this. Mark's devices would fail at the second step. | HIGH | yes |
+| X64 | 16-15 | HIGH | The plan can finish with A1, A3 and A5 open. | partial | `16-15-PLAN.md:135` says so itself ("Open at UAT"); end-of-phase UAT is the project's way, not a gap. | LOW | yes |
+| X65 | 16-15 | MEDIUM | A1 has no row and no query. | confirmed | `16-08-PLAN.md:101` hands A1 to 16-14, which has no step for it; `16-15-PLAN.md:92,135` hold no row or query that counts rows written. | LOW | yes |
+| X66 | 16-15 | MEDIUM | A median CPU figure does not answer A5. | confirmed | `16-15-PLAN.md:92` asks for the median over all requests; `16-RESEARCH.md:618` is about the 255 KB copy answer. A copy over the limit would fail on screen anyway. | LOW | yes |
+| X67 | 16-15 | MEDIUM | The phase check drops Phase 15's `--pens`, offer and policy conformance and two board specs. | confirmed | `.planning/phases/15-sprinkles-opens-with-no-connection/15-check.sh:89-105` against the list at `16-15-PLAN.md:88`. | MEDIUM | no |
+| X68 | 16-15 | MEDIUM | The record checks test that text exists, not what happened. | confirmed | `16-15-PLAN.md:120` and `:138`: greps for a row id and for headings. | LOW | yes |
+| X69 | 16-16 | MEDIUM | The built link name drops "This device", which Mark's answer names. | confirmed | `.planning/sketches/021-sync-in-the-bar/README.md:55` ("The link's name is the page's and the bar's words") and `:108`; `16-16-PLAN.md:76` leaves the prefix out as a flagged assumption for Sid. A recorded answer set aside without a gate. | MEDIUM | yes |
+| X70 | 16-16 | MEDIUM | The second-phrase span becomes its own flex item and adds a gap. | confirmed (not measured here) | `app/src/ui/library/BarStatusItem.css:14-16` (inline-flex, gap `--gap-xs`, 6px); `16-16-PLAN.md:122`. The conformance scripts would catch it. | LOW | no (the consensus measured it and rates it MEDIUM) |
+| X71 | 16-16 | MEDIUM | `/components` gets no specimen of the `second` prop. | confirmed | The status specimens are in `app/src/ui/ComponentsActions.jsx:280-293`, each one string; the file is not in `16-16-PLAN.md:8-15`. | LOW | yes |
+| X72 | 16-17 | MEDIUM | The polite region already carries "Update ready." and no precedence is set. | confirmed | `app/src/ui/Shell.jsx:589-591` derives the region's one string from the offer; `16-17-PLAN.md:24,120` add four lines through it. Too old with a build offered is a drawn state where both want it. | MEDIUM | no |
+| X73 | 16-17 | MEDIUM | A reload between the commit and Start skips Ready. | confirmed | `16-10-PLAN.md:108`: a sync-state row means joined, and it is written before Ready shows. The device then opens the app with its copy; harmless. | LOW | yes |
+
+#### Merged duplicates (scored once)
+
+- X11: 16-04 "two-engine claim" and 16-16 "board test cannot establish both engines".
+- X15: 16-05 "partial rollback" and 16-13 "update pattern overstates rollback".
+- X27: 16-07 "state test becomes obsolete" and 16-08 "existing state test will become red".
+- X35: 16-09 "no reachable second page" and 16-17 "may never reach page two".
+- X36: 16-09 "post-commit failures" and 16-17 "commit/readiness boundary needs a failure test".
+- X38: 16-10 "policy link unreachable" and 16-17 "policy action conflicts with the outlet gate".
+- X46: 16-11 "useNewBuild calls do not share state" and 16-17 "panel's Update press".
+
+#### Wrong citations
+
+None found. Every file and line cited in a HIGH or MEDIUM concern exists and says what the reviewer reports (the citations inside
+the Strengths lists were not all opened). Two slips of attribution, not of citation:
+
+- X34: the "promised two-device test" is promised by `16-RESEARCH.md:438`, not by 16-09, whose line 132 says "one database".
+- X1: `16-CONTEXT.md:32-36` is quoted as settling the point, while `16-CONTEXT.md:89` leaves the tie to the export file's number open.
+
+#### Where my severity differs from the earlier consensus
+
+- X41 (no local serving): MEDIUM here, HIGH there. X70 (second phrase width): LOW here, MEDIUM there. X72 (polite region): MEDIUM
+  here; the consensus HIGH is a wider form (Shell.jsx missing from 16-17's files) that this reviewer did not raise.
+
+#### Not checked
+
+- The 7 LOW concerns (16-01, 16-02, 16-03 twice, 16-04, 16-12, 16-16).
+- Anything on the iPad, the Mac's Safari or sprinkl.es.
+- X18 was not run: `@cloudflare/vitest-plugin` is not installed.
+
+### Verdict on the fable review of the Phase 16 plans
+
+Checker: Bishop. Date: 2026-12-13. Repo at 348bb83b, tree clean before and after. Read-only: nothing in the repo was written. Probes ran in memory (`node -e`), nothing saved.
+
+Review scored: `/private/tmp/claude-501/s/890711166224/scratchpad/review16/gsd-review-fable.md` (434 lines). It reports HIGH 0, MEDIUM 10, LOW 38. Counted by grep: 0, 10, 38. The counts are right.
+
+Plan paths below are under `.planning/phases/16-the-central-store-and-each-device-s-first-copy/`.
+
+#### Part 1: the ten MEDIUM concerns
+
+| id | plan | reviewer | claim | verdict | evidence | my severity |
+|---|---|---|---|---|---|---|
+| F1 | 16-08 | MEDIUM | D-02's "only what is new" is under-specified: `addedIn` dropped from the seed records, `seq` taken from "the record's place", the UPDATE's `seq` value unstated; a rev 2 run could give seq 79 and later reuse a seq. | partial | `16-08-PLAN.md:115` against `16-RESEARCH.md:363-373` and `:383`. The plan does drop `addedIn` and does not say what the UPDATE sets `seq` to. But ON CONFLICT DO NOTHING makes `addedIn` unnecessary for correctness, the research itself accepts gaps (`16-RESEARCH.md:382`, and its own code gives 79 in the same case), and the plan's Task 2 test "with the next seq" (`16-08-PLAN.md:141`) pins the numbering. The seq-reuse scenario is conjecture; SEED_REV stays 1 in this phase. | LOW |
+| F2 | 16-09 | MEDIUM | The rewritten network gate matches direct `fetch(` calls only, so a call through the injected `fetchFn` and a bare `fetch` reference in a UI file both pass. | confirmed | `app/tests/hosting-repo.test.js:50`, `16-09-PLAN.md:107` and `:158`, `16-10-PLAN.md:108`. Measured: the gate's regex returns no match for `fetchFn('https://evil.example/x')`, for `fetchFn: fetch` and for `{ fetchFn = fetch }`; it matches only `fetch(`. The four planted breaches all use the direct form. | MEDIUM |
+| F3 | 16-09 | MEDIUM | `validateStoreFile` is shape-only, and `runFirstCopy` does not require `received === total`, so the one destructive replace has no completeness check. | confirmed | `app/src/store/transfer.js:686-735` (cross-record gates live in `importStore`, `:827-881`), `16-09-PLAN.md:28` and `:107`. Probe on the real seed (8, 19, 12): `ok: true` for an orphan version, an orphan batch, a duplicate Sheet code, a duplicate version id, 5 of 19 versions, and an empty copy. An empty or cut copy would be applied and the device marked joined, with no re-copy in this phase. | HIGH |
+| F4 | 16-10 | MEDIUM | A device that already holds recipes is locked out of them (panel on every route, no Export) until a copy succeeds; offline at the first open of the new build it shows only "Couldn't finish"; not put to Mark. | partial | `16-10-PLAN.md:29`, `app/sw/sw.js:7-9`. The facts hold. The reduced bar and the panel in the page's place are approved (`16-CONTEXT.md:151`; board `getting-your-copy.html` "If it stops"; decision 4, `ROADMAP.md:93`), and criterion 2 promises offline only after the copy (`ROADMAP.md:290`). What is left open is narrow: the board's reason for the bare bar is "there is no copy yet", which is false for an existing device, and Phase 15's offline promise lapses between the new build and the first copy. | MEDIUM |
+| F5 | 16-10 | MEDIUM | `npm run dev` and `vite preview` have no `/api`; the research asked for a bypass under `import.meta.env.DEV`; no plan builds it or names a replacement. | confirmed | `16-RESEARCH.md:521-523`, `app/tests/hosting-repo.test.js:55-59`. `grep -i 'env\.DEV\|run dev\|preview\|bypass'` over all 17 plans finds nothing relevant (one unrelated hit at `16-10-PLAN.md:134`). The project's own commands and the device-UAT convention (`.claude/CLAUDE.md` Conventions) then end at "Couldn't finish". The phase's own walks are unaffected (they use the dev entry). | HIGH |
+| F6 | 16-11 | MEDIUM | The waiting count is "refreshed when the store revision changes", but that revision moves only after an Import; a Save moves nothing, so the plan's own behaviour cannot pass. | confirmed | `app/src/ui/Shell.jsx:255`, `:576` (the only writer), `:720`; `16-11-PLAN.md:98` and `:122`. The revision is Shell state handed down by Outlet context, so a provider above Shell cannot read it either. The executor must invent a store-change signal, a state-management choice the working agreement says to surface. | HIGH |
+| F7 | 16-14 | MEDIUM | `check-export-before-copy` counts devices, not copies; a Safari tab and a Home Screen app hold separate copies, and below 724 there is no Export. | confirmed | `16-14-PLAN.md:90`, `app/src/ui/PrivacyPage.jsx:48`, `:54`, `:60`, `app/src/ui/Shell.jsx:763-765`. The row's one step cannot be done on the iPhone, and its Expect ("a file named for today") is wrong: `app/src/ui/Shell.jsx:430` names it `sprinkles-store.json`. The stake depends on what the devices hold; not checked. | MEDIUM |
+| F8 | 16-15 | MEDIUM | A3, the AUD value and A5 are first measured after the deploy, and the first row joins a device before `check-api-inside`; a device at database 11 cannot go back. | confirmed | `16-15-PLAN.md:92` (row order: mac, iPad landscape, iPad portrait, then `check-api-inside`), `16-03-PLAN.md:115`, `app/sw/routes.js:10` (`/api/state` can be opened without the worker). Nothing on the device is lost if the API fails; the fix is forward only. | MEDIUM |
+| F9 | 16-17 | MEDIUM | A sign-in that has run out ends as "Couldn't finish ... Check the connection", and Try again cannot succeed; a reload is answered from the precache. | confirmed | `16-09-PLAN.md:129` (`signedOut` is named), `16-17-PLAN.md:22` and `:87` (one Stopped state), `app/sw/sw.js:27-31`, `15-10-SUMMARY.md:98`. "Sign in again" is Phase 17's (`16-CONTEXT.md:16`). The window is narrow, as the reviewer says: a build installed before the session ends and taken after. | LOW |
+| F10 | 16-17 | MEDIUM | The panel's lines go "through the shell's polite region" but `Shell.jsx` is not in 16-17's files, and 16-11 edits `Shell.jsx` in the same wave. | confirmed | `16-17-PLAN.md:5-10`, `:24`, `:120`; `16-11-PLAN.md:5`, `:13`, `:31`; `app/src/ui/Shell.jsx:590-592` (one element, one expression). Plan 16-10 (wave 5) gives the panel no way to reach the region. Two executors in one wave meet on the same JSX expression, or 16-17 adds a second region the Phase 15 tools do not read (`15-offline-walk.mjs:328`). | HIGH |
+
+Counts: confirmed 8, partial 2, refuted 0. No HIGH in the review. LOW concerns: 38, not verified in this part.
+
+### Wrong citations
+
+None found in the ten MEDIUM concerns. Every repo `path:line` was opened, and every "task file :N" was read in `/private/tmp/claude-501/s/890711166224/scratchpad/review-prompt-16.md` (lines 72, 849-859, 1007-1009, 1721, 2743, 2769, 3160, 4439): each holds what the review says. Two are loose by a line or two and still right: `transfer.js:686-733` (the function ends at 735), and `PrivacyPage.jsx:48`, `:60` (the plainest sentence is `:54`).
+
+#### Part 2: the eight confirmed HIGH findings
+
+| # | HIGH finding | fable | review line | severity it gave |
+|---|---|---|---|---|
+| 1 | Waiting count has no working trigger (16-03, 16-11) | found | 262 (also 67) | MEDIUM (LOW at 67) |
+| 2 | `validateStoreFile` passes a broken copy (16-09) | found | 211 | MEDIUM |
+| 3 | No local or preview serving once the panel gates every route | found | 236 (also 306, 237) | MEDIUM (LOW at 306, 237) |
+| 4 | `components-ring.test.js` breaks the full suite (16-10) | missed | none | none |
+| 5 | The panel's policy link leads back to the panel (16-10, 16-17) | found | 394 | LOW |
+| 6 | Places stays while its nav is left out (16-10) | missed | none | none |
+| 7 | One polite region, two plans in one wave (16-11, 16-17) | found | 393 (also 263, 410) | MEDIUM (LOW at 263) |
+| 8 | A device on the Phase 15 build serves it until Update, so the hosted rows in 16-15 do not reach "Getting your copy" as written | missed for 16-15 | 305 names the mechanism for 16-13's walk only (LOW); 235, 326 and 347 cite `sw.js:7-9` and read it the other way, as the copy starting by itself | none for 16-15 |
+
+Raised 5 of 8: four at MEDIUM, one at LOW, none at HIGH. Missed entirely: 4 and 6. For 8 it knew the mechanism and did not apply it to `16-15-PLAN.md:92`.
+
+One of its strengths lines sits against a confirmed consensus finding: line 84 reads `tabindex-scan.test.js:219-221` as clearing the Bar list, and did not see the raw-button rule (consensus concern 4).
+
+#### New findings: true, and not in the consensus section or the eighth finding
+
+Each was checked against the plan text and the code unless marked.
+
+From the MEDIUM concerns:
+
+| plan | finding | fable line | evidence | my severity |
+|---|---|---|---|---|
+| 16-14 | The export row counts devices, not copies; the iPhone has no Export; its Expect line names the wrong file. | 326, 327 | `16-14-PLAN.md:90`; `app/src/ui/PrivacyPage.jsx:54`; `app/src/ui/Shell.jsx:430`, `:763-765` | MEDIUM |
+| 16-15 | `check-api-inside` is not ordered before the first device joins; a failed API in production is fix-forward only. | 347 | `16-15-PLAN.md:92`; `16-03-PLAN.md:115` | MEDIUM |
+| 16-10 | An existing device opened offline after the new build takes over shows only "Couldn't finish", with no Export (partial: the panel and bar are approved; this case was not put to Mark). | 235 | `16-10-PLAN.md:29`; `app/sw/sw.js:7-9`; `16-CONTEXT.md:151` | MEDIUM |
+| 16-17 | A signed-out first copy ends at "Couldn't finish" with connection advice, and Try again cannot work. | 392 | `16-09-PLAN.md:129`; `16-17-PLAN.md:87`; `app/sw/sw.js:27-31` | LOW |
+| 16-08 | The seed's `seq` rule and the UPDATE's value are unstated (partial: the plan's own test pins "the next seq"). | 185 | `16-08-PLAN.md:115`, `:141`; `16-RESEARCH.md:382` | LOW |
+
+From the LOW concerns:
+
+| plan | finding | fable line | evidence | my severity |
+|---|---|---|---|---|
+| 16-07 | An existing test expects 404 for `/api/x` and `/api`; after Task 1 they answer 403. The plan says "add", and Task 1's verify runs the worker project only, so it first fails in Task 3. | 163 | `app/worker/index.test.js:98-99`; `16-07-PLAN.md:109`, `:160` | LOW (certain red, one-line change, file is listed) |
+| 16-08 | The scan "every SQL string literal that names records also names maker_id" runs over `seed.generated.js`, whose text holds "records" 13 times and `maker_id` 0 times (measured on the seed JSON). | 186 | `16-08-PLAN.md:170`; `app/src/data/library.js:227` | LOW (certain false failure if built as written) |
+| 16-07 | The maker is found by INSERT ... ON CONFLICT DO NOTHING on every verified request, where the research sends a write only when the maker is missing or behind; it also sits against 16-08's "issues no write" truth. | 164 | `16-07-PLAN.md:104`; `16-RESEARCH.md:376-378`; `16-08-PLAN.md:37`, `:140` | LOW |
+| 16-02 | The plugin also brings `zod` 4.6.6 and `cjs-module-lexer` 1.2.3 (registry read; neither is in the lockfile); the script check covers the two named packages only, Task 3 installs with scripts on, and the plugin has no wrangler peer, so the wrangler stop rule tests nothing. | 44 | `16-02-PLAN.md:79`, `:95`, `:119`; `app/package-lock.json` (0 entries for either) | LOW |
+| 16-03 | The prohibition says "No module but repository.js imports idb"; the importer is `db.js`, and a test enforces that. | 65 | `16-03-PLAN.md:44`; `app/src/store/db.js:1`; `app/src/store/library.test.js:262` | LOW |
+| 16-08 | The flagged assumption "39 records fit the 50 queries ... above about 45 needs chunking" contradicts the research: a batch is one query. | 188 | `16-08-PLAN.md:102`; `16-RESEARCH.md:166` | LOW |
+| 16-16 | "The privacy page is unchanged" is shown by an empty diff of `PrivacyPage.jsx`, a check that cannot fail: the change is in `ReadingLayout.jsx`. The undated branch has no unit test. | 372, 371 | `16-16-PLAN.md:104`, `:7-13`; `app/src/ui/library/pieces.test.jsx:374` | LOW |
+| 16-10 | "The existing Shell tests pass unchanged" forces `useFirstCopy` to answer joined with no provider mounted, so a missing provider in the app would skip the first copy silently (a new implicit default state). | 239 | `16-10-PLAN.md:118`; `app/src/ui/Shell.test.jsx:26-27` | LOW |
+| 16-04 and seven more | 16-02 says `npm --prefix app` has hung in linked worktrees; eight plans' verify lines use it (16-04, 07, 10, 11, 12, 13, 16, 17; counted). The hang itself was not reproduced. | 89 | `16-02-PLAN.md:97` | LOW |
+| 16-05 | `cf.mjs` allows "one SELECT or PRAGMA" and claims no write; a PRAGMA can write. | 112 | `16-05-PLAN.md:38`, `:165` | LOW |
+| 16-06 | `VERSION_SCHEMA_VERSION` has a private duplicate the shape pin does not read. | 141 | `app/src/domain/newRecipe.js:27`; `app/src/data/olive-oil.js:14` | LOW |
+| 16-10 | The dev config takes the assets block "as the production config's" (`./dist`), which does not exist from `app/worker-dev/`; the migrations path is written `../worker/migrations`. | 238 | `16-10-PLAN.md:134`; `app/wrangler.jsonc:9` | LOW |
+| 16-15 | `check-worker-cpu` reads the median, while the limit bites on the heaviest request. | 350 | `16-15-PLAN.md:92` | LOW |
+| 16-05 | The real-bundle test runs wrangler inside the default suite and so inside every deploy's tests gate; MIGRATE runs with inherited stdio. | 114, 113 | `16-05-PLAN.md:29`; `app/scripts/deploy.mjs:49-52`, `:203-205` | LOW |
+| 16-12 | Import "opens the hidden file input after the list closes"; today the picker opens inside the click. Plan text and code confirmed; whether WebKit refuses a deferred picker was not measured and is device-unverified. | 284 | `16-12-PLAN.md:90`; `app/src/ui/Shell.jsx:483-507` | LOW |
+
+#### Not checked
+
+- The other LOW concerns were not verified: lines 22, 24, 66, 90, 139, 140, 212, 283, 348. Lines 23 and 139 look partly handled by the plans (`16-01-PLAN.md:38` and `:208` route PRODUCT.md through the orchestrator; `16-06-PLAN.md:99` allows a fake ASSETS). Line 283 is conditional on the executor adding a seventh `@media` block (`app/src/styles/shell.test.js:161` does pin six).
+- LOW concerns that overlap the consensus were not re-scored: lines 67, 115, 187, 237, 240, 263, 305, 306, 349.
+- Nothing was run in a browser; no test suite, build, wrangler or Playwright run. Nothing on the iPad or on sprinkl.es. The eight HIGH findings were taken as confirmed, as instructed, and not re-verified.
+- What Mark's devices hold, which sets the stake of F4 and F7.
 

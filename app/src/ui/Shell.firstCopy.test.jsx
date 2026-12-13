@@ -30,7 +30,8 @@ import { SEED_CATALOG } from '../data/seed-catalog.js';
 import { fakeCentral } from '../../tests/fake-central.js';
 import { createClient } from '../central/client.js';
 import { startNewBuildWatch } from '../offline/newBuild.js';
-import { Shell } from './Shell.jsx';
+import { DATA_VERSION } from '../domain/dataVersion.js';
+import { Shell, UPDATE_REFUSED_STATUS } from './Shell.jsx';
 import { FirstCopyProvider } from './FirstCopyPanel.jsx';
 import { CatalogFixture } from './catalog.fixtures.jsx';
 
@@ -414,5 +415,210 @@ describe('the title takes focus and the region says each state once (decision 30
     await press(container, 'Try again');
     await reached(container, 'No connection');
     expect(spokenOf(container)).toEqual(['No connection.']);
+  });
+});
+
+// ---- Task 2: Sign in again (D-13), Too old through the one Update, and two tabs ----
+
+const SIGN_IN_AGAIN = 'Your sign-in ran out. Nothing was changed on this device. Sign in, then your copy comes.';
+const TOO_OLD = 'This device has an older Sprinkles. Update it, then your copy comes.';
+const TOO_OLD_NOT_YET = 'This device has an older Sprinkles. Update shows in the bar when it is ready, then your copy comes.';
+const buildWaits = () =>
+  act(async () => {
+    fakeSW.calls[0].onNeedRefresh();
+  });
+const barUpdate = (container) => container.querySelector('.shell__tools > button.sc-barbtn');
+
+describe('Sign in again: the sign-in ran out before the first copy finished (D-13)', () => {
+  it('an opaque redirect on the first request shows Sign in again with Sign in and the policy link, every store as before', async () => {
+    const repository = await emptyDevice();
+    const before = await snapshot(repository);
+    const { container } = await mountShell({ repository, transport: fakeCentral({ redirect: true }) });
+    await reached(container, 'Sign in again');
+
+    expect(line(container)).toBe(SIGN_IN_AGAIN);
+    expect(actionsOf(container)).toEqual(['Sign in', 'Privacy and network policy']);
+    expect(spokenOf(container)).toEqual(['Sign in again.']);
+    expect(document.activeElement).toBe(container.querySelector('h1.sc-h1'));
+    expect(await snapshot(repository)).toEqual(before);
+  });
+
+  it('Sign in with the central store unreachable turns the panel to No connection and the page does not leave', async () => {
+    const repository = await emptyDevice();
+    const live = switchable(fakeCentral({ redirect: true }));
+    const { container, navigate } = await mountShell({ repository, transport: live.transport, entry: '/notebook' });
+    await reached(container, 'Sign in again');
+
+    live.central = fakeCentral({ offline: true });
+    await press(container, 'Sign in');
+    await reached(container, 'No connection');
+    expect(navigate).not.toHaveBeenCalled();
+    expect(line(container)).toBe(NO_CONNECTION);
+  });
+
+  it('Sign in still signed out, on a panel standing at /notebook, loads /notebook?signin from the network, once', async () => {
+    const repository = await emptyDevice();
+    const live = switchable(fakeCentral({ redirect: true }));
+    const { container, navigate } = await mountShell({ repository, transport: live.transport, entry: '/notebook' });
+    await reached(container, 'Sign in again');
+
+    await press(container, 'Sign in');
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith('/notebook?signin');
+  });
+
+  it('at Home it loads /?signin, and a search and hash are kept ahead of the parameter', async () => {
+    const repository = await emptyDevice();
+    const home = await mountShell({ repository, transport: fakeCentral({ redirect: true }), entry: '/' });
+    await reached(home.container, 'Sign in again');
+    await press(home.container, 'Sign in');
+    expect(home.navigate).toHaveBeenCalledWith('/?signin');
+
+    const deep = await mountShell({ repository, transport: fakeCentral({ redirect: true }), entry: '/notebook?tab=1#top' });
+    await reached(deep.container, 'Sign in again');
+    await press(deep.container, 'Sign in');
+    expect(deep.navigate).toHaveBeenCalledWith('/notebook?tab=1&signin#top');
+  });
+
+  it('Sign in with the sign-in back elsewhere starts the copy: Working, then Ready', async () => {
+    const repository = await emptyDevice();
+    const live = switchable(fakeCentral({ redirect: true }));
+    const { container, navigate } = await mountShell({ repository, transport: live.transport });
+    await reached(container, 'Sign in again');
+
+    live.central = fakeCentral();
+    await press(container, 'Sign in');
+    await reached(container, 'Ready');
+    expect(navigate).not.toHaveBeenCalled();
+    expect((await repository.listRecipes()).length).toBe(8);
+  });
+
+  it('opened at /notebook?signin: the router goes to /notebook (replace), and Start loads /notebook', async () => {
+    const repository = await emptyDevice();
+    const { container, reload, where } = await mountShell({
+      repository,
+      transport: fakeCentral(),
+      entry: '/notebook?signin',
+      openedAt: '/notebook?signin',
+    });
+    await settled(() => where.current.search === '');
+    expect(where.current.pathname).toBe('/notebook');
+    await reached(container, 'Ready');
+    await press(container, 'Start');
+    expect(reload).toHaveBeenCalledWith('/notebook');
+  });
+
+  it('opened at /notebook?tab=1&signin#top: only the parameter comes off', async () => {
+    const repository = await emptyDevice();
+    const { container, reload, where } = await mountShell({
+      repository,
+      transport: fakeCentral(),
+      entry: '/notebook?tab=1&signin#top',
+      openedAt: '/notebook?tab=1&signin#top',
+    });
+    await settled(() => !where.current.search.includes('signin'));
+    expect(where.current.pathname + where.current.search + where.current.hash).toBe('/notebook?tab=1#top');
+    await reached(container, 'Ready');
+    await press(container, 'Start');
+    expect(reload).toHaveBeenCalledWith('/notebook?tab=1#top');
+  });
+
+  it('the whole journey: opened at /notebook, signed out, Sign in goes to /notebook?signin, back with the session ends Ready and Start loads /notebook', async () => {
+    const repository = await emptyDevice();
+    const out = await mountShell({ repository, transport: fakeCentral({ redirect: true }), entry: '/notebook', openedAt: '/notebook' });
+    await reached(out.container, 'Sign in again');
+    await press(out.container, 'Sign in');
+    expect(out.navigate).toHaveBeenCalledWith('/notebook?signin');
+
+    // The browser loads that address afresh: a new mount, the session back.
+    const back = await mountShell({ repository, transport: fakeCentral(), entry: '/notebook?signin', openedAt: '/notebook?signin' });
+    await reached(back.container, 'Ready');
+    await press(back.container, 'Start');
+    expect(back.reload).toHaveBeenCalledWith('/notebook');
+  });
+});
+
+describe('Too old: the central store holds a newer data version, through the one Update (STORE-04, K53, D-14)', () => {
+  const tooOldCentral = () => fakeCentral({ dataVersion: DATA_VERSION + 1 });
+
+  it('with no new build waiting: "Update needed", the not-here-yet line, no button, and the title keeps focus', async () => {
+    const repository = await emptyDevice();
+    const before = await snapshot(repository);
+    const { container } = await mountShell({ repository, transport: tooOldCentral() });
+    await reached(container, 'Update needed');
+
+    expect(line(container)).toBe(TOO_OLD_NOT_YET);
+    expect(container.querySelectorAll('.sc-panel button')).toHaveLength(0);
+    expect(container.querySelectorAll('.sc-panel a')).toHaveLength(0);
+    expect(document.activeElement).toBe(container.querySelector('h1.sc-h1'));
+    expect(await snapshot(repository)).toEqual(before);
+  });
+
+  it('with a new build offered: "Update needed" with Update; the title keeps focus when it appears', async () => {
+    const repository = await emptyDevice();
+    const { container } = await mountShell({ repository, transport: tooOldCentral() });
+    await reached(container, 'Update needed');
+    await buildWaits();
+
+    expect(line(container)).toBe(TOO_OLD);
+    expect(actionsOf(container)).toEqual(['Update']);
+    expect(barUpdate(container).textContent).toBe('Update');
+    expect(document.activeElement).toBe(container.querySelector('h1.sc-h1'));
+  });
+
+  it("pressing the panel's Update presses the bar's: both read Updating, then both read Update again", async () => {
+    const repository = await emptyDevice();
+    const { container } = await mountShell({ repository, transport: tooOldCentral() });
+    await reached(container, 'Update needed');
+    await buildWaits();
+
+    let release;
+    flushControl.impl = () => new Promise((resolve) => (release = resolve));
+    await press(container, 'Update');
+    expect(barUpdate(container).textContent).toBe('Updating');
+    expect(container.querySelector('.sc-panel button').textContent).toBe('Updating');
+
+    await act(async () => release(false));
+    expect(barUpdate(container).textContent).toBe('Update');
+    expect(container.querySelector('.sc-panel button').textContent).toBe('Update');
+  });
+
+  it('a refusal says the page notice once, in the built words', async () => {
+    const repository = await emptyDevice();
+    const { container } = await mountShell({ repository, transport: tooOldCentral() });
+    await reached(container, 'Update needed');
+    await buildWaits();
+
+    flushControl.impl = async () => false;
+    await press(container, 'Update');
+    expect([...container.querySelectorAll('.page-status')].map((node) => node.textContent)).toEqual([UPDATE_REFUSED_STATUS]);
+  });
+});
+
+describe('two tabs opened on an empty device (SYNC-01 concurrency)', () => {
+  it('both end Ready, one copy is stored, and exactly one apply returned applied true', async () => {
+    await emptyDevice();
+    const applied = [];
+    const tab = () => {
+      const repository = createRepository();
+      return {
+        ...repository,
+        applyFirstCopy: async (copy) => {
+          const result = await repository.applyFirstCopy(copy);
+          applied.push(result.applied);
+          return result;
+        },
+      };
+    };
+    const first = await mountShell({ repository: tab(), transport: fakeCentral() });
+    const second = await mountShell({ repository: tab(), transport: fakeCentral() });
+    expect(title(first.container)).toBe('Getting your copy');
+    expect(title(second.container)).toBe('Getting your copy');
+
+    await reached(first.container, 'Ready');
+    await reached(second.container, 'Ready');
+    expect([...applied].sort()).toEqual([false, true]);
+    const stored = await createRepository().exportAll();
+    expect([stored.recipes.length, stored.versions.length, stored.batches.length]).toEqual([8, 19, 12]);
   });
 });

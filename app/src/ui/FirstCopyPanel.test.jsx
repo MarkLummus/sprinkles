@@ -112,7 +112,9 @@ function gatedCentral(holdPage = Infinity) {
   return gate;
 }
 
-const RUN_OPTIONS = { limit: 10, secureContext: false };
+// An active worker in a secure context, so Ready is the board's, with the offline sentence (D-10 leaves it out
+// where the app cannot be kept for use without a connection; Shell.firstCopy.test.jsx holds that case).
+const RUN_OPTIONS = { limit: 10, secureContext: true, serviceWorkerReady: () => Promise.resolve({ active: {} }) };
 
 // Mounts the Shell with a provider, at an initial address, with /privacy and a way back as routed pages.
 async function mountShell({

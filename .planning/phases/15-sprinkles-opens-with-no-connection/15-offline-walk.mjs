@@ -59,6 +59,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, webkit } from '../../../app/node_modules/playwright-core/index.mjs';
+import { stagedWorkerFiles } from '../../../app/scripts/deploy-checks.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 // .planning/phases/15-.../ -> phases/ -> .planning/ -> repo root
@@ -130,15 +131,29 @@ const accepts = (port) =>
     socket.once('error', () => done(false));
   });
 
+// The Worker is a folder since Phase 16, so the scratch site holds every file the deploy would stage
+// (tracked or new, tests and their setup left out), listed by the deploy's own rule.
+function workerFiles() {
+  const listed = spawnSync('git', ['-C', REPO_ROOT, 'ls-files', '--cached', '--others', '--exclude-standard', '--', 'app/worker'], { encoding: 'utf8' });
+  const files = listed.status === 0 ? stagedWorkerFiles(listed.stdout.split('\n').filter(Boolean)) : [];
+  if (!files.includes('worker/index.js')) throw new Error(`git ls-files -- app/worker did not list app/worker/index.js (exit ${listed.status}): ${listed.stderr}`);
+  return files;
+}
+
 // A scratch site: copies of the committed config and Worker beside a symlink to the build, so the
-// config's relative paths resolve and nothing is written into app/.
+// config's relative paths resolve and nothing is written into app/. node_modules is a symlink to
+// app's, so wrangler dev resolves the Worker's package imports (jose) from the scratch site.
 const running = new Set();
 export async function startServer(label, dist, port) {
   const site = path.join(SCRATCH, `walk-site-${label}`);
   rmSync(site, { recursive: true, force: true });
   mkdirSync(path.join(site, 'worker'), { recursive: true });
   cpSync(path.join(APP, 'wrangler.jsonc'), path.join(site, 'wrangler.jsonc'));
-  cpSync(path.join(APP, 'worker', 'index.js'), path.join(site, 'worker', 'index.js'));
+  for (const file of workerFiles()) {
+    mkdirSync(path.dirname(path.join(site, file)), { recursive: true });
+    cpSync(path.join(APP, file), path.join(site, file));
+  }
+  symlinkSync(path.join(APP, 'node_modules'), path.join(site, 'node_modules'));
   symlinkSync(dist, path.join(site, 'dist'));
 
   const env = { ...process.env, WRANGLER_SEND_METRICS: 'false' };

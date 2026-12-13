@@ -17,13 +17,20 @@
 // a revalidation passes through with its status and no body. Anything else keeps the asset service's own
 // cache headers.
 //
-// The Worker reads only the method, the path and Accept; it reads no body and no cookie, and it
-// logs nothing. Phase 16 adds its /api branch here.
+// The Worker reads only the method, the path and Accept, and under /api the sign-in header and the
+// data version header (api.js); it reads no body and no cookie, and it logs nothing.
+//
+// Phase 16: every /api path goes to handleApi (api.js) before the asset service, so none of them is
+// ever answered with the app page.
+import { createRemoteJWKSet } from 'jose';
+import { handleApi } from './api.js';
+import { DATA_VERSION } from './dataVersion.js';
+
 const STATIC_FOLDERS = ['assets', 'fonts'];
 // First segments that are never app routes either, so neither is ever answered with the app page.
 // Access answers /cdn-cgi/access/* at the edge, and should one ever reach the Worker it must not get
-// the app page (the sign-in's return path is /cdn-cgi/access/authorized). Phase 16's /api branch goes
-// before the fallback below. app/sw/routes.js holds the same two lists; the parity sweep in
+// the app page (the sign-in's return path is /cdn-cgi/access/authorized). The /api branch in fetch
+// answers before the fallback below. app/sw/routes.js holds the same two lists; the parity sweep in
 // sw/routes.test.js keeps them equal.
 const NEVER_APP_FOLDERS = ['api', 'cdn-cgi'];
 
@@ -52,9 +59,34 @@ function withCacheRules(pathname, response) {
   return out;
 }
 
+// The API's keys, issuer and audience, built once per isolate from env so jose's key cache and its
+// refetch cooldown are shared by every request. A team domain that is empty or not a host gives an
+// empty issuer, which verifyAccess refuses as 'config' before any key is fetched.
+let apiOptions;
+function apiOptionsFor(env) {
+  const team = typeof env.ACCESS_TEAM_DOMAIN === 'string' ? env.ACCESS_TEAM_DOMAIN.trim() : '';
+  const audience = typeof env.ACCESS_AUD === 'string' ? env.ACCESS_AUD : '';
+  if (apiOptions && apiOptions.team === team && apiOptions.audience === audience) return apiOptions;
+  let keys = null;
+  let issuer = '';
+  if (team !== '') {
+    try {
+      keys = createRemoteJWKSet(new URL(`https://${team}/cdn-cgi/access/certs`));
+      issuer = `https://${team}`;
+    } catch {
+      keys = null;
+    }
+  }
+  apiOptions = { team, audience, keys, issuer, dataVersion: DATA_VERSION };
+  return apiOptions;
+}
+
+const isApiPath = (pathname) => pathname === '/api' || pathname.startsWith('/api/');
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
+    if (isApiPath(pathname)) return handleApi(request, env, apiOptionsFor(env));
     let response = await env.ASSETS.fetch(request);
     if (response.status === 404) {
       const wantsPage =

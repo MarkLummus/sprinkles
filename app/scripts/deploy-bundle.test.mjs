@@ -65,6 +65,8 @@ describe('the real dry-run bundle of the staged Worker', () => {
     const r = wrangler(dir, bundleArgs(dir));
     expect(r.status, r.output).toBe(0);
     expect(fs.existsSync(path.join(dir, 'bundle', 'index.js'))).toBe(true);
+    // Phase 16: the Worker imports jose, so its verifier is in the bundle, resolved through the link.
+    expect(fs.readFileSync(path.join(dir, 'bundle', 'index.js'), 'utf8')).toContain('jwtVerify');
   }, TIMEOUT);
 
   it('a package import bundles with the link and fails with Could not resolve without it', () => {

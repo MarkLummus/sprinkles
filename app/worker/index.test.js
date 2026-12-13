@@ -14,9 +14,13 @@ const FILES = {
   '/manifest.webmanifest': { body: '{}', type: 'application/manifest+json', cache: 'public, max-age=0, must-revalidate' },
 };
 
+let assetCalls = 0;
 const env = {
+  ACCESS_TEAM_DOMAIN: 'team.example.test',
+  ACCESS_AUD: 'a'.repeat(64),
   ASSETS: {
     async fetch(request) {
+      assetCalls += 1;
       const { pathname } = new URL(request.url);
       // Cloudflare answers /index.html with a redirect to /, which carries no content type.
       if (pathname === '/index.html') return new Response(null, { status: 307, headers: { location: '/' } });
@@ -92,10 +96,10 @@ describe('a missing file is 404 whatever its shape, a navigation included', () =
   });
 });
 
-// 15-01: Access answers /cdn-cgi/access/* at the edge, and /api belongs to the next phase's Worker
-// branch. Should either reach the Worker with nothing to serve, it is a file shape, never the app page.
-describe('api and cdn-cgi are never the app page', () => {
-  it.each(['/cdn-cgi/access/authorized', '/cdn-cgi/x', '/api/x', '/api'])('answers a page request to %s with 404', async (path) => {
+// 15-01: Access answers /cdn-cgi/access/* at the edge. Should it reach the Worker with nothing to serve,
+// it is a file shape, never the app page.
+describe('cdn-cgi is never the app page', () => {
+  it.each(['/cdn-cgi/access/authorized', '/cdn-cgi/x'])('answers a page request to %s with 404', async (path) => {
     const r = await call(path, NAV);
     expect(r.status).toBe(404);
     expect(await r.text()).not.toBe(INDEX_BODY);
@@ -103,6 +107,19 @@ describe('api and cdn-cgi are never the app page', () => {
 
   it('still answers /apis (a recipe-shaped name) with the app page', async () => {
     expect((await call('/apis', NAV)).status).toBe(200);
+  });
+});
+
+// 16-07: every /api path belongs to the API branch, which answers before the asset service does.
+// With no sign-in the answer is a 403 JSON refusal, never the app page.
+describe('api is never the app page', () => {
+  it.each(['/api/x', '/api'])('answers a page request to %s with a 403 JSON refusal', async (path) => {
+    const before = assetCalls;
+    const r = await call(path, NAV);
+    expect(r.status).toBe(403);
+    expect(r.headers.get('content-type')).toBe('application/json');
+    expect(await r.json()).toEqual({ error: 'signin', reason: 'missing' });
+    expect(assetCalls).toBe(before);
   });
 });
 
@@ -170,5 +187,21 @@ describe('sweeps that keep the Worker and the app in step', () => {
 
   it.each(folders)('a navigation to /%s/gone answers 404 (a new app/public folder joins STATIC_FOLDERS)', async (folder) => {
     expect((await call(`/${folder}/gone`, NAV)).status).toBe(404);
+  });
+});
+
+// 16-07: the Worker logs nothing (T-16-15): no token, email or body can reach a log, because no
+// non-test file in the folder calls console.
+describe('the Worker logs nothing', () => {
+  const workerFiles = readdirSync(new URL('./', import.meta.url)).filter(
+    (name) => name.endsWith('.js') && !name.endsWith('.test.js') && name !== 'test-setup.js',
+  );
+
+  it('checks index, api, auth and the data version', () => {
+    expect(workerFiles).toEqual(expect.arrayContaining(['index.js', 'api.js', 'auth.js', 'dataVersion.js']));
+  });
+
+  it.each(workerFiles)('%s makes no console call', (name) => {
+    expect(readFileSync(new URL(`./${name}`, import.meta.url), 'utf8')).not.toMatch(/\bconsole\s*\./);
   });
 });

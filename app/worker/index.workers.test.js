@@ -15,9 +15,9 @@ describe('the Worker in workerd', () => {
     }
   });
 
-  it('does not answer the app page for GET /api/x', async () => {
+  it('does not answer the app page for GET /api/x: the API branch refuses it with 403 JSON', async () => {
     const response = await exports.default.fetch('https://x.test/api/x', { headers: { accept: 'text/html' } });
-    expect(response.status).toBe(404);
+    expect(response.status).toBe(403);
     expect(response.headers.get('content-type') ?? '').not.toContain('text/html');
   });
 });

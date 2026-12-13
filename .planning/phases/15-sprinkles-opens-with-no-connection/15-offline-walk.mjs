@@ -119,9 +119,9 @@ export const freePort = () =>
     });
   });
 
-const accepts = (port) =>
+const accepts = (port, host = '127.0.0.1') =>
   new Promise((resolve) => {
-    const socket = net.connect({ host: '127.0.0.1', port });
+    const socket = net.connect({ host, port });
     const done = (answered) => {
       socket.destroy();
       resolve(answered);
@@ -143,8 +143,19 @@ function workerFiles() {
 // A scratch site: copies of the committed config and Worker beside a symlink to the build, so the
 // config's relative paths resolve and nothing is written into app/. node_modules is a symlink to
 // app's, so wrangler dev resolves the Worker's package imports (jose) from the scratch site.
+//
+// The fourth argument is { ip, vars, dev } (Phase 16). With none, the production config is served
+// exactly as before. With dev true, app/worker-dev (the local Access stand-in, never deployed) is staged
+// beside the Worker files, the migrations are applied to the site's local D1, and wrangler dev runs the
+// dev config. ip is the address wrangler listens on (default 127.0.0.1); each vars entry is passed as
+// --var KEY:VALUE (DEV_DATA_VERSION, DEV_SIGNED_OUT). With DEV_DATA_VERSION set, the local central data
+// version row is moved to the same value before wrangler dev starts, so the server is a fully migrated
+// central store at that version, never a Worker and a database that disagree.
+// Every call makes a FRESH scratch site (it is removed and recreated above), so its local D1 starts
+// empty and the first /api request seeds it again. A walk that restarts keeps the browser's origin and
+// the device's store, never the central rows.
 const running = new Set();
-export async function startServer(label, dist, port) {
+export async function startServer(label, dist, port, { ip = '127.0.0.1', vars = {}, dev = false } = {}) {
   const site = path.join(SCRATCH, `walk-site-${label}`);
   rmSync(site, { recursive: true, force: true });
   mkdirSync(path.join(site, 'worker'), { recursive: true });
@@ -158,7 +169,26 @@ export async function startServer(label, dist, port) {
 
   const env = { ...process.env, WRANGLER_SEND_METRICS: 'false' };
   for (const key of Object.keys(env)) if (key.startsWith('CLOUDFLARE_')) delete env[key];
-  const child = spawn(WRANGLER, ['dev', '--config', path.join(site, 'wrangler.jsonc'), '--ip', '127.0.0.1', '--port', String(port)], {
+  let config = path.join(site, 'wrangler.jsonc');
+  if (dev) {
+    config = path.join(site, 'worker-dev', 'wrangler.jsonc');
+    mkdirSync(path.join(site, 'worker-dev'), { recursive: true });
+    for (const file of ['index.js', 'wrangler.jsonc']) cpSync(path.join(APP, 'worker-dev', file), path.join(site, 'worker-dev', file));
+    cpSync(path.join(APP, 'worker', 'migrations'), path.join(site, 'worker', 'migrations'), { recursive: true });
+    const local = (args) => {
+      const ran = spawnSync(WRANGLER, [...args, '--local', '--config', config], { cwd: site, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+      if (ran.status !== 0) throw new Error(`wrangler ${args.slice(0, 2).join(' ')} failed (exit ${ran.status}): ${ran.stdout}${ran.stderr}`.slice(0, 1500));
+    };
+    local(['d1', 'migrations', 'apply', 'DB']);
+    if (vars.DEV_DATA_VERSION !== undefined) {
+      const version = String(vars.DEV_DATA_VERSION);
+      if (!/^[1-9][0-9]*$/.test(version)) throw new Error(`DEV_DATA_VERSION must be a positive whole number, got ${version}`);
+      local(['d1', 'execute', 'DB', '--command', `UPDATE central_meta SET value = '${version}' WHERE key = 'data_version'`]);
+    }
+  }
+  const varArgs = Object.entries(vars).flatMap(([key, value]) => ['--var', `${key}:${value}`]);
+  const probeHost = ip === '0.0.0.0' ? '127.0.0.1' : ip;
+  const child = spawn(WRANGLER, ['dev', '--config', config, '--ip', ip, '--port', String(port), ...varArgs], {
     cwd: site,
     env,
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -196,18 +226,18 @@ export async function startServer(label, dist, port) {
       }
       // Wait until the port refuses, so "nothing is serving" is a fact and not a hope.
       const deadline = Date.now() + 15000;
-      while (Date.now() < deadline && (await accepts(port))) await sleep(300);
-      if (await accepts(port)) throw new Error(`wrangler dev still answers on port ${port} after stop`);
+      while (Date.now() < deadline && (await accepts(port, probeHost))) await sleep(300);
+      if (await accepts(port, probeHost)) throw new Error(`wrangler dev still answers on port ${port} after stop`);
     },
     kill: () => signal('SIGKILL'),
   };
   running.add(server);
   const deadline = Date.now() + 60000;
   while (Date.now() < deadline && !exited) {
-    if (await accepts(port)) {
+    if (await accepts(port, probeHost)) {
       // Give the worker a moment to answer, not only the socket to open.
       try {
-        const res = await fetch(`http://127.0.0.1:${port}/`, { headers: { accept: 'text/html' } });
+        const res = await fetch(`http://${probeHost}:${port}/`, { headers: { accept: 'text/html' } });
         if (res.status === 200) return server;
       } catch {
         /* not yet */

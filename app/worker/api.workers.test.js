@@ -7,6 +7,10 @@ import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { describe, expect, it } from 'vitest';
 import { handleApi } from './api.js';
 import { DATA_VERSION } from './dataVersion.js';
+import { SEED_RECORDS } from './seed.generated.js';
+
+// The first request of a maker seeds the maker's copy (plan 16-08), so a new maker's state is the seed's.
+const SEEDED = SEED_RECORDS.length;
 
 const ISSUER = 'https://team.example.test';
 const AUDIENCE = 'a'.repeat(64);
@@ -69,7 +73,7 @@ describe('GET /api/state for a signed-in maker', () => {
     const response = await call('/api/state', { email: 'first@sprinkles.test' });
     expect(response.status).toBe(200);
     expectPlainJson(response);
-    expect(await response.json()).toEqual({ dataVersion: 1, seq: 0, total: 0 });
+    expect(await response.json()).toEqual({ dataVersion: 1, seq: SEEDED, total: SEEDED });
     const { results } = await makerRows('first@sprinkles.test');
     expect(results).toHaveLength(1);
     expect(results[0].maker_id).toMatch(/^[0-9a-f-]{36}$/);
@@ -82,7 +86,7 @@ describe('GET /api/state for a signed-in maker', () => {
     const db = recording(env.DB);
     const response = await call('/api/state', { email: 'repeat@sprinkles.test', db });
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ dataVersion: 1, seq: 0, total: 0 });
+    expect(await response.json()).toEqual({ dataVersion: 1, seq: SEEDED, total: SEEDED });
     expect(db.log.prepared.filter((sql) => /^\s*(INSERT|UPDATE|DELETE|REPLACE)/i.test(sql))).toEqual([]);
 
     const { results: after } = await makerRows('repeat@sprinkles.test');
@@ -92,7 +96,7 @@ describe('GET /api/state for a signed-in maker', () => {
   it('sends exactly one INSERT for a maker it has not seen', async () => {
     const db = recording(env.DB);
     await call('/api/state', { email: 'oneinsert@sprinkles.test', db });
-    expect(db.log.prepared.filter((sql) => /^\s*INSERT/i.test(sql))).toHaveLength(1);
+    expect(db.log.prepared.filter((sql) => /^\s*INSERT INTO makers/i.test(sql))).toHaveLength(1);
   });
 
   it('takes the maker from the token, lowercased and trimmed, never from the request', async () => {
@@ -111,13 +115,14 @@ describe('GET /api/state for a signed-in maker', () => {
       env.DB.prepare("INSERT INTO records (maker_id, tbl, id, rev, seq, body, updated_at) VALUES (?1, 'recipes', ?2, 1, ?3, '{}', '2026-12-13T00:00:00.000Z')")
         .bind(maker, id, seq)
         .run();
-    await insert(mine, 'a', 1);
-    await insert(mine, 'b', 2);
-    await insert(theirs, 'c', 1);
-    await env.DB.prepare('UPDATE makers SET seq = 2 WHERE maker_id = ?1').bind(mine).run();
+    // Both makers hold the seed now (seq 1 to the seed's length); one more record each, after it.
+    await insert(mine, 'a', SEEDED + 1);
+    await insert(mine, 'b', SEEDED + 2);
+    await insert(theirs, 'c', SEEDED + 1);
+    await env.DB.prepare('UPDATE makers SET seq = ?2 WHERE maker_id = ?1').bind(mine, SEEDED + 2).run();
 
     const response = await call('/api/state', { email: 'counts@sprinkles.test' });
-    expect(await response.json()).toEqual({ dataVersion: 1, seq: 2, total: 2 });
+    expect(await response.json()).toEqual({ dataVersion: 1, seq: SEEDED + 2, total: SEEDED + 2 });
   });
 });
 
@@ -215,7 +220,7 @@ describe('what the API refuses', () => {
     expect((await makerRows('method@sprinkles.test')).results).toHaveLength(0);
   });
 
-  it.each(['/api/nothing', '/api', '/api/state/', '/api/copy'])('answers GET %s with 404 JSON', async (path) => {
+  it.each(['/api/nothing', '/api', '/api/state/', '/api/copy/'])('answers GET %s with 404 JSON', async (path) => {
     const response = await call(path, { email: 'route@sprinkles.test' });
     expect(response.status).toBe(404);
     expectPlainJson(response);

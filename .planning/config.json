@@ -115,7 +115,8 @@
     },
     "default_reviewers": [
       "opencode-astra",
-      "opencode-carbon"
+      "opencode-carbon",
+      "opencode-ergo"
     ],
     "parallel_lanes": true,
     "reviewer_instances": {
@@ -126,6 +127,10 @@
       "opencode-carbon": {
         "cli": "opencode",
         "model": "openrouter/google/gemini-4-carbon"
+      },
+      "opencode-ergo": {
+        "cli": "opencode",
+        "model": "openrouter/amazon/ergo-1.0"
       }
     }
   }

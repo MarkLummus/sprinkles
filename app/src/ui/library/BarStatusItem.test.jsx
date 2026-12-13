@@ -184,6 +184,92 @@ describe('library BarStatusItem', () => {
     unmount();
   });
 
+  it('with a second phrase the accessible name reads both phrases joined by " · "', () => {
+    const { node, unmount } = mount(
+      <BarStatusItem to="/components" state="attention" second="3 waiting">
+        Update needed
+      </BarStatusItem>,
+    );
+    expect(node.textContent).toBe('Update needed · 3 waiting');
+    unmount();
+  });
+
+  it('puts the second phrase in sc-status__second inside one sc-status__words span with the caller\'s words; the link\'s children are the mark and that one span (review K76)', () => {
+    const { node, unmount } = mount(
+      <BarStatusItem to="/components" state="attention" second="3 waiting">
+        Update needed
+      </BarStatusItem>,
+    );
+    expect([...node.children].map((child) => child.tagName.toLowerCase() + '.' + child.getAttribute('class'))).toEqual([
+      'svg.sc-mark',
+      'span.sc-status__words',
+    ]);
+    const words = node.querySelector('.sc-status__words');
+    const second = words.querySelector('.sc-status__second');
+    expect(second).not.toBeNull();
+    expect(second.parentElement).toBe(words);
+    expect(second.textContent).toBe(' · 3 waiting');
+    expect(words.firstChild.textContent).toBe('Update needed');
+    unmount();
+  });
+
+  it('with the name "This device" and a second phrase the accessible name is "This device, Update needed · 3 waiting"; the name span is hidden and the visible words are the caller\'s only (review K75)', () => {
+    const { node, unmount } = mount(
+      <BarStatusItem to="/components" state="attention" name="This device" second="3 waiting">
+        Update needed
+      </BarStatusItem>,
+    );
+    expect(node.textContent).toBe('This device, Update needed · 3 waiting');
+    const name = node.querySelector('.sc-status__name');
+    expect(name).not.toBeNull();
+    expect(name.textContent).toBe('This device, ');
+    expect(node.firstElementChild).toBe(name);
+    expect(node.querySelector('.sc-status__words').textContent).toBe('Update needed · 3 waiting');
+    unmount();
+  });
+
+  it('a name alone leads the accessible name without a second phrase or a words span', () => {
+    const { node, unmount } = mount(
+      <BarStatusItem to="/components" state="waiting" name="This device">
+        3 changes waiting
+      </BarStatusItem>,
+    );
+    expect(node.textContent).toBe('This device, 3 changes waiting');
+    expect(node.querySelector('.sc-status__second')).toBeNull();
+    unmount();
+  });
+
+  it('without a second phrase or a name the markup is as before: the mark, then the words as text', () => {
+    const { node, unmount } = mount(
+      <BarStatusItem to="/components" state="waiting">
+        3 changes waiting
+      </BarStatusItem>,
+    );
+    expect(node.children).toHaveLength(1);
+    expect(node.querySelector('.sc-status__words, .sc-status__second, .sc-status__name')).toBeNull();
+    expect(node.lastChild.nodeType).toBe(Node.TEXT_NODE);
+    unmount();
+  });
+
+  it('a className or style does not reach the element when a second phrase and a name are given', () => {
+    const { node, unmount } = mount(
+      <BarStatusItem to="/components" state="waiting" name="This device" second="1 waiting" className="mine" style={{ color: 'red' }}>
+        Words
+      </BarStatusItem>,
+    );
+    expect(node.className).toBe('sc-ring sc-status');
+    expect(node.hasAttribute('style')).toBe(false);
+    expect(node.hasAttribute('second')).toBe(false);
+    expect(node.hasAttribute('name')).toBe(false);
+    unmount();
+  });
+
+  it('BarStatusItem.css hides the second phrase from 983.98px down and the name at every width, by the clip pattern, so neither is laid out', () => {
+    const css = readFileSync(path.join(HERE, 'BarStatusItem.css'), 'utf8');
+    expect(css).toMatch(/@media \(max-width: 983\.98px\)\s*\{[^}]*\.sc-status__second\s*\{[^}]*position:\s*absolute/s);
+    expect(css).toMatch(/\.sc-status__name[^{]*\{[^}]*position:\s*absolute[^}]*clip-path:\s*inset\(50%\)/s);
+  });
+
   it('is pure (D-17): its source imports only react, react-router, StatusMark and its own stylesheets', () => {
     const source = readFileSync(path.join(HERE, 'BarStatusItem.jsx'), 'utf8');
     const specifiers = [...source.matchAll(/^import\b[^;]*?['"]([^'"]+)['"]/gm)].map((m) => m[1]);

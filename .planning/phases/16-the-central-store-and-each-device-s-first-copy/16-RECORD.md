@@ -4,7 +4,9 @@ Written by plan 16-01 on 2026-12-13. Later plans append their sections. Re-recor
 
 ## D16 approval
 
-(empty until Mark answers look-d16-settled)
+Row: look-d16-settled. Mark answered "Approve as written" (no change to the words); the row was resolved 2026-12-13T22:47:41.000Z (row version 2). The register's D16 Date is 2026-12-13.
+
+Approved text, first sentence: "Each device keeps a full copy of the maker's recipes, versions and batches, and works with no connection."
 
 ## Data version protocol
 
@@ -30,4 +32,4 @@ Claude's choice (16-CONTEXT.md, Claude's Discretion: table and key names), as in
 
 ## Copy additions look
 
-look-p16-copy-additions: not yet answered
+look-p16-copy-additions: answered. Mark closed the row (status done, resolved 2026-12-13T21:11:46.941Z, row version 4) with no note and no change asked, so the boards and their proposed words (No connection, Sign in again, the policy page's Back) stand approved as drawn. Plan 16-15's deploy gate on this row is met.

@@ -19,7 +19,7 @@
 | D13 — Accepted | Preserve existing branding as incumbent evidence; confirm its authority before expansion or replacement | Existing design todos | No new visual identity inferred from community research. |
 | D14 — Accepted as revised | Prioritize recipe development, using the in-progress olive oil recipe to review the recipe and first-batch notes, explore adjustments, preserve versions, and prepare the next recipe through the review/print experience | Mark's current recipe-development work and available assets | Olive oil source is an alternate-format printout plus batch prep notes; other structured recipes establish format references. This does not commit photo/file import. Implementation belongs to GSD and Impeccable. |
 | D15 — Accepted | Use a manual, reviewed import-and-advice pilot with follow-up when available | User proposal; EV01–EV05 | Evaluate usefulness before claiming automated effectiveness. No automatic posting or publication of source data. |
-| D16 — Proposed | Each device keeps a full copy; one central copy per signed-in maker in Mark's Cloudflare account | Mark's approval, Phase 16 | Not chosen: local-only storage, cloud-only storage, Google Drive sync. Moving off Cloudflare reopens D16. |
+| D16 — Settled | Each device keeps a full copy; one central copy per signed-in maker in Mark's Cloudflare account | Mark's approval, Phase 16 | Not chosen: local-only storage, cloud-only storage, Google Drive sync. Moving off Cloudflare reopens D16. |
 | D17 — Accepted | Connected workspaces, gram-governed Notebook, original-unit imports, and approved product vocabulary | Mark's approval, 2026-09-19 | Preserve recipe/version/batch relationships; Adapt follows maker intent; Sheet and Recipe Sheet are synonymous; delivery scope remains separate. |
 | D18 — Accepted | Sprinkles distinguishes assets from processes | Mark's approval, 2026-09-23 | Assets are kept and reused; processes change them and leave a dated record citing the exact asset state used. The two stay distinguishable and are joined deliberately. Internal framing; not interface labels. |
 
@@ -27,7 +27,7 @@ Research identifiers F01–F08 refer to the [research synthesis](research-refere
 
 ## Specific choices still open
 
-D17 below settles the connected workspaces, measurement domains, and vocabulary on 2026-09-19. D01–D16 remain accepted; D17 narrows D12's open Template/Base terminology without deciding ratings or the Optimize/Scale labels.
+D17 below settles the connected workspaces, measurement domains, and vocabulary on 2026-09-19. D01–D16 remain accepted; D16 was revised and settled in Phase 16. D17 narrows D12's open Template/Base terminology without deciding ratings or the Optimize/Scale labels.
 
 | Choice | Recommended starting point | Needed before |
 |---|---|---|
@@ -101,7 +101,7 @@ When Mark approves a decision, record date, status, and any conditions here. Pro
 
 **Rationale:** Named by Mark while separating the recipe record from the Sheet (GSD Phase 03.5): the Sheet is a resource the maker keeps; a batch and its tastings are a process that happened. The same shape already governs D04's recipe/version/batch separation and D17's lineage terms, and extends to Import and Adapt.
 
-**Open questions:** Whether each process gets a first-class record type or some (Add to Recipe Book, Develop in Notebook) record only as fields on the asset they change; decided when each process is shaped. D16's storage question stays open.
+**Open questions:** Whether each process gets a first-class record type or some (Add to Recipe Book, Develop in Notebook) record only as fields on the asset they change; decided when each process is shaped. D16 settled the storage question in Phase 16.
 
 **Affected artifacts:** PRODUCT.md (Product Principle 7); domain guide; DESIGN.md Context Boundary Rule; recipe surface brief (`route-recipe.md` § "03.5 revision").
 
@@ -414,7 +414,7 @@ D04–D13 and D15 were accepted by Mark as written; D14 was accepted with the re
 
 **Success:** Mark can use Sprinkles to develop and prepare the next version of the olive oil recipe, retaining the previous recipe and batch context. Success does not require proof that the next batch tastes better.
 
-**Boundaries:** The printout is working-case source material, not a commitment to photo or file import. Other structured recipes are format references, not an already-structured olive oil recipe. Automated diagnosis is not required to interpret notes or choose adjustments. D03's import-channel sequencing, D02's discovery boundary, and D16's open storage decision remain in force.
+**Boundaries:** The printout is working-case source material, not a commitment to photo or file import. Other structured recipes are format references, not an already-structured olive oil recipe. Automated diagnosis is not required to interpret notes or choose adjustments. D03's import-channel sequencing, D02's discovery boundary, and D16's storage decision remain in force.
 
 **Open questions:** Asset locations/content, detailed acceptance criteria, and design and technical choices will be addressed through Mark's GSD and Impeccable workflows. This handoff does not prescribe architecture, implementation steps, or code reuse.
 
@@ -426,9 +426,9 @@ D04–D13 and D15 were accepted by Mark as written; D14 was accepted with the re
 
 **Supersedes:** The unaccepted proposal to sequence delivery around trusted inputs/history before assisted diagnosis.
 
-### D16 — Proposed: a full copy on each device, one central copy in Cloudflare
+### D16 — Settled: a full copy on each device, one central copy in Cloudflare
 
-**Status:** Proposed for Mark's approval (Phase 16)  
+**Status:** Accepted as revised  
 **Date:** 2026-12-13  
 **Owner:** Mark  
 **Scope:** Product architecture and framework handoffs

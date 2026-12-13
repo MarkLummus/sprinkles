@@ -19,7 +19,7 @@ For a quick review, read 01 and 03 first. For planning and design, add 04, 05, a
 ## Authority and ownership
 
 - Mark approves product scope and design direction. Research observations are not approvals.
-- D01–D18 are accepted. D14 prioritizes developing the next olive oil recipe using its printout and batch prep notes; other structured recipes provide format references. Consult the register for exact scope. External-recipe troubleshooting is discovery/evaluation, not a required product entry point. Import starts with pasted text; URL and file import belong in a later milestone, while photo import needs discovery. Storage and synchronization architecture remain open.
+- D01–D18 are accepted. D14 prioritizes developing the next olive oil recipe using its printout and batch prep notes; other structured recipes provide format references. Consult the register for exact scope. External-recipe troubleshooting is discovery/evaluation, not a required product entry point. Import starts with pasted text; URL and file import belong in a later milestone, while photo import needs discovery. D16 settled storage (each device keeps a full copy; one central copy per signed-in maker in Cloudflare; see the register's D16).
 - The decision register governs product direction. The brief and domain guide summarize it; detailed acceptance criteria and design seeds are drafts where not separately approved.
 - References to inherited work do not establish that it was user-tested or implemented, and cannot override accepted decisions.
 - Open decisions must not be resolved by whichever framework runs first. Conflicts must be surfaced, not silently overwritten.

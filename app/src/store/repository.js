@@ -546,6 +546,56 @@ export function createRepository() {
       const db = await dbPromise;
       return db.getAll('drafts');
     },
+    // The device's one sync row (key 'device'), or null before a first copy
+    // has been taken (SYNC-02).
+    async deviceSyncState() {
+      const db = await dbPromise;
+      return (await db.get('syncState', 'device')) ?? null;
+    },
+    // The first copy (SYNC-02, decision 4): the central copy REPLACES the
+    // device's recipes, versions and batches, never merges with them. One
+    // readwrite transaction over the three record stores, the drafts, syncMeta
+    // and syncState, so a failure part-way leaves the device as it was. It runs
+    // after openStore has resolved, never inside the upgrade callback (D-04).
+    // The reference tables are not in the transaction and are not touched
+    // (decision 6). The 'device' row is read first inside the transaction: a
+    // device that already holds one has joined, and a second apply resolves
+    // { applied: false } and writes nothing. IndexedDB runs two readwrite
+    // transactions over the same stores one after the other, so two tabs
+    // applying at once see the second read the row the first wrote.
+    // `bases` is one syncMeta row per copied record; `state` is the 'device'
+    // row. Every request is queued and a failure aborts by hand, as importAll
+    // does: a put the store cannot clone throws before it queues and leaves the
+    // transaction open, so the clears already queued would otherwise commit.
+    async applyFirstCopy({ recipes, versions, batches, bases, state }) {
+      const db = await dbPromise;
+      const tx = db.transaction(['recipes', 'versions', 'batches', 'drafts', 'syncMeta', 'syncState'], 'readwrite');
+      const done = tx.done;
+      const queued = [];
+      try {
+        if (await tx.objectStore('syncState').get('device')) {
+          await done;
+          return { applied: false };
+        }
+        for (const name of ['recipes', 'versions', 'batches', 'syncMeta']) queued.push(tx.objectStore(name).clear());
+        const copy = { recipes, versions, batches };
+        for (const name of Object.keys(copy)) {
+          for (const row of copy[name]) queued.push(tx.objectStore(name).put(row));
+        }
+        for (const base of bases) queued.push(tx.objectStore('syncMeta').put(base));
+        queued.push(tx.objectStore('syncState').put(state));
+        await Promise.all([...queued, done]);
+        return { applied: true };
+      } catch (error) {
+        try {
+          tx.abort();
+        } catch {
+          // The transaction already finished or aborted itself.
+        }
+        for (const request of [...queued, done]) request.catch(() => {});
+        throw error;
+      }
+    },
   };
 }
 

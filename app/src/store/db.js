@@ -5,7 +5,11 @@ export const DB_NAME = 'sprinkles';
 // schema (transfer.js, plan 09-10) moves to 9 with it. VERSION_SCHEMA_VERSION
 // (data/olive-oil.js, mirrored in domain/newRecipe.js) and BATCH_SCHEMA_VERSION
 // (domain/batch.js) stay as they are: nothing branches on them.
-export const DB_VERSION = 10;
+// DB_VERSION 11 (Phase 16, SYNC-02) adds syncMeta and syncState and nothing
+// else: the data version is its own number (D-03), and a profile at 10 keeps
+// every record. The first copy replaces records from repository.js, never
+// from this file.
+export const DB_VERSION = 11;
 
 // The upgrade, exported so a test can call it directly over a hand-built
 // profile (the behavioural ratchet in db.test.js, the interrupted-upgrade case
@@ -74,6 +78,15 @@ export function upgradeStores(db, oldVersion, newVersion, transaction) {
     if (!db.objectStoreNames.contains(name)) {
       db.createObjectStore(name, { keyPath: 'id' });
     }
+  }
+  // Phase 16: what the device last had from the central store, one row per
+  // record (syncMeta, key 'tbl:id'), and the device's one sync row (syncState,
+  // key 'device'). No secondary lookup, so no index.
+  if (!db.objectStoreNames.contains('syncMeta')) {
+    db.createObjectStore('syncMeta', { keyPath: 'key' });
+  }
+  if (!db.objectStoreNames.contains('syncState')) {
+    db.createObjectStore('syncState', { keyPath: 'key' });
   }
 }
 

@@ -292,7 +292,7 @@ Plans:
   4. A request to the data API that does not carry a sign-in it can verify is refused, shown by scripted requests from outside and inside the login; every central record belongs to the maker taken from the verified sign-in, so a test with a second identity sees none of Mark's records
   5. A device whose data version is behind the central store's is told to update the app before it can write, and can still read and Export its own copy; a record in a newer shape is never written into an older copy; the update pattern is written down, and this phase's own storage change followed it, tried on a copy in the old shape before it deployed
 
-**Plans:** 7/20 plans executed in 10 waves (replanned 2026-12-13 against the plan review, 16-REVIEW-COVERAGE.md; 16-20 split from 16-10 at the plan check)
+**Plans:** 9/20 plans executed in 10 waves (replanned 2026-12-13 against the plan review, 16-REVIEW-COVERAGE.md; 16-20 split from 16-10 at the plan check)
 
 Plans:
 **Wave 1**
@@ -307,8 +307,8 @@ Plans:
 - [x] 16-16-PLAN.md — library: a Reading layout with no date (decision 44), the status item's second phrase from 983 down and its name
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 16-07-PLAN.md — the Worker's own sign-in check (with its reason word), the request pipeline, GET /api/state; jose proven to bundle from a staged tree
-- [ ] 16-09-PLAN.md — client.js, runFirstCopy (the copy proved whole, then replaced all or nothing; No connection and Sign in again ends), the /api contract and the fake, the network gate rewritten
+- [x] 16-07-PLAN.md — the Worker's own sign-in check (with its reason word), the request pipeline, GET /api/state; jose proven to bundle from a staged tree
+- [x] 16-09-PLAN.md — client.js, runFirstCopy (the copy proved whole, then replaced all or nothing; No connection and Sign in again ends), the /api contract and the fake, the network gate rewritten
 
 **Wave 4** *(blocked on 16-07 and 16-09)*
 - [ ] 16-08-PLAN.md — the seed built into the Worker, written once per maker, GET /api/copy; two makers; nothing removes a record; the Worker held to the /api contract
@@ -384,7 +384,7 @@ Phases execute in numeric order: 13 → 14 → 15 → 16 → 17 → 18. Phase 14
 | 13. The component library | v2.1 | 11/11 | Complete    | 2026-11-30 |
 | 14. The hosted address behind the login | v2.1 | 8/8 | Complete    | 2026-12-03 |
 | 15. Sprinkles opens with no connection | v2.1 | 13/13 | Complete    | 2026-12-07 |
-| 16. The central store and each device's first copy | v2.1 | 7/20 | In Progress | - |
+| 16. The central store and each device's first copy | v2.1 | 9/20 | In Progress | - |
 | 17. Changes travel between the devices | v2.1 | 0/TBD | Not started | - |
 | 18. Leaving a device, and the proof on Mark's devices | v2.1 | 0/TBD | Not started | - |
 

@@ -28,6 +28,7 @@ import {
   bundleEnv,
   childEnv,
   classifyOutside,
+  deployConfigProblems,
   dirtyPaths,
   fingerprintsOf,
   holdsSecret,
@@ -245,6 +246,18 @@ export async function runDeploy(deps = {}) {
     }
     d.stage.link(stageDir, 'node_modules', path.join(root, 'app', 'node_modules'));
     log('STAGE PASS');
+
+    // CONFIG: main cannot deploy the data API before plan 16-14 provisions the database and the Access
+    // application. In every mode, the placeholder included.
+    let parsed;
+    try {
+      parsed = JSON.parse(config.stdout);
+    } catch {
+      return gateFail('config', 'the staged wrangler.jsonc is not valid JSON');
+    }
+    const configProblems = deployConfigProblems(parsed);
+    if (configProblems.length > 0) return gateFail('config', configProblems.join('; '));
+    log('GATE PASS config');
 
     // 12. BUILD into the staging folder; app/dist is never read or written. The placeholder
     // writes its one fixed page there instead.

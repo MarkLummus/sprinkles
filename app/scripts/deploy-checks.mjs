@@ -144,7 +144,9 @@ export function fingerprintsOf(indexHtml) {
 
 export function outsideTargets({ mainHost, subdomain, versionIds, assetPath }) {
   // The worker's script and the manifest must answer the login to a stranger, like every other file (Phase 15).
-  const targets = ['/', '/notebook/x', '/privacy', '/sw.js', '/manifest.webmanifest', ...(assetPath ? [assetPath] : [])].map((p) => ({
+  // Phase 16 (SIGN-02, Pitfall 11): the data API must answer the login to a stranger too.
+  const paths = ['/', '/notebook/x', '/privacy', '/sw.js', '/manifest.webmanifest', '/api/state', '/api/copy?after=0&limit=1'];
+  const targets = [...paths, ...(assetPath ? [assetPath] : [])].map((p) => ({
     url: `https://${mainHost}${p}`,
     kind: 'main',
   }));
@@ -306,4 +308,31 @@ export function installedDrift(pkg, lock, readInstalledVersion) {
     const locked = lock?.packages?.[`node_modules/${name}`]?.version;
     return installed === undefined || installed !== locked;
   });
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const PLACEHOLDER_DATABASE_ID = '00000000-0000-0000-0000-000000000000';
+
+// The problems that stop a deploy of a config plan 16-14 has not provisioned: the D1 database id, the
+// Access application's AUD tag and the team domain. A provisioned config gives [].
+export function deployConfigProblems(config) {
+  const problems = [];
+  const id = config?.d1_databases?.[0]?.database_id;
+  if (id === undefined) {
+    problems.push('wrangler.jsonc has no d1_databases entry');
+  } else if (typeof id !== 'string' || !UUID.test(id)) {
+    problems.push('the D1 database_id is not a UUID');
+  } else if (id === PLACEHOLDER_DATABASE_ID) {
+    problems.push('the D1 database_id is the placeholder; plan 16-14 provisions the database');
+  }
+  const aud = config?.vars?.ACCESS_AUD;
+  if (typeof aud !== 'string' || !/^[0-9a-f]{64}$/.test(aud)) {
+    problems.push('ACCESS_AUD is not 64 lowercase hex characters');
+  } else if (/^0+$/.test(aud)) {
+    problems.push('ACCESS_AUD is the placeholder; plan 16-14 provisions the Access application');
+  }
+  if (config?.vars?.ACCESS_TEAM_DOMAIN !== TEAM_HOST) {
+    problems.push(`ACCESS_TEAM_DOMAIN is not ${TEAM_HOST}`);
+  }
+  return problems;
 }

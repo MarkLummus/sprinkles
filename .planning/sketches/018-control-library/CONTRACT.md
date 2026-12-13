@@ -79,3 +79,10 @@ Drawn on `round-3-amendment.html` (canvas board `R3_Library`). Targets: the pane
 - 42 · In a Reading layout a titled block (the Result line's Advice: Block heading over Body) stands 20px (`--gap-m`) below a paragraph, a Steps list or another titled block; what follows it stands 12px (`--gap-s`).
 - 43 · When a link names a section of a Reading layout page, that section's heading takes focus on arrival in place of the Page title, and the page scrolls so it stands under the bar. The heading is never a Tab stop. Ring as on a focused Page title: ink, 4px word corner.
 - Measured (WebKit, Chrome alike unless noted): paragraph to block 20px, block to block 20px, block to Steps 12px, Block heading to its words 2px; Update 113.3 by 44 (112.2 by 44 in Chrome), 20px from Search. Not device-verified; the bar's Tab order with Update in it not walked.
+
+## 8. The round 4 amendment (README decision 44; approved by Mark 2026-12-13, `look-p16-round4-part-a`)
+
+Drawn on `round-4-amendment.html` (canvas board `R4_Library`). Target: the panel "Proposed"; "As built, with an empty date line" is not. No new token. Built before the page that needs it, This device (sketch 021).
+
+- 44 · A Reading layout given no date leaves its date line out of the markup, and what follows the Page title stands 20px (`--gap-m`) below it. Nothing else in the layout changes. In `ReadingLayout.css`.
+- Measured (WebKit, Chrome alike): the Page title to the State block 20px; as built, with an empty date line, 32px. Not device-verified.

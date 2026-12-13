@@ -4190,6 +4190,233 @@ That makes nine confirmed HIGH findings.
 
 ---
 
+## Actionable findings index
+
+This section is the list a replan works from. It was built from Bishop's verdict tables after every reviewer was scored; the tables themselves are under "Verification coverage" below, and a row id here (for example `A63:X12`) names a row in the matching reviewer's table.
+
+Since the reviews, Mark has answered four of these findings. They are recorded in `16-CONTEXT.md` as D-11 (the policy can be read before the copy), D-12 (an existing device with no connection waits, untouched), D-13 (a lapsed sign-in is named, with Sign in) and D-14 (no Places while the panel stands), and drawn in sketch 021 (`getting-your-copy.html`, `getting-your-copy-additions.html`).
+
+### Confirmed findings, matched across reviewers (79)
+
+Row ids: A63 = Astra 6.3 (X rows), A = old Astra (A rows), N = Neon, C = Carbon, E = Ergo, Q = Qwen, G = GLM,
+F2 = Fable (R rows from its table; NF6 to NF13 are rows 6 to 13 of its "New findings: true" table, which are not
+in its main table. Rows 1 to 5 of that table restate R27, R23, R1, R10, R4 and are not counted twice).
+The letter in brackets after a row id is the checker's severity for that row.
+
+Each line: cluster id | short name | plans | severity (the highest any checker gave it) | the reviewers' rows.
+
+- K01 | product-requirements files still say storage is open | 16-01 | MEDIUM | A63:X2(M), C:C1(M)
+- K02 | PROJECT.md line 88 still calls storage open | 16-01 | LOW | N:N1(L)
+- K03 | Register reads Settled before Mark approves | 16-01 | LOW | A63:X3(L), A:A2(L), F2:NF13(L)
+- K04 | file-number option not carried through later plans (version 1 hardcoded) | 16-01,16-06 | LOW | A:A13(L), N:N2(L), F2:R1(L)
+- K05 | table-per-kind option forces a replan (and choices given to Claude go to Mark) | 16-01 | MEDIUM | E:E1(M), Q:Q2(M)
+- K06 | Main-checkout install is not the lockfile-proven one; verify checks existence only | 16-02 | MEDIUM | A63:X4(L), A:A3(M), N:N3(M), F2:R4(L)
+- K07 | No-install-script claim reads two direct packages only | 16-02 | LOW | A63:X5(L), A:A4(L)
+- K08 | Export-identical upgrade test fails on exportedAt | 16-03 | LOW | A63:X8(L), E:E4(L)
+- K09 | Upgrade 10 to 11 is one-way, fix-forward only | 16-03 | LOW | F2:R6(L)
+- K10 | Prohibition 'only repository.js imports idb' is false at HEAD | 16-03 | LOW | F2:NF9(L)
+- K11 | seedIfEmpty check-then-write race across tabs | 16-03 | LOW | F2:NF10(L)
+- K12 | Raw button in BarList fails the tabindex scan | 16-04 | HIGH | A63:X10(M), N:N7(H), C:C6(M), E:E5(M)
+- K13 | Board runner is WebKit only, cannot back two-engine claims | 16-04,16-16 | MEDIUM (A only) | A63:X11(M)
+- K14 | Escape on the Tools list also reaches the pen listener | 16-04 | MEDIUM (A only) | A63:X12(M)
+- K15 | Search-is-current still is a link, breaks ComponentsPage.test | 16-04 | MEDIUM | C:C7(M)
+- K16 | Live Bar list Search row has no stated target | 16-04 | LOW | F2:NF11(L)
+- K17 | MIGRATE PASS on a declined prompt | 16-05 | MEDIUM | A63:X13(M), A:A9(M), C:C10(M)
+- K18 | Failed migration does not roll back earlier ones (pattern overstated) | 16-05,16-13 | LOW | A63:X15(L), A:A34(L)
+- K19 | Bundled node_modules (jose) outside the staged digest, no gate | 16-05 | MEDIUM | A63:X16(M), F2:R9(M)
+- K20 | Fake deploy harness labels and git-show fixture do not fit the new gates | 16-05 | LOW | E:E6(L)
+- K21 | Config gate freezes every deploy from wave 1 to 16-14, no hotfix path | 16-05,16-06 | MEDIUM | Q:Q4(M), G:G4(M)
+- K22 | cf.mjs admits any single SELECT or PRAGMA | 16-05 | LOW | F2:NF7(L)
+- K23 | deploy-bundle test spawns real wrangler in the default suite | 16-05 | LOW | F2:NF8(L)
+- K24 | Task 1 uses env.DB before Task 2 adds the D1 binding | 16-06 | MEDIUM | A63:X18(M), A:A12(L), N:N12(M), C:C13(L)
+- K25 | Shape pin compares constants, blind to an unversioned shape change | 16-06 | LOW (A only) | A63:X20(L)
+- K26 | Shape pin message wrong for a STORE_SCHEMA_VERSION change | 16-06 | LOW | E:E8(L)
+- K27 | records_by_seq index is not unique | 16-06 | LOW | A63:X21(L), F2:R10(L)
+- K28 | Header '0': 400 by the rule, 426 by the test | 16-07 | MEDIUM (B: LOW) | A63:X22(M), A:A14(L), F2:R11(L)
+- K29 | Header ' 1' is trimmed before the handler | 16-07 | LOW | A63:X23(L), A:A15(L)
+- K30 | Existing route test pins 404 for /api | 16-07 | LOW (A only) | A63:X24(L)
+- K31 | 'No makers row' test cannot show that no query ran | 16-07 | LOW (A only) | A63:X26(L)
+- K32 | D1 failure has no JSON no-store answer | 16-07 | LOW (B only) | A:A17(L)
+- K33 | seq 0 / total 0 state test goes red once 16-08 seeds | 16-07,16-08 | MEDIUM | A63:X27(M), A:A20(L), N:N14(M), E:E10(M)
+- K34 | Every verify failure is one silent 403, nothing logged | 16-07,16-09 | MEDIUM | G:G10(M), F2:R13(M)
+- K35 | Maker INSERT on every request against 'issues no write' | 16-08 | MEDIUM (A only) | A63:X29(M)
+- K36 | Seed drops addedIn, a later seed cannot give the next seq | 16-08 | MEDIUM | A63:X30(M), A:A18(M), C:C16(M)
+- K37 | 'Above 45 records needs chunking' contradicts the research | 16-08 | LOW (A only) | A63:X31(L)
+- K38 | validateStoreFile checks shape only before the replace | 16-09 | HIGH | A63:X32(H), A:A21(H), C:C18(M), E:E13(L)
+- K39 | Paging loop trusts next: no total, cursor or unique-key check | 16-09 | MEDIUM | A63:X33(M), A:A22(M), N:N19(L)
+- K40 | Page-2 failure test has no second page | 16-09,16-17 | LOW | A63:X35(L), A:A43(L)
+- K41 | Network gate cannot see calls made through fetchFn | 16-09 | MEDIUM | A63:X37(M), A:A24(M), F2:R14(M)
+- K42 | Stalled request has no timeout | 16-09 | LOW (B only) | A:A23(L)
+- K43 | 10 s service-worker wait where workers are blocked | 16-09,16-17 | LOW | N:N21(L), C:C20(L), Q:Q9(L)
+- K44 | Panel's policy link leads back to the panel | 16-10,16-17 | HIGH | A63:X38(H), A:A25(M), N:N23(H), C:C22(H), G:G2(M), F2:R17(H)
+- K45 | Places stays with no nav, Tab throws | 16-10 | HIGH | A63:X39(H), N:N22(H)
+- K46 | Dev config assets path wrong under worker-dev | 16-10 | LOW | A63:X40(L), A:A27(L), F2:NF6(L)
+- K47 | No local dev or preview serving past the panel | 16-10,16-09,16-17 | HIGH | A63:X41(M), A:A28(M), N:N25(M), G:G3(H), F2:R18(H)
+- K48 | Shell's kept-edit name stale after the replace | 16-10 | LOW | A63:X42(L), N:N24(L)
+- K49 | components-ring.test.js breaks the suite | 16-10 | HIGH | C:C21(H), F2:R15(H)
+- K50 | useFirstCopy default with no provider is unstated | 16-10 | LOW | Q:Q10(L)
+- K51 | Waiting count never refreshes on a Save (storeRevision) | 16-03,16-11 | HIGH | A63:X44(H), A:A29(M), N:N4(H), C:C4(H), E:E16(H), F2:R19(H)
+- K52 | DeviceStateProvider mount point not said | 16-11 | LOW (B only) | A:A30(L)
+- K53 | Update through take() skips the shared busy and refusal notice | 16-11,16-17 | MEDIUM | A63:X46(M), A:A31(M), E:E17(M), E:E24(M)
+- K54 | Behind state is not remembered offline | 16-11 | LOW | A63:X47(L), F2:NF12(L)
+- K55 | Status item shows below 724 | 16-11,16-12 | MEDIUM | C:C26(M), E:E18(M)
+- K56 | One polite region, no precedence (16-17 lacks Shell.jsx) | 16-10,16-11,16-17 | HIGH | A63:X72(M), N:N27(M), C:C23(H)
+- K57 | Existing fly-out tests pin Import and Export as buttons at 1024 | 16-12 | MEDIUM (A only) | A63:X49(M)
+- K58 | Import from Tools skips the chooseImportFile guards | 16-12 | MEDIUM | A63:X50(M), A:A32(M)
+- K59 | Hidden second phrase checked by no screen reader | 16-12 | LOW | G:G13(L)
+- K60 | --old-profile reload keeps the old build | 16-13 | MEDIUM | A63:X53(M), A:A33(M), N:N31(M), E:E20(M), Q:Q13(M), G:G14(M), F2:R21(M)
+- K61 | Nothing shows the app 'says so' on a failed upgrade | 16-13 | MEDIUM (A only) | A63:X56(M)
+- K62 | Existing database named sprinkles adopted by name | 16-14 | LOW (A only) | A63:X57(L)
+- K63 | Export row expects 'a file named for today' | 16-14 | MEDIUM | A63:X58(M), N:N32(M), F2:R22(M)
+- K64 | Export gate: copies not devices, drafts not in the file | 16-14,16-03 | MEDIUM (B: LOW) | A63:X59(M), F2:R5(L)
+- K65 | A phone cannot export | 16-14 | MEDIUM (A only) | A63:X60(M)
+- K66 | Mark's exported answer never written to 16-RECORD.md | 16-14 | MEDIUM (B: LOW) | A63:X61(M), A:A36(L)
+- K67 | AUD tag row has no cross-check, wrong tag found after deploy | 16-14 | LOW | Q:Q14(L)
+- K68 | d1 create with no location or jurisdiction | 16-14,16-05 | MEDIUM | F2:R23(M)
+- K69 | Hosted device rows skip the Update step from the Phase 15 build | 16-15 | HIGH (A only) | A63:X63(H)
+- K70 | A1 has no row or query | 16-15 | LOW | A63:X65(L), A:A39(L), N:N34(L), C:C33(L)
+- K71 | Median CPU figure does not answer A5 | 16-15 | LOW | A63:X66(L), A:A40(L)
+- K72 | 16-check.sh drops Phase 15 checks (policy conformance orphaned) | 16-15,16-10,16-12 | MEDIUM | A63:X67(M), A:A41(M), N:N35(M), C:C32(M), F2:R20(M), F2:R16(M)
+- K73 | Record checks test that text exists only | 16-15 | LOW (A only) | A63:X68(L)
+- K74 | check-api-inside shows a 400, no scripted inside request | 16-15 | MEDIUM | Q:Q15(M)
+- K75 | Link name drops 'This device' | 16-16 | MEDIUM | A63:X69(M), N:N39(M), F2:R26(M)
+- K76 | Second-phrase span adds a flex gap | 16-16 | HIGH | A63:X70(L), N:N38(H), C:C35(M)
+- K77 | /components gets no specimen of the second prop | 16-16 | LOW (A only) | A63:X71(L)
+- K78 | Reload between commit and Start skips Ready | 16-17 | LOW (A only) | A63:X73(L)
+- K79 | Lapsed sign-in is a dead end on Try again | 16-17,16-09 | HIGH | A:A42(M), F2:R27(H)
+
+### Partial findings Bishop still rated MEDIUM or HIGH, and the steered Fable run's confirmed findings
+
+Built from the verdict tables. A partial finding is one where the fact is right but the consequence is overstated or partly handled; these kept a MEDIUM or HIGH rating from the checker, so they are actionable. Rows are copied verbatim from each verdict table.
+
+#### astra63 (1)
+
+| X62 | 16-15 | HIGH | The inside check does not meet criterion 4's "scripted requests ... inside the login". | partial | `16-15-PLAN.md:92` is a hand check of `/api/state`, not a script (`.planning/ROADMAP.md:292`); but a hosted request inside the login cannot be made unverifiable, and the refusals are scripted in workerd (`16-07-PLAN.md:160`). | MEDIUM | no |
+
+#### astra (1)
+
+| A26 | 16-10 | HIGH | Places stays in the bar while its rail is removed. | partial | `P/16-10-PLAN.md:108` keeps the Places button and leaves out the nav rail; `app/src/ui/Shell.jsx:704` makes main (the panel, with Start) inert while open, and `:363` throws on Tab because `navRef.current` is null. The reviewer's "throws when opened" is wrong: `:353` is guarded. Escape or a second press recovers. The board draws `aria-controls="places"` with no such element, and no plan says what Places does here. | MEDIUM |
+
+#### neon (1)
+
+| N8 | 16-04, 16-12 | HIGH | `BarList` names no `ref`, so the Import error panel's Close cannot put focus on Tools. | partial | `P/16-04-PLAN.md:96` gives the signature with `...rest` and no `ref`; `app/src/ui/Shell.jsx:391` focuses `importRef`, which is not rendered from 724 to 1099; `P/16-12-PLAN.md:115` requires focus on Tools and `:8-12` omits `BarList.jsx`. React 19 passes `ref` inside `rest`, so it may work by accident; the plan does not say where `rest` lands. | MEDIUM |
+
+#### carbon (1)
+
+| C15 | 16-07 | HIGH | `verifyAccess` skips the audience check when the audience is undefined, so it must refuse an empty issuer or audience itself. | partial | `P16/16-07-PLAN.md:104` has no such guard, and jose checks an audience only when one is given (from my knowledge of jose; it is not installed here). A missing value cannot reach production: the config pin (`P16/16-06-PLAN.md:122`) and the deploy gate (`P16/16-05-PLAN.md:31,136-138`) refuse it. The `https://undefined` worry does not hold: with no header the answer is 403 before any key is fetched. A cheap guard at the sign-in check is still worth adding. | MEDIUM |
+
+#### ergo (1)
+
+| E25 | 16-17 | MEDIUM | The first-copy lines and "Update ready." share one live region and the plan does not say when each is cleared, which could break the Phase 15 walk's checks. | partial | `app/src/ui/Shell.jsx:589-591` (one region, its text derived from the offer alone); `P/16-17-PLAN.md:24,120` and `P/16-11-PLAN.md:31` each add lines "through the shell's polite region" with no rule for how they combine or clear. The named consequence is not shown: the walk reads the region after a reload on a joined device (`15-offline-walk.mjs:328,381-389`) and `app/src/ui/Shell.update.test.jsx:170` pins the text. The real gap is a behind device with a build waiting, where "Update needed." and "Update ready." are both due in the one region. | MEDIUM |
+
+#### qwen (1)
+
+| Q3 | 16-03, 16-11 | MEDIUM (twice) | The waiting count has no refresh trigger: 16-11 says "refreshed when the store revision changes", a mechanism that does not exist, and 16-03 adds none. | partial | `app/src/ui/Shell.jsx:255` the store revision does exist, as Shell state passed through the Outlet (`:720`); its only writer is `:576`, after a successful import, so a save never moves it, and the plan's own test "after a version is saved through the repository, it reads Update needed, 1 waiting" (`P/16-11-PLAN.md:122`) cannot pass on the trigger named at `P/16-11-PLAN.md:98`. `app/src/store/repository.js` has no change listener (only `onBlocked`, `:116`). The reviewer's fact is wrong, the point stands and is sharper. | MEDIUM |
+
+#### glm (2)
+
+| G7 | 16-01 | HIGH | Two of the offered answers have no replanning path. | partial | True for `file-number`: only `16-06:85` branches (DATA_VERSION 9), while `16-06:32`, `16-06:159`, `16-07:106`, `16-07:160`, `16-15:27` and `16-15:135` hard-code 1. False for `table-per-kind`: `16-01:162` and `16-06:85` both say stop and replan the phase. | MEDIUM |
+| G16 | 16-15 | MEDIUM | The inside check is one address opened by hand, weaker than criterion 4's "scripted requests from outside and inside the login". | partial | `.planning/ROADMAP.md:292` and `16-CONTEXT.md:80` say scripted; `16-15:92` is Mark opening `/api/state`, which proves a signed-in request passes the check and nothing about an old header. But `16-RESEARCH.md:635` option (a) allows "or his device check", so "not planned" is wrong. | MEDIUM |
+
+#### fable2 (1)
+
+| R24 | 16-15 | HIGH | The token header (A3), key fetch, binding and migration are first exercised by the deploy that puts devices behind the panel, with three first-copy rows before `check-api-inside`. | partial | Row order at 16-15-PLAN.md:92 is as claimed and A3 is proven only from inside (16-07-PLAN.md:90). "Each updated device" is overstated: the old build stays until Update is pressed, the first row is one device, nothing on it changes on a stop and it was exported first. Moving the inside check first is still the cheap fix. | MEDIUM |
+
+#### fable (1)
+
+| F4 | 16-10 | MEDIUM | A device that already holds recipes is locked out of them (panel on every route, no Export) until a copy succeeds; offline at the first open of the new build it shows only "Couldn't finish"; not put to Mark. | partial | `16-10-PLAN.md:29`, `app/sw/sw.js:7-9`. The facts hold. The reduced bar and the panel in the page's place are approved (`16-CONTEXT.md:151`; board `getting-your-copy.html` "If it stops"; decision 4, `ROADMAP.md:93`), and criterion 2 promises offline only after the copy (`ROADMAP.md:290`). What is left open is narrow: the board's reason for the bare bar is "there is no copy yet", which is false for an existing device, and Phase 15's offline promise lapses between the new build and the first copy. | MEDIUM |
+
+#### Steered Fable run (verdict-fable.md): full verdict, for its confirmed rows and new findings
+
+#### Verdict on the fable review of the Phase 16 plans
+
+Checker: Bishop. Date: 2026-12-13. Repo at 348bb83b, tree clean before and after. Read-only: nothing in the repo was written. Probes ran in memory (`node -e`), nothing saved.
+
+Review scored: `/private/tmp/claude-501/s/890711166224/scratchpad/review16/gsd-review-fable.md` (434 lines). It reports HIGH 0, MEDIUM 10, LOW 38. Counted by grep: 0, 10, 38. The counts are right.
+
+Plan paths below are under `.planning/phases/16-the-central-store-and-each-device-s-first-copy/`.
+
+#### Part 1: the ten MEDIUM concerns
+
+| id | plan | reviewer | claim | verdict | evidence | my severity |
+|---|---|---|---|---|---|---|
+| F1 | 16-08 | MEDIUM | D-02's "only what is new" is under-specified: `addedIn` dropped from the seed records, `seq` taken from "the record's place", the UPDATE's `seq` value unstated; a rev 2 run could give seq 79 and later reuse a seq. | partial | `16-08-PLAN.md:115` against `16-RESEARCH.md:363-373` and `:383`. The plan does drop `addedIn` and does not say what the UPDATE sets `seq` to. But ON CONFLICT DO NOTHING makes `addedIn` unnecessary for correctness, the research itself accepts gaps (`16-RESEARCH.md:382`, and its own code gives 79 in the same case), and the plan's Task 2 test "with the next seq" (`16-08-PLAN.md:141`) pins the numbering. The seq-reuse scenario is conjecture; SEED_REV stays 1 in this phase. | LOW |
+| F2 | 16-09 | MEDIUM | The rewritten network gate matches direct `fetch(` calls only, so a call through the injected `fetchFn` and a bare `fetch` reference in a UI file both pass. | confirmed | `app/tests/hosting-repo.test.js:50`, `16-09-PLAN.md:107` and `:158`, `16-10-PLAN.md:108`. Measured: the gate's regex returns no match for `fetchFn('https://evil.example/x')`, for `fetchFn: fetch` and for `{ fetchFn = fetch }`; it matches only `fetch(`. The four planted breaches all use the direct form. | MEDIUM |
+| F3 | 16-09 | MEDIUM | `validateStoreFile` is shape-only, and `runFirstCopy` does not require `received === total`, so the one destructive replace has no completeness check. | confirmed | `app/src/store/transfer.js:686-735` (cross-record gates live in `importStore`, `:827-881`), `16-09-PLAN.md:28` and `:107`. Probe on the real seed (8, 19, 12): `ok: true` for an orphan version, an orphan batch, a duplicate Sheet code, a duplicate version id, 5 of 19 versions, and an empty copy. An empty or cut copy would be applied and the device marked joined, with no re-copy in this phase. | HIGH |
+| F4 | 16-10 | MEDIUM | A device that already holds recipes is locked out of them (panel on every route, no Export) until a copy succeeds; offline at the first open of the new build it shows only "Couldn't finish"; not put to Mark. | partial | `16-10-PLAN.md:29`, `app/sw/sw.js:7-9`. The facts hold. The reduced bar and the panel in the page's place are approved (`16-CONTEXT.md:151`; board `getting-your-copy.html` "If it stops"; decision 4, `ROADMAP.md:93`), and criterion 2 promises offline only after the copy (`ROADMAP.md:290`). What is left open is narrow: the board's reason for the bare bar is "there is no copy yet", which is false for an existing device, and Phase 15's offline promise lapses between the new build and the first copy. | MEDIUM |
+| F5 | 16-10 | MEDIUM | `npm run dev` and `vite preview` have no `/api`; the research asked for a bypass under `import.meta.env.DEV`; no plan builds it or names a replacement. | confirmed | `16-RESEARCH.md:521-523`, `app/tests/hosting-repo.test.js:55-59`. `grep -i 'env\.DEV\|run dev\|preview\|bypass'` over all 17 plans finds nothing relevant (one unrelated hit at `16-10-PLAN.md:134`). The project's own commands and the device-UAT convention (`.claude/CLAUDE.md` Conventions) then end at "Couldn't finish". The phase's own walks are unaffected (they use the dev entry). | HIGH |
+| F6 | 16-11 | MEDIUM | The waiting count is "refreshed when the store revision changes", but that revision moves only after an Import; a Save moves nothing, so the plan's own behaviour cannot pass. | confirmed | `app/src/ui/Shell.jsx:255`, `:576` (the only writer), `:720`; `16-11-PLAN.md:98` and `:122`. The revision is Shell state handed down by Outlet context, so a provider above Shell cannot read it either. The executor must invent a store-change signal, a state-management choice the working agreement says to surface. | HIGH |
+| F7 | 16-14 | MEDIUM | `check-export-before-copy` counts devices, not copies; a Safari tab and a Home Screen app hold separate copies, and below 724 there is no Export. | confirmed | `16-14-PLAN.md:90`, `app/src/ui/PrivacyPage.jsx:48`, `:54`, `:60`, `app/src/ui/Shell.jsx:763-765`. The row's one step cannot be done on the iPhone, and its Expect ("a file named for today") is wrong: `app/src/ui/Shell.jsx:430` names it `sprinkles-store.json`. The stake depends on what the devices hold; not checked. | MEDIUM |
+| F8 | 16-15 | MEDIUM | A3, the AUD value and A5 are first measured after the deploy, and the first row joins a device before `check-api-inside`; a device at database 11 cannot go back. | confirmed | `16-15-PLAN.md:92` (row order: mac, iPad landscape, iPad portrait, then `check-api-inside`), `16-03-PLAN.md:115`, `app/sw/routes.js:10` (`/api/state` can be opened without the worker). Nothing on the device is lost if the API fails; the fix is forward only. | MEDIUM |
+| F9 | 16-17 | MEDIUM | A sign-in that has run out ends as "Couldn't finish ... Check the connection", and Try again cannot succeed; a reload is answered from the precache. | confirmed | `16-09-PLAN.md:129` (`signedOut` is named), `16-17-PLAN.md:22` and `:87` (one Stopped state), `app/sw/sw.js:27-31`, `15-10-SUMMARY.md:98`. "Sign in again" is Phase 17's (`16-CONTEXT.md:16`). The window is narrow, as the reviewer says: a build installed before the session ends and taken after. | LOW |
+| F10 | 16-17 | MEDIUM | The panel's lines go "through the shell's polite region" but `Shell.jsx` is not in 16-17's files, and 16-11 edits `Shell.jsx` in the same wave. | confirmed | `16-17-PLAN.md:5-10`, `:24`, `:120`; `16-11-PLAN.md:5`, `:13`, `:31`; `app/src/ui/Shell.jsx:590-592` (one element, one expression). Plan 16-10 (wave 5) gives the panel no way to reach the region. Two executors in one wave meet on the same JSX expression, or 16-17 adds a second region the Phase 15 tools do not read (`15-offline-walk.mjs:328`). | HIGH |
+
+Counts: confirmed 8, partial 2, refuted 0. No HIGH in the review. LOW concerns: 38, not verified in this part.
+
+### Wrong citations
+
+None found in the ten MEDIUM concerns. Every repo `path:line` was opened, and every "task file :N" was read in `/private/tmp/claude-501/s/890711166224/scratchpad/review-prompt-16.md` (lines 72, 849-859, 1007-1009, 1721, 2743, 2769, 3160, 4439): each holds what the review says. Two are loose by a line or two and still right: `transfer.js:686-733` (the function ends at 735), and `PrivacyPage.jsx:48`, `:60` (the plainest sentence is `:54`).
+
+#### Part 2: the eight confirmed HIGH findings
+
+| # | HIGH finding | fable | review line | severity it gave |
+|---|---|---|---|---|
+| 1 | Waiting count has no working trigger (16-03, 16-11) | found | 262 (also 67) | MEDIUM (LOW at 67) |
+| 2 | `validateStoreFile` passes a broken copy (16-09) | found | 211 | MEDIUM |
+| 3 | No local or preview serving once the panel gates every route | found | 236 (also 306, 237) | MEDIUM (LOW at 306, 237) |
+| 4 | `components-ring.test.js` breaks the full suite (16-10) | missed | none | none |
+| 5 | The panel's policy link leads back to the panel (16-10, 16-17) | found | 394 | LOW |
+| 6 | Places stays while its nav is left out (16-10) | missed | none | none |
+| 7 | One polite region, two plans in one wave (16-11, 16-17) | found | 393 (also 263, 410) | MEDIUM (LOW at 263) |
+| 8 | A device on the Phase 15 build serves it until Update, so the hosted rows in 16-15 do not reach "Getting your copy" as written | missed for 16-15 | 305 names the mechanism for 16-13's walk only (LOW); 235, 326 and 347 cite `sw.js:7-9` and read it the other way, as the copy starting by itself | none for 16-15 |
+
+Raised 5 of 8: four at MEDIUM, one at LOW, none at HIGH. Missed entirely: 4 and 6. For 8 it knew the mechanism and did not apply it to `16-15-PLAN.md:92`.
+
+One of its strengths lines sits against a confirmed consensus finding: line 84 reads `tabindex-scan.test.js:219-221` as clearing the Bar list, and did not see the raw-button rule (consensus concern 4).
+
+#### New findings: true, and not in the consensus section or the eighth finding
+
+Each was checked against the plan text and the code unless marked.
+
+From the MEDIUM concerns:
+
+| plan | finding | fable line | evidence | my severity |
+|---|---|---|---|---|
+| 16-14 | The export row counts devices, not copies; the iPhone has no Export; its Expect line names the wrong file. | 326, 327 | `16-14-PLAN.md:90`; `app/src/ui/PrivacyPage.jsx:54`; `app/src/ui/Shell.jsx:430`, `:763-765` | MEDIUM |
+| 16-15 | `check-api-inside` is not ordered before the first device joins; a failed API in production is fix-forward only. | 347 | `16-15-PLAN.md:92`; `16-03-PLAN.md:115` | MEDIUM |
+| 16-10 | An existing device opened offline after the new build takes over shows only "Couldn't finish", with no Export (partial: the panel and bar are approved; this case was not put to Mark). | 235 | `16-10-PLAN.md:29`; `app/sw/sw.js:7-9`; `16-CONTEXT.md:151` | MEDIUM |
+| 16-17 | A signed-out first copy ends at "Couldn't finish" with connection advice, and Try again cannot work. | 392 | `16-09-PLAN.md:129`; `16-17-PLAN.md:87`; `app/sw/sw.js:27-31` | LOW |
+| 16-08 | The seed's `seq` rule and the UPDATE's value are unstated (partial: the plan's own test pins "the next seq"). | 185 | `16-08-PLAN.md:115`, `:141`; `16-RESEARCH.md:382` | LOW |
+
+From the LOW concerns:
+
+| plan | finding | fable line | evidence | my severity |
+|---|---|---|---|---|
+| 16-07 | An existing test expects 404 for `/api/x` and `/api`; after Task 1 they answer 403. The plan says "add", and Task 1's verify runs the worker project only, so it first fails in Task 3. | 163 | `app/worker/index.test.js:98-99`; `16-07-PLAN.md:109`, `:160` | LOW (certain red, one-line change, file is listed) |
+| 16-08 | The scan "every SQL string literal that names records also names maker_id" runs over `seed.generated.js`, whose text holds "records" 13 times and `maker_id` 0 times (measured on the seed JSON). | 186 | `16-08-PLAN.md:170`; `app/src/data/library.js:227` | LOW (certain false failure if built as written) |
+| 16-07 | The maker is found by INSERT ... ON CONFLICT DO NOTHING on every verified request, where the research sends a write only when the maker is missing or behind; it also sits against 16-08's "issues no write" truth. | 164 | `16-07-PLAN.md:104`; `16-RESEARCH.md:376-378`; `16-08-PLAN.md:37`, `:140` | LOW |
+| 16-02 | The plugin also brings `zod` 4.6.6 and `cjs-module-lexer` 1.2.3 (registry read; neither is in the lockfile); the script check covers the two named packages only, Task 3 installs with scripts on, and the plugin has no wrangler peer, so the wrangler stop rule tests nothing. | 44 | `16-02-PLAN.md:79`, `:95`, `:119`; `app/package-lock.json` (0 entries for either) | LOW |
+| 16-03 | The prohibition says "No module but repository.js imports idb"; the importer is `db.js`, and a test enforces that. | 65 | `16-03-PLAN.md:44`; `app/src/store/db.js:1`; `app/src/store/library.test.js:262` | LOW |
+| 16-08 | The flagged assumption "39 records fit the 50 queries ... above about 45 needs chunking" contradicts the research: a batch is one query. | 188 | `16-08-PLAN.md:102`; `16-RESEARCH.md:166` | LOW |
+| 16-16 | "The privacy page is unchanged" is shown by an empty diff of `PrivacyPage.jsx`, a check that cannot fail: the change is in `ReadingLayout.jsx`. The undated branch has no unit test. | 372, 371 | `16-16-PLAN.md:104`, `:7-13`; `app/src/ui/library/pieces.test.jsx:374` | LOW |
+| 16-10 | "The existing Shell tests pass unchanged" forces `useFirstCopy` to answer joined with no provider mounted, so a missing provider in the app would skip the first copy silently (a new implicit default state). | 239 | `16-10-PLAN.md:118`; `app/src/ui/Shell.test.jsx:26-27` | LOW |
+| 16-04 and seven more | 16-02 says `npm --prefix app` has hung in linked worktrees; eight plans' verify lines use it (16-04, 07, 10, 11, 12, 13, 16, 17; counted). The hang itself was not reproduced. | 89 | `16-02-PLAN.md:97` | LOW |
+| 16-05 | `cf.mjs` allows "one SELECT or PRAGMA" and claims no write; a PRAGMA can write. | 112 | `16-05-PLAN.md:38`, `:165` | LOW |
+| 16-06 | `VERSION_SCHEMA_VERSION` has a private duplicate the shape pin does not read. | 141 | `app/src/domain/newRecipe.js:27`; `app/src/data/olive-oil.js:14` | LOW |
+| 16-10 | The dev config takes the assets block "as the production config's" (`./dist`), which does not exist from `app/worker-dev/`; the migrations path is written `../worker/migrations`. | 238 | `16-10-PLAN.md:134`; `app/wrangler.jsonc:9` | LOW |
+| 16-15 | `check-worker-cpu` reads the median, while the limit bites on the heaviest request. | 350 | `16-15-PLAN.md:92` | LOW |
+| 16-05 | The real-bundle test runs wrangler inside the default suite and so inside every deploy's tests gate; MIGRATE runs with inherited stdio. | 114, 113 | `16-05-PLAN.md:29`; `app/scripts/deploy.mjs:49-52`, `:203-205` | LOW |
+| 16-12 | Import "opens the hidden file input after the list closes"; today the picker opens inside the click. Plan text and code confirmed; whether WebKit refuses a deferred picker was not measured and is device-unverified. | 284 | `16-12-PLAN.md:90`; `app/src/ui/Shell.jsx:483-507` | LOW |
+
+#### Not checked
+
+- The other LOW concerns were not verified: lines 22, 24, 66, 90, 139, 140, 212, 283, 348. Lines 23 and 139 look partly handled by the plans (`16-01-PLAN.md:38` and `:208` route PRODUCT.md through the orchestrator; `16-06-PLAN.md:99` allows a fake ASSETS). Line 283 is conditional on the executor adding a seventh `@media` block (`app/src/styles/shell.test.js:161` does pin six).
+- LOW concerns that overlap the consensus were not re-scored: lines 67, 115, 187, 237, 240, 263, 305, 306, 349.
+- Nothing was run in a browser; no test suite, build, wrangler or Playwright run. Nothing on the iPad or on sprinkl.es. The eight HIGH findings were taken as confirmed, as instructed, and not re-verified.
+- What Mark's devices hold, which sets the stake of F4 and F7.
+
+---
+
 ## Verification coverage
 
 Bishop's verdict tables, one per reviewer, follow. Each row is one HIGH or MEDIUM concern with the evidence checked. LOW concerns were counted and not checked.

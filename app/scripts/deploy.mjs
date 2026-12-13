@@ -1,6 +1,6 @@
 // Phase 14, HOST-02: Mark's one deploy command, `npm --prefix app run deploy`.
-// Gates, suite, a build staged from the gated commit, Keychain, wrangler, then the check from
-// outside the login. It accepts no argument that skips anything: its one argument, --placeholder,
+// Gates, suite, a build staged from the gated commit, a real dry-run bundle of the staged Worker
+// (Phase 16), Keychain, the remote migrations, wrangler, then the check from outside the login. It accepts no argument that skips anything: its one argument, --placeholder,
 // changes only what is uploaded (one fixed page instead of the build), never a gate, the suite,
 // the dist checks or the outside check. The token lives only in a local variable and in the env
 // option of wrangler's child process (D-11).
@@ -22,21 +22,27 @@ import {
   MAIN_HOST,
   OUTSIDE_USER_AGENT,
   PLACEHOLDER_HTML,
+  SHELL_TOKEN_NAMES,
   TEAM_HOST,
   WORKERS_DEV_SUBDOMAIN,
+  bundleArgs,
+  bundleEnv,
   childEnv,
   classifyOutside,
+  deployConfigProblems,
   dirtyPaths,
   fingerprintsOf,
   holdsSecret,
+  installedDrift,
+  migrationsLeft,
   outsideTargets,
   scanDist,
   setupHint,
   stageDigest,
+  stagedWorkerFiles,
   versionIdsFrom,
 } from './deploy-checks.mjs';
 
-const SHELL_TOKEN_NAMES = ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_API_KEY', 'CF_API_TOKEN', 'CF_API_KEY'];
 const BINARY_FILE = /\.(woff2|woff|ttf|otf)$/i;
 const ENV_FILE = /(^|\/)\.(env|dev\.vars)/;
 
@@ -51,23 +57,28 @@ function realSpawn(cmd, args, opts = {}) {
   return { status: r.status, error: r.error };
 }
 
+// A symbolic link (the stage's node_modules) and wrangler's own working state (.wrangler) are not
+// staged files: the digest covers the files the deploy put there, dist and the bundle.
 function listFiles(dir, base = dir) {
   const out = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
+    if (entry.isSymbolicLink() || entry.name === '.wrangler') continue;
     if (entry.isDirectory()) out.push(...listFiles(full, base));
     else out.push({ name: path.relative(base, full).split(path.sep).join('/'), bytes: fs.readFileSync(full) });
   }
   return out;
 }
 
-const realStage = {
+export const realStage = {
   make: () => fs.mkdtempSync(path.join(os.tmpdir(), 'sprinkles-deploy-')),
   write(dir, relPath, text) {
     const file = path.join(dir, relPath);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, text);
   },
+  // A directory link, so the stage reaches the packages without a copy or an install.
+  link: (dir, name, target) => fs.symlinkSync(target, path.join(dir, name), 'dir'),
   list: (dir) => listFiles(dir),
   remove: (dir) => fs.rmSync(dir, { recursive: true, force: true }),
 };
@@ -118,6 +129,7 @@ export async function runDeploy(deps = {}) {
     spawn: realSpawn,
     fetch: globalThis.fetch,
     exists: fs.existsSync,
+    read: (file) => fs.readFileSync(file, 'utf8'),
     stage: realStage,
     log: console.log,
     ...deps,
@@ -208,21 +220,44 @@ export async function runDeploy(deps = {}) {
   let stageDir;
   let deployRan = false;
   try {
-    // 11. STAGE: the gated commit's own wrangler.jsonc and Worker, never the working tree's.
+    // 11. STAGE: the gated commit's own wrangler.jsonc, Worker and migrations, never the working tree's.
+    // The Worker is every file under app/worker except the tests; the stage reaches its packages through
+    // one link to the folder BUILD and the wrangler gate already use.
     stageDir = d.stage.make();
-    const staged = [
-      { file: 'wrangler.jsonc', spec: `${commit}:app/wrangler.jsonc` },
-      { file: 'worker/index.js', spec: `${commit}:app/worker/index.js` },
-    ];
-    for (const { file, spec } of staged) {
-      const shown = git('show', spec);
+    const config = git('show', `${commit}:app/wrangler.jsonc`);
+    if (config.status !== 0) {
+      log(`STAGE FAIL app/wrangler.jsonc is not in commit ${commit.slice(0, 8)}`);
+      return 1;
+    }
+    d.stage.write(stageDir, 'wrangler.jsonc', config.stdout);
+    const tree = git('ls-tree', '-r', '--name-only', commit, 'app/worker');
+    const workerFiles = tree.status === 0 ? stagedWorkerFiles(tree.stdout.split('\n').filter((line) => line !== '')) : [];
+    if (!workerFiles.includes('worker/index.js')) {
+      log(`STAGE FAIL app/worker/index.js is not in commit ${commit.slice(0, 8)}`);
+      return 1;
+    }
+    for (const file of workerFiles) {
+      const shown = git('show', `${commit}:app/${file}`);
       if (shown.status !== 0) {
         log(`STAGE FAIL app/${file} is not in commit ${commit.slice(0, 8)}`);
         return 1;
       }
       d.stage.write(stageDir, file, shown.stdout);
     }
+    d.stage.link(stageDir, 'node_modules', path.join(root, 'app', 'node_modules'));
     log('STAGE PASS');
+
+    // CONFIG: main cannot deploy the data API before plan 16-14 provisions the database and the Access
+    // application. In every mode, the placeholder included.
+    let parsed;
+    try {
+      parsed = JSON.parse(config.stdout);
+    } catch {
+      return gateFail('config', 'the staged wrangler.jsonc is not valid JSON');
+    }
+    const configProblems = deployConfigProblems(parsed);
+    if (configProblems.length > 0) return gateFail('config', configProblems.join('; '));
+    log('GATE PASS config');
 
     // 12. BUILD into the staging folder; app/dist is never read or written. The placeholder
     // writes its one fixed page there instead.
@@ -259,6 +294,33 @@ export async function runDeploy(deps = {}) {
       return 1;
     }
     log('DIST PASS');
+
+    // PACKAGES (review K19): the digest skips node_modules, so each direct dependency is held to the
+    // lockfile here, and the bundled jose is the pinned one.
+    const appDir = path.join(root, 'app');
+    const readVersion = (name) => {
+      try {
+        return JSON.parse(d.read(path.join(appDir, 'node_modules', name, 'package.json'))).version;
+      } catch {
+        return undefined;
+      }
+    };
+    const drifted = installedDrift(JSON.parse(d.read(path.join(appDir, 'package.json'))), JSON.parse(d.read(path.join(appDir, 'package-lock.json'))), readVersion);
+    if (drifted.length > 0) {
+      log(`PACKAGES FAIL ${drifted.join(', ')}; run npm ci in app/`);
+      return 1;
+    }
+    log('PACKAGES PASS');
+
+    // BUNDLE (STORE-06): a real dry-run bundle of the staged tree, with no account and no Keychain
+    // value, before anything is read from the Keychain or sent to the account. A Worker whose import
+    // cannot resolve never reaches the remote migration.
+    const bundled = d.spawn(wrangler, bundleArgs(stageDir), { cwd: stageDir, env: bundleEnv(d.env) });
+    if (bundled.error || bundled.status !== 0) {
+      log(`BUNDLE FAIL wrangler could not bundle the staged Worker (exit ${bundled.status ?? 'none'}); nothing was read from the Keychain or sent to the account`);
+      return 1;
+    }
+    log('BUNDLE PASS');
 
     // DIGEST: the staged config, Worker and dist as they were checked; RECHECK compares it.
     const digest = stageDigest(d.stage.list(stageDir));
@@ -345,6 +407,24 @@ export async function runDeploy(deps = {}) {
     if (stageDigest(d.stage.list(stageDir)) !== digest) changed.push('the staged files');
     if (changed.length > 0) return gateFail('recheck', `${changed.join(' and ')} changed since the gates; nothing was uploaded`);
     log('GATE PASS recheck');
+
+    // MIGRATE (STORE-06): the central database is migrated before the upload, through the piped exec
+    // so no terminal is on stdin and wrangler's output is read, never trusted to a prompt (review K17).
+    // MIGRATE PASS needs the apply to exit 0 and the list to name nothing left. Wrangler applies each
+    // file on its own, so files applied before a failing one stay applied (review K18).
+    if (placeholder) {
+      log('SKIP migrate: placeholder');
+    } else {
+      const piped = { cwd: stageDir, env, input: '' };
+      const applied = d.exec(wrangler, ['d1', 'migrations', 'apply', 'DB', '--remote'], piped);
+      const listed = applied.status === 0 ? d.exec(wrangler, ['d1', 'migrations', 'list', 'DB', '--remote'], piped) : undefined;
+      if (applied.status !== 0 || listed.status !== 0 || migrationsLeft(`${listed.stdout}\n${listed.stderr}`) !== 'none') {
+        const code = applied.status !== 0 ? applied.status : listed.status !== 0 ? listed.status : 'none left to read';
+        log(`MIGRATE FAIL wrangler d1 migrations apply failed or left a migration unapplied (exit ${code}); nothing was uploaded`);
+        return 1;
+      }
+      log('MIGRATE PASS');
+    }
 
     // 14. DEPLOY. From here the outside check always runs, whatever wrangler's exit.
     const deployed = d.spawn(wrangler, ['deploy'], { cwd: stageDir, env });

@@ -5,15 +5,21 @@ import {
   PLACEHOLDER_HTML,
   POLICY_MARKER,
   TEAM_HOST,
+  bundleArgs,
+  bundleEnv,
   childEnv,
   classifyOutside,
+  deployConfigProblems,
   dirtyPaths,
   fingerprintsOf,
   holdsSecret,
+  installedDrift,
+  migrationsLeft,
   outsideTargets,
   scanDist,
   setupHint,
   stageDigest,
+  stagedWorkerFiles,
   versionIdsFrom,
 } from './deploy-checks.mjs';
 
@@ -273,38 +279,129 @@ describe('outsideTargets', () => {
 
   it('lists the main URLs, http, both www addresses, workers.dev and one URL per version id (twelve as readily as two)', () => {
     const targets = outsideTargets({ mainHost: MAIN_HOST, subdomain: 'acct', versionIds: ids, assetPath: '/assets/index-abc.js' });
-    expect(targets.slice(0, 9)).toEqual([
+    expect(targets.slice(0, 11)).toEqual([
       { url: `https://${MAIN_HOST}/`, kind: 'main' },
       { url: `https://${MAIN_HOST}/notebook/x`, kind: 'main' },
       { url: `https://${MAIN_HOST}/privacy`, kind: 'main' },
       { url: `https://${MAIN_HOST}/sw.js`, kind: 'main' },
       { url: `https://${MAIN_HOST}/manifest.webmanifest`, kind: 'main' },
+      { url: `https://${MAIN_HOST}/api/state`, kind: 'main' },
+      { url: `https://${MAIN_HOST}/api/copy?after=0&limit=1`, kind: 'main' },
       { url: `https://${MAIN_HOST}/assets/index-abc.js`, kind: 'main' },
       { url: `http://${MAIN_HOST}/`, kind: 'http' },
       { url: `https://www.${MAIN_HOST}/`, kind: 'www' },
       { url: `http://www.${MAIN_HOST}/`, kind: 'www' },
     ]);
-    expect(targets[9]).toEqual({ url: 'https://sprinkles.acct.workers.dev/', kind: 'other' });
-    expect(targets).toHaveLength(9 + 1 + 12);
-    expect(targets[10]).toEqual({ url: 'https://00abcdef-sprinkles.acct.workers.dev/', kind: 'other' });
-    expect(targets[21]).toEqual({ url: 'https://11abcdef-sprinkles.acct.workers.dev/', kind: 'other' });
+    expect(targets[11]).toEqual({ url: 'https://sprinkles.acct.workers.dev/', kind: 'other' });
+    expect(targets).toHaveLength(11 + 1 + 12);
+    expect(targets[12]).toEqual({ url: 'https://00abcdef-sprinkles.acct.workers.dev/', kind: 'other' });
+    expect(targets[23]).toEqual({ url: 'https://11abcdef-sprinkles.acct.workers.dev/', kind: 'other' });
   });
 
   it('with no versions listed still has the main, http, www and workers.dev addresses', () => {
     const targets = outsideTargets({ mainHost: MAIN_HOST, subdomain: 'acct', versionIds: [], assetPath: '/assets/a.js' });
-    expect(targets.map((t) => t.kind)).toEqual(['main', 'main', 'main', 'main', 'main', 'main', 'http', 'www', 'www', 'other']);
+    expect(targets.map((t) => t.kind)).toEqual(['main', 'main', 'main', 'main', 'main', 'main', 'main', 'main', 'http', 'www', 'www', 'other']);
   });
 
   it('with a null subdomain has the main, http and www addresses only', () => {
     const targets = outsideTargets({ mainHost: MAIN_HOST, subdomain: null, versionIds: ids, assetPath: '/assets/a.js' });
-    expect(targets.map((t) => t.kind)).toEqual(['main', 'main', 'main', 'main', 'main', 'main', 'http', 'www', 'www']);
+    expect(targets.map((t) => t.kind)).toEqual(['main', 'main', 'main', 'main', 'main', 'main', 'main', 'main', 'http', 'www', 'www']);
   });
 
-  it('with no assetPath has five main URLs, not six: the worker and the manifest answer the login like the rest', () => {
+  it('with no assetPath has seven main URLs, not eight: the worker, the manifest and the two data paths answer the login like the rest', () => {
     const targets = outsideTargets({ mainHost: MAIN_HOST, subdomain: null, versionIds: [], assetPath: undefined });
-    expect(targets.filter((t) => t.kind === 'main')).toHaveLength(5);
+    expect(targets.filter((t) => t.kind === 'main')).toHaveLength(7);
     expect(targets.map((t) => t.url)).toContain(`https://${MAIN_HOST}/sw.js`);
     expect(targets.map((t) => t.url)).toContain(`https://${MAIN_HOST}/manifest.webmanifest`);
+  });
+
+  it('asks the login for the data API from outside: /api/state and /api/copy?after=0&limit=1, kind main (SIGN-02)', () => {
+    const targets = outsideTargets({ mainHost: MAIN_HOST, subdomain: null, versionIds: [], assetPath: undefined });
+    const asked = (url) => targets.some((t) => t.url === url && t.kind === 'main');
+    expect(asked('https://sprinkl.es/api/state')).toBe(true);
+    expect(asked('https://sprinkl.es/api/copy?after=0&limit=1')).toBe(true);
+  });
+});
+
+describe('the data API outside the login', () => {
+  const url = `https://${MAIN_HOST}/api/state`;
+  const base = { kind: 'main', url, teamHost: TEAM_HOST, mainHost: MAIN_HOST };
+
+  it("a Worker JSON 403 at /api/state is not the Access redirect: it fails, and the line names the login, not the app", () => {
+    const verdict = classifyOutside({ status: 403, body: '{"error":"signin","reason":"missing"}' }, base);
+    expect(verdict.ok).toBe(false);
+    expect(verdict.appAnswered).toBe(false);
+    expect(verdict.why).toContain('the login could not be proven');
+  });
+
+  it('a 200 at /api/state means the app answered', () => {
+    const verdict = classifyOutside({ status: 200, body: '{"dataVersion":1}' }, base);
+    expect(verdict.ok).toBe(false);
+    expect(verdict.appAnswered).toBe(true);
+  });
+
+  it('a redirect to the team host passes', () => {
+    const verdict = classifyOutside({ status: 302, location: `https://${TEAM_HOST}/cdn-cgi/access/login/${MAIN_HOST}` }, base);
+    expect(verdict.ok).toBe(true);
+  });
+});
+
+describe('deployConfigProblems', () => {
+  const provisioned = () => ({
+    name: 'sprinkles',
+    d1_databases: [{ binding: 'DB', database_name: 'sprinkles', database_id: '3f1c2b7a-5d4e-4c8a-9b0f-1a2b3c4d5e6f', migrations_dir: 'worker/migrations' }],
+    vars: { ACCESS_TEAM_DOMAIN: TEAM_HOST, ACCESS_AUD: 'a1'.repeat(32) },
+  });
+
+  it('a provisioned config has no problem', () => {
+    expect(deployConfigProblems(provisioned())).toEqual([]);
+  });
+
+  it('the all-zero database_id is the placeholder, named as such', () => {
+    const config = provisioned();
+    config.d1_databases[0].database_id = '00000000-0000-0000-0000-000000000000';
+    const problems = deployConfigProblems(config);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain('placeholder');
+  });
+
+  it.each([['not-a-uuid'], [''], [42]])('a database_id of %j is one problem', (id) => {
+    const config = provisioned();
+    config.d1_databases[0].database_id = id;
+    expect(deployConfigProblems(config)).toHaveLength(1);
+  });
+
+  it('a missing d1_databases is one problem', () => {
+    const config = provisioned();
+    delete config.d1_databases;
+    expect(deployConfigProblems(config)).toHaveLength(1);
+    config.d1_databases = [];
+    expect(deployConfigProblems(config)).toHaveLength(1);
+  });
+
+  it.each([['0'.repeat(64)], ['A1'.repeat(32)], ['a1'.repeat(31)], ['a1'.repeat(33)], ['g1'.repeat(32)], [undefined]])('an ACCESS_AUD of %j is one problem', (aud) => {
+    const config = provisioned();
+    config.vars.ACCESS_AUD = aud;
+    expect(deployConfigProblems(config)).toHaveLength(1);
+  });
+
+  it('all zeros is named as the placeholder', () => {
+    const config = provisioned();
+    config.vars.ACCESS_AUD = '0'.repeat(64);
+    expect(deployConfigProblems(config)[0]).toContain('placeholder');
+  });
+
+  it.each([['example.cloudflareaccess.com'], [undefined]])('an ACCESS_TEAM_DOMAIN of %j is one problem', (domain) => {
+    const config = provisioned();
+    config.vars.ACCESS_TEAM_DOMAIN = domain;
+    expect(deployConfigProblems(config)).toHaveLength(1);
+  });
+
+  it('no vars at all is two problems, and a config that is not an object does not throw', () => {
+    const config = provisioned();
+    delete config.vars;
+    expect(deployConfigProblems(config)).toHaveLength(2);
+    expect(deployConfigProblems(null).length).toBeGreaterThan(0);
   });
 });
 
@@ -524,5 +621,103 @@ describe('stageDigest', () => {
     const one = [{ name: 'ab', bytes: Buffer.from('c') }];
     const two = [{ name: 'a', bytes: Buffer.from('bc') }];
     expect(stageDigest(one)).not.toBe(stageDigest(two));
+  });
+});
+
+describe('stagedWorkerFiles (Phase 16: the Worker is a folder)', () => {
+  const listed = [
+    'app/worker/index.js',
+    'app/worker/api.js',
+    'app/worker/auth.js',
+    'app/worker/seed.generated.js',
+    'app/worker/migrations/0001_central.sql',
+    'app/worker/index.test.js',
+    'app/worker/api.workers.test.js',
+    'app/worker/test-setup.js',
+    'app/worker-dev/index.js',
+    'app/src/main.jsx',
+  ];
+
+  it('keeps the Worker and its migrations, relative to app/', () => {
+    expect(stagedWorkerFiles(listed)).toEqual([
+      'worker/index.js',
+      'worker/api.js',
+      'worker/auth.js',
+      'worker/seed.generated.js',
+      'worker/migrations/0001_central.sql',
+    ]);
+  });
+
+  it('drops tests, the test setup, app/worker-dev and anything outside app/worker', () => {
+    const kept = stagedWorkerFiles(listed);
+    for (const name of ['worker/index.test.js', 'worker/api.workers.test.js', 'worker/test-setup.js', 'worker-dev/index.js', 'src/main.jsx']) {
+      expect(kept).not.toContain(name);
+    }
+  });
+
+  it('gives [] for no paths', () => {
+    expect(stagedWorkerFiles([])).toEqual([]);
+  });
+});
+
+describe('bundleArgs and bundleEnv', () => {
+  it('bundleArgs is a dry run with the bundle folder of the stage', () => {
+    const args = bundleArgs('/stage');
+    expect(args.slice(0, 2)).toEqual(['deploy', '--dry-run']);
+    expect(args).toContain('--outdir');
+    expect(args[args.indexOf('--outdir') + 1]).toBe('/stage/bundle');
+  });
+
+  it('bundleEnv drops every CLOUDFLARE_ and CF_ variable and turns metrics off, without touching the parent', () => {
+    const parent = { PATH: '/usr/bin', CLOUDFLARE_API_TOKEN: 't', CLOUDFLARE_ACCOUNT_ID: 'a', CF_API_KEY: 'k', CF_ANYTHING: 'x', HOME: '/h' };
+    const env = bundleEnv(parent);
+    expect(env).toEqual({ PATH: '/usr/bin', HOME: '/h', WRANGLER_SEND_METRICS: 'false' });
+    expect(parent.CLOUDFLARE_API_TOKEN).toBe('t');
+  });
+});
+
+describe('migrationsLeft', () => {
+  it("answers 'none' for wrangler's no-migrations line", () => {
+    expect(migrationsLeft('Resource location: local\n\n\u2705 No migrations to apply!\n')).toBe('none');
+  });
+
+  it("answers 'some' when wrangler lists migrations to be applied", () => {
+    expect(migrationsLeft('Migrations to be applied:\n\u250c\u2500 name\n0001_central.sql')).toBe('some');
+  });
+
+  it.each([[''], ['changed wording: nothing left'], [undefined], [null]])("answers 'unknown' for %j", (output) => {
+    expect(migrationsLeft(output)).toBe('unknown');
+  });
+
+  it("answers 'unknown' for the words without their punctuation", () => {
+    expect(migrationsLeft('No migrations to apply')).toBe('unknown');
+    expect(migrationsLeft('Migrations to be applied')).toBe('unknown');
+  });
+});
+
+describe('installedDrift (PACKAGES, review K19)', () => {
+  const pkg = { dependencies: { idb: '8.0.3', jose: '6.2.18' }, devDependencies: { vitest: '5.0.0' } };
+  const lock = { packages: { 'node_modules/idb': { version: '8.0.3' }, 'node_modules/jose': { version: '6.2.18' }, 'node_modules/vitest': { version: '5.0.0' } } };
+
+  it('is [] when every dependency is installed at its locked version', () => {
+    expect(installedDrift(pkg, lock, (name) => lock.packages[`node_modules/${name}`].version)).toEqual([]);
+  });
+
+  it('names a dependency installed at another version', () => {
+    expect(installedDrift(pkg, lock, (name) => (name === 'jose' ? '6.2.17' : '8.0.3'))).toEqual(['jose']);
+  });
+
+  it('names a dependency that is not installed', () => {
+    expect(installedDrift(pkg, lock, (name) => (name === 'jose' ? undefined : '8.0.3'))).toEqual(['jose']);
+  });
+
+  it('names a dependency the lockfile does not hold', () => {
+    expect(installedDrift(pkg, { packages: {} }, () => '1.0.0')).toEqual(['idb', 'jose']);
+  });
+
+  it('reads no devDependency', () => {
+    const seen = [];
+    installedDrift(pkg, lock, (name) => { seen.push(name); return lock.packages[`node_modules/${name}`].version; });
+    expect(seen).toEqual(['idb', 'jose']);
   });
 });

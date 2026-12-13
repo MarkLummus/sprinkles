@@ -40,7 +40,11 @@ function label(kind, cmd, args) {
   }
   if (cmd === 'security') return args.includes('-w') ? 'secret' : 'keychain-check';
   if (cmd === 'npm') return args[1] === 'test' ? 'tests' : 'build';
-  if (cmd.endsWith('wrangler')) return args[0] === 'deploy' ? 'deploy' : 'versions';
+  if (cmd.endsWith('wrangler')) {
+    if (args[0] === 'deploy') return args.includes('--dry-run') ? 'bundle' : 'deploy';
+    if (args[0] === 'd1') return `migrate-${args[2]}`;
+    return 'versions';
+  }
   return `${kind}-${cmd}`;
 }
 
@@ -55,12 +59,33 @@ const DEFAULT_DIST = [
   { name: 'sw.js', bytes: Buffer.from(SW_TEXT) },
 ];
 
+// The staged files a run is expected to carry: the commit's config, the Worker without its tests and
+// app/worker-dev, and a migration. A provisioned config, so the config gate (plan 16-05 task 2) passes.
+const PROVISIONED_CONFIG = JSON.stringify({
+  name: 'sprinkles',
+  main: './worker/index.js',
+  d1_databases: [{ binding: 'DB', database_name: 'sprinkles', database_id: '3f1c2b7a-5d4e-4c8a-9b0f-1a2b3c4d5e6f', migrations_dir: 'worker/migrations' }],
+  vars: { ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: 'a1'.repeat(32) },
+});
+const WORKER_TREE = [
+  'app/worker/index.js',
+  'app/worker/api.js',
+  'app/worker/index.test.js',
+  'app/worker/api.workers.test.js',
+  'app/worker/test-setup.js',
+  'app/worker/migrations/0001_central.sql',
+  'app/worker-dev/index.js',
+].join('\n') + '\n';
+const PACKAGE_JSON = JSON.stringify({ dependencies: { idb: '8.0.3', jose: '6.2.18' }, devDependencies: { vitest: '5.0.0' } });
+const LOCK_JSON = JSON.stringify({ packages: { 'node_modules/idb': { version: '8.0.3' }, 'node_modules/jose': { version: '6.2.18' } } });
+
 // A fake run in which every step passes. `over` replaces any part of it.
 function makeRun(over = {}) {
   const calls = [];
   const raw = [];
   const logs = [];
   const staged = [];
+  const links = [];
   const files = new Map(); // the staging folder: path relative to /stage -> Buffer
   let removed = 0;
   let listCount = 0;
@@ -92,8 +117,11 @@ function makeRun(over = {}) {
       case 'git-show': {
         const spec = args[args.length - 1];
         if (over.showMissing?.some((tail) => spec.endsWith(tail))) return { status: 128, stdout: '', stderr: 'FAKE-STDERR-TEXT' };
+        if (spec.endsWith(':app/wrangler.jsonc')) return { status: 0, stdout: over.config_json ?? PROVISIONED_CONFIG, stderr: '' };
         return { status: 0, stdout: `// ${spec}\n`, stderr: '' };
       }
+      case 'git-ls-tree': return { status: 0, stdout: over.workerTree ?? WORKER_TREE, stderr: '' };
+      case 'migrate-list': return { status: 0, stdout: over.migrateListStdout ?? 'No migrations to apply!\n', stderr: '' };
       case 'git-ls-files': return { status: 0, stdout: over.tracked ?? 'app/package.json\0', stderr: '' };
       case 'secret':
         return { status: 0, stdout: `${args.includes('sprinkles-cloudflare-api-token') ? TOKEN : ACCOUNT}\n`, stderr: '' };
@@ -126,6 +154,7 @@ function makeRun(over = {}) {
   const stage = {
     make() { calls.push('stage-make'); return '/stage'; },
     write(dir, rel, text) { calls.push('stage-write'); staged.push({ dir, rel, text }); files.set(rel, Buffer.from(text)); },
+    link(dir, name, target) { calls.push('stage-link'); links.push({ dir, name, target }); },
     list(dir) {
       calls.push('stage-list');
       listCount += 1;
@@ -162,10 +191,18 @@ function makeRun(over = {}) {
     spawn,
     fetch: fetchFn,
     exists: over.exists ?? (() => true),
+    read: (file) => {
+      if (file === '/repo/app/package.json') return PACKAGE_JSON;
+      if (file === '/repo/app/package-lock.json') return LOCK_JSON;
+      const installed = file.match(/^\/repo\/app\/node_modules\/(.+)\/package\.json$/)?.[1];
+      const version = installed && { idb: '8.0.3', jose: '6.2.18', ...over.installed }[installed];
+      if (version === undefined) throw new Error(`ENOENT ${file}`);
+      return JSON.stringify({ version });
+    },
     stage,
     log: (line) => logs.push(line),
   };
-  return { deps, calls, raw, logs, staged, requested, removed: () => removed, atDeploy: () => atDeploy };
+  return { deps, calls, raw, logs, staged, links, requested, removed: () => removed, atDeploy: () => atDeploy };
 }
 
 const text = (run) => run.logs.join('\n');
@@ -180,16 +217,17 @@ describe('the full chain', () => {
     expect(run.calls).toEqual([
       'git-top', 'git-branch', 'git-status', 'git-ls-files', 'git-fetch', 'git-rev-main', 'git-rev-origin',
       'keychain-check', 'keychain-check', 'tests',
-      'stage-make', 'git-show', 'stage-write', 'git-show', 'stage-write', 'build', 'stage-list', 'stage-list',
-      'secret', 'secret', 'git-rev-head', 'git-branch', 'git-status', 'stage-list', 'deploy', 'stage-remove',
+      'stage-make', 'git-show', 'stage-write', 'git-ls-tree', 'git-show', 'stage-write', 'git-show', 'stage-write', 'git-show', 'stage-write',
+      'stage-link', 'build', 'stage-list', 'bundle', 'stage-list',
+      'secret', 'secret', 'git-rev-head', 'git-branch', 'git-status', 'stage-list', 'migrate-apply', 'migrate-list', 'deploy', 'stage-remove',
     ]);
   });
 
   it('with a subdomain, ALTERNATES comes before the deploy and VERSIONS after it, and the outside check covers every address', async () => {
     const run = makeRun({ config: ACCT });
     expect(await runDeploy(run.deps)).toBe(0);
-    expect(run.calls.slice(-10)).toEqual([
-      'secret', 'secret', 'versions', 'git-rev-head', 'git-branch', 'git-status', 'stage-list', 'deploy', 'versions', 'stage-remove',
+    expect(run.calls.slice(-12)).toEqual([
+      'secret', 'secret', 'versions', 'git-rev-head', 'git-branch', 'git-status', 'stage-list', 'migrate-apply', 'migrate-list', 'deploy', 'versions', 'stage-remove',
     ]);
     expect(text(run)).toContain('GATE PASS alternates');
     expect(text(run)).toContain('GATE PASS recheck');
@@ -199,7 +237,7 @@ describe('the full chain', () => {
     expect(versions.opts.env.CLOUDFLARE_API_TOKEN).toBe(TOKEN);
     expect(run.requested.map((r) => r.url)).toEqual([
       'https://sprinkles.acct.workers.dev/', 'https://abcdef01-sprinkles.acct.workers.dev/',
-      `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`, `https://${MAIN}/sw.js`, `https://${MAIN}/manifest.webmanifest`,
+      `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`, `https://${MAIN}/sw.js`, `https://${MAIN}/manifest.webmanifest`, `https://${MAIN}/api/state`, `https://${MAIN}/api/copy?after=0&limit=1`,
       `https://${MAIN}/assets/index-abc.js`,
       `http://${MAIN}/`, `https://www.${MAIN}/`, `http://www.${MAIN}/`,
       'https://sprinkles.acct.workers.dev/', 'https://abcdef01-sprinkles.acct.workers.dev/',
@@ -215,7 +253,7 @@ describe('the full chain', () => {
     expect(text(run)).toContain('SKIP alternates: the account has no workers.dev subdomain');
     expect(text(run)).toContain('SKIP workers.dev and version addresses: the account has no workers.dev subdomain');
     expect(run.requested.map((r) => r.url)).toEqual([
-      `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`, `https://${MAIN}/sw.js`, `https://${MAIN}/manifest.webmanifest`,
+      `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`, `https://${MAIN}/sw.js`, `https://${MAIN}/manifest.webmanifest`, `https://${MAIN}/api/state`, `https://${MAIN}/api/copy?after=0&limit=1`,
       `https://${MAIN}/assets/index-abc.js`, `http://${MAIN}/`,
       `https://www.${MAIN}/`, `http://www.${MAIN}/`,
     ]);
@@ -229,12 +267,74 @@ describe('the full chain', () => {
     for (const r of run.raw) expect(JSON.stringify(r.args)).not.toContain('app/dist');
   });
 
-  it("stages the gated commit's own wrangler.jsonc and Worker, read with git show", async () => {
+  it("stages the gated commit's own wrangler.jsonc, every Worker file but the tests, and the migrations, read with git show", async () => {
     const run = makeRun();
     await runDeploy(run.deps);
-    expect(run.staged.map((s) => s.rel)).toEqual(['wrangler.jsonc', 'worker/index.js']);
+    expect(run.staged.map((s) => s.rel)).toEqual(['wrangler.jsonc', 'worker/index.js', 'worker/api.js', 'worker/migrations/0001_central.sql']);
     const shows = run.raw.filter((r) => label(r.kind, r.cmd, r.args) === 'git-show').map((r) => r.args.at(-1));
-    expect(shows).toEqual([`${COMMIT}:app/wrangler.jsonc`, `${COMMIT}:app/worker/index.js`]);
+    expect(shows).toEqual([
+      `${COMMIT}:app/wrangler.jsonc`,
+      `${COMMIT}:app/worker/index.js`,
+      `${COMMIT}:app/worker/api.js`,
+      `${COMMIT}:app/worker/migrations/0001_central.sql`,
+    ]);
+    const tree = run.raw.find((r) => label(r.kind, r.cmd, r.args) === 'git-ls-tree');
+    expect(tree.args).toEqual(['-C', '/repo', 'ls-tree', '-r', '--name-only', COMMIT, 'app/worker']);
+  });
+
+  it('never stages a test, the test setup or app/worker-dev', async () => {
+    const run = makeRun();
+    await runDeploy(run.deps);
+    const rels = run.staged.map((s) => s.rel);
+    for (const bad of ['worker/index.test.js', 'worker/api.workers.test.js', 'worker/test-setup.js', 'worker-dev/index.js']) {
+      expect(rels).not.toContain(bad);
+    }
+  });
+
+  it('links the stage node_modules to the root app/node_modules: one link, nothing copied', async () => {
+    const run = makeRun();
+    await runDeploy(run.deps);
+    expect(run.links).toEqual([{ dir: '/stage', name: 'node_modules', target: '/repo/app/node_modules' }]);
+    expect(run.staged.some((s) => s.rel.startsWith('node_modules'))).toBe(false);
+  });
+
+  it('a commit with no worker/index.js is STAGE FAIL before the build', async () => {
+    const run = makeRun({ workerTree: 'app/worker/api.js\napp/worker/index.test.js\n' });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toContain('STAGE FAIL');
+    expect(run.calls).not.toContain('build');
+  });
+
+  it('a failing ls-tree is STAGE FAIL before the build', async () => {
+    const run = makeRun({ fail: { 'git-ls-tree': 128 } });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toContain('STAGE FAIL');
+    expect(run.calls).not.toContain('build');
+  });
+
+  it('a staged config the gate refuses is GATE FAIL config, exit 1, before the build, in placeholder mode too', async () => {
+    const placeholderId = JSON.stringify({ ...JSON.parse(PROVISIONED_CONFIG), d1_databases: [{ binding: 'DB', database_id: '00000000-0000-0000-0000-000000000000' }] });
+    for (const argv of [[], ['--placeholder']]) {
+      const run = makeRun({ argv, config_json: placeholderId });
+      expect(await runDeploy(run.deps)).toBe(1);
+      expect(text(run)).toContain('GATE FAIL config:');
+      expect(text(run)).toContain('placeholder');
+      for (const later of ['build', 'bundle', 'secret', 'migrate-apply', 'deploy']) expect(run.calls).not.toContain(later);
+      expect(run.removed()).toBe(1);
+    }
+  });
+
+  it('a staged config that does not parse is GATE FAIL config', async () => {
+    const run = makeRun({ config_json: '// not json\n' });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toContain('GATE FAIL config:');
+    expect(run.calls).not.toContain('build');
+  });
+
+  it('every problem of the config is named in the one line', async () => {
+    const run = makeRun({ config_json: JSON.stringify({ name: 'sprinkles' }) });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toMatch(/GATE FAIL config: .*d1_databases.*ACCESS_AUD.*ACCESS_TEAM_DOMAIN/);
   });
 
   it('removes the staging folder on the way out', async () => {
@@ -248,10 +348,10 @@ describe('--placeholder: the upload that creates the Worker holds nothing of the
   it('runs every gate and the suite, builds nothing, and uploads one fixed page', async () => {
     const run = makeRun({ argv: ['--placeholder'], config: ACCT });
     expect(await runDeploy(run.deps)).toBe(0);
-    expect(run.calls.slice(0, 15)).toEqual([
+    expect(run.calls.slice(0, 20)).toEqual([
       'git-top', 'git-branch', 'git-status', 'git-ls-files', 'git-fetch', 'git-rev-main', 'git-rev-origin',
       'keychain-check', 'keychain-check', 'tests',
-      'stage-make', 'git-show', 'stage-write', 'git-show', 'stage-write',
+      'stage-make', 'git-show', 'stage-write', 'git-ls-tree', 'git-show', 'stage-write', 'git-show', 'stage-write', 'git-show', 'stage-write',
     ]);
     expect(run.calls).toContain('tests');
     expect(run.calls).not.toContain('build');
@@ -265,12 +365,12 @@ describe('--placeholder: the upload that creates the Worker holds nothing of the
     expect(run.logs.at(-1)).toBe('DEPLOY PASS');
   });
 
-  it('then runs VERSIONS and the outside check with the five main URLs and no asset path', async () => {
+  it('then runs VERSIONS and the outside check with the seven main URLs and no asset path', async () => {
     const run = makeRun({ argv: ['--placeholder'], config: ACCT });
     await runDeploy(run.deps);
     expect(run.calls.slice(-3)).toEqual(['deploy', 'versions', 'stage-remove']);
     expect(run.requested.map((r) => r.url)).toEqual([
-      `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`, `https://${MAIN}/sw.js`, `https://${MAIN}/manifest.webmanifest`,
+      `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`, `https://${MAIN}/sw.js`, `https://${MAIN}/manifest.webmanifest`, `https://${MAIN}/api/state`, `https://${MAIN}/api/copy?after=0&limit=1`,
       `http://${MAIN}/`, `https://www.${MAIN}/`, `http://www.${MAIN}/`,
       'https://sprinkles.acct.workers.dev/', 'https://abcdef01-sprinkles.acct.workers.dev/',
     ]);
@@ -388,7 +488,7 @@ describe('the Keychain', () => {
       expect(JSON.stringify(r.args)).not.toContain(TOKEN);
       expect(JSON.stringify(r.args)).not.toContain(ACCOUNT);
       const holdsToken = JSON.stringify(r.opts?.env ?? {}).includes(TOKEN);
-      expect(holdsToken).toBe(label(r.kind, r.cmd, r.args) === 'deploy');
+      expect(holdsToken).toBe(['deploy', 'migrate-apply', 'migrate-list'].includes(label(r.kind, r.cmd, r.args)));
     }
     const deploy = run.raw.find((r) => label(r.kind, r.cmd, r.args) === 'deploy');
     expect(deploy.opts.env.CLOUDFLARE_API_TOKEN).toBe(TOKEN);
@@ -417,6 +517,20 @@ describe('the outside check', () => {
     expect(run.logs.at(-1)).toContain('the app answered');
   });
 
+  it('/api/state answering a Worker JSON 403 gives exit 2 and says the login could not be proven at that address', async () => {
+    const run = makeRun({ answers: { [`https://${MAIN}/api/state`]: () => new Response('{"error":"signin"}', { status: 403 }) } });
+    expect(await runDeploy(run.deps)).toBe(2);
+    expect(text(run)).toContain(`OUTSIDE FAIL https://${MAIN}/api/state`);
+    expect(run.logs.at(-2)).toContain('the Access application');
+    expect(run.logs.at(-1)).toBe(`DEPLOY FAIL: the login could not be proven at https://${MAIN}/api/state`);
+  });
+
+  it('/api/copy answering 200 gives exit 2 and says the app answered', async () => {
+    const run = makeRun({ answers: { [`https://${MAIN}/api/copy?after=0&limit=1`]: () => new Response('{}', { status: 200 }) } });
+    expect(await runDeploy(run.deps)).toBe(2);
+    expect(run.logs.at(-1)).toContain('the app answered');
+  });
+
   it('main answering 403 gives exit 2 and says the login could not be proven', async () => {
     const run = makeRun({ answers: { [`https://${MAIN}/privacy`]: () => new Response(null, { status: 403 }) } });
     expect(await runDeploy(run.deps)).toBe(2);
@@ -426,7 +540,7 @@ describe('the outside check', () => {
   it('wrangler failing with main still redirecting gives exit 1, and the outside lines still print', async () => {
     const run = makeRun({ fail: { deploy: 1 } });
     expect(await runDeploy(run.deps)).toBe(1);
-    expect(text(run).match(/OUTSIDE PASS/g)).toHaveLength(9);
+    expect(text(run).match(/OUTSIDE PASS/g)).toHaveLength(11);
     expect(run.logs.at(-1)).toContain('DEPLOY FAIL');
   });
 });
@@ -734,6 +848,130 @@ describe('STAGE reads the gated commit', () => {
     expect(await runDeploy(run.deps)).toBe(1);
     expect(text(run)).toContain(`STAGE FAIL app/wrangler.jsonc is not in commit ${COMMIT.slice(0, 8)}`);
     expect(run.calls).not.toContain('build');
+  });
+});
+
+
+describe('BUNDLE: the staged Worker is proven to bundle before the Keychain or the account is touched', () => {
+  it('runs the dry-run bundle in the stage, after the build and before the first Keychain read, with no token in its env', async () => {
+    const run = makeRun({ env: { PATH: '/usr/bin', HOME: '/home/tester', CLOUDFLARE_ACCOUNT_ID: 'from-shell', CF_ACCOUNT: 'from-shell' } });
+    expect(await runDeploy(run.deps)).toBe(0);
+    expect(run.calls.indexOf('build')).toBeLessThan(run.calls.indexOf('bundle'));
+    expect(run.calls.indexOf('bundle')).toBeLessThan(run.calls.indexOf('secret'));
+    const bundle = run.raw.find((r) => label(r.kind, r.cmd, r.args) === 'bundle');
+    expect(bundle.args).toEqual(['deploy', '--dry-run', '--outdir', '/stage/bundle']);
+    expect(bundle.opts.cwd).toBe('/stage');
+    expect(bundle.opts.env).toEqual({ PATH: '/usr/bin', HOME: '/home/tester', WRANGLER_SEND_METRICS: 'false' });
+    expect(text(run)).toContain('BUNDLE PASS');
+  });
+
+  it('the spawn order is tests, build, bundle, then migrate, then deploy', async () => {
+    const run = makeRun();
+    await runDeploy(run.deps);
+    const steps = run.calls.filter((c) => ['tests', 'build', 'bundle', 'migrate-apply', 'migrate-list', 'deploy'].includes(c));
+    expect(steps).toEqual(['tests', 'build', 'bundle', 'migrate-apply', 'migrate-list', 'deploy']);
+  });
+
+  it('a failed bundle is exit 1 with BUNDLE FAIL, and no secret, versions listing, migrate or deploy follows', async () => {
+    const run = makeRun({ config: ACCT, fail: { bundle: 1 } });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toContain('BUNDLE FAIL');
+    expect(text(run)).toContain('nothing was read from the Keychain or sent to the account');
+    for (const later of ['secret', 'versions', 'migrate-apply', 'migrate-list', 'deploy']) expect(run.calls).not.toContain(later);
+    expect(run.requested).toEqual([]);
+    expect(run.removed()).toBe(1);
+  });
+
+  it('placeholder mode runs the bundle and skips the migrate', async () => {
+    const run = makeRun({ argv: ['--placeholder'] });
+    expect(await runDeploy(run.deps)).toBe(0);
+    expect(run.calls).toContain('bundle');
+    expect(text(run)).toContain('SKIP migrate: placeholder');
+    expect(run.calls).not.toContain('migrate-apply');
+    expect(run.calls).not.toContain('migrate-list');
+  });
+});
+
+describe('PACKAGES: every direct dependency is held to the lockfile before the bundle', () => {
+  it('passes when every dependency is installed at its locked version', async () => {
+    const run = makeRun();
+    await runDeploy(run.deps);
+    expect(text(run)).toContain('PACKAGES PASS');
+  });
+
+  it('a drifted jose (installed 6.2.17, locked 6.2.18) is PACKAGES FAIL jose, exit 1, before any bundle', async () => {
+    const run = makeRun({ installed: { jose: '6.2.17' } });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toContain('PACKAGES FAIL jose');
+    expect(run.calls).not.toContain('bundle');
+    expect(run.calls).not.toContain('secret');
+    expect(run.calls).not.toContain('deploy');
+  });
+
+  it('a dependency that is not installed is named too', async () => {
+    const run = makeRun();
+    run.deps.read = ((read) => (file) => (file.includes('/jose/') ? (() => { throw new Error('ENOENT'); })() : read(file)))(run.deps.read);
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toContain('PACKAGES FAIL jose');
+  });
+});
+
+describe('MIGRATE: the central database is migrated after the recheck and before the upload', () => {
+  it('applies with no terminal on stdin and the token in the child env, then lists, then deploys', async () => {
+    const run = makeRun();
+    expect(await runDeploy(run.deps)).toBe(0);
+    const apply = run.raw.find((r) => label(r.kind, r.cmd, r.args) === 'migrate-apply');
+    const list = run.raw.find((r) => label(r.kind, r.cmd, r.args) === 'migrate-list');
+    expect(apply.kind).toBe('exec');
+    expect(apply.args).toEqual(['d1', 'migrations', 'apply', 'DB', '--remote']);
+    expect(list.args).toEqual(['d1', 'migrations', 'list', 'DB', '--remote']);
+    for (const call of [apply, list]) {
+      expect(call.opts.stdio).toBeUndefined();
+      expect(call.opts.cwd).toBe('/stage');
+      expect(call.opts.env.CLOUDFLARE_API_TOKEN).toBe(TOKEN);
+    }
+    expect(run.calls.indexOf('git-rev-head')).toBeLessThan(run.calls.indexOf('migrate-apply'));
+    expect(run.calls.indexOf('migrate-list')).toBeLessThan(run.calls.indexOf('deploy'));
+    expect(text(run)).toContain('MIGRATE PASS');
+  });
+
+  it('a failed apply is exit 1 with MIGRATE FAIL and no deploy', async () => {
+    const run = makeRun({ fail: { 'migrate-apply': 1 } });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toContain('MIGRATE FAIL');
+    expect(text(run)).toContain('nothing was uploaded');
+    expect(run.calls).not.toContain('deploy');
+    expect(run.calls).not.toContain('versions');
+    expect(run.removed()).toBe(1);
+  });
+
+  it('an apply that exits 0 while the list still names an unapplied migration (a declined prompt) is MIGRATE FAIL, no deploy', async () => {
+    const run = makeRun({ migrateListStdout: 'Migrations to be applied:\n0001_central.sql\n' });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toContain('MIGRATE FAIL');
+    expect(text(run)).not.toContain('MIGRATE PASS');
+    expect(run.calls).not.toContain('deploy');
+  });
+
+  it('a list in words wrangler no longer uses is MIGRATE FAIL too', async () => {
+    const run = makeRun({ migrateListStdout: 'Everything is fine\n' });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toContain('MIGRATE FAIL');
+    expect(run.calls).not.toContain('deploy');
+  });
+
+  it('a list that fails is MIGRATE FAIL, no deploy', async () => {
+    const run = makeRun({ fail: { 'migrate-list': 1 } });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toContain('MIGRATE FAIL');
+    expect(run.calls).not.toContain('deploy');
+  });
+
+  it('the migrate failure line names no secret', async () => {
+    const run = makeRun({ fail: { 'migrate-apply': 1 }, failStdout: `leaked ${TOKEN}` });
+    await runDeploy(run.deps);
+    expect(text(run)).not.toContain(TOKEN);
+    expect(text(run)).not.toContain(ACCOUNT);
   });
 });
 

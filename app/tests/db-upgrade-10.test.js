@@ -115,7 +115,9 @@ describe('a stored version-9 profile opens at DB_VERSION reset and reseeded (LIB
     const repository = createRepository();
     await seedIfEmpty(repository);
 
-    expect(DB_VERSION).toBe(10);
+    // Plan 16-03 moved this pin on purpose: DB_VERSION is 11 since Phase 16.
+    // The 9-to-10 behaviour tested here is unchanged.
+    expect(DB_VERSION).toBe(11);
     expect(await inspect((db) => db.version)).toBe(DB_VERSION);
 
     // The library is the larger seed and not the record an import wrote.

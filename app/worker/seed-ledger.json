@@ -1,0 +1,197 @@
+[
+  {
+    "id": "olive-oil-ice-cream",
+    "tbl": "recipes",
+    "addedIn": 1
+  },
+  {
+    "id": "mexican-chocolate",
+    "tbl": "recipes",
+    "addedIn": 1
+  },
+  {
+    "id": "pineapple",
+    "tbl": "recipes",
+    "addedIn": 1
+  },
+  {
+    "id": "coconut",
+    "tbl": "recipes",
+    "addedIn": 1
+  },
+  {
+    "id": "standard-base",
+    "tbl": "recipes",
+    "addedIn": 1
+  },
+  {
+    "id": "underbelly-light-base",
+    "tbl": "recipes",
+    "addedIn": 1
+  },
+  {
+    "id": "strawberry",
+    "tbl": "recipes",
+    "addedIn": 1
+  },
+  {
+    "id": "mocha",
+    "tbl": "recipes",
+    "addedIn": 1
+  },
+  {
+    "id": "olive-oil-ice-cream-v1",
+    "tbl": "versions",
+    "addedIn": 1
+  },
+  {
+    "id": "mexican-chocolate-v1",
+    "tbl": "versions",
+    "addedIn": 1
+  },
+  {
+    "id": "mexican-chocolate-v2",
+    "tbl": "versions",
+    "addedIn": 1
+  },
+  {
+    "id": "mexican-chocolate-v3",
+    "tbl": "versions",
+    "addedIn": 1
+  },
+  {
+    "id": "mexican-chocolate-v4",
+    "tbl": "versions",
+    "addedIn": 1
+  },
+  {
+    "id": "pineapple-v1",
+    "tbl": "versions",
+    "addedIn": 1
+  },
+  {
+    "id": "coconut-v1",
+    "tbl": "versions",
+    "addedIn": 1
+  },
+  {
+    "id": "coconut-v2",
+    "tbl": "versions",
+    "addedIn": 1
+  },
+  {
+    "id": "standard-base-v1",
+    "tbl": "versions",
+    "addedIn": 1
+  },
+  {
+    "id": "standard-base-v2",
+    "tbl": "versions",
+    "addedIn": 1
+  },
+  {
+    "id": "underbelly-light-base-v1",
+    "tbl": "versions",
+    "addedIn": 1
+  },
+  {
+    "id": "underbelly-light-base-v2",
+    "tbl": "versions",
+    "addedIn": 1
+  },
+  {
+    "id": "strawberry-v1",
+    "tbl": "versions",
+    "addedIn": 1
+  },
+  {
+    "id": "strawberry-v2",
+    "tbl": "versions",
+    "addedIn": 1
+  },
+  {
+    "id": "strawberry-v2-1",
+    "tbl": "versions",
+    "addedIn": 1
+  },
+  {
+    "id": "mocha-v0",
+    "tbl": "versions",
+    "addedIn": 1
+  },
+  {
+    "id": "mocha-v1",
+    "tbl": "versions",
+    "addedIn": 1
+  },
+  {
+    "id": "mocha-v2",
+    "tbl": "versions",
+    "addedIn": 1
+  },
+  {
+    "id": "mocha-v3",
+    "tbl": "versions",
+    "addedIn": 1
+  },
+  {
+    "id": "b8cc3566-48a4-4b23-b6e5-749a332afe89",
+    "tbl": "batches",
+    "addedIn": 1
+  },
+  {
+    "id": "mexican-chocolate-v1-batch-01",
+    "tbl": "batches",
+    "addedIn": 1
+  },
+  {
+    "id": "mexican-chocolate-v3-batch-01",
+    "tbl": "batches",
+    "addedIn": 1
+  },
+  {
+    "id": "pineapple-v1-batch-01",
+    "tbl": "batches",
+    "addedIn": 1
+  },
+  {
+    "id": "coconut-v1-batch-01",
+    "tbl": "batches",
+    "addedIn": 1
+  },
+  {
+    "id": "coconut-v2-batch-01",
+    "tbl": "batches",
+    "addedIn": 1
+  },
+  {
+    "id": "strawberry-v1-batch-01",
+    "tbl": "batches",
+    "addedIn": 1
+  },
+  {
+    "id": "strawberry-v2-batch-01",
+    "tbl": "batches",
+    "addedIn": 1
+  },
+  {
+    "id": "strawberry-v2-1-batch-01",
+    "tbl": "batches",
+    "addedIn": 1
+  },
+  {
+    "id": "mocha-v0-batch-01",
+    "tbl": "batches",
+    "addedIn": 1
+  },
+  {
+    "id": "mocha-v2-batch-01",
+    "tbl": "batches",
+    "addedIn": 1
+  },
+  {
+    "id": "mocha-v3-batch-01",
+    "tbl": "batches",
+    "addedIn": 1
+  }
+]

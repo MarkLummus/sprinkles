@@ -292,15 +292,15 @@ Plans:
   4. A request to the data API that does not carry a sign-in it can verify is refused, shown by scripted requests from outside and inside the login; every central record belongs to the maker taken from the verified sign-in, so a test with a second identity sees none of Mark's records
   5. A device whose data version is behind the central store's is told to update the app before it can write, and can still read and Export its own copy; a record in a newer shape is never written into an older copy; the update pattern is written down, and this phase's own storage change followed it, tried on a copy in the old shape before it deployed
 
-**Plans:** 20 plans in 10 waves (replanned 2026-12-13 against the plan review, 16-REVIEW-COVERAGE.md; 16-20 split from 16-10 at the plan check)
+**Plans:** 5/20 plans executed in 10 waves (replanned 2026-12-13 against the plan review, 16-REVIEW-COVERAGE.md; 16-20 split from 16-10 at the plan check)
 
 Plans:
 **Wave 1**
-- [ ] 16-01-PLAN.md — D16 proposed in the register, then settled on Mark's approval; Claude's data version and schema choices recorded; "provisional" and "storage is open" dropped
-- [ ] 16-02-PLAN.md — jose 6.2.18 and @cloudflare/vitest-plugin 1.10.0 pinned after the package-legitimacy check
-- [ ] 16-03-PLAN.md — database version 11 (syncMeta, syncState), applyFirstCopy, the drafts rule (D-04, D-07), the waiting count and the store's change signal (D-08), the old-shape proof
-- [ ] 16-04-PLAN.md — library: the Bar list (decision 45); the board check in WebKit and Chrome
-- [ ] 16-05-PLAN.md — deploy: the whole Worker staged with its packages, a real bundle before any remote write, MIGRATE before upload, the config gate, /api/* checked from outside; cf.mjs
+- [x] 16-01-PLAN.md — D16 proposed in the register, then settled on Mark's approval; Claude's data version and schema choices recorded; "provisional" and "storage is open" dropped
+- [x] 16-02-PLAN.md — jose 6.2.18 and @cloudflare/vitest-plugin 1.10.0 pinned after the package-legitimacy check
+- [x] 16-03-PLAN.md — database version 11 (syncMeta, syncState), applyFirstCopy, the drafts rule (D-04, D-07), the waiting count and the store's change signal (D-08), the old-shape proof
+- [x] 16-04-PLAN.md — library: the Bar list (decision 45); the board check in WebKit and Chrome
+- [x] 16-05-PLAN.md — deploy: the whole Worker staged with its packages, a real bundle before any remote write, MIGRATE before upload, the config gate, /api/* checked from outside; cf.mjs
 
 **Wave 2** *(blocked on 16-01, 16-02 and 16-04)*
 - [ ] 16-06-PLAN.md — the workerd test project, the central schema as migration 0001, the D1 binding and Access vars, the data version in both builds
@@ -384,7 +384,7 @@ Phases execute in numeric order: 13 → 14 → 15 → 16 → 17 → 18. Phase 14
 | 13. The component library | v2.1 | 11/11 | Complete    | 2026-11-30 |
 | 14. The hosted address behind the login | v2.1 | 8/8 | Complete    | 2026-12-03 |
 | 15. Sprinkles opens with no connection | v2.1 | 13/13 | Complete    | 2026-12-07 |
-| 16. The central store and each device's first copy | v2.1 | 0/15 | Not started | - |
+| 16. The central store and each device's first copy | v2.1 | 5/20 | In Progress | - |
 | 17. Changes travel between the devices | v2.1 | 0/TBD | Not started | - |
 | 18. Leaving a device, and the proof on Mark's devices | v2.1 | 0/TBD | Not started | - |
 

@@ -6,15 +6,15 @@ current_phase: 16
 current_phase_name: The central store and each device's first copy
 status: executing
 stopped_at: Phase 16 context gathered
-last_updated: "2026-12-13T22:27:53.659Z"
-last_activity: 2026-12-08
-last_activity_desc: Phase 15 complete, transitioned to Phase 16
-state_head: 944fa586d93f3952c616666a6ac1596daa253892
+last_updated: "2026-12-13T22:59:28.119Z"
+last_activity: 2026-12-13
+last_activity_desc: Phase 16 execution started
+state_head: 14a1eb53a37c65b543f855f77d7bb857db120ba1
 progress:
   total_phases: 7
   completed_phases: 3
   total_plans: 58
-  completed_plans: 38
+  completed_plans: 43
   percent: 43
 ---
 
@@ -29,10 +29,10 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 
 ## Current Position
 
-Phase: 16 (The central store and each device's first copy) — READY TO EXECUTE
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-12-08 — Phase 15 complete (UAT 5 passed, 1 deferred; verification passed with Mark's iPhone override; SECURITY threats_open 0), transitioned to Phase 16
+Phase: 16 (The central store and each device's first copy) — EXECUTING
+Plan: 1 of 20
+Status: Executing Phase 16
+Last activity: 2026-12-13 — Phase 16 execution started
 
 Progress: [████░░░░░░] 43% (3 of 7 v2.1 phases)
 
@@ -237,6 +237,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 - [Phase 13]: 13-10: the expected Tab stops on /components are computed from the DOM (tabIndex 0 or more, non-empty box, no inert ancestor, closest data-live) and the ring test and Tab walk must reach exactly that set in page order (31 today)
 - [Phase 13]: 13-10: PHASE13 PASS (13-check.sh) is the automated gate only; the phase is accepted when Mark passes check-p13-components-tab-walk and check-p13-components-taps from 13-ipad-rows.md
 - [Phase 15]: Mark, 2026-12-06: Claude runs the deploys, for the spike host (deploy-spike.mjs, its own token sprinkles-spike-cloudflare-api-token) and for production sprinkl.es (deploy.mjs, the existing production token), after a wave Claude reports safe to ship. Reverses Phase 14 decision 3 (only Mark runs the deploy command); D-11 stands (scoped tokens in the Keychain, no wrangler login, no token in a shell profile). Answers on Mark's List: decide-spike-token second-token, decide-mac-browser safari, decide-clean-pen accept.
+- [Phase 16]: sprinkl.es is frozen from plan 16-05's merge (2026-12-13) until plan 16-15's deploy: deploy.mjs refuses at the config gate while the D1 database_id and ACCESS_AUD are placeholders, and main now opens the device store at database version 11. No hotfix path in this phase; a live defect that cannot wait goes to Mark as a decide row. — Plan 16-05 truth (review round 2 A8, F3, Q3); plan 16-03 SUMMARY
 
 ### Pending Todos
 

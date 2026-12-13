@@ -1,0 +1,16 @@
+// The local dev config for worker-dev/index.js. It is never deployed: app/scripts/deploy.mjs stages
+// app/worker and the production config only. Every path is relative to THIS folder (hence the ../),
+// so the same file resolves in app/ and in a scratch site where dist, worker and worker-dev sit side by
+// side (the Phase 15 walk's startServer builds one). No routes: it only ever serves localhost or a LAN
+// address.
+{
+  "name": "sprinkles-dev",
+  "main": "./index.js",
+  "compatibility_date": "2026-11-30",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": { "directory": "../dist", "binding": "ASSETS", "run_worker_first": true },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "sprinkles", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "../worker/migrations" }
+  ]
+}

@@ -19,12 +19,20 @@ vi.mock('../store/repository.js', async (importOriginal) => {
   return { ...actual, repository: { listDrafts: () => Promise.resolve([]) } };
 });
 
+// Task 2's flush-failed case: the kept-draft flush every Update press writes first answers as the test says.
+const flushControl = vi.hoisted(() => ({ impl: async () => true }));
+vi.mock('./useKeptDraft.js', async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, flushAllKeptDrafts: (...args) => flushControl.impl(...args) };
+});
+
 import { createRepository } from '../store/repository.js';
 import { SEED_CATALOG } from '../data/seed-catalog.js';
 import { fakeCentral } from '../../tests/fake-central.js';
 import { createClient } from '../central/client.js';
 import { startNewBuildWatch } from '../offline/newBuild.js';
-import { Shell } from './Shell.jsx';
+import { Shell, UPDATE_REFUSED_STATUS } from './Shell.jsx';
+import { useShellUpdate } from './shellUpdate.js';
 import { FirstCopyProvider } from './FirstCopyPanel.jsx';
 import { CatalogFixture } from './catalog.fixtures.jsx';
 
@@ -59,6 +67,7 @@ beforeEach(() => {
   const calls = [];
   fakeSW = { calls, registerSW: (options) => (calls.push(options), vi.fn()) };
   stopWatch = startNewBuildWatch(fakeSW.registerSW, { doc: new EventTarget(), win: new EventTarget() });
+  flushControl.impl = async () => true;
 });
 
 afterEach(async () => {
@@ -115,6 +124,7 @@ async function mountShell({
   reload = vi.fn(),
   openedAt = '/notebook?tab=1#top',
   withProvider = true,
+  page = <p>Home page</p>,
 }) {
   installMatchMedia(initialWidth);
   const container = document.createElement('div');
@@ -127,7 +137,7 @@ async function mountShell({
       <MemoryRouter initialEntries={[entry]}>
         <Routes>
           <Route element={<Shell />}>
-            <Route path="/" element={<p>Home page</p>} />
+            <Route path="/" element={page} />
             <Route path="/notebook" element={<p>Notebook page</p>} />
             <Route
               path="/privacy"
@@ -374,5 +384,152 @@ describe('the build switch and the boot (review K47, round 2 A4, A25)', () => {
     expect(switchedAt).toBeGreaterThan(damagedAt);
     expect(mountAt).toBeGreaterThan(switchedAt);
     expect(main.slice(0, switchedAt)).not.toContain('<FirstCopyProvider');
+  });
+});
+
+// ---- Task 2: the shell's one polite region, with an order, and the one Update every page presses ----
+
+const spansOf = (container) => [...region(container).querySelectorAll(':scope > span')];
+const updateButton = (container) => container.querySelector('.shell__tools > button.sc-barbtn');
+const buildWaits = () =>
+  act(async () => {
+    fakeSW.calls[0].onNeedRefresh();
+  });
+
+describe('the one polite region holds up to three lines in a fixed order (review K56, E25, F6)', () => {
+  it('with only the offer its text is exactly "Update ready."', async () => {
+    const { container } = await mountShell({ withProvider: false, initialWidth: 1366 });
+    await buildWaits();
+    expect(region(container).textContent).toBe('Update ready.');
+    expect(spansOf(container).map((span) => span.textContent)).toEqual(['Update ready.']);
+  });
+
+  it('with no copy and an offered build it holds the first-copy line, then "Update ready.", as two spans joined by one space', async () => {
+    const repository = await emptyDevice();
+    const gate = gatedCentral(1);
+    const { container } = await mountShell({ repository, transport: gate.transport, initialWidth: 1366 });
+    await buildWaits();
+    expect(spansOf(container).map((span) => span.textContent)).toEqual(['Getting your copy.', 'Update ready.']);
+    expect(region(container).textContent).toBe('Getting your copy. Update ready.');
+    await act(async () => gate.release());
+  });
+
+  it('the first-copy span follows the provider\'s spoken value and is absent while it is empty', async () => {
+    const repository = await emptyDevice();
+    const gate = gatedCentral();
+    // On /privacy the panel is not mounted, so nothing has been said.
+    const { container } = await mountShell({ repository, transport: gate.transport, entry: '/privacy', initialWidth: 1366 });
+    expect(spansOf(container)).toHaveLength(0);
+    expect(region(container).textContent).toBe('');
+
+    await act(async () => [...container.querySelectorAll('a')].find((link) => link.textContent === 'Back').click());
+    await settled(() => spansOf(container).length > 0);
+    expect(spansOf(container).map((span) => span.textContent)).toEqual(['Getting your copy.']);
+    await settled(() => title(container) === 'Ready');
+    expect(spansOf(container).map((span) => span.textContent)).toEqual(['Ready. Sprinkles now works without a connection.']);
+  });
+
+  it('a new line arriving is added as a span and the standing span keeps its element, so only the new one is announced', async () => {
+    const repository = await emptyDevice();
+    const gate = gatedCentral(1);
+    const { container } = await mountShell({ repository, transport: gate.transport, initialWidth: 1366 });
+    const [first] = spansOf(container);
+    expect(first.textContent).toBe('Getting your copy.');
+    await buildWaits();
+    const after = spansOf(container);
+    expect(after).toHaveLength(2);
+    expect(after[0]).toBe(first);
+    await act(async () => gate.release());
+  });
+
+  it('no line is cleared by a timer', async () => {
+    const repository = await emptyDevice();
+    const gate = gatedCentral(1);
+    const { container } = await mountShell({ repository, transport: gate.transport, initialWidth: 1366 });
+    await buildWaits();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      await act(async () => {
+        vi.advanceTimersByTime(60000);
+      });
+      expect(spansOf(container).map((span) => span.textContent)).toEqual(['Getting your copy.', 'Update ready.']);
+    } finally {
+      vi.useRealTimers();
+    }
+    await act(async () => gate.release());
+  });
+
+  it('the region carries aria-atomic false beside role status and aria-live polite, and is the shell\'s only one', async () => {
+    const { container } = await mountShell({ withProvider: false, initialWidth: 1366 });
+    const live = region(container);
+    expect(live.getAttribute('aria-atomic')).toBe('false');
+    expect(live.getAttribute('aria-live')).toBe('polite');
+    expect(live.getAttribute('role')).toBe('status');
+    expect(container.querySelectorAll('[aria-live="polite"]')).toHaveLength(1);
+  });
+});
+
+function UpdateConsumer() {
+  const update = useShellUpdate();
+  return (
+    <div className="consumer">
+      <p className="consumer-state">{[update.shown ? 'shown' : 'hidden', update.busy ? 'busy' : 'rest', update.refused ? 'refused' : 'clear'].join(' ')}</p>
+      <button type="button" className="consumer-press" onClick={update.press}>
+        Update from the page
+      </button>
+    </div>
+  );
+}
+
+function Bare() {
+  const update = useShellUpdate();
+  return <p className="bare">{[update.shown, update.busy, update.refused].join(' ')}</p>;
+}
+
+describe('one Update, pressed through the Shell (review K53)', () => {
+  const state = (container) => container.querySelector('.consumer-state').textContent;
+  const consumerPress = (container) => container.querySelector('.consumer-press');
+
+  it('with no Shell above, useShellUpdate shows nothing and a press does nothing', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    current = { container, root };
+    let pressed;
+    function Press() {
+      const update = useShellUpdate();
+      pressed = update.press();
+      return null;
+    }
+    await act(async () => root.render(<><Bare /><Press /></>));
+    expect(container.querySelector('.bare').textContent).toBe('false false false');
+    await expect(pressed).resolves.toBeUndefined();
+  });
+
+  it('a page reads shown from the Shell and the bar\'s Update and the page\'s press read busy together, then rest together', async () => {
+    const { container } = await mountShell({ withProvider: false, initialWidth: 1366, page: <UpdateConsumer /> });
+    expect(state(container)).toBe('hidden rest clear');
+    await buildWaits();
+    expect(state(container)).toBe('shown rest clear');
+
+    let release;
+    flushControl.impl = () => new Promise((resolve) => (release = resolve));
+    await act(async () => consumerPress(container).click());
+    expect(updateButton(container).textContent).toBe('Updating');
+    expect(state(container)).toBe('shown busy clear');
+
+    await act(async () => release(false));
+    expect(updateButton(container).textContent).toBe('Update');
+    expect(state(container)).toBe('shown rest refused');
+  });
+
+  it('a flush-failed result says the page notice once, in the built words', async () => {
+    const { container } = await mountShell({ withProvider: false, initialWidth: 1366, page: <UpdateConsumer /> });
+    await buildWaits();
+    flushControl.impl = async () => false;
+    await act(async () => consumerPress(container).click());
+    const notices = [...container.querySelectorAll('.page-status')].map((node) => node.textContent);
+    expect(notices).toEqual([UPDATE_REFUSED_STATUS]);
+    expect(UPDATE_REFUSED_STATUS).toBe('This version is open in another tab. Save or cancel it there before updating.');
   });
 });

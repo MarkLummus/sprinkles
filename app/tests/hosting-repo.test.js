@@ -60,7 +60,7 @@ function configProblems(config) {
 }
 
 // The one module that may name the browser's request function, and the one sentence in the published
-// policy that must (PrivacyPage.jsx: "Opening Sprinkles fetches the app from its hosting service"). The
+// policy that must (PrivacyPage.jsx, the line about opening the app). The
 // sentence is held as the gate's single allowance: it is removed once from that one file, and a test
 // fails when the file does not hold it exactly once, so the allowance can neither go stale nor cover a
 // second hit. The policy's words are never changed to pass the gate.

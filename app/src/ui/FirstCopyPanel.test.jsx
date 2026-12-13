@@ -362,6 +362,21 @@ describe('the bar while the panel stands (D-14, review K45)', () => {
   });
 });
 
+describe('the seat rule (D-14, from the board)', () => {
+  const css = readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../styles/shell.css'), 'utf8');
+
+  it('shell.css holds .shell__lead--no-places with the seat and the bar height, outside every media block', () => {
+    const at = css.indexOf('.shell__lead--no-places {');
+    expect(at).toBeGreaterThan(-1);
+    const rule = css.slice(at, css.indexOf('}', at));
+    expect(rule).toContain('padding-inline-start: var(--touch-min);');
+    expect(rule).toContain('min-height: var(--touch-min);');
+    // Braces opened before the rule and not yet closed would put it inside a block.
+    const before = css.slice(0, at).replace(/\/\*[\s\S]*?\*\//g, '');
+    expect((before.match(/{/g) ?? []).length).toBe((before.match(/}/g) ?? []).length);
+  });
+});
+
 describe('the build switch and the boot (review K47, round 2 A4, A25)', () => {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const main = readFileSync(path.join(root, 'main.jsx'), 'utf8');

@@ -51,6 +51,27 @@ export function useBelow724() {
   return below;
 }
 
+// The bar's tools cut (Phase 16, D-09, sketch 021 "Option C"): from 1099 down to 724 the bar holds one
+// Tools button in place of Search, Import and Export; from 1100 up the three stand as before. 1099.98 is the
+// cut the build already has (shell.css's (max-width: 1099.98px) block). Shell.jsx reads this with
+// useBelow724 (below it the bar has no tools at all). Node-guarded, the same critical note as
+// useBelowDesktop above: with no window, or no window.matchMedia, it answers the wide arrangement and builds
+// no listener, so every static render keeps the three tools.
+export const BELOW_1100_QUERY = '(max-width: 1099.98px)';
+
+export function useBelow1100() {
+  const hasMatchMedia = typeof window !== 'undefined' && typeof window.matchMedia === 'function';
+  const [below, setBelow] = useState(() => (hasMatchMedia ? window.matchMedia(BELOW_1100_QUERY).matches : false));
+  useEffect(() => {
+    if (!hasMatchMedia) return undefined;
+    const mediaQuery = window.matchMedia(BELOW_1100_QUERY);
+    const onChange = (event) => setBelow(event.matches);
+    mediaQuery.addEventListener('change', onChange);
+    return () => mediaQuery.removeEventListener('change', onChange);
+  }, [hasMatchMedia]);
+  return below;
+}
+
 // The rail's own cut (sketch 011 decision 33, Mark 2026-10-03): the rail
 // returns where four columns fit, 224 + 3 x 32 + 350 + 920 = 1590. Below it
 // the nav is the fly-out from 724 (shell.css's (max-width: 1589.98px) block):

@@ -150,12 +150,37 @@ function outsideAddresses(text) {
 // Phase 16 (plan 16-11): DeviceState.jsx reaches src/central/, so a file that imports it pulls the central
 // code into the build; main.jsx is its one importer, inside the branch the build switch makes live. Reports
 // each file of `files` (paths from the repository root, with their source) other than main.jsx that names
-// the module in an import or a dynamic import, comments stripped.
+// the module in an import or a dynamic import, comments stripped. Plan 16-20 holds FirstCopyPanel.jsx the
+// same way, so the check is one helper over the module's file name.
 const DEVICE_STATE_IMPORTER = 'app/src/main.jsx';
-function deviceStateImporters(files) {
-  return files
-    .filter(([file, source]) => file !== DEVICE_STATE_IMPORTER && /\bimport\b[^;]*['"][^'"]*\/DeviceState\.jsx['"]/.test(stripComments(source)))
-    .map(([file]) => file);
+function moduleImporters(files, moduleFile) {
+  const named = new RegExp(`\\bimport\\b[^;]*['"][^'"]*/${moduleFile.replace(/\./g, '\\.')}['"]`);
+  return files.filter(([file, source]) => file !== DEVICE_STATE_IMPORTER && named.test(stripComments(source))).map(([file]) => file);
+}
+const deviceStateImporters = (files) => moduleImporters(files, 'DeviceState.jsx');
+const firstCopyPanelImporters = (files) => moduleImporters(files, 'FirstCopyPanel.jsx');
+
+// Phase 16 (plan 16-20, review K47, round 2 A23, F5): the build switch __CENTRAL_STORE__ is read by
+// src/main.jsx alone, so no other module can pull the central code into a default build; and the copy
+// route's text '/api/copy' is written by src/central/client.js alone, so no other file can plant the
+// marker the deploy's DIST step looks for. Each reports the files of `files` ([path, source]) other than
+// the one allowed that hold the text, comments stripped.
+const SWITCH_READER = 'app/src/main.jsx';
+const COPY_ROUTE = '/api/copy';
+const holdersOf = (files, text, allowed) => files.filter(([file, source]) => file !== allowed && stripComments(source).includes(text)).map(([file]) => file);
+const switchReaders = (files) => holdersOf(files, '__CENTRAL_STORE__', SWITCH_READER);
+const copyRouteWriters = (files) => holdersOf(files, COPY_ROUTE, CLIENT);
+
+// The define in vite.config.js: __CENTRAL_STORE__ is JSON.stringify of a comparison of the variable with
+// 'on', a boolean, so no text of the variable can reach the bundle.
+function switchDefineProblems(source) {
+  const code = stripComments(source);
+  const value = code.match(/__CENTRAL_STORE__\s*:\s*([^\n]*?),?\s*$/m)?.[1];
+  if (value === undefined) return ['vite.config.js does not define __CENTRAL_STORE__'];
+  if (!/^JSON\.stringify\(\s*process\.env\.SPRINKLES_CENTRAL\s*===\s*(['"])on\1\s*\)$/.test(value)) {
+    return [`__CENTRAL_STORE__ is defined from ${value}, expected a comparison of SPRINKLES_CENTRAL with 'on'`];
+  }
+  return [];
 }
 
 function sourceFiles(dir) {
@@ -221,6 +246,27 @@ describe('the app makes requests only to its own address and reads no secret (PO
     expect(hits).toEqual([]);
   });
 
+  it('reads __CENTRAL_STORE__ in no file but main.jsx (review K47)', () => {
+    const files = CODE.map((f) => [rel(f), read(f)]);
+    expect(switchReaders(files)).toEqual([]);
+    expect(holdersOf(files, '__CENTRAL_STORE__', '')).toEqual([SWITCH_READER]);
+  });
+
+  it('defines __CENTRAL_STORE__ in vite.config.js from a comparison with on, never from the variable text', () => {
+    expect(switchDefineProblems(read(path.join(APP, 'vite.config.js')))).toEqual([]);
+  });
+
+  it("writes '/api/copy' in no file but src/central/client.js, which does write it (the deploy's DIST marker, A23, F5)", () => {
+    const files = CODE.map((f) => [rel(f), read(f)]);
+    expect(copyRouteWriters(files)).toEqual([]);
+    expect(holdersOf(files, COPY_ROUTE, '')).toEqual([CLIENT]);
+  });
+
+  it('has no importer of FirstCopyPanel.jsx but main.jsx (it reaches src/central/)', () => {
+    expect(firstCopyPanelImporters(CODE.map((f) => [rel(f), read(f)]))).toEqual([]);
+    expect(read(path.join(REPO, DEVICE_STATE_IMPORTER))).toContain('./ui/FirstCopyPanel.jsx');
+  });
+
   it('has no importer of DeviceState.jsx but main.jsx (it reaches src/central/)', () => {
     expect(CODE.map(rel)).toContain(DEVICE_STATE_IMPORTER);
     expect(deviceStateImporters(CODE.map((f) => [rel(f), read(f)]))).toEqual([]);
@@ -273,6 +319,36 @@ describe('check bites: each rule reports a planted breach', () => {
 
   it('deviceStateImporters ignores the file name inside a comment', () => {
     expect(deviceStateImporters([['app/src/ui/Shell.jsx', "// DeviceState.jsx stays out: import from './DeviceState.jsx' is main.jsx's alone"]])).toEqual([]);
+  });
+
+  it('switchReaders reports a read of __CENTRAL_STORE__ in the Shell, passes main.jsx and ignores a comment', () => {
+    expect(switchReaders([['app/src/ui/Shell.jsx', 'if (__CENTRAL_STORE__) { go(); }']])).toEqual(['app/src/ui/Shell.jsx']);
+    expect(switchReaders([['app/src/central/client.js', 'const on = typeof __CENTRAL_STORE__ !== "undefined";']])).toEqual(['app/src/central/client.js']);
+    expect(switchReaders([['app/src/main.jsx', 'if (__CENTRAL_STORE__) { go(); }']])).toEqual([]);
+    expect(switchReaders([['app/src/ui/Shell.jsx', '// __CENTRAL_STORE__ is main.jsx\'s alone\n/* nor __CENTRAL_STORE__ */\nconst a = 1;']])).toEqual([]);
+  });
+
+  it('switchDefineProblems passes the comparison and reports the variable\'s own text in the define', () => {
+    expect(switchDefineProblems("define: {\n    __CENTRAL_STORE__: JSON.stringify(process.env.SPRINKLES_CENTRAL === 'on'),\n  },")).toEqual([]);
+    expect(switchDefineProblems('define: {\n    __CENTRAL_STORE__: JSON.stringify(process.env.SPRINKLES_CENTRAL),\n  },')).not.toEqual([]);
+    expect(switchDefineProblems('define: {\n    __CENTRAL_STORE__: process.env.SPRINKLES_CENTRAL,\n  },')).not.toEqual([]);
+    expect(switchDefineProblems("define: {\n    __CENTRAL_STORE__: JSON.stringify(process.env.SPRINKLES_CENTRAL !== 'on'),\n  },")).not.toEqual([]);
+    expect(switchDefineProblems('define: {}')).not.toEqual([]);
+  });
+
+  it("copyRouteWriters reports '/api/copy' in a gallery specimen and in a second module, passes client.js and ignores a comment", () => {
+    expect(copyRouteWriters([['app/src/ui/ComponentsPieces.jsx', "const specimen = '/api/copy?after=0';"]])).toEqual(['app/src/ui/ComponentsPieces.jsx']);
+    expect(copyRouteWriters([['app/src/central/firstCopy.js', 'const route = `/api/copy?after=${n}`;']])).toEqual(['app/src/central/firstCopy.js']);
+    expect(copyRouteWriters([[CLIENT, "return send('/api/copy');"]])).toEqual([]);
+    expect(copyRouteWriters([['app/src/ui/Shell.jsx', '// the route /api/copy is the client\'s\nconst a = 1;']])).toEqual([]);
+  });
+
+  it('firstCopyPanelImporters reports an import of FirstCopyPanel.jsx from the Shell, passes main.jsx and ignores a comment', () => {
+    expect(firstCopyPanelImporters([['app/src/ui/Shell.jsx', "import { FirstCopyProvider } from './FirstCopyPanel.jsx';"]])).toEqual(['app/src/ui/Shell.jsx']);
+    expect(firstCopyPanelImporters([['app/src/router.jsx', "const x = import('./ui/FirstCopyPanel.jsx');"]])).toEqual(['app/src/router.jsx']);
+    expect(firstCopyPanelImporters([['app/src/main.jsx', "import { FirstCopyProvider } from './ui/FirstCopyPanel.jsx';"]])).toEqual([]);
+    expect(firstCopyPanelImporters([['app/src/ui/Shell.jsx', "// FirstCopyPanel.jsx stays out: import from './FirstCopyPanel.jsx' is main.jsx's alone"]])).toEqual([]);
+    expect(firstCopyPanelImporters([['app/src/ui/Shell.jsx', "import { useFirstCopy } from './firstCopyContext.js';"]])).toEqual([]);
   });
 
   it('configProblems reports workers_dev true', () => {

@@ -12,7 +12,7 @@
 // Phase 15 walk's folder is os.tmpdir()/sprinkles-15, so set TMPDIR to a folder of your own):
 //   PROBE_DIST=<scratch build> WRANGLER=<wrangler 4.169.0> \
 //     node .planning/phases/16-the-central-store-and-each-device-s-first-copy/16-first-copy-walk.mjs \
-//       [--old-profile | --failed-upgrade | --two-tabs | --second-identity] [--engine=webkit|chrome]
+//       [--old-profile | --failed-upgrade | --two-tabs | --second-identity | --serve-lan [--ahead]] [--engine=webkit|chrome]
 //
 // Modes (each ends with its own WALK PASS <n> checks, else WALK FAIL <m> lines; exit 0 or 1 to match):
 //   (none)             an empty device gets its copy, reaches Ready with the offline sentence, and with the
@@ -27,8 +27,18 @@
 //   --two-tabs         two fresh tabs at once, /api/copy held until both show Getting your copy
 //   --second-identity  a second maker's device gets its own seed copy; the local D1 is read after the server
 //                      is stopped
+//   --serve-lan        no walk: serves PROBE_DIST through the dev entry on the Mac's private LAN address at
+//                      the one fixed port LAN_PORT (plan 16-15; the iPad rows check-first-copy-lan and
+//                      check-update-needed-lan meet it), prints one line `LAN http://<address>:<port>/`, and
+//                      stays up until SIGINT or SIGTERM, then stops the server for real. With --ahead the dev
+//                      entry holds DEV_DATA_VERSION 2, so a device that joined at 1 is Too old. It writes
+//                      nothing under app/ and reaches only the local dev entry (whose host check refuses a
+//                      public address). With no private address on any non-internal interface it prints a
+//                      FAIL line and exits 1 instead of serving anywhere else.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import net from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
@@ -68,7 +78,9 @@ const REFERENCE_STORES = ['library', 'machines', 'styles', 'scales', 'problems']
 const PROFILE_STORES = [...RECORD_STORES, 'drafts', ...REFERENCE_STORES];
 
 const argv = process.argv.slice(2);
-const MODE = ['--old-profile', '--failed-upgrade', '--two-tabs', '--second-identity'].find((flag) => argv.includes(flag)) ?? 'default';
+const MODE = ['--old-profile', '--failed-upgrade', '--two-tabs', '--second-identity', '--serve-lan'].find((flag) => argv.includes(flag)) ?? 'default';
+const AHEAD = argv.includes('--ahead');
+const LAN_PORT = 8391; // the one port --serve-lan serves at, so the iPad keeps its origin between the two LAN rows
 const ONLY = argv.find((a) => a.startsWith('--engine='))?.slice('--engine='.length);
 const ENGINES = [
   ['webkit', webkit, {}],
@@ -561,7 +573,70 @@ async function secondIdentityEngine(engine, launcher, launchOptions) {
   }
 }
 
+// ---- --serve-lan: the dev entry on the Mac's LAN address for the iPad rows (plan 16-15) ----------------
+
+// The first private IPv4 address (10/8, 172.16/12, 192.168/16) on any non-internal interface, read from
+// os.networkInterfaces, with the interface's name and which of the three ranges it is in. Nothing else of the
+// network is read or printed.
+function lanAddress(interfaces = os.networkInterfaces()) {
+  for (const [name, entries] of Object.entries(interfaces)) {
+    for (const entry of entries ?? []) {
+      if (entry.internal || (entry.family !== 'IPv4' && entry.family !== 4)) continue;
+      const [a, b] = entry.address.split('.').map(Number);
+      const range = a === 10 ? '10/8' : a === 172 && b >= 16 && b <= 31 ? '172.16/12' : a === 192 && b === 168 ? '192.168/16' : null;
+      if (range) return { name, address: entry.address, range };
+    }
+  }
+  return null;
+}
+
+// True when something already answers on the port: serving over it would print a LAN line for a server that
+// is not this one.
+const portInUse = (port) =>
+  new Promise((resolve) => {
+    const socket = net.connect({ host: '127.0.0.1', port });
+    socket.setTimeout(2000, () => {
+      socket.destroy();
+      resolve(false);
+    });
+    socket.once('connect', () => {
+      socket.destroy();
+      resolve(true);
+    });
+    socket.once('error', () => resolve(false));
+  });
+
+async function serveLan() {
+  const found = lanAddress();
+  if (!found) {
+    console.log('FAIL --serve-lan: no private IPv4 address (10/8, 172.16/12 or 192.168/16) on any non-internal interface; nothing is served');
+    process.exit(1);
+  }
+  if (await portInUse(LAN_PORT)) {
+    console.log(`FAIL --serve-lan: port ${LAN_PORT} already answers; stop what holds it (by its process id) and run this again`);
+    process.exit(1);
+  }
+  let server;
+  try {
+    server = await startServer(AHEAD ? 'lan-ahead' : 'lan', DIST, LAN_PORT, { ip: '0.0.0.0', dev: true, vars: AHEAD ? { DEV_DATA_VERSION: 2 } : {} });
+  } catch (error) {
+    console.log(`FAIL --serve-lan: ${error.message.split('\n')[0]}`);
+    process.exit(1);
+  }
+  console.log(`LAN http://${found.address}:${LAN_PORT}/`);
+  console.log(`NOTE ${AHEAD ? 'ahead (DEV_DATA_VERSION 2)' : 'data version 1'}; interface ${found.name}, range ${found.range}; stops on SIGINT or SIGTERM`);
+  await new Promise((resolve) => {
+    process.once('SIGINT', resolve);
+    process.once('SIGTERM', resolve);
+  });
+  await server.stop();
+  console.log('LAN stopped');
+  process.exit(0);
+}
+
 // ---- run ---------------------------------------------------------------------------------------------
+
+if (MODE === '--serve-lan') await serveLan();
 
 try {
   const oldDist = MODE === '--old-profile' || MODE === '--failed-upgrade' ? makeOldBuild() : null;

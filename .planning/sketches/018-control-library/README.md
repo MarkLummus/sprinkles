@@ -264,3 +264,10 @@ The Phase 13 board check against the redrawn files and the build at `cf4bceb0`: 
 - The boards inside the canvas page itself (they were opened as plain pages).
 - In Chrome the date field's calendar button is cut off at 120 wide; the iPad's own date control was not seen.
 - The Bar status item is first in the bar's tools, so first in Tab order ahead of Search; that needs a Tab-walk on the iPad when it is built.
+
+## Proposed decisions 46 and 47 (drawn 2026-12-14; not approved, not snapshotted)
+
+On the canvas only, page "v2.1 round 4: sync in the bar"; generator `.planning/canvas-generators/p16e.py`. Neither is a decision until Mark answers its row; the numbers are held for them.
+
+- **46 (proposed): State panel, a fifth variant, "No page".** A Page title, one line of Body and one Standalone link, under the whole bar as built. No new CSS, token or prop. Board `R4_PanelNoPage`; row `look-unknown-address-page`; the page that needs it is `R4_NotFound`.
+- **47 (proposed): the State block in a narrow column.** Under 724 the block is as wide as its column, never wider than 640, and its action stands under the words at the words' left edge; from 724 up nothing changes. As built the block is a fixed 640 and runs past a window narrower than 680. Board `R4_BlockNarrow`; row `look-state-block-narrow-column`.

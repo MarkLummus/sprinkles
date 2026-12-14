@@ -216,3 +216,29 @@ Mark's answer of 2026-12-13, `16-CONTEXT.md` D-14: until the device has its copy
 - The boards inside the canvas page itself (they were opened as plain pages).
 
 Regenerate: `python3 p16.py measure <out>` and `node p16-measure.mjs <out>` in a folder that holds only p16.py's pages (the script measures every `measure-R4_*.html` it finds), then `python3 p16.py <canvas.json> <out>`; `p16d.py` as above. Publish only `R4_Copy`, `R4_CopyMore` and the index with their two heights; `p16.py` also rewrites the page's title note, which is not sent.
+
+## Drawn 2026-12-14, after Phase 16: not approved, not snapshotted
+
+Three drawing jobs from Mark's answers of 2026-12-14. Everything below is on the canvas only (page "v2.1 round 4: sync in the bar", canvas version 1797265335-d2c3). No file in this folder changed: `update-needed.html` is still the board as approved, without the new section, and no new board is snapshotted. Snapshot each with `snapshot021.py` once Mark has answered its row, not before.
+
+| Board | What it draws | Row it waits on | Generator |
+|---|---|---|---|
+| `R4_Behind`, new section "This device when the device is not behind" | What /this-device shows now, before Phase 17: the State block "Up to date" with one line (Mark's pick of three), and "3 changes waiting" without Send now once the device has saved | `decide-this-device-now-line` (Phase 16) | `p16.py` |
+| `R4_PanelNoPage` | Proposed sketch 018 decision 46: a fifth State panel variant, for an address with no page | `look-unknown-address-page` (Phase 16) | `p16e.py` |
+| `R4_NotFound` | The page for an address that does not exist, in the shell, at 1366 and 678. Proposed words: "Page not found", "Sprinkles has no page at this address.", "Home" | `look-unknown-address-page` (Phase 16) | `p16e.py` |
+| `R4_Under724` | Where the sync state shows under 724: A in the header (recommended), B in More, C a line above the tab row; Phase 17's eight phrases in place A | `decide-sync-state-place-under-724` (Phase 17) | `p16e.py` |
+| `R4_Under724Page` | This device and the Too old panel under 724: A the page's own Update shows there (recommended), B "Update it in a wider window." | `decide-update-sentence-under-724` (Phase 17) | `p16e.py` |
+| `R4_BlockNarrow` | Proposed sketch 018 decision 47: under 724 the State block is as wide as its column, its action under the words | `look-state-block-narrow-column` (Phase 17) | `p16e.py` |
+
+**Measured on the build** (`p16e-capture.mjs`, a scratch build of main at 7f52da88 with the central store on, Playwright WebKit, coarse pointer; `p16e-capture.json`).
+
+- /this-device on a joined device that is not behind: the page holds the title and nothing else.
+- /nothing-here: the router's own error, no shell, at 1366, 724, 723, 678, 600, 507 and 375. A device with no copy shows the same error there and asks /api for nothing; at / it shows Getting your copy.
+- Under 724 on a behind device: no status item, no link to /this-device, an empty polite region; the header 62 tall, the tab row 56. At 724 the item stands in the bar.
+- /this-device on a behind device at 600, 507 and 375: the State block is 640 wide from x 20, so the page is 660 wide and scrolls sideways. It fits at 678 and 723.
+
+**Measured on the boards** (`p16e-measure.mjs` into `p16e-measure.json`, and `p16-measure.mjs`; Playwright WebKit and the installed Chrome, 1366 x 1024, coarse pointer, the boards as plain pages with the stylesheet inlined and the narrow rules forced in). The figures are in each board's own Measured box.
+
+**Not verified.** Nothing on the iPad, in Split View or on the Mac's Safari; nothing is built; no screen reader run; Tab orders were read from the markup. The boards were not measured inside the canvas page.
+
+Regenerate: `node p16e-capture.mjs <dist> <commit>`, then `python3 p16e.py measure <out>` and `node p16e-measure.mjs <out>` twice (the notes carry the figures), then `python3 p16e.py <canvas.json> <out>`. The index step also sets `R4_Behind`'s height and moves the page's second row down to clear it.

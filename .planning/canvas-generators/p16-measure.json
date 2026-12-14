@@ -1,8 +1,8 @@
 {
- "at": "2026-12-13T19:51:40.964Z",
+ "at": "2026-12-14T16:12:21.900Z",
  "webkit": {
   "heights": {
-   "R4_Behind": 4326,
+   "R4_Behind": 6516,
    "R4_Copy": 3878,
    "R4_Library": 1216,
    "R4_Notices": 4828,
@@ -273,6 +273,57 @@
    "brandLink": true,
    "places": true,
    "stops": "Places, Sprinkles, Up to date, Search, Import, Export"
+  },
+  "now1": {
+   "width": 1366,
+   "lead": "158 by 44",
+   "toolsX": "950.5, 1081.4, 1209.8",
+   "toolsSame": true,
+   "toolsStart": 950.5,
+   "clear": 744.5,
+   "rightGutter": 48,
+   "state": "640 by 98.7",
+   "titleGap": 20,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Search, Import, Export"
+  },
+  "now2": {
+   "width": 1366,
+   "lead": "158 by 44",
+   "toolsX": "950.5, 1081.4, 1209.8",
+   "toolsSame": true,
+   "toolsStart": 950.5,
+   "clear": 744.5,
+   "rightGutter": 48,
+   "state": "640 by 98.7",
+   "titleGap": 20,
+   "brandX": 92,
+   "brandW": 96.3,
+   "brandY": 9,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Search, Import, Export"
+  },
+  "nowA": {
+   "width": 640,
+   "state": "640 by 98.7",
+   "stops": "none"
+  },
+  "nowB": {
+   "width": 640,
+   "state": "640 by 98.7",
+   "stops": "none"
+  },
+  "nowC": {
+   "width": 640,
+   "state": "640 by 74.2",
+   "stops": "none"
   },
   "copy1": {
    "width": 1366,
@@ -1077,7 +1128,7 @@
  },
  "chromium": {
   "heights": {
-   "R4_Behind": 4311,
+   "R4_Behind": 6502,
    "R4_Copy": 3822,
    "R4_Library": 1215,
    "R4_Notices": 4828,
@@ -1348,6 +1399,57 @@
    "brandLink": true,
    "places": true,
    "stops": "Places, Sprinkles, Up to date, Search, Import, Export"
+  },
+  "now1": {
+   "width": 1366,
+   "lead": "158 by 44",
+   "toolsX": "954, 1083.8, 1210.8",
+   "toolsSame": true,
+   "toolsStart": 954,
+   "clear": 748,
+   "rightGutter": 48,
+   "state": "640 by 98.7",
+   "titleGap": 20,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Search, Import, Export"
+  },
+  "now2": {
+   "width": 1366,
+   "lead": "158 by 44",
+   "toolsX": "954, 1083.8, 1210.8",
+   "toolsSame": true,
+   "toolsStart": 954,
+   "clear": 748,
+   "rightGutter": 48,
+   "state": "640 by 98.7",
+   "titleGap": 20,
+   "brandX": 92,
+   "brandW": 97.8,
+   "brandY": 8.5,
+   "barHeight": 57,
+   "brandLink": true,
+   "places": true,
+   "stops": "Places, Sprinkles, Search, Import, Export"
+  },
+  "nowA": {
+   "width": 640,
+   "state": "640 by 98.7",
+   "stops": "none"
+  },
+  "nowB": {
+   "width": 640,
+   "state": "640 by 98.7",
+   "stops": "none"
+  },
+  "nowC": {
+   "width": 640,
+   "state": "640 by 74.2",
+   "stops": "none"
   },
   "copy1": {
    "width": 1366,

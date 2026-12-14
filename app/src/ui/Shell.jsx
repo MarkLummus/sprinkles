@@ -453,15 +453,16 @@ export function Shell() {
   }
 
   // The Tools list's own open and close. Opening it closes the Import error panel and the Places fly-out,
-  // so the three are never open together; the fly-out's return of focus to Places is left out (focus stays
-  // with the list), and the panel's closes the way its Close does, with focus on Tools if it was inside
-  // the panel. Closing it asks nothing of the others.
+  // so the three are never open together. The fly-out's return of focus to Places (closePlaces) is left out:
+  // focus goes to Tools, where the list is, and so does the focus of a panel that held it (a tap on a button
+  // does not always focus it on WebKit, so it is set here rather than left to the tap). Closing the list
+  // asks nothing of the others.
   function changeToolsOpen(next) {
     if (next) {
       const focusWasInside = importErrorsRef.current?.contains(document.activeElement);
       setImportErrors([]);
       setPlacesOpen(false);
-      if (focusWasInside) toolsRef.current?.focus();
+      if (focusWasInside || open) toolsRef.current?.focus();
     }
     setToolsOpen(next);
   }

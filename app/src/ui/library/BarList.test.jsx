@@ -61,6 +61,37 @@ function pointerDownOn(node) {
   });
 }
 
+// What a press can land on and leave focus with (the piece's own FOCUSABLE).
+const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]';
+
+// A whole press on a node, in the order measured in WebKit and Chrome at 1024 (261214-dy6). Mouse: pointerdown,
+// mousedown, the browser's own focus step, pointerup, mouseup, click. Touch: pointerdown, pointerup, mousedown,
+// the focus step, mouseup, click. The focus step is what jsdom lacks: it focuses the pressed element if there is
+// a focusable one at or above it, and otherwise leaves focus on the body.
+function wholePress(node, input = 'mouse') {
+  const fire = (type, Event_ = MouseEvent) =>
+    act(() => {
+      node.dispatchEvent(new Event_(type, { bubbles: true, cancelable: true }));
+    });
+  const focusStep = () =>
+    act(() => {
+      const target = node.closest?.(FOCUSABLE);
+      if (target) target.focus();
+      else document.activeElement?.blur();
+    });
+  fire('pointerdown');
+  if (input === 'touch') {
+    fire('pointerup');
+    fire('mousedown');
+  } else {
+    fire('mousedown');
+  }
+  focusStep();
+  if (input !== 'touch') fire('pointerup');
+  fire('mouseup');
+  fire('click');
+}
+
 // Counts the Escape keydowns that reach document in the bubble phase; stop() removes the listener.
 function countEscapesAtDocument() {
   let seen = 0;
@@ -342,6 +373,96 @@ describe('library BarList opening and closing', () => {
     expect(added.mock.calls.filter(([type]) => type === 'keydown' || type === 'pointerdown')).toEqual([]);
     added.mockRestore();
     m.unmount();
+  });
+});
+
+describe('library BarList a whole press outside (16-UI-REVIEW finding 3)', () => {
+  for (const input of ['mouse', 'touch']) {
+    it(`${input}: a press on nothing focusable, with focus on Tools, closes the list and leaves focus on Tools`, () => {
+      const m = mount(<Held />);
+      focus(m.tools());
+      wholePress(document.body, input);
+      expect(m.list()).toBeNull();
+      expect(document.activeElement).toBe(m.tools());
+      m.unmount();
+    });
+
+    it(`${input}: the same press with focus on the Export row leaves focus on Tools`, () => {
+      const m = mount(<Held />);
+      focus(m.row('Export'));
+      wholePress(document.body, input);
+      expect(m.list()).toBeNull();
+      expect(document.activeElement).toBe(m.tools());
+      m.unmount();
+    });
+
+    it(`${input}: a press on an outside control leaves focus on that control and closes the list`, () => {
+      const m = mount(<Held />);
+      focus(m.row('Export'));
+      wholePress(m.outside, input);
+      expect(m.list()).toBeNull();
+      expect(document.activeElement).toBe(m.outside);
+      m.unmount();
+    });
+
+    it(`${input}: with focus outside the piece, a press on nothing focusable leaves focus on nothing`, () => {
+      const m = mount(<Held />);
+      focus(m.outside);
+      wholePress(document.body, input);
+      expect(document.activeElement).toBe(document.body);
+      m.unmount();
+    });
+
+    it(`${input}: the restore is one shot: after it, a press on nothing focusable does not move focus to Tools`, () => {
+      const m = mount(<Held />);
+      focus(m.tools());
+      wholePress(document.body, input);
+      focus(m.tools());
+      wholePress(document.body, input);
+      expect(document.activeElement).toBe(document.body);
+      m.unmount();
+    });
+  }
+
+  it('a press that begins outside on nothing and ends as a scroll leaves focus on Tools and nothing waiting', () => {
+    const m = mount(<Held />);
+    focus(m.tools());
+    pointerDownOn(document.body);
+    act(() => {
+      document.body.dispatchEvent(new Event('pointercancel', { bubbles: true }));
+    });
+    expect(document.activeElement).toBe(m.tools());
+    act(() => m.tools().blur());
+    act(() => {
+      document.body.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+    });
+    expect(document.activeElement).toBe(document.body);
+    m.unmount();
+  });
+
+  it('a new press drops a restore that is waiting', () => {
+    const m = mount(<Held />);
+    focus(m.tools());
+    pointerDownOn(document.body);
+    // No mouseup came. The next press starts afresh, on an outside control, and its own mouseup must not
+    // pull focus to Tools.
+    focus(m.outside);
+    wholePress(m.outside);
+    expect(document.activeElement).toBe(m.outside);
+    m.unmount();
+  });
+
+  it('unmounting while a restore waits removes every document listener it added', () => {
+    const added = vi.spyOn(document, 'addEventListener');
+    const removed = vi.spyOn(document, 'removeEventListener');
+    const m = mount(<Held />);
+    focus(m.tools());
+    pointerDownOn(document.body);
+    const mine = added.mock.calls.filter(([type]) => type === 'mouseup' || type === 'pointercancel');
+    m.unmount();
+    for (const [type, listener] of mine) expect(removed.mock.calls.some(([t, l]) => t === type && l === listener)).toBe(true);
+    added.mockRestore();
+    removed.mockRestore();
   });
 });
 

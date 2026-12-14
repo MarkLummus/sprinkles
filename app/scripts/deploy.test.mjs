@@ -53,7 +53,7 @@ const SW_TEXT = 'var o=[{"revision":"r1","url":"index.html"},{"revision":null,"u
 
 const DEFAULT_DIST = [
   { name: 'index.html', bytes: Buffer.from('<!doctype html><title>Sprinkles</title><div id="root"></div><script type="module" src="/assets/index-abc.js"></script><link rel="stylesheet" href="/assets/index-abc.css">') },
-  { name: 'assets/index-abc.js', bytes: Buffer.from('x="Signing in leaves cookies in the browser"') },
+  { name: 'assets/index-abc.js', bytes: Buffer.from('x="Signing in leaves cookies in the browser"; r="/api/copy?after="') },
   { name: 'assets/index-abc.css', bytes: Buffer.from('body{background:url(/fonts/a.woff2)}') },
   { name: 'fonts/a.woff2', bytes: Buffer.from([0, 1, 2, 3]) },
   { name: 'sw.js', bytes: Buffer.from(SW_TEXT) },
@@ -679,7 +679,7 @@ describe('every address, and the build checked before it leaves', () => {
     const run = makeRun({
       distFiles: [
         { name: 'index.html', bytes: Buffer.from('<div id="root"></div><script src="/assets/a.js"></script>') },
-        { name: 'assets/a.js', bytes: Buffer.from(`x="Signing in leaves cookies in the browser"; k="${TOKEN}"`) },
+        { name: 'assets/a.js', bytes: Buffer.from(`x="Signing in leaves cookies in the browser"; r="/api/copy?after="; k="${TOKEN}"`) },
         { name: 'sw.js', bytes: Buffer.from('var o=[{"revision":"r1","url":"index.html"},{"revision":null,"url":"assets/a.js"}];') },
       ],
     });
@@ -689,6 +689,62 @@ describe('every address, and the build checked before it leaves', () => {
     expect(text(run)).not.toContain(TOKEN);
     expect(text(run)).not.toContain(ACCOUNT);
     expect(run.removed()).toBe(1);
+  });
+});
+
+describe('BUILD and DIST: only a build with the central store reaches the account (review K47, A23, F5)', () => {
+  const withoutCopyRoute = DEFAULT_DIST.map((f) => (f.name === 'assets/index-abc.js' ? { name: f.name, bytes: Buffer.from('x="Signing in leaves cookies in the browser"') } : f));
+
+  it('the build spawn carries SPRINKLES_CENTRAL on beside the parent env', async () => {
+    const run = makeRun({ env: { PATH: '/usr/bin', HOME: '/home/tester' } });
+    await runDeploy(run.deps);
+    const build = run.raw.find((r) => label(r.kind, r.cmd, r.args) === 'build');
+    expect(build.opts.env).toEqual({ PATH: '/usr/bin', HOME: '/home/tester', SPRINKLES_CENTRAL: 'on' });
+  });
+
+  it('the build spawn sets SPRINKLES_CENTRAL on even when the parent env says off', async () => {
+    const run = makeRun({ env: { PATH: '/usr/bin', SPRINKLES_CENTRAL: 'off' } });
+    await runDeploy(run.deps);
+    const build = run.raw.find((r) => label(r.kind, r.cmd, r.args) === 'build');
+    expect(build.opts.env.SPRINKLES_CENTRAL).toBe('on');
+  });
+
+  it('a staged dist whose assets hold no /api/copy ends DIST FAIL the build has no central store, exit 1, with no Keychain read', async () => {
+    const run = makeRun({ distFiles: withoutCopyRoute });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toContain('DIST FAIL the build has no central store');
+    expect(run.calls).not.toContain('secret');
+    expect(run.calls).not.toContain('migrate-apply');
+    expect(run.calls).not.toContain('deploy');
+    expect(run.removed()).toBe(1);
+  });
+
+  it('a staged dist whose assets hold /api/copy passes DIST', async () => {
+    const run = makeRun();
+    expect(await runDeploy(run.deps)).toBe(0);
+    expect(text(run)).toContain('DIST PASS');
+    expect(text(run)).not.toContain('no central store');
+  });
+
+  it("the panel's title alone is no proof: a dist with 'Getting your copy' and no /api/copy still fails", async () => {
+    const titleOnly = withoutCopyRoute.map((f) => (f.name === 'assets/index-abc.js' ? { name: f.name, bytes: Buffer.from('x="Signing in leaves cookies in the browser"; t="Getting your copy"') } : f));
+    const run = makeRun({ distFiles: titleOnly });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toContain('DIST FAIL the build has no central store');
+    expect(run.calls).not.toContain('secret');
+  });
+
+  it('a /api/copy outside dist/assets does not count (index.html is not an asset)', async () => {
+    const inIndex = withoutCopyRoute.map((f) => (f.name === 'index.html' ? { name: f.name, bytes: Buffer.from(`${f.bytes.toString()}<!-- /api/copy -->`) } : f));
+    const run = makeRun({ distFiles: inIndex });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toContain('DIST FAIL the build has no central store');
+  });
+
+  it('placeholder mode skips the check', async () => {
+    const run = makeRun({ argv: ['--placeholder'] });
+    expect(await runDeploy(run.deps)).toBe(0);
+    expect(text(run)).not.toContain('no central store');
   });
 });
 

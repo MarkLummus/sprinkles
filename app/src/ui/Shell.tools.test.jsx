@@ -351,6 +351,26 @@ async function wholePressOnNothing(node) {
 }
 
 describe('the list closes (D-09)', () => {
+  it('choosing Search on the Search page closes it and leaves focus on Tools (audit probe 37)', async () => {
+    await mountAt(1024, { path: '/search' });
+    await openList();
+    await act(async () => rowNamed('Search').focus());
+    await click(rowNamed('Search'));
+    expect(current.container.textContent).toContain('Search page');
+    expect(list()).toBeNull();
+    expect(document.activeElement).toBe(toolsButton());
+  });
+
+  it('choosing Search from the home page lands on the Search page, closes the list, and does not move focus to Tools', async () => {
+    await mountAt(1024, { path: '/' });
+    await openList();
+    await act(async () => rowNamed('Search').focus());
+    await click(rowNamed('Search'));
+    expect(current.container.textContent).toContain('Search page');
+    expect(list()).toBeNull();
+    expect(document.activeElement).not.toBe(toolsButton());
+  });
+
   it('a whole press on the page\'s words closes it and leaves focus on Tools (16-UI-REVIEW finding 3)', async () => {
     await mountAt(1024);
     await act(async () => toolsButton().focus());

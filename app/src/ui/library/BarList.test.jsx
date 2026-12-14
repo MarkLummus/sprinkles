@@ -13,7 +13,7 @@ import { BarList } from './BarList.jsx';
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 // Mounts the element beside a plain button outside the Bar list, which a focus can move to.
-function mount(element) {
+function mount(element, path = '/') {
   const container = document.createElement('div');
   document.body.appendChild(container);
   const outside = document.createElement('button');
@@ -21,7 +21,7 @@ function mount(element) {
   document.body.appendChild(outside);
   const root = createRoot(container);
   act(() => {
-    root.render(<MemoryRouter>{element}</MemoryRouter>);
+    root.render(<MemoryRouter initialEntries={[path]}>{element}</MemoryRouter>);
   });
   return {
     container,
@@ -37,8 +37,8 @@ function mount(element) {
   };
 }
 
-const rows = (onImport, onExport) => [
-  { icon: 'search', words: 'Search', to: '/search' },
+const rows = (onImport, onExport, searchCurrent = false) => [
+  { icon: 'search', words: 'Search', to: '/search', current: searchCurrent },
   { icon: 'import', words: 'Import', onPress: onImport },
   { icon: 'export', words: 'Export', onPress: onExport },
 ];
@@ -103,13 +103,13 @@ function countEscapesAtDocument() {
 }
 
 // A caller that holds the open state, as a page does.
-function Held({ onOpenChange, onImport, onExport }) {
+function Held({ onOpenChange, onImport, onExport, searchCurrent }) {
   const [open, setOpen] = useState(true);
   return (
     <BarList
       icon="tools"
       label="Tools"
-      rows={rows(onImport, onExport)}
+      rows={rows(onImport, onExport, searchCurrent)}
       open={open}
       onOpenChange={(next) => {
         onOpenChange?.(next);
@@ -472,6 +472,24 @@ describe('library BarList choosing a row', () => {
     const m = mount(bar({ onOpenChange }));
     act(() => m.row('Search').click());
     expect(onOpenChange).toHaveBeenCalledWith(false);
+    m.unmount();
+  });
+
+  it('held by a caller at /search, with Search the current page: choosing Search closes the list and leaves focus on Tools (audit probe 37)', () => {
+    const m = mount(<Held searchCurrent />, '/search');
+    focus(m.row('Search'));
+    act(() => m.row('Search').click());
+    expect(m.list()).toBeNull();
+    expect(document.activeElement).toBe(m.tools());
+    m.unmount();
+  });
+
+  it('held by a caller at /, with Search not current: choosing Search closes the list and does not move focus to Tools', () => {
+    const m = mount(<Held />, '/');
+    focus(m.row('Search'));
+    act(() => m.row('Search').click());
+    expect(m.list()).toBeNull();
+    expect(document.activeElement).not.toBe(m.tools());
     m.unmount();
   });
 

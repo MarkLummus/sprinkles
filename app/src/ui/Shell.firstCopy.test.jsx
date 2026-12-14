@@ -426,6 +426,73 @@ describe('the title takes focus and the region says each state once (decision 30
   });
 });
 
+describe('the region says how the copy ended while the policy page is open (bug-copy-end-not-said-on-policy-page, audit claim 3)', () => {
+  const copyRequests = (central) => central.requests.filter((request) => request.path.startsWith('/api/copy')).length;
+
+  // Every request waits until the gate opens, as the 'after Ready, Back shows Ready' test holds them.
+  function heldTransport(central) {
+    const gate = { held: true };
+    const transport = async (requestPath, init) => {
+      while (gate.held) {
+        // eslint-disable-next-line no-await-in-loop
+        await new Promise((resolve) => setTimeout(resolve, 2));
+      }
+      return central(requestPath, init);
+    };
+    return { gate, transport };
+  }
+
+  // Working, then the policy page, then the gate opens and the copy runs to its end there.
+  async function endOnPolicyPage(central, requests) {
+    const repository = await emptyDevice();
+    const { gate, transport } = heldTransport(central);
+    const { container } = await mountShell({ repository, transport });
+    expect(spokenOf(container)).toEqual(['Getting your copy.']);
+    await act(async () => policyLink(container).click());
+    expect(container.textContent).toContain('Privacy page');
+    expect(container.querySelector('.sc-panel')).toBeNull();
+    expect(spokenOf(container)).toEqual(['Getting your copy.']);
+    const spanBefore = region(container).querySelector(':scope > span');
+
+    gate.held = false;
+    await settled(() => copyRequests(central) === requests);
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 60)));
+    return { container, spanBefore };
+  }
+
+  it.each([
+    { title: 'Ready', central: () => fakeCentral(), requests: 4, said: 'Ready.' },
+    { title: "Couldn't finish", central: () => fakeCentral({ failOnPage: 2 }), requests: 2, said: "Couldn't finish." },
+    { title: 'Sign in again', central: () => fakeCentral({ redirect: true }), requests: 1, said: 'Sign in again.' },
+    { title: 'No connection', central: () => fakeCentral({ offline: true }), requests: 1, said: 'No connection.' },
+  ])('$title: said on the policy page when the copy ends there, and Back says nothing again', async ({ title: name, central, requests, said }) => {
+    const { container, spanBefore } = await endOnPolicyPage(central(), requests);
+
+    expect(container.textContent).toContain('Privacy page');
+    expect(spokenOf(container)).toEqual([said]);
+    expect(region(container).querySelector(':scope > span')).toBe(spanBefore);
+
+    const observer = new MutationObserver(() => {});
+    observer.observe(region(container), { childList: true, subtree: true, characterData: true });
+    await act(async () => [...container.querySelectorAll('a')].find((link) => link.textContent === 'Back').click());
+    expect(title(container)).toBe(name);
+    expect(observer.takeRecords()).toHaveLength(0);
+    expect(spokenOf(container)).toEqual([said]);
+    observer.disconnect();
+  });
+
+  it('Update needed takes the working line away on the policy page, and Back shows Update needed', async () => {
+    const { container } = await endOnPolicyPage(fakeCentral({ dataVersion: DATA_VERSION + 1 }), 1);
+
+    expect(container.textContent).toContain('Privacy page');
+    expect(spokenOf(container)).toEqual([]);
+    expect(region(container).textContent).toBe('');
+
+    await act(async () => [...container.querySelectorAll('a')].find((link) => link.textContent === 'Back').click());
+    expect(title(container)).toBe('Update needed');
+  });
+});
+
 // ---- Task 2: Sign in again (D-13), Too old through the one Update, and two tabs ----
 
 const SIGN_IN_AGAIN = 'Your sign-in ran out. Nothing was changed on this device. Sign in, then your copy comes.';

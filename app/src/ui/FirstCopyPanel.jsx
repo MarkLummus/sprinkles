@@ -37,7 +37,9 @@ const TOO_OLD_BODY = 'This device has an older Sprinkles. Update it, then your c
 const TOO_OLD_BODY_NOT_YET = 'This device has an older Sprinkles. Update shows in the bar when it is ready, then your copy comes.';
 const POLICY_LINK = 'Privacy and network policy';
 
-// What the Shell's polite region says (the board's Notes: "Said aloud"), through setSpoken.
+// What the Shell's polite region says (the board's Notes: "Said aloud"). FirstCopyProvider derives the line
+// from the run's state, so it follows the copy on every address, the policy page included, and each state is
+// said once (review K56; bug-copy-end-not-said-on-policy-page).
 const SPOKEN_WORKING = 'Getting your copy.';
 const SPOKEN_READY = 'Ready. Sprinkles now works without a connection.';
 const SPOKEN_READY_PLAIN = 'Ready.';
@@ -110,7 +112,6 @@ export function FirstCopyProvider({
 }) {
   const [joined, markJoined] = useState(() => joinedAtBoot === true);
   const [panelAddress, setPanelAddress] = useState(null);
-  const [spoken, setSpoken] = useState('');
   const [run, setRun] = useState(IDLE);
   const startedRef = useRef(false);
   const runningRef = useRef(false);
@@ -118,6 +119,7 @@ export function FirstCopyProvider({
   const signingInRef = useRef(false);
   const [signingIn, setSigningIn] = useState(false);
   const opened = useMemo(() => withoutSignin(openedAt), [openedAt]);
+  const spoken = run.phase === 'idle' ? '' : SPOKEN[stateOf(run)];
 
   const finish = useCallback((end) => {
     runningRef.current = false;
@@ -184,7 +186,6 @@ export function FirstCopyProvider({
       signingIn,
       markJoined: () => markJoined(true),
       setPanelAddress,
-      setSpoken,
       reload,
       Panel: FirstCopyPanel,
     }),
@@ -222,7 +223,7 @@ const SPOKEN = {
 };
 
 export function FirstCopyPanel() {
-  const { run, start, retry, signIn, signingIn, openedAt, markJoined, reload, setPanelAddress, setSpoken } = useContext(FirstCopyContext);
+  const { run, start, retry, signIn, signingIn, openedAt, markJoined, reload, setPanelAddress } = useContext(FirstCopyContext);
   const location = useLocation();
   const routerNavigate = useNavigate();
   const update = useShellUpdate();
@@ -246,11 +247,6 @@ export function FirstCopyPanel() {
   }, [address, setPanelAddress]);
 
   const state = run.phase === 'idle' ? 'working' : stateOf(run);
-
-  // The region says each state once, politely, through the provider (review K56).
-  useEffect(() => {
-    if (run.phase !== 'idle') setSpoken(SPOKEN[state]);
-  }, [state, run.phase, setSpoken]);
 
   // The title takes focus on arrival and on each change of state (decision 30); Back from the policy page
   // is an arrival, so the state is said again.

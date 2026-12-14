@@ -656,8 +656,9 @@ export function Shell() {
     <div className="shell">
       {/* The shell's one polite region, with one owner (this component) and up to three lines in a fixed
           order, each its own child span, present only while its state holds:
-            1. the first-copy line, the panel's spoken line (Phase 16, set through FirstCopyProvider's
-               setSpoken: "Getting your copy.", "Ready. Sprinkles now works without a connection.", ...);
+            1. the first-copy line (Phase 16), FirstCopyProvider's spoken line, derived from the run's state on
+               every address, the policy page included: "Getting your copy.", "Ready. Sprinkles now works
+               without a connection.", ...;
             2. the behind line, "Update needed." (plan 16-11), while the device is behind and the status item
                stands (from 724 up);
             3. the offer line, "Update ready." (D-14, sketch 020), derived as Phase 15 derived it.

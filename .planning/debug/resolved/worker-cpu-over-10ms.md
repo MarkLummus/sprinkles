@@ -1,19 +1,19 @@
 ---
-status: investigating
+status: resolved
 trigger: "The data service's highest CPU time was 22.82 ms against the free plan's 10 ms (bug-worker-cpu-over-10ms). Find which request it was (the one-time seeding of 39 records, or the sign-in check on a cold start) and whether it repeats; fix it if it does."
 created: 2026-12-14T12:28:37.000Z
-updated: 2026-12-14T14:13:19.000Z
+updated: 2026-12-14T14:39:39.000Z
 ---
 
 ## Current Focus
 
-status: decision checkpoint, waiting on Mark (see "## Decision for Mark"). Root cause confirmed; no fix chosen, nothing applied.
+status: resolved by Mark's decision on 2026-12-14: no app change. See Resolution.
 hypothesis: H2a, confirmed. The first API request an isolate serves pays a cold cost (first use of the D1 binding, jose's first calls and the key fetch, first-call compilation). That takes an ordinary open's GET /api/state past 10 ms of Cloudflare CPU (about 15.5 at 13:29Z) and a device's first copy further (22.82). The orchestrator's point 1 is settled: by the code, 13:24 and 13:28 were /sw.js update checks (asset path), and 13:29 was a reload (a /sw.js check plus the /api/state), as the model predicts (14:10:00 entries). The post-pause candidate is mostly the Mac (burst control, 14:10:00).
 bug_class: Bohrbug (deterministic cost per request kind; the unknown is which kind, not whether it is flaky)
 known_pattern_candidate: none (knowledge-base.md has no Worker, CPU or D1 entry)
 test: done. harness5-burst (two runs): cold after a 90 s wait with a burst 9.27 and 8.95 (without a burst 14.59 and 23.18; no wait about 7.3); warm after a wait with a burst 2.67 and 2.46 (without 3.41 and 9.65; no wait 1.4 to 2.0)
 expecting: n/a (waiting on a decision)
-next_action: wait for Mark's choice in "## Decision for Mark". A: the Invocation Statuses reading is already recorded (14:13:19, 0 in 24 hours); keep the session open, and raise the decision again when phase 17 is planned or as soon as a stop shows. B: record it and close the session with no app change. C, D or E: return to fix_and_verify with the reasoning checkpoint, as one /gsd-quick with its own deploy (E also changes the policy page and tests/hosting-repo.test.js). F1: ask for the capture at a checkpoint. No deploy, wrangler --remote, cf.mjs or deploy.mjs by the debugger in any case.
+next_action: none. Closed. Raise it again when phase 17 is planned, or at once if Invocation Statuses ever shows Exceeded CPU Time Limits.
 concurrency_note: at 13:54Z harness4-split runs started 13:53:49Z by the earlier debugger were still running, and that debugger wrote the 13:57:35 Evidence entry after this continuation began. This continuation did not start or kill them, and waited for them to finish before its own runs.
 fix_levers_measured_so_far: see the 12:51:30 Evidence entries; best app-code pair (fewer D1 calls plus WebCrypto) cuts a cold open from 7.24 to 5.40 ms and a cold copy from 9.77 to 8.48 ms locally; a 10-record page cuts a cold copy to 7.50 and a warm copy from about 4 to about 2; seed out of global scope saves about 2.3 ms of startup only if Cloudflare charges global scope
 
@@ -277,6 +277,16 @@ reproduction: Not known. The figure is the dashboard's maximum over its window a
   found: No request stopped for CPU in the 24 hours before about 14:00Z on 14 December. That window covers the phase 16 deploy (about 02:10Z), all three bursts (02:18Z, 02:40 to 02:45Z, 03:15 to 03:25Z) and the 13:29Z reload of about 15.5 ms, so at least six requests over 10 ms (two over 20 ms) were served.
   implication: The pattern seen so far (one expensive request on an isolate's first API use, then about 1 ms) is inside the flexibility Cloudflare tolerates today. Option A's reading is in (0), so A needs no further reading now; the open risk is phase 17, which adds work and API requests after each pause. An earlier "borrowed CPU time" claim (not in this file) rested on a forum thread; the limits page's own sentences above replace it.
 
+- timestamp: 2026-12-14T14:33:15.000Z
+  checked: Workers Logs, turned on by Mark's decision (quick task 261214-cnh, commit c63d36a1, deployed 2026-12-14 about 14:22Z, version a3672726). Mark's screenshot of Observability > Events, read by the orchestrator: timestamp, $workers.cpuTimeMs (whole ms, rounded down), request.
+  found: 14:24:35 /sw.js 1; 14:25:11 /sw.js 1; 14:25:24 /sw.js 0; 14:26:24.028 /api/state 21; 14:26:24.447 /sw.js 1; 14:26:36.056 /api/state 5; 14:26:36.781 /sw.js 0; then eleven /sw.js lines from 14:27:02 to 14:27:59 at 0 or 1. The dashboard's Flamegraph capture refused three times with "No recent executions were found for this Worker", before and after these requests; cause not known.
+  implication: Direct observation, per request, on Cloudflare: the first /api/state on a fresh version cost 21 ms after three cheap /sw.js requests had already been served, the second /api/state 12 s later cost 5 ms, and every /sw.js cost 0 to 1 ms. This is the first per-request evidence for H2a; the earlier evidence was percentiles and local timings. 21 ms is higher than the 15.5 ms percentile reading at 13:29Z; this was the first data request after a deploy, which may add cost, not separated. The second request's 5 ms is above the local warm figure times the 2.1 to 2.3 factor (about 1.5 to 4), so the path may take more than one request to settle.
+
+- timestamp: 2026-12-14T14:35:55.000Z
+  checked: the stored log entry for the 21 ms /api/state request, pasted by Mark from Observability > Events (field names and kinds recorded here; no values that identify him or the account, the repository is public).
+  found: cpuTimeMs 21, wallTimeMs 432, outcome ok, status 200, the Worker version id, the Cloudflare data centre. Headers stored as REDACTED: cookie, cf-access-jwt-assertion, cf-access-authenticated-user-email. Headers stored in full: cf-connecting-ip and x-real-ip (the full network address, twice), user-agent (browser and system), referer (the address of the app page the request came from), accept-language, x-sprinkles-data-version. The cf block also stores: country, region, city, postal code, latitude and longitude, time zone, the network provider's name and number, TLS details. The entry also carries the account id. No body, no recipe content.
+  implication: Cloudflare's redaction covers the sign-in email, token and cookie, confirmed on a real entry. The entry holds more than the orchestrator told Mark before the deploy: besides the network address it keeps an approximate location (city, postal code, coordinates), the browser, and the referer. The referer is the page address, which on a recipe or batch page includes that record's id. The policy sentence (todo-policy-names-request-log) must name location and the page address, not only the network address. wallTimeMs 432 against cpuTimeMs 21 says most of the request's time is waiting (the key fetch, the database), which CPU time does not count.
+
 ## Harness notes (local measurement, for a continuation)
 
 - Scripts: /private/tmp/claude-501/s/758992768309/scratchpad/cpu/ (harness.mjs: check-api-inside order on one isolate; harness2.mjs <coldopen|coldcopy|coldseed> [bundle]: first request on a fresh isolate; startup.mjs <bundle>; noseed/build.mjs <out>: bundle with an empty seed). The scratchpad can be cleared; rebuild from these notes if so.
@@ -301,6 +311,6 @@ reproduction: Not known. The figure is the dashboard's maximum over its window a
 ## Resolution
 
 root_cause: the first API request an isolate serves (an ordinary open's GET /api/state, or a device's first GET /api/copy) pays a one-off cold cost that warm requests do not: first-call compilation of the Worker's API path and jose, the key fetch and import, and the D1 binding's first use. Cheap asset and /sw.js requests before it do not remove it (local harness3 and harness4; Cloudflare 13:24 / 13:28 / 13:29). Isolate start-up (global scope) does not appear to be charged (the 13:24 point, about 1.0 ms). Locally, a pause before the request adds more, but the burst control (14:10:00) puts most of that on this Mac's power state, with about 1 to 2 ms not separated. Locally about 5 to 6 ms of a 7.24 ms cold open is the cold part. At the factor of about 2.1 to 2.3 that both Cloudflare readings give, an ordinary open after a pause reads about 15.5 ms and a first copy about 22.8 ms, against the free plan's 10 ms. AND-gate: three conditions together: the runtime's cold path (environment), the free plan's 10 ms (config), and the app's own work on top (code). The best app-code pair measured (fewer D1 calls plus a WebCrypto verifier, 5.40 ms local) still predicts about 11.6 ms for a cold open on Cloudflare, so app code alone is not shown to bring it under 10. Phase 17 adds API requests on returning to the app and coming back online, so the cold request will come more often.
-fix:
-verification:
-files_changed:
+fix: none, by Mark's decision (2026-12-14): "let's close now with no app change, watch the errors count and the events list and carry the limit into phase 17". Workers Logs were turned on to observe it (quick task 261214-cnh, commit c63d36a1, deployed 2026-12-14), with the policy page unchanged until another user is enabled (Mark's List row todo-policy-names-request-log).
+verification: confirmed per request on Cloudflare (Events, 14:26Z): first /api/state on a fresh version 21 ms, the next one 12 s later 5 ms, every /sw.js 0 to 1 ms. Invocation Statuses showed 0 errors over 24 hours covering every over-limit request seen. The dashboard Flamegraph capture was not obtained (refused with "No recent executions were found for this Worker"); it stays an option if leaner Worker code is ever considered.
+files_changed: app/wrangler.jsonc, app/tests/hosting-repo.test.js (the observability block and its test only; no change to the Worker's code)

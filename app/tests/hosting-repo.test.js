@@ -39,11 +39,11 @@ const EXPECTED_CONFIG = {
   // Plan 16-06 writes placeholders: the D1 id and ACCESS_AUD are zeros. Plan 16-14 records the real
   // values; until then the deploy gate (plan 16-05) refuses the placeholders.
   d1_databases: [
-    { binding: 'DB', database_name: 'sprinkles', database_id: '00000000-0000-0000-0000-000000000000', migrations_dir: 'worker/migrations' },
+    { binding: 'DB', database_name: 'sprinkles', database_id: 'db20ea08-699d-41c9-95ef-ce9391c7497f', migrations_dir: 'worker/migrations' },
   ],
   vars: {
     ACCESS_TEAM_DOMAIN: 'mark-fc5.cloudflareaccess.com',
-    ACCESS_AUD: '0'.repeat(64),
+    ACCESS_AUD: '80383c3a65ff02237e2d559a70914b331e2230ae6def63197f8f7d8ce2174f46',
   },
 };
 

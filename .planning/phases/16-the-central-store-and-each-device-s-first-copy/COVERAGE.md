@@ -9,7 +9,7 @@ Phase 16 adds the central store: a D1 database behind the Worker, the Worker's o
 | D1 database binding (env.DB, prepare, bind, batch) | INTEGRATE | |
 | wrangler d1 migrations (worker/migrations, apply --remote in the deploy) | INTEGRATE | |
 | wrangler d1 create, list, info, execute --remote (read-only, through cf.mjs) | INTEGRATE | |
-| D1 data location on create (--location hint or --jurisdiction eu, through cf.mjs) | INTEGRATE | Mark's choice on decide-d1-location (plan 16-14); a jurisdiction can only be set at creation |
+| D1 data location on create (--location or --jurisdiction eu, through cf.mjs) | INTEGRATE | Mark's choice on decide-d1-location (plan 16-14); a jurisdiction can only be set at creation |
 | D1 local in workerd tests (@cloudflare/vitest-plugin) | INTEGRATE | |
 | Access JWT check in the Worker (Cf-Access-Jwt-Assertion, team certs, AUD) | INTEGRATE | |
 | Access identity endpoint (/cdn-cgi/access/get-identity) | OPT-OUT | the verified token's email is enough; a second call adds a dependency and no fact (SIGN-03) |

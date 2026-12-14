@@ -314,6 +314,7 @@ export function Shell() {
   const firstCopy = useFirstCopy();
   const noCopy = firstCopy.central && !firstCopy.joined;
   const Panel = firstCopy.Panel;
+  const SigninOff = firstCopy.SigninOff;
   // Phase 16 (STORE-04, D-08): whether this device is behind the central store, and how many records wait.
   // Read from the context main.jsx's provider fills (never mounted here: a default build, a device with no
   // copy and every Shell test have no provider and read { behind: false, waiting: 0 }). The status item and
@@ -680,6 +681,8 @@ export function Shell() {
           </Fragment>
         ))}
       </p>
+      {/* A device that has its copy takes the signin marker off its address (the provider's SigninOff; with no provider there is none). */}
+      {firstCopy.joined && SigninOff ? <SigninOff /> : null}
       <header className="shell__head" ref={headRef}>
         {/* With no copy the Places button is left out and its seat stays: the lead keeps the seat rule
             (shell.css, the board's own), so the wordmark does not move and the bar keeps its height. */}

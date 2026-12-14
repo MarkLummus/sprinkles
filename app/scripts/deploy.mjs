@@ -267,6 +267,8 @@ export async function runDeploy(deps = {}) {
     } else {
       const built = d.spawn('npm', ['run', 'build', '--', '--outDir', path.join(stageDir, 'dist'), '--emptyOutDir'], {
         cwd: path.join(root, 'app'),
+        // The build that reaches sprinkl.es is always the switch-on build (plan 16-10's switch, review K47).
+        env: { ...d.env, SPRINKLES_CENTRAL: 'on' },
       });
       if (built.error || built.status !== 0) {
         log('BUILD FAIL the build did not finish');
@@ -291,6 +293,12 @@ export async function runDeploy(deps = {}) {
     const problems = scanDist({ indexHtml, files: distFiles, requirePolicy: !placeholder, requireWorker: !placeholder });
     if (problems.length > 0) {
       for (const problem of problems) log(`DIST FAIL ${problem}`);
+      return 1;
+    }
+    // The central store (review K47, A23, F5): only a switch-on build carries the client's copy route.
+    // The panel's words prove nothing, since the /components gallery holds them in every build.
+    if (!placeholder && !distFiles.some((f) => f.name.startsWith('assets/') && f.text.includes('/api/copy'))) {
+      log('DIST FAIL the build has no central store');
       return 1;
     }
     log('DIST PASS');

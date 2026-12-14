@@ -335,7 +335,52 @@ describe('where Tools is in the bar (D-09)', () => {
   });
 });
 
+// A whole press on a node in the measured mouse order (261214-dy6): pointerdown, mousedown, the browser's own
+// focus step (nothing focusable at the node: focus goes to the body), pointerup, mouseup, click.
+async function wholePressOnNothing(node) {
+  const fire = (type) =>
+    act(async () => {
+      node.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }));
+    });
+  await fire('pointerdown');
+  await fire('mousedown');
+  await act(async () => document.activeElement?.blur());
+  await fire('pointerup');
+  await fire('mouseup');
+  await fire('click');
+}
+
 describe('the list closes (D-09)', () => {
+  it('choosing Search on the Search page closes it and leaves focus on Tools (audit probe 37)', async () => {
+    await mountAt(1024, { path: '/search' });
+    await openList();
+    await act(async () => rowNamed('Search').focus());
+    await click(rowNamed('Search'));
+    expect(current.container.textContent).toContain('Search page');
+    expect(list()).toBeNull();
+    expect(document.activeElement).toBe(toolsButton());
+  });
+
+  it('choosing Search from the home page lands on the Search page, closes the list, and does not move focus to Tools', async () => {
+    await mountAt(1024, { path: '/' });
+    await openList();
+    await act(async () => rowNamed('Search').focus());
+    await click(rowNamed('Search'));
+    expect(current.container.textContent).toContain('Search page');
+    expect(list()).toBeNull();
+    expect(document.activeElement).not.toBe(toolsButton());
+  });
+
+  it('a whole press on the page\'s words closes it and leaves focus on Tools (16-UI-REVIEW finding 3)', async () => {
+    await mountAt(1024);
+    await act(async () => toolsButton().focus());
+    await openList();
+    expect(list()).toBeTruthy();
+    await wholePressOnNothing(current.container.querySelector('main p'));
+    expect(list()).toBeNull();
+    expect(document.activeElement).toBe(toolsButton());
+  });
+
   it('on a route change', async () => {
     await mountAt(1024);
     await openList();

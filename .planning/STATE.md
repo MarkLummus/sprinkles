@@ -6,10 +6,10 @@ current_phase: 17
 current_phase_name: Changes travel between the devices
 status: planning
 stopped_at: Phase 16 complete, ready to plan Phase 17
-last_updated: "2026-12-14T03:29:23.877Z"
-last_activity: 2026-12-13
+last_updated: "2026-12-14T14:22:13.443Z"
+last_activity: 2026-12-14
 last_activity_desc: Phase 16 complete, transitioned to Phase 17
-state_head: dcb5f04e855620675a08cc89fb213ebcb63a338b
+state_head: c63d36a16c208556e30ab2ca1e35d3429edb9376
 progress:
   total_phases: 7
   completed_phases: 4
@@ -32,7 +32,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 Phase: 17 — Changes travel between the devices
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-13 — Phase 16 complete, transitioned to Phase 17
+Last activity: 2026-12-14 - Completed quick task 261214-cnh: Turn on Workers Logs for the data service
 
 Progress: [██████░░░░] 57% (3 of 7 v2.1 phases)
 
@@ -319,6 +319,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 23 | Carry the 724 to 1099 bar into Phase 17's design gate (decide-bar-between-724-and-775) | 2026-12-07 | 24c0f28f | — |
 | 261208-06v | bug-edit-refusal-says-close-the-other-tab: Edit's draft-held refusal now says to save or cancel in the other tab | 2026-12-08 | f46e5984 | .planning/quick/261208-06v-bug-edit-refusal-says-close-the-other-tab-app-src-ui-creatio |
 | 261208-06w | look-update-why-line: a refused Update press says why in the page notice; the bar stays quiet after it | 2026-12-08 | 8762c7be | .planning/quick/261208-06w-look-update-why-line-mark-approved-sid-s-board-r3-updatewhy |
+| 261214-cnh | Turn on Workers Logs for the data service (policy page unchanged until another user is enabled) | 2026-12-14 | c63d36a1 | [261214-cnh-turn-on-workers-logs-for-the-data-servic](./quick/261214-cnh-turn-on-workers-logs-for-the-data-servic/) |
 
 ### Roadmap Evolution
 

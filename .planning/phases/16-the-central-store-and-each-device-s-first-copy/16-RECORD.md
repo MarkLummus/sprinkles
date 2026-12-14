@@ -146,3 +146,16 @@ The phase is accepted only when the end-of-phase rows are answered. PHASE16 PASS
 - A1 (a request that writes nothing counts no rows written on D1): open. Answered only by check-worker-cpu's D1 step, the Rows written figure the D1 dashboard shows for the database, expected flat after check-api-inside's first sign-in; recorded as unverified if that figure cannot be read.
 - The logical read-back, kept apart from A1: no record was added by the later joins. Records read 39 with one maker on 2026-12-14T02:22:55Z, before any device joined. Still owed, to run through `node app/scripts/cf.mjs d1 execute DB --remote --json --command ...` once check-first-copy-ipad-landscape (the second copy) is answered: `SELECT count(*) AS records FROM records` and `SELECT seq FROM makers`, expected 39 and 39 (seq has not been read yet). This shows no record was added, which is the logical promise and not D1's write accounting.
 - Rows still open on Mark's List: check-first-copy-mac, check-first-copy-ipad-landscape, check-first-copy-ipad-home-screen, check-first-copy-ipad-portrait, check-first-copy-lan, check-worker-cpu; and check-update-needed-lan once it is written. Provisioning todo rows (todo-access-aud, todo-token-d1) close on the deploy that has now landed.
+
+## Device rows answered
+
+Written by the orchestrator on 2026-12-14T03:15Z from Mark's answers on Mark's List. These are Mark's own device runs; nothing else here is device-verified.
+
+- check-first-copy-mac: pass. Update in the bar, no sign-in page, Ready, 8 recipes in Notebook.
+- check-first-copy-ipad-landscape: pass. Update, then Ready, then This device.
+- check-first-copy-ipad-home-screen: pass. Opened with Update; opened with no connection.
+- check-first-copy-ipad-portrait: pass. The only step without a ring was the tap on Tools in step 9, which is expected (a tap shows no ring).
+- check-first-copy-lan: pass.
+- check-update-needed-lan: pass, against the LAN test copy served ahead (DEV_DATA_VERSION 2; `/api/state` answered 426 to a version 1 request before the row was written). The LAN server was stopped after the answer.
+- check-worker-cpu: highest CPU time 22.82 ms, rows written 114. Assumption A5 (under 10 ms) did not hold; which request it was is not known. Filed as bug-worker-cpu-over-10ms for Mark to triage. A1 is not settled by one total: 114 fits one seeding of 39 records with their index writes, but the figure was not broken down by time.
+- The second logical read-back, run by the orchestrator with `node app/scripts/cf.mjs d1 execute DB --remote --json --command ...` at 2026-12-14T03:09:33Z, each exit status 0 (no email selected): records 39, the maker's seq 39, makers 1. No record was added by the device joins.

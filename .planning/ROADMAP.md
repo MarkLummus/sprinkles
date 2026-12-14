@@ -292,7 +292,7 @@ Plans:
   4. A request to the data API that does not carry a sign-in it can verify is refused, shown by scripted requests from outside and inside the login; every central record belongs to the maker taken from the verified sign-in, so a test with a second identity sees none of Mark's records
   5. A device whose data version is behind the central store's is told to update the app before it can write, and can still read and Export its own copy; a record in a newer shape is never written into an older copy; the update pattern is written down, and this phase's own storage change followed it, tried on a copy in the old shape before it deployed
 
-**Plans:** 14/20 plans executed in 10 waves (replanned 2026-12-13 against the plan review, 16-REVIEW-COVERAGE.md; 16-20 split from 16-10 at the plan check)
+**Plans:** 17/20 plans executed in 10 waves (replanned 2026-12-13 against the plan review, 16-REVIEW-COVERAGE.md; 16-20 split from 16-10 at the plan check)
 
 Plans:
 **Wave 1**
@@ -322,9 +322,9 @@ Plans:
 - [x] 16-17-PLAN.md — Getting your copy's other ends: No connection (D-12), Couldn't finish, Sign in again (D-13), Too old; D-10's Ready; the policy before the copy (D-11)
 
 **Wave 7** *(blocked on Wave 6 completion)*
-- [ ] 16-12-PLAN.md — Tools and its list from 724 to 1099 (D-09); Export from the list while behind
-- [ ] 16-19-PLAN.md — every state of Getting your copy held to its two boards in WebKit and Chrome, the sign-in hop walked
-- [ ] 16-20-PLAN.md — the deploy builds with SPRINKLES_CENTRAL=on and refuses a build without the central client; the switch and the bundle split pinned by hosting tests
+- [x] 16-12-PLAN.md — Tools and its list from 724 to 1099 (D-09); Export from the list while behind
+- [x] 16-19-PLAN.md — every state of Getting your copy held to its two boards in WebKit and Chrome, the sign-in hop walked
+- [x] 16-20-PLAN.md — the deploy builds with SPRINKLES_CENTRAL=on and refuses a build without the central client; the switch and the bundle split pinned by hosting tests
 
 **Wave 8** *(blocked on Wave 7 completion)*
 - [ ] 16-13-PLAN.md — the first-copy walk in WebKit (offline reopen, a real version-10 profile through its own Update, a failed upgrade, two tabs, a second identity); the update pattern written
@@ -384,7 +384,7 @@ Phases execute in numeric order: 13 → 14 → 15 → 16 → 17 → 18. Phase 14
 | 13. The component library | v2.1 | 11/11 | Complete    | 2026-11-30 |
 | 14. The hosted address behind the login | v2.1 | 8/8 | Complete    | 2026-12-03 |
 | 15. Sprinkles opens with no connection | v2.1 | 13/13 | Complete    | 2026-12-07 |
-| 16. The central store and each device's first copy | v2.1 | 14/20 | In Progress | - |
+| 16. The central store and each device's first copy | v2.1 | 17/20 | In Progress | - |
 | 17. Changes travel between the devices | v2.1 | 0/TBD | Not started | - |
 | 18. Leaving a device, and the proof on Mark's devices | v2.1 | 0/TBD | Not started | - |
 

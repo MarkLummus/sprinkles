@@ -73,7 +73,7 @@ The register was authored at plan time (all 20 plans carry a threat model). The 
 | T-16-37 | Information disclosure | the 403 reason word | low | accept | Accepted in 16-07-PLAN; nine fixed words in tests/api-contract.js:33; api.workers.test.js:150 token never echoed. 16-REVIEW.md IN-01 is the same exposure (plans: 16-07) | closed |
 | T-16-38 | Tampering | a build without the central store deployed | medium | mitigate | deploy.mjs:271 SPRINKLES_CENTRAL on; :300-303 DIST FAIL when no asset holds '/api/copy'; deploy.test.mjs:698-722 (plans: 16-20) | closed |
 | T-16-39 | Information disclosure | the switch as an env read | low | mitigate | vite.config.js:13 define is JSON.stringify(SPRINKLES_CENTRAL === 'on'); hosting-repo.test.js:249-257 one reader and the define's form, planted :324-337 (plans: 16-10, 16-20) | closed |
-| T-16-40 | Denial of service | the signin parameter | low | accept | The written reason is wrong in one reachable case: "the app takes the parameter off on its next start" holds only while no copy exists (FirstCopyPanel.jsx:237-241 runs only in the panel). On a joined device ?signin stays, and sw/sw.js:31 with sw/routes.js:32 sends that address to the network, so it fails offline. Confirmed in .planning/state-machines/2026-12-14-audit.md claim 5 (bug-signin-marker-stays-when-joined, minor) (plans: 16-17) | open — below high threshold (non-blocking) |
+| T-16-40 | Denial of service | the signin parameter | low | accept | Fixed by quick 261214-dy4: on a device that has its copy, SigninOff (FirstCopyPanel.jsx), rendered by Shell.jsx, takes the parameter off the router's location by replace, so 'the app takes the parameter off on its next start' holds joined or not; Shell.firstCopy.test.jsx (bug-signin-marker-stays-when-joined) and 16-first-copy-walk.mjs --signin-joined in WebKit and Chrome. Audit claim 5 (plans: 16-17) | closed |
 | T-16-41 | Tampering | a board edited to pass | low | mitigate | 16-copy-conform.mjs makes no file write; `git status --porcelain -- .planning/sketches` empty at audit time; 16-19-SUMMARY (plans: 16-19) | closed |
 | T-16-42 | Tampering | central code leaking into default builds | medium | mitigate | firstCopyContext.js:5-16 imports no central code; hosting-repo.test.js:265-268 main.jsx is FirstCopyPanel.jsx's only importer, planted :346; build counts 0 and 1 in 16-10-SUMMARY (one-time); deploy.mjs:300-303 (plans: 16-10, 16-20) | closed |
 | T-16-43 | Tampering | delayed record seed over a saved record | medium | mitigate | main.jsx:56 records: !__CENTRAL_STORE__; seed.js:46; seed.test.js:215-216 (plans: 16-10) | closed |
@@ -104,7 +104,7 @@ The register was authored at plan time (all 20 plans carry a threat model). The 
 
 ### Open, non-blocking
 
-- **T-16-40 (low).** The plan accepted this on the ground that "the app takes the parameter off on its next start". That holds only while the device has no copy: on a device that has its copy, `?signin` stays on the address and that address does not open offline (`app/src/ui/FirstCopyPanel.jsx:237-241`, `app/sw/routes.js:32`, `app/sw/sw.js:31`). Confirmed by the state machine audit (`.planning/state-machines/2026-12-14-audit.md`, claim 5) and on Mark's List as `bug-signin-marker-stays-when-joined`. It closes when that fix lands or when Mark accepts it with a corrected reason.
+None. T-16-40 closed on 2026-12-14 by quick 261214-dy4.
 
 ### Noted, outside the register
 
@@ -135,6 +135,7 @@ The register was authored at plan time (all 20 plans carry a threat model). The 
 | Audit Date | Threats Total | Closed | Open | Run By |
 |------------|---------------|--------|------|--------|
 | 2026-12-14 | 63 | 62 | 1 (low, below the high threshold) | gsd-security-auditor |
+| 2026-12-14 | 63 | 63 | 0 | quick 261214-dy4 (T-16-40 closed) |
 
 ---
 

@@ -33,3 +33,16 @@ Claude's choice (16-CONTEXT.md, Claude's Discretion: table and key names), as in
 ## Copy additions look
 
 look-p16-copy-additions: answered. Mark closed the row (status done, resolved 2026-12-13T21:11:46.941Z, row version 4) with no note and no change asked, so the boards and their proposed words (No connection, Sign in again, the policy page's Back) stand approved as drawn. Plan 16-15's deploy gate on this row is met.
+
+## Provisioning
+
+Written by plan 16-14, Task 1, on 2026-12-14 (UTC). Task 3 adds its own lines below ("Before the create", "created by plan 16-14", the location choice, the cross-check).
+
+The probe. The orchestrator ran `node app/scripts/cf.mjs d1 list` on 2026-12-14 (UTC) from the main checkout at ff4b7892, because this plan's executor may not read the Keychain. The executor did not run it.
+
+- Exit status: 1.
+- What failed: wrangler authenticated with the Keychain token, then the request for the account's D1 database list was refused with "Authentication error [code: 10000]". No database list was returned.
+- Whether a database named sprinkles already exists: NOT KNOWN from this probe, because no list came back. Task 3 lists again before any create and decides from that list: a database named sprinkles with no "created by plan 16-14" line stops the plan rather than being adopted (review K62).
+- Reading: the token lacks D1 access (assumption A2), so the probe failed and the row `todo-token-d1` is written beside `todo-access-aud`, `check-export-before-copy` and `decide-d1-location`.
+
+Nothing else of the probe's output is recorded: no account id, no address, no log path.

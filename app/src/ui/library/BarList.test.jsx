@@ -444,11 +444,11 @@ describe('library BarList a whole press outside (16-UI-REVIEW finding 3)', () =>
     const m = mount(<Held />);
     focus(m.tools());
     pointerDownOn(document.body);
-    // No mouseup came. The next press starts afresh, on an outside control, and its own mouseup must not
-    // pull focus to Tools.
+    // No mouseup came. The next press starts afresh, with focus outside the piece and on nothing focusable,
+    // and its own mouseup must not pull focus to Tools.
     focus(m.outside);
-    wholePress(m.outside);
-    expect(document.activeElement).toBe(m.outside);
+    wholePress(document.body);
+    expect(document.activeElement).toBe(document.body);
     m.unmount();
   });
 

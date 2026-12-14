@@ -84,3 +84,65 @@ Written by plan 16-15, Task 1, on 2026-12-14T01:35:54Z (read from the clock). `s
 PHASE16 PASS
 
 Counted in that run: the app project 186 files and 6276 tests and the worker project 6 files and 97 tests, all passing (192 files and 6373 tests in all); `WALK PASS` 100, 26 and 10 checks for the Phase 15 walk, `--update` and `--pens` (six "keeps typing across Update" lines); `CONFORM PASS` 124 (the offer) and 1086 (the policy page); `BOARD PASS 122 cells, 22 live` in WebKit and in Chrome over six board specs with six PASS coverage lines each; `ROWS PASS 30 rows` for Phase 15's rows and `ROWS PASS 13 rows` for this phase's; on the switch-on build `CONFORM PASS` 876 (copy, with --selftest), 3806 (copy), 1294 (behind) and 4224 (tools), `FAKE PASS 27 checks`, and `WALK PASS` 50 (default), 34 (--old-profile), 22 (--failed-upgrade), 8 (--two-tabs) and 6 (--second-identity); the inside script holds no document.cookie and no line comment and is the script line of check-api-inside's row byte for byte; the POLICY-03 sweep passed (the register holds "D16 — Settled", PROJECT.md's and .claude/CLAUDE.md's Persistence labels read "settled, D16" and never provisional, and PRODUCT.md's list of what is explicitly undecided has 8 items and no D16). Every result is Playwright WebKit or desktop Chrome on the Mac, a local dev entry standing in for Access, and device-unverified. PHASE16 PASS is the automated gate only, not acceptance: that waits on the end-of-phase rows (see Open at UAT, written after the deploy).
+
+## First deploy
+
+Written by plan 16-15, Task 3, on 2026-12-14T02:23:27Z (read from the clock). The orchestrator announced the deploy in chat (the first build that replaces each device's copy with the central one and seeds the central store, and that no Sprinkles be opened on the iPad, the iPhone or in Safari until check-api-inside was answered) and ran `npm --prefix app run deploy` from the main checkout, clean, on main at commit c202c0ec3f4b5adb45c63f2498167a6cdb70d9d0, from 2026-12-14T02:10:00Z to 2026-12-14T02:11:28Z, exit status 0. Before it, 16-RECORD.md held D16 approval, Export first, Copy additions look and Automated (commit dd147e9f); no file outside .planning/ and .impeccable/ differed between dd147e9f and main's HEAD, so 16-check.sh was not run again; Mark said he had saved nothing since his export ("Nothing saved since") and answered "Deploy now". The plan's executor ran no part of the deploy and no cf.mjs command.
+
+The deploy's lines, in order, quoted as the orchestrator gave them. Two names are left out on purpose, because this repo is public: the account's workers.dev address and the Access login host (they carry the account's subdomain and team name), shown as the bracketed placeholders. Every other line is exact.
+
+```text
+GATE PASS args
+GATE PASS main
+GATE PASS clean
+GATE PASS env-files
+GATE PASS origin
+GATE PASS shell-env
+GATE PASS recorded
+GATE PASS wrangler
+GATE PASS keychain
+GATE PASS tests
+STAGE PASS
+GATE PASS config
+BUILD PASS
+DIST PASS
+PACKAGES PASS
+BUNDLE PASS
+(11 lines) OUTSIDE PASS https://<workers.dev address> 404   [the account's workers.dev address and ten version addresses, each 404]
+GATE PASS alternates
+GATE PASS recheck
+MIGRATE PASS
+OUTSIDE PASS https://sprinkl.es/ 302 -> <the Access login host>
+OUTSIDE PASS https://sprinkl.es/notebook/x 302 -> <the Access login host>
+OUTSIDE PASS https://sprinkl.es/privacy 302 -> <the Access login host>
+OUTSIDE PASS https://sprinkl.es/sw.js 302 -> <the Access login host>
+OUTSIDE PASS https://sprinkl.es/manifest.webmanifest 302 -> <the Access login host>
+OUTSIDE PASS https://sprinkl.es/api/state 302 -> <the Access login host>
+OUTSIDE PASS https://sprinkl.es/api/copy?after=0&limit=1 302 -> <the Access login host>
+OUTSIDE PASS https://sprinkl.es/assets/<the build's script file> 302 -> <the Access login host>
+OUTSIDE PASS http://sprinkl.es/ 301 -> sprinkl.es
+OUTSIDE PASS https://www.sprinkl.es/ 301 -> sprinkl.es
+OUTSIDE PASS http://www.sprinkl.es/ 301 -> sprinkl.es
+(11 lines) OUTSIDE PASS https://<workers.dev address> 404   [again, now including the new version's address]
+DEPLOY PASS
+```
+
+A10 (the remote migration runs unattended): held. MIGRATE PASS came with no prompt.
+
+check-api-inside: the orchestrator wrote it to Mark's List alone at 2026-12-14T02:11:33Z; Mark ran the script in a signed-in Chrome tab and replied in chat "pass. INSIDE PASS 4 checks". So check 1 passed on the hosted site (a request carrying no session was refused), check 2 passed (Access sent this Worker a token it verified: A3), and checks 3 and 4 passed (data version 1, total 39, 39 records). After that pass the orchestrator wrote check-first-copy-mac, check-first-copy-ipad-landscape, check-first-copy-ipad-home-screen, check-first-copy-ipad-portrait, check-first-copy-lan and check-worker-cpu to Mark's List at 2026-12-14T02:21:49Z, word for word from 16-device-checks.md. check-update-needed-lan is not written yet: it waits on Mark's answer to check-first-copy-lan and on the restart as `--serve-lan --ahead`.
+
+The central state, read back by the orchestrator with `node app/scripts/cf.mjs d1 execute DB --remote --json --command ...` at 2026-12-14T02:22:55Z, each exit status 0 (no email selected):
+
+- `SELECT value FROM central_meta WHERE key = 'data_version'` gave the value 1 (central_meta data_version 1).
+- `SELECT count(*) AS makers FROM makers` gave 1: Mark's sign-in from check-api-inside.
+- `SELECT count(*) AS records FROM records` gave 39: the first of the two logical read-backs; the second is owed (see Open at UAT).
+
+## Open at UAT
+
+The phase is accepted only when the end-of-phase rows are answered. PHASE16 PASS (Automated) and DEPLOY PASS (First deploy) are the automated gate and the deploy, not acceptance.
+
+- A3 (Access sends the assertion to this Worker): answered, 2026-12-14, by check-api-inside's second check, which passed (Mark's reply "pass. INSIDE PASS 4 checks").
+- A5 (the Worker's CPU time stays under 10 ms): open. Answered by check-worker-cpu: the highest CPU time the Workers metrics show for sprinkles, never a middle figure, against 10 ms.
+- A1 (a request that writes nothing counts no rows written on D1): open. Answered only by check-worker-cpu's D1 step, the Rows written figure the D1 dashboard shows for the database, expected flat after check-api-inside's first sign-in; recorded as unverified if that figure cannot be read.
+- The logical read-back, kept apart from A1: no record was added by the later joins. Records read 39 with one maker on 2026-12-14T02:22:55Z, before any device joined. Still owed, to run through `node app/scripts/cf.mjs d1 execute DB --remote --json --command ...` once check-first-copy-ipad-landscape (the second copy) is answered: `SELECT count(*) AS records FROM records` and `SELECT seq FROM makers`, expected 39 and 39 (seq has not been read yet). This shows no record was added, which is the logical promise and not D1's write accounting.
+- Rows still open on Mark's List: check-first-copy-mac, check-first-copy-ipad-landscape, check-first-copy-ipad-home-screen, check-first-copy-ipad-portrait, check-first-copy-lan, check-worker-cpu; and check-update-needed-lan once it is written. Provisioning todo rows (todo-access-aud, todo-token-d1) close on the deploy that has now landed.

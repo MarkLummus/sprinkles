@@ -118,7 +118,13 @@ export function FirstCopyProvider({
   joined: joinedAtBoot,
   openedAt,
   client,
-  reload = (url) => window.location.replace(url),
+  // Start's reload sets the address first opened on the page's own history entry, then loads the page
+  // afresh: a replace to the address the page already stands at is only a jump within the page when that
+  // address has a #, and loads nothing (16-REVIEW.md WR-02).
+  reload = (url) => {
+    window.history.replaceState(window.history.state, '', url);
+    window.location.reload();
+  },
   navigate = (url) => window.location.assign(url),
   limit = 200,
   runOptions,

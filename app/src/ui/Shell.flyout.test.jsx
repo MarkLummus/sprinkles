@@ -242,9 +242,10 @@ describe('Tab cycles the bar and the places (I5)', () => {
     const backward = await press(menu(), { key: 'Tab', shiftKey: true });
     expect(backward.defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(kitchen);
-    const search = header().querySelector('a[href="/search"]');
-    search.focus();
-    const middle = await press(search, { key: 'Tab' });
+    // From 1099 down Search stands in Tools' list, so the bar's own middle stop at 1024 is Tools.
+    const tools = header().querySelector('.sc-barlist > button');
+    tools.focus();
+    const middle = await press(tools, { key: 'Tab' });
     expect(middle.defaultPrevented).toBe(false);
   });
 });
@@ -317,7 +318,7 @@ describe('More at phone width holds no Import or Export (PHONE-01; CONTRACT sect
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
 
-  it('at 393 More lists Ingredients, Kitchen, the hairline, Search and no button; at 1024 the header holds Import and Export', async () => {
+  it('at 393 More lists Ingredients, Kitchen, the hairline, Search and no button; at 1100 the header holds Import and Export, and at 1024 the Tools button alone (D-09)', async () => {
     await mountAt(393);
     const details = current.container.querySelector('details.shell__more');
     await click(details.querySelector('summary'));
@@ -329,9 +330,13 @@ describe('More at phone width holds no Import or Export (PHONE-01; CONTRACT sect
     expect(details.querySelectorAll('button')).toHaveLength(0);
     expect(details.textContent).not.toMatch(/Import|Export/);
 
-    await setWidth(1024);
+    await setWidth(1100);
     const tools = [...header().querySelectorAll('.shell__tools button')].map((button) => button.textContent);
     expect(tools).toEqual(['Import', 'Export']);
+
+    await setWidth(1024);
+    const narrow = [...header().querySelectorAll('.shell__tools button')].map((button) => button.textContent);
+    expect(narrow).toEqual(['Tools']);
   });
 
   it("an error panel opened at 1024 and still showing at 393 closes with focus on More's summary (the kept narrow path)", async () => {
@@ -422,14 +427,25 @@ describe('The Import error panel (sketch 011 decision 52 B; Mark 2026-10-05)', (
     }
   });
 
-  it('Close removes the panel and returns focus to the header Import button when focus was on Close (1024)', async () => {
-    await mountAt(1024);
+  it('Close removes the panel and returns focus to the header Import button when focus was on Close (1100)', async () => {
+    await mountAt(1100);
     await chooseFile('not json');
     panelClose().focus();
     await click(panelClose());
     expect(panel()).toBeNull();
     const importButton = [...header().querySelectorAll('button')].find((button) => button.textContent === 'Import');
     expect(document.activeElement).toBe(importButton);
+  });
+
+  it('Close removes the panel and returns focus to the Tools button when focus was on Close (1024; D-09, review K57, N8)', async () => {
+    await mountAt(1024);
+    await chooseFile('not json');
+    panelClose().focus();
+    await click(panelClose());
+    expect(panel()).toBeNull();
+    const tools = header().querySelector('.sc-barlist > button');
+    expect(tools.textContent).toBe('Tools');
+    expect(document.activeElement).toBe(tools);
   });
 
   it("Close returns focus to More's summary below 724 when focus was on Close (393)", async () => {

@@ -2,7 +2,7 @@ import { createContext, Fragment, useCallback, useEffect, useRef, useState } fro
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { repository } from '../store/repository.js';
 import { exportStore, importStore } from '../store/transfer.js';
-import { useBelow724, useBelowRail } from './useBelowDesktop.js';
+import { useBelow724, useBelow1100, useBelowRail } from './useBelowDesktop.js';
 import { Button } from './Button.jsx';
 import { useCatalog } from './CatalogContext.jsx';
 import { draftMatchesCreate, draftMatchesEdit, newestDraft } from '../domain/draft.js';
@@ -11,6 +11,7 @@ import { NEW_RECIPE_PATH } from './notebookPaths.js';
 import { PAGE_LOAD_ERROR } from './RecipePage.jsx';
 import { PageNotice, PageNoticeContext, usePageNotice } from './PageNotice.jsx';
 import { BarButton } from './library/BarButton.jsx';
+import { BarList } from './library/BarList.jsx';
 import { BarStatusItem } from './library/BarStatusItem.jsx';
 import { useNewBuild } from './useNewBuild.js';
 import { useFirstCopy } from './firstCopyContext.js';
@@ -291,11 +292,19 @@ export function Shell() {
 
   const belowRail = useBelowRail();
   const below724 = useBelow724();
+  const below1100 = useBelow1100();
   // The new-build offer (D-05 to D-08). Decided here, not by CSS (D-16): below 724 there is no Update
   // and nothing is announced; a new build starts on the next open (D-08).
   const { offered, busy, refused, take } = useNewBuild();
   const showUpdate = !below724 && offered;
   const flyout = belowRail && !below724;
+  // Phase 16 (D-09, sketch 021 "Option C"): from 1099 down to 724 Search, Import and Export stand in one
+  // Tools button's list; from 1100 up Tools is not in the markup and the three stand as before; below 724
+  // the bar has no tools at all (sketch 020 D-16: More holds Search, and the phone leaves Import and Export
+  // to the desk and the iPad, PHONE-01). Decided here, not by CSS: a rule scoped to a width range would
+  // have to stand in a media block shell.test.js holds to .place rules.
+  const barTools = !below724;
+  const showTools = barTools && below1100;
   // Phase 16 (SYNC-01, D-11, D-14): a device in a build with the central store that has never taken its
   // copy has nothing to go to, search, import, export or report on. The bar holds the wordmark only (and
   // Update when a build waits), and the page's place holds the provider's Panel, on every address but
@@ -324,12 +333,34 @@ export function Shell() {
   const headRef = useRef(null);
   const navRef = useRef(null);
   const menuRef = useRef(null);
+  // The Tools list's open state is held here; BarList is controlled. toolsRef is BarList's ref to its Tools
+  // button, where focus goes when the list or the Import error panel closes (review N8).
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const toolsRef = useRef(null);
+  // The list is open only while Tools is in the bar and neither the Places fly-out nor the Import error
+  // panel is: the three are never open together, so their capture-phase Escape listeners on document never
+  // stand at once (a second listener on the same node is not stopped by stopPropagation, so one Escape
+  // would close both; review round 2 Q6). Opening any of the others resets toolsOpen below, so the list
+  // does not come back when the other one closes.
+  const listOpen = showTools && toolsOpen && !open && importErrors.length === 0;
 
   useEffect(() => {
     setMoreOpen(false);
     setPlacesOpen(false);
+    setToolsOpen(false);
     setImportErrors([]);
   }, [pathname]);
+
+  // Crossing 1100 or 724 takes Tools out of the bar (or puts it back): the list is closed, and stays
+  // closed when Tools returns. The render already hides it; this resets the held state.
+  useEffect(() => {
+    if (!showTools) setToolsOpen(false);
+  }, [showTools]);
+
+  // The fly-out opening, or the Import error panel opening, closes the list.
+  useEffect(() => {
+    if (open || importErrors.length > 0) setToolsOpen(false);
+  }, [open, importErrors.length]);
 
   function readCreationState() {
     creationReadRef.current += 1;
@@ -414,10 +445,26 @@ export function Shell() {
   // back to the opener, the header's Import. Below 724 that control is not
   // drawn (More holds no Import, PHONE-01), yet a panel opened from 724 up can
   // still be showing after the window narrows, so focus goes to More's summary.
+  // From 1099 down to 724 the opener is the Tools button (BarList's ref to it, review N8).
   function closeImportErrors() {
     const focusWasInside = importErrorsRef.current?.contains(document.activeElement);
     setImportErrors([]);
-    if (focusWasInside) (below724 ? moreSummaryRef : importRef).current?.focus();
+    if (focusWasInside) (below724 ? moreSummaryRef : below1100 ? toolsRef : importRef).current?.focus();
+  }
+
+  // The Tools list's own open and close. Opening it closes the Import error panel and the Places fly-out,
+  // so the three are never open together. The fly-out's return of focus to Places (closePlaces) is left out:
+  // focus goes to Tools, where the list is, and so does the focus of a panel that held it (a tap on a button
+  // does not always focus it on WebKit, so it is set here rather than left to the tap). Closing the list
+  // asks nothing of the others.
+  function changeToolsOpen(next) {
+    if (next) {
+      const focusWasInside = importErrorsRef.current?.contains(document.activeElement);
+      setImportErrors([]);
+      setPlacesOpen(false);
+      if (focusWasInside || open) toolsRef.current?.focus();
+    }
+    setToolsOpen(next);
   }
 
   // Escape closes the panel and stops there. The listener exists only while
@@ -434,7 +481,7 @@ export function Shell() {
     }
     document.addEventListener('keydown', handleKeyDown, true);
     return () => document.removeEventListener('keydown', handleKeyDown, true);
-  }, [importErrorsShowing, open, below724]);
+  }, [importErrorsShowing, open, below724, below1100]);
 
   // More's open state follows the details' own toggle. Opening More also closes
   // the Import error panel (sketch 011 decision 52, Mark 2026-10-05), because at
@@ -692,7 +739,26 @@ export function Shell() {
               {busy ? 'Updating' : 'Update'}
             </BarButton>
           )}
-          {!noCopy && (
+          {/* Phase 16 (D-09, sketch 021 tools-from-724-to-1099.html): from 1099 down to 724 the library's Bar
+              list stands last in the tools, in place of Search, Import and Export, which stand only in its
+              list; from 1100 up Tools is not in the markup and the three stand as before; below 724 the bar
+              has no tools. Import runs the bar's own chooseImportFile inside the same tap (BarList calls the
+              row's onPress inside its click), so every guard holds and WebKit opens the picker. */}
+          {!noCopy && showTools && (
+            <BarList
+              ref={toolsRef}
+              icon="tools"
+              label="Tools"
+              open={listOpen}
+              onOpenChange={changeToolsOpen}
+              rows={[
+                { icon: 'search', words: 'Search', to: '/search', current: pathname === '/search' || pathname.startsWith('/search/') },
+                { icon: 'import', words: 'Import', onPress: chooseImportFile },
+                { icon: 'export', words: 'Export', onPress: handleExport },
+              ]}
+            />
+          )}
+          {!noCopy && barTools && !below1100 && (
             <>
               <NavLink to="/search" className="shell__place" tabIndex={0}>
                 <SearchIcon />

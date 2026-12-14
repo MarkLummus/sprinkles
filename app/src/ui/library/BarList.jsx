@@ -25,8 +25,10 @@
 //   document in the capture phase and stops the event there, as the Places fly-out's does (Shell.jsx), so
 //   RecipePage's bubble-phase pen listener never sees it and an untouched pen stays open (review K14).
 //   With focus elsewhere it does nothing. Both listeners stand only while the list is open.
-// - Choosing Search closes it; choosing Import or Export closes it before onPress runs and leaves focus on
-//   Tools. No arrow keys.
+// - Choosing Search where you are (its row is `current`) closes it and puts focus on Tools: the page does not
+//   change, so there is no arrival to keep, and the row leaving the markup would drop focus on the body
+//   (audit probe 37). From another page choosing Search closes it, and focus is the Search page's own
+//   arrival. Choosing Import or Export closes it before onPress runs and leaves focus on Tools. No arrow keys.
 //
 // Every link and button carries a literal tabIndex={0} after any spread: WebKit without Safari's
 // tab-to-highlight preference (every browser on the iPad) Tabs only into controls that carry an explicit
@@ -171,7 +173,10 @@ export function BarList({ ref, icon, label, rows, open, onOpenChange, className,
                   aria-current={row.current ? 'page' : undefined}
                   data-state={row.state}
                   className="sc-ring sc-baritem"
-                  onClick={() => onOpenChange(false)}
+                  onClick={() => {
+                    onOpenChange(false);
+                    if (row.current) focusTools();
+                  }}
                   tabIndex={0}
                 >
                   <RowIcon name={row.icon} />

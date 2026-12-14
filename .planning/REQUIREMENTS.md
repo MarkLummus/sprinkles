@@ -29,7 +29,7 @@ Requirement authority is `product-requirements/04-requirements.md` (TRUST-01, UX
 ### Central store
 
 - [ ] **STORE-01**: Recipes, versions and batches (each batch with its as-made record and its tasting) saved on one device are held in the central store in Mark's Cloudflare account.
-- [ ] **STORE-02**: The central store starts once from the seed. Three empty devices joining in any order end with one copy of every seeded record.
+- [x] **STORE-02**: The central store starts once from the seed. Three empty devices joining in any order end with one copy of every seeded record.
 - [x] **STORE-03**: (Mark, 2026-11-29) Sync never removes a record on its own: a record missing on one side is never read as deleted, and nothing a device sends or fails to send deletes a record by accident. This does not rule out a delete the maker asks for; when the app gains one, it travels as its own record.
 - [ ] **STORE-04**: (Mark, 2026-11-29) The data has its own version, separate from the app build. It changes only when the shape of a record changes, so a build that changes only the screens leaves it alone and a device on an older build keeps syncing. A device whose data version is behind the central store's is refused with an "update the app" message before it can write, but can still read and Export its own copy, and a record in a newer shape is never written into an older local copy.
 - [ ] **STORE-05**: A full day of normal use stays inside the Cloudflare free limits, shown by a measured count of requests and rows per sync.
@@ -38,7 +38,7 @@ Requirement authority is `product-requirements/04-requirements.md` (TRUST-01, UX
 ### Sync
 
 - [ ] **SYNC-01**: On first sign-in a device gets the central copy, with a visible "Getting your copy" state and a clear end that says it is ready to use without a connection.
-- [ ] **SYNC-02**: (Mark, 2026-11-29) First sign-in on a device replaces whatever is on that device with the central copy, and never merges.
+- [x] **SYNC-02**: (Mark, 2026-11-29) First sign-in on a device replaces whatever is on that device with the central copy, and never merges.
 - [ ] **SYNC-03**: Every save works with no connection and is sent later. A failed or repeated send loses nothing and duplicates nothing.
 - [ ] **SYNC-04**: A change saved on one device shows on another the next time that device syncs: on opening the app, on coming back online, on returning to the app, after a save, and on "Send now".
 - [ ] **SYNC-05**: The maker can always see the sync state in the app chrome: up to date, changes waiting (with a count), sending, offline, or needs attention. It is said in words, announced to a screen reader, and never appears on the printed Sheet.
@@ -124,13 +124,13 @@ Filled in 2026-11-29 when the roadmap was created, and revised the same day when
 | SIGN-05 | Phase 18 | Pending |
 | SIGN-06 | Phase 18 | Pending |
 | STORE-01 | Phase 17 | Pending |
-| STORE-02 | Phase 16 | Pending |
+| STORE-02 | Phase 16 | Complete |
 | STORE-03 | Phase 16 | Complete |
 | STORE-04 | Phase 16 | Pending |
 | STORE-05 | Phase 18 | Pending |
 | STORE-06 | Phase 16 | Pending |
 | SYNC-01 | Phase 16 | Pending |
-| SYNC-02 | Phase 16 | Pending |
+| SYNC-02 | Phase 16 | Complete |
 | SYNC-03 | Phase 17 | Pending |
 | SYNC-04 | Phase 17 | Pending |
 | SYNC-05 | Phase 17 | Pending |

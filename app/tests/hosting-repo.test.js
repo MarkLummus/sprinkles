@@ -45,6 +45,9 @@ const EXPECTED_CONFIG = {
     ACCESS_TEAM_DOMAIN: 'mark-fc5.cloudflareaccess.com',
     ACCESS_AUD: '80383c3a65ff02237e2d559a70914b331e2230ae6def63197f8f7d8ce2174f46',
   },
+  // Workers Logs are on by Mark's decision of 2026-12-14 (debug session worker-cpu-over-10ms); the policy
+  // page's mention of the log is a separate follow-up change.
+  observability: { enabled: true, head_sampling_rate: 1 },
 };
 
 // The committed Worker configuration holds exactly the approved keys and values (D-08): the two vars
@@ -223,6 +226,10 @@ describe('the hosting config (HOST-01, HOST-04)', () => {
   it('binds D1 as DB with migrations in worker/migrations', () => {
     expect(config.d1_databases).toHaveLength(1);
     expect(config.d1_databases[0]).toMatchObject({ binding: 'DB', migrations_dir: 'worker/migrations' });
+  });
+
+  it('turns on Workers Logs: observability is enabled with every request sampled', () => {
+    expect(config.observability).toEqual({ enabled: true, head_sampling_rate: 1 });
   });
 });
 

@@ -13,5 +13,6 @@
   "vars": {
     "ACCESS_TEAM_DOMAIN": "mark-fc5.cloudflareaccess.com",
     "ACCESS_AUD": "80383c3a65ff02237e2d559a70914b331e2230ae6def63197f8f7d8ce2174f46"
-  }
+  },
+  "observability": { "enabled": true, "head_sampling_rate": 1 }
 }

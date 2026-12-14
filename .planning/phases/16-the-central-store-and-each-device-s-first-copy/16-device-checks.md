@@ -271,7 +271,11 @@ Expect: the ring leaves the list, and the list closes.
 Expect: the list closes and Tools has the ring.
 7. Press Space, then tap the page outside the list.
 Expect: the list closes.
-Pass: reply Done and name any step where the ring went somewhere else or the list stayed open.
+8. Tap Tools, then tap Import.
+Expect: the iPad's file picker opens. Cancel it.
+9. Tap Places, then tap Tools.
+Expect: the Places list closes and the Tools list opens.
+Pass: reply Done and name any step where the ring went somewhere else, the list stayed open or the picker did not open.
 ```
 
 ## 11. check-first-copy-lan

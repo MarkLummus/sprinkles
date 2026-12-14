@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v2.1
 milestone_name: Central storage and hosting on Cloudflare
-current_phase: 16
-current_phase_name: The central store and each device's first copy
-status: executing
-stopped_at: Phase 16 context gathered
-last_updated: "2026-12-13T22:59:28.119Z"
+current_phase: 17
+current_phase_name: Changes travel between the devices
+status: planning
+stopped_at: Phase 16 complete, ready to plan Phase 17
+last_updated: "2026-12-14T03:29:23.877Z"
 last_activity: 2026-12-13
-last_activity_desc: Phase 16 execution started
-state_head: 14a1eb53a37c65b543f855f77d7bb857db120ba1
+last_activity_desc: Phase 16 complete, transitioned to Phase 17
+state_head: dcb5f04e855620675a08cc89fb213ebcb63a338b
 progress:
   total_phases: 7
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 58
-  completed_plans: 43
-  percent: 43
+  completed_plans: 58
+  percent: 57
 ---
 
 # Project State
@@ -25,23 +25,23 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-08)
 
 **Core value:** Make something you like, understand how it turned out, and know what to keep or change next time.
-**Current focus:** Phase 16 — The central store and each device's first copy
+**Current focus:** Phase 17 — Changes travel between the devices
 
 ## Current Position
 
-Phase: 16 (The central store and each device's first copy) — EXECUTING
-Plan: 1 of 20
-Status: Executing Phase 16
-Last activity: 2026-12-13 — Phase 16 execution started
+Phase: 17 — Changes travel between the devices
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-13 — Phase 16 complete, transitioned to Phase 17
 
-Progress: [████░░░░░░] 43% (3 of 7 v2.1 phases)
+Progress: [██████░░░░] 57% (3 of 7 v2.1 phases)
 
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 157
+- Total plans completed: 177
 - Average duration: —
 - Total execution time: —
 
@@ -65,6 +65,7 @@ Progress: [████░░░░░░] 43% (3 of 7 v2.1 phases)
 | 14 | 8 | - | - |
 | 14.1 | 6 | - | - |
 | 15 | 13 | - | - |
+| 16 | 20 | - | - |
 
 **Recent Trend:**
 
@@ -362,9 +363,9 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-13T03:14:01.079Z
-Stopped at: Phase 16 context gathered
-Resume file: .planning/phases/16-the-central-store-and-each-device-s-first-copy/16-CONTEXT.md
+Last session: 2026-12-14T03:29:35.000Z
+Stopped at: Phase 16 complete, ready to plan Phase 17
+Resume file: None
 
 ## Operator Next Steps
 

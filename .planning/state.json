@@ -21,7 +21,7 @@
     {
       "number": "16",
       "name": "The central store and each device's first copy",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "17",
@@ -36,8 +36,8 @@
   ],
   "next": {
     "command": "/gsd-progress --next",
-    "label": "Advance to the next step",
-    "reason": "Phase 5 of 7 · 43% · executing"
+    "label": "Advance to the next step (plan phase 17)",
+    "reason": "Phase 6 of 7 — needs a plan"
   },
-  "updated_at": "2026-12-13T22:42:42.500Z"
+  "updated_at": "2026-12-14T03:29:23.895Z"
 }

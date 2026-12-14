@@ -5,12 +5,13 @@
 // central store (tests/fake-central.js), so no test makes a network call. The words are the boards':
 // getting-your-copy.html (approved) and getting-your-copy-additions.html (approved as drawn, record
 // "Copy additions look").
+// 261214-dy4: a device that has its copy takes the signin marker off its address too (audit claim 5).
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { StrictMode, act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
-import { Link, MemoryRouter, Routes, Route, useLocation } from 'react-router';
+import { Link, MemoryRouter, Routes, Route, useLocation, useNavigationType } from 'react-router';
 
 vi.mock('../store/repository.js', async (importOriginal) => {
   const actual = await importOriginal();
@@ -129,6 +130,7 @@ async function mountShell({
   const where = { current: null };
   function Where() {
     where.current = useLocation();
+    where.type = useNavigationType();
     return null;
   }
   await act(async () => {
@@ -610,6 +612,81 @@ describe('Sign in again: the sign-in ran out before the first copy finished (D-1
     await reached(back.container, 'Ready');
     await press(back.container, 'Start');
     expect(back.reload).toHaveBeenCalledWith('/notebook');
+  });
+});
+
+describe('a device that has its copy, opened at an address carrying the signin marker (bug-signin-marker-stays-when-joined, audit claim 5)', () => {
+  const addressOf = (where) => where.current.pathname + where.current.search + where.current.hash;
+  // Waits for the marker to go, and lets a device that keeps it fail at the address check, not at a timeout.
+  const markerGone = (where) => settled(() => !where.current.search.includes('signin'), { turns: 40 }).catch(() => {});
+
+  it('opened at /?signin: the router goes to / (replace), no panel stands and no request is made', async () => {
+    const repository = await emptyDevice();
+    const central = fakeCentral();
+    const { container, where } = await mountShell({
+      repository,
+      transport: central,
+      joined: true,
+      entry: '/?signin',
+      openedAt: '/?signin',
+    });
+    await markerGone(where);
+    expect(addressOf(where)).toBe('/');
+    expect(where.type).toBe('REPLACE');
+    expect(container.textContent).toContain('Home page');
+    expect(container.querySelector('.sc-panel')).toBeNull();
+    expect(central.requests).toEqual([]);
+  });
+
+  it('opened at /notebook?tab=1&signin#top: only the parameter comes off', async () => {
+    const repository = await emptyDevice();
+    const central = fakeCentral();
+    const { container, where } = await mountShell({
+      repository,
+      transport: central,
+      joined: true,
+      entry: '/notebook?tab=1&signin#top',
+      openedAt: '/notebook?tab=1&signin#top',
+    });
+    await markerGone(where);
+    expect(addressOf(where)).toBe('/notebook?tab=1#top');
+    expect(where.type).toBe('REPLACE');
+    expect(container.textContent).toContain('Notebook page');
+    expect(central.requests).toEqual([]);
+  });
+
+  it('opened at /notebook?signin=1&tab=1: a marker with a value counts too', async () => {
+    const repository = await emptyDevice();
+    const central = fakeCentral();
+    const { where } = await mountShell({
+      repository,
+      transport: central,
+      joined: true,
+      entry: '/notebook?signin=1&tab=1',
+      openedAt: '/notebook?signin=1&tab=1',
+    });
+    await markerGone(where);
+    expect(addressOf(where)).toBe('/notebook?tab=1');
+    expect(where.type).toBe('REPLACE');
+    expect(central.requests).toEqual([]);
+  });
+
+  it('opened at /notebook?tab=1#top with no marker: the address is left alone', async () => {
+    const repository = await emptyDevice();
+    const central = fakeCentral();
+    const { where } = await mountShell({
+      repository,
+      transport: central,
+      joined: true,
+      entry: '/notebook?tab=1#top',
+      openedAt: '/notebook?tab=1#top',
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(addressOf(where)).toBe('/notebook?tab=1#top');
+    expect(where.type).toBe('POP');
+    expect(central.requests).toEqual([]);
   });
 });
 

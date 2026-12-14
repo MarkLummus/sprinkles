@@ -12,7 +12,7 @@
 // Phase 15 walk's folder is os.tmpdir()/sprinkles-15, so set TMPDIR to a folder of your own):
 //   PROBE_DIST=<scratch build> WRANGLER=<wrangler 4.169.0> \
 //     node .planning/phases/16-the-central-store-and-each-device-s-first-copy/16-first-copy-walk.mjs \
-//       [--old-profile | --failed-upgrade | --two-tabs | --second-identity | --serve-lan [--ahead]] [--engine=webkit|chrome]
+//       [--old-profile | --failed-upgrade | --two-tabs | --second-identity | --signin-joined | --serve-lan [--ahead]] [--engine=webkit|chrome]
 //
 // Modes (each ends with its own WALK PASS <n> checks, else WALK FAIL <m> lines; exit 0 or 1 to match):
 //   (none)             an empty device gets its copy, reaches Ready with the offline sentence, and with the
@@ -27,6 +27,9 @@
 //   --two-tabs         two fresh tabs at once, /api/copy held until both show Getting your copy
 //   --second-identity  a second maker's device gets its own seed copy; the local D1 is read after the server
 //                      is stopped
+//   --signin-joined    a device that has its copy, opened at an address carrying the signin parameter, stands
+//                      at the address without it, by replace, through a reload; with the server stopped that
+//                      address opens from the worker (audit claim 5, quick 261214-dy4)
 //   --serve-lan        no walk: serves PROBE_DIST through the dev entry on the Mac's private LAN address at
 //                      the one fixed port LAN_PORT (plan 16-15; the iPad rows check-first-copy-lan and
 //                      check-update-needed-lan meet it), prints one line `LAN http://<address>:<port>/`, and
@@ -78,7 +81,7 @@ const REFERENCE_STORES = ['library', 'machines', 'styles', 'scales', 'problems']
 const PROFILE_STORES = [...RECORD_STORES, 'drafts', ...REFERENCE_STORES];
 
 const argv = process.argv.slice(2);
-const MODE = ['--old-profile', '--failed-upgrade', '--two-tabs', '--second-identity', '--serve-lan'].find((flag) => argv.includes(flag)) ?? 'default';
+const MODE = ['--old-profile', '--failed-upgrade', '--two-tabs', '--second-identity', '--signin-joined', '--serve-lan'].find((flag) => argv.includes(flag)) ?? 'default';
 const AHEAD = argv.includes('--ahead');
 const LAN_PORT = 8391; // the one port --serve-lan serves at, so the iPad keeps its origin between the two LAN rows
 const ONLY = argv.find((a) => a.startsWith('--engine='))?.slice('--engine='.length);
@@ -263,6 +266,98 @@ async function defaultEngine(engine, launcher, launchOptions) {
         fail(tag(`offline route ${route} did not open: ${error.message.split('\n')[0]}`));
       }
     }
+    await context.close();
+  } catch (error) {
+    fail(tag(`walk threw: ${error.stack ?? error.message}`));
+  } finally {
+    await browser.close().catch(() => {});
+    if (server) await server.stop().catch((error) => fail(tag(error.message)));
+  }
+}
+
+// ---- --signin-joined: a device that has its copy, opened at a signin address -----------------------------
+
+async function signinJoinedEngine(engine, launcher, launchOptions) {
+  const tag = (line) => `${engine} ${line}`;
+  const port = await freePort();
+  const base = `http://127.0.0.1:${port}`;
+  let server = await startServer(`${engine}-signin`, DIST, port, { dev: true });
+  const browser = await launcher.launch(launchOptions);
+  try {
+    const context = await browser.newContext({ viewport: VIEWPORT });
+    // Replace keeps history.length and a push adds one, so each document's starting length shows how the
+    // marker came off.
+    await context.addInitScript(() => {
+      window.__walkLength = history.length;
+    });
+    const page = await context.newPage();
+    let joined = false;
+    let copies = 0;
+    let panelSeen = false;
+    page.on('request', (request) => {
+      if (joined && new URL(request.url()).pathname === '/api/copy') copies += 1;
+    });
+
+    // The join: an empty device gets its copy and presses Start.
+    await page.goto(`${base}/notebook`, { waitUntil: 'load', timeout: 20000 });
+    await h1(page, 'Ready', 60000);
+    await Promise.all([page.waitForEvent('load', { timeout: 60000 }), page.getByRole('button', { name: 'Start', exact: true }).click()]);
+    await page.waitForSelector('.shell', { timeout: 20000 });
+    check(new URL(page.url()).pathname === '/notebook', tag('joined: Start lands on /notebook'), page.url());
+    joined = true;
+
+    // The worker controls the page before the server stops (one reload is allowed to take control).
+    if (!(await page.evaluate(() => Boolean(navigator.serviceWorker.controller)))) {
+      await within(30000, page.evaluate(() => navigator.serviceWorker.ready.then(() => true)), 'the worker becoming ready');
+      await page.reload({ waitUntil: 'load' });
+    }
+    await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 15000 });
+    await page.waitForSelector('.shell', { timeout: 20000 });
+
+    const standsAt = async (target) => {
+      await page.goto(base + target, { waitUntil: 'load', timeout: 10000 });
+      await page.waitForSelector('.shell', { timeout: 10000 });
+      for (let i = 0; i < 40; i += 1) {
+        if (!(await page.evaluate(() => location.search.includes('signin')))) break;
+        await page.waitForTimeout(150);
+      }
+      const result = await page.evaluate(() => ({
+        address: location.pathname + location.search + location.hash,
+        length: history.length,
+        start: window.__walkLength,
+        panel: document.querySelector('.sc-panel') !== null,
+      }));
+      if (result.panel) panelSeen = true;
+      return result;
+    };
+    const addressNow = () => page.evaluate(() => location.pathname + location.search + location.hash);
+
+    const tab = await standsAt('/notebook?tab=1&signin#top');
+    check(tab.address === '/notebook?tab=1#top' && tab.length === tab.start, tag('joined device opened at /notebook?tab=1&signin#top stands at /notebook?tab=1#top, by replace'), JSON.stringify(tab));
+
+    await page.reload({ waitUntil: 'load', timeout: 10000 });
+    await page.waitForSelector('.shell', { timeout: 10000 });
+    const kept = await addressNow();
+    check(kept === '/notebook?tab=1#top', tag('and keeps /notebook?tab=1#top through a reload'), kept);
+
+    const home = await standsAt('/?signin');
+    check(home.address === '/' && home.length === home.start, tag('joined device opened at /?signin stands at /, by replace'), JSON.stringify(home));
+
+    // On the build from before the fix the page still stands at /?signin, which the worker leaves to the
+    // network by design, so the reload fails with the server stopped. That is what the audit saw.
+    await server.stop();
+    server = null;
+    const offline = tag('with the server stopped, the reload opens / from the worker');
+    try {
+      await page.reload({ waitUntil: 'load', timeout: 10000 });
+      await page.waitForSelector('.shell', { timeout: 10000 });
+      const now = await page.evaluate(() => ({ pathname: location.pathname, search: location.search }));
+      check(now.pathname === '/' && now.search === '', offline, JSON.stringify(now));
+    } catch (error) {
+      fail(`${offline}: ${error.message.split('\n')[0]}`);
+    }
+
+    check(copies === 0 && !panelSeen, tag('no first-copy panel showed and no /api/copy request was made after Start'), `copies ${copies}, panelSeen ${panelSeen}`);
     await context.close();
   } catch (error) {
     fail(tag(`walk threw: ${error.stack ?? error.message}`));
@@ -645,6 +740,7 @@ try {
     else if (MODE === '--failed-upgrade') await failedUpgradeEngine(engine, launcher, options, oldDist);
     else if (MODE === '--two-tabs') await twoTabsEngine(engine, launcher, options);
     else if (MODE === '--second-identity') await secondIdentityEngine(engine, launcher, options);
+    else if (MODE === '--signin-joined') await signinJoinedEngine(engine, launcher, options);
     else await defaultEngine(engine, launcher, options);
   }
 } catch (error) {

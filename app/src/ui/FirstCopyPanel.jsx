@@ -53,7 +53,8 @@ const RETRYABLE = ['stopped', 'noConnection', 'signedOut'];
 // D-13: the address a device comes back to after signing in again carries a signin parameter, so the service
 // worker (sw/routes.js, isSignInReturn) leaves that one navigation to the network, where Access answers it.
 // The app takes the parameter off as soon as it starts: the provider leaves it out of openedAt, and the panel
-// takes it off the router's own location (review round 2 A47, A48).
+// takes it off the router's own location (review round 2 A47, A48); on a device that has its copy, where no
+// panel stands, SigninOff does (audit claim 5).
 function dropSignin(search) {
   const kept = search
     .replace(/^\?/, '')
@@ -85,6 +86,19 @@ function withSignin(address) {
   const { path, search, hash } = partsOf(address);
   const kept = dropSignin(search);
   return `${path}${kept === '' ? '?signin' : `${kept}&signin`}${hash}`;
+}
+
+// A device that has its copy shows no panel, so the panel's effect never runs there. This takes the signin
+// parameter off the router's own location on that device, by replace, keeping the path, the rest of the
+// search and the hash. The Shell renders it from the context (bug-signin-marker-stays-when-joined, audit claim 5).
+function SigninOff() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const search = dropSignin(location.search);
+  useEffect(() => {
+    if (search !== location.search) navigate(location.pathname + search + location.hash, { replace: true });
+  }, [search, location.search, location.pathname, location.hash, navigate]);
+  return null;
 }
 
 const IDLE = { phase: 'idle', received: null, total: null, end: null };
@@ -188,6 +202,7 @@ export function FirstCopyProvider({
       setPanelAddress,
       reload,
       Panel: FirstCopyPanel,
+      SigninOff,
     }),
     [joined, opened, panelAddress, spoken, run, start, retry, signIn, signingIn, reload],
   );

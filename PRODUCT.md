@@ -10,7 +10,7 @@ web
 
 ## Stack
 
-React with JSX, bundled by Vite, as recorded in `CLAUDE.md`. Provisional through GSD Phase 1 and ratified on real code afterwards; TypeScript is not adopted. Domain math (balance figures, freezing behaviour, advisories) lives in framework-free modules. Persistence in milestone 1 is a provisional local store behind a repository seam; the storage and synchronization architecture is an open decision (D16).
+React with JSX, bundled by Vite, as recorded in `CLAUDE.md`. Provisional through GSD Phase 1 and ratified on real code afterwards; TypeScript is not adopted. Domain math (balance figures, freezing behaviour, advisories) lives in framework-free modules. Persistence is settled (D16): each device keeps a full copy behind a repository seam, and one central copy per signed-in maker is held in Mark's Cloudflare account.
 
 ## Users
 
@@ -116,7 +116,7 @@ This section is the product brief for phone jobs. Surface briefs point here and 
 **Explicitly undecided (do not settle in design work):**
 
 - Labels for stars/ratings, Optimize, and Scale; whether an overall rating control exists (D12). D17 settles Base and Adaptation terminology.
-- Storage and synchronization architecture (D16).
+- What happens when two devices change the same thing while offline (keep both and say so, or the latest save wins); Mark decides after research.
 - Ingredient seed dataset (three candidates disagree on coefficients); chosen in GSD Phase 1 planning.
 - Accessibility standard: WCAG 2.2 AA is proposed and not yet confirmed as the product standard. GSD requirement UX1-01 tests text contrast at AA for milestone 1.
 - Supported equipment families beyond the working case.

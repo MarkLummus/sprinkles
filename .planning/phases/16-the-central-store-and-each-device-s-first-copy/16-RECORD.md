@@ -46,3 +46,9 @@ The probe. The orchestrator ran `node app/scripts/cf.mjs d1 list` on 2026-12-14 
 - Reading: the token lacks D1 access (assumption A2), so the probe failed and the row `todo-token-d1` is written beside `todo-access-aud`, `check-export-before-copy` and `decide-d1-location`.
 
 Nothing else of the probe's output is recorded: no account id, no address, no log path.
+
+Before the create: the orchestrator ran `node app/scripts/cf.mjs d1 list` again from the main checkout on 2026-12-14 (UTC), after Mark's token change (todo-token-d1, done). Exit status: 0. No database named sprinkles exists, so the create may run, and the create needed the token change (assumption A2 held). The executor did not run it. Location choice (decide-d1-location): no-hint, so the create runs with no flag. Nothing else of the output is recorded: no account id, and no other database's name or id.
+
+## Export first
+
+Recorded 2026-12-14T00:58:32Z (read from the clock). Mark's answer on check-export-before-copy: exported. The place he named: Safari on the Mac. Asked whether any place that holds recipes did not show Export or was left unexported, he answered: none. He named no place he could not export.

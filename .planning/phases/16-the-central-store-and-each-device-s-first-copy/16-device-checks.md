@@ -60,20 +60,19 @@ Pass: the note holds the 64-character tag.
 - phase: `16`
 - title: Every copy of your recipes exported before the central copy replaces it
 - where.label: Every place Sprinkles opens: Safari and the Home Screen app on the iPad, Safari on the Mac, the iPhone
-- source: Plan 16-14, Task 1, review K63, K64, K65 and round 2 A39. The file name is from app/src/ui/Shell.jsx:506. Where Export stands is from app/src/ui/Shell.jsx:306 and :307 with app/src/ui/useBelowDesktop.js:39 and :60: the bar reads the window's width, not its orientation. Read from code, not run on an iPhone.
+- source: Plan 16-14, Task 1, review K63, K64, K65 and round 2 A39. Read from the build live before this phase (commit 20e6f959): the file name is app/src/ui/Shell.jsx:430, and 724 is shell.css:1157 (the window's width, not its orientation). Read from code, not run on an iPhone.
 
 detail:
 
 ```text
-Set-up: each place Sprinkles opens keeps its own copy. Safari on the iPad and the Home Screen app on the iPad are two copies, and Safari on the Mac and the iPhone are two more.
+Set-up: each place Sprinkles opens keeps its own copy. Safari on the iPad and the Home Screen app on the iPad are two copies, and Safari on the Mac and the iPhone are two more. You export from Sprinkles as it is on sprinkl.es today, where Export is in the bar; the Tools button is not live yet.
 1. Open Sprinkles in one place that holds recipes.
 2. Save or cancel any change in progress, because drafts are not in the file.
 3. On an iPhone, turn it sideways.
-Expect: Export is offered only when the window is 724 wide or more, which a smaller iPhone does not reach even sideways.
-4. Press Export.
-Expect: it stands in the bar when the window is 1100 wide or more, and inside the Tools button in the bar from 724 to 1099 wide.
-5. Keep the file.
+Expect: Export shows in the bar only when the window is 724 wide or more, which a smaller iPhone does not reach even sideways.
+4. Press Export in the bar.
 Expect: a file named sprinkles-store.json (Safari may add a number when one is there already).
+5. Keep the file.
 6. Repeat steps 1 to 5 in every other place that holds recipes.
 Pass: reply Done and name the places you exported, and any place where Export did not show. Until the deploy, save nothing new in Sprinkles, or export that place again after you do.
 ```

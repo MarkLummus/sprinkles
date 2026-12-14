@@ -20,7 +20,7 @@ Requirement authority is `product-requirements/04-requirements.md` (TRUST-01, UX
 ### Sign in
 
 - [x] **SIGN-01**: The maker signs in with a one-time code sent by email. Only an email on the allow list gets in; this milestone the list holds Mark's email only.
-- [ ] **SIGN-02**: The data API checks the sign-in itself on every request and refuses any request it cannot verify.
+- [x] **SIGN-02**: The data API checks the sign-in itself on every request and refuses any request it cannot verify.
 - [x] **SIGN-03**: Every central record belongs to the signed-in maker, taken from the verified sign-in, so a person invited later sees only their own records.
 - [ ] **SIGN-04**: When the sign-in has run out, the app says "Sign in again", which reads differently from "offline"; signing in returns the maker to where they were and no waiting change is lost.
 - [ ] **SIGN-05**: (Mark, 2026-11-29) The maker can sign out. The app warns when changes are still waiting, and the device's copy stays unless the maker chooses to remove it. A copy kept after sign-out is never shown to a different sign-in on that device, and never merged into it.
@@ -31,13 +31,13 @@ Requirement authority is `product-requirements/04-requirements.md` (TRUST-01, UX
 - [ ] **STORE-01**: Recipes, versions and batches (each batch with its as-made record and its tasting) saved on one device are held in the central store in Mark's Cloudflare account.
 - [x] **STORE-02**: The central store starts once from the seed. Three empty devices joining in any order end with one copy of every seeded record.
 - [x] **STORE-03**: (Mark, 2026-11-29) Sync never removes a record on its own: a record missing on one side is never read as deleted, and nothing a device sends or fails to send deletes a record by accident. This does not rule out a delete the maker asks for; when the app gains one, it travels as its own record.
-- [ ] **STORE-04**: (Mark, 2026-11-29) The data has its own version, separate from the app build. It changes only when the shape of a record changes, so a build that changes only the screens leaves it alone and a device on an older build keeps syncing. A device whose data version is behind the central store's is refused with an "update the app" message before it can write, but can still read and Export its own copy, and a record in a newer shape is never written into an older local copy.
+- [x] **STORE-04**: (Mark, 2026-11-29) The data has its own version, separate from the app build. It changes only when the shape of a record changes, so a build that changes only the screens leaves it alone and a device on an older build keeps syncing. A device whose data version is behind the central store's is refused with an "update the app" message before it can write, but can still read and Export its own copy, and a record in a newer shape is never written into an older local copy.
 - [ ] **STORE-05**: A full day of normal use stays inside the Cloudflare free limits, shown by a measured count of requests and rows per sync.
-- [ ] **STORE-06**: (Mark, 2026-11-29) Every app update follows one written pattern that keeps the maker's data. An update that changes only the screens never touches the device's copy or its waiting changes. An update that changes the shape of a record raises the data version and carries every stored record and every waiting change into the new shape, on the central store and on each device, and it is tried on a copy in the old shape before it is deployed. If it fails on a device, that device's copy is left as it was and the app says so.
+- [x] **STORE-06**: (Mark, 2026-11-29) Every app update follows one written pattern that keeps the maker's data. An update that changes only the screens never touches the device's copy or its waiting changes. An update that changes the shape of a record raises the data version and carries every stored record and every waiting change into the new shape, on the central store and on each device, and it is tried on a copy in the old shape before it is deployed. If it fails on a device, that device's copy is left as it was and the app says so.
 
 ### Sync
 
-- [ ] **SYNC-01**: On first sign-in a device gets the central copy, with a visible "Getting your copy" state and a clear end that says it is ready to use without a connection.
+- [x] **SYNC-01**: On first sign-in a device gets the central copy, with a visible "Getting your copy" state and a clear end that says it is ready to use without a connection.
 - [x] **SYNC-02**: (Mark, 2026-11-29) First sign-in on a device replaces whatever is on that device with the central copy, and never merges.
 - [ ] **SYNC-03**: Every save works with no connection and is sent later. A failed or repeated send loses nothing and duplicates nothing.
 - [ ] **SYNC-04**: A change saved on one device shows on another the next time that device syncs: on opening the app, on coming back online, on returning to the app, after a save, and on "Send now".
@@ -62,7 +62,7 @@ Requirement authority is `product-requirements/04-requirements.md` (TRUST-01, UX
 
 - [x] **POLICY-01**: A plain-words privacy and network policy can be read in the app. It says what is sent, where it is kept, who can read it and how everything is removed. Mark approves it, and it is published before the app makes its first network request (TRUST-01).
 - [x] **POLICY-02**: The hosted app loads no third-party script, font, analytics or error reporter.
-- [ ] **POLICY-03**: D16 (storage and synchronization) is settled in the decision register in wording Mark approves, and the "provisional" label on persistence is removed from the project record.
+- [x] **POLICY-03**: D16 (storage and synchronization) is settled in the decision register in wording Mark approves, and the "provisional" label on persistence is removed from the project record.
 
 ### Device proof
 
@@ -118,7 +118,7 @@ Filled in 2026-11-29 when the roadmap was created, and revised the same day when
 | HOST-04 | Phase 14 | Complete |
 | HOST-05 | Phase 14 | Complete |
 | SIGN-01 | Phase 14 | Complete |
-| SIGN-02 | Phase 16 | Pending |
+| SIGN-02 | Phase 16 | Complete |
 | SIGN-03 | Phase 16 | Complete |
 | SIGN-04 | Phase 17 | Pending |
 | SIGN-05 | Phase 18 | Pending |
@@ -126,10 +126,10 @@ Filled in 2026-11-29 when the roadmap was created, and revised the same day when
 | STORE-01 | Phase 17 | Pending |
 | STORE-02 | Phase 16 | Complete |
 | STORE-03 | Phase 16 | Complete |
-| STORE-04 | Phase 16 | Pending |
+| STORE-04 | Phase 16 | Complete |
 | STORE-05 | Phase 18 | Pending |
-| STORE-06 | Phase 16 | Pending |
-| SYNC-01 | Phase 16 | Pending |
+| STORE-06 | Phase 16 | Complete |
+| SYNC-01 | Phase 16 | Complete |
 | SYNC-02 | Phase 16 | Complete |
 | SYNC-03 | Phase 17 | Pending |
 | SYNC-04 | Phase 17 | Pending |
@@ -145,7 +145,7 @@ Filled in 2026-11-29 when the roadmap was created, and revised the same day when
 | OFFL-03 | Phase 15 | Complete |
 | POLICY-01 | Phase 14 | Complete |
 | POLICY-02 | Phase 14 | Complete |
-| POLICY-03 | Phase 16 | Pending |
+| POLICY-03 | Phase 16 | Complete |
 | DEVICE-01 | Phase 18 | Pending |
 | COMP-01 | Phase 13 | Complete |
 | COMP-02 | Phase 13 | Complete |

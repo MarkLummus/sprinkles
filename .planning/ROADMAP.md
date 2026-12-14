@@ -292,7 +292,7 @@ Plans:
   4. A request to the data API that does not carry a sign-in it can verify is refused, shown by scripted requests from outside and inside the login; every central record belongs to the maker taken from the verified sign-in, so a test with a second identity sees none of Mark's records
   5. A device whose data version is behind the central store's is told to update the app before it can write, and can still read and Export its own copy; a record in a newer shape is never written into an older copy; the update pattern is written down, and this phase's own storage change followed it, tried on a copy in the old shape before it deployed
 
-**Plans:** 19/20 plans executed in 10 waves (replanned 2026-12-13 against the plan review, 16-REVIEW-COVERAGE.md; 16-20 split from 16-10 at the plan check)
+**Plans:** 20/20 plans executed in 10 waves (replanned 2026-12-13 against the plan review, 16-REVIEW-COVERAGE.md; 16-20 split from 16-10 at the plan check)
 
 Plans:
 **Wave 1**
@@ -333,7 +333,7 @@ Plans:
 - [x] 16-14-PLAN.md — provisioning after D16 approval: token probe, AUD tag, where the database is kept, export first, the remote D1 created
 
 **Wave 10** *(blocked on Wave 9 completion)*
-- [ ] 16-15-PLAN.md — 16-check.sh run to PHASE16 PASS (Phase 15's checks included), the first announced deploy, check-api-inside first, then the device rows with the LAN server kept up for the iPad
+- [x] 16-15-PLAN.md — 16-check.sh run to PHASE16 PASS (Phase 15's checks included), the first announced deploy, check-api-inside first, then the device rows with the LAN server kept up for the iPad
 **Design gate**: Round 4, its Phase 16 part. "Getting your copy" and its ready end (SYNC-01); the "update the app" message (STORE-04), drawn against Round 3's offer; and the sync state's place in the app chrome, decided in this round for Phases 16 to 18. Not drawn yet.
 **UI hint**: yes
 **Spikes**: how the Worker is tested beside Vitest 5 (`@cloudflare/vitest-plugin` 1.10.0, or the Worker's handlers written as plain functions and tested in Node; research Disagreement 3); how D1 counts rows written (index entries, unchanged upserts, a batch of statements as one query); that every seeded recipe, version and batch has a fixed id, never one made per device; whether the Worker can be served over the LAN for device checks.
@@ -384,7 +384,7 @@ Phases execute in numeric order: 13 → 14 → 15 → 16 → 17 → 18. Phase 14
 | 13. The component library | v2.1 | 11/11 | Complete    | 2026-11-30 |
 | 14. The hosted address behind the login | v2.1 | 8/8 | Complete    | 2026-12-03 |
 | 15. Sprinkles opens with no connection | v2.1 | 13/13 | Complete    | 2026-12-07 |
-| 16. The central store and each device's first copy | v2.1 | 19/20 | In Progress | - |
+| 16. The central store and each device's first copy | v2.1 | 20/20 | In Progress | - |
 | 17. Changes travel between the devices | v2.1 | 0/TBD | Not started | - |
 | 18. Leaving a device, and the proof on Mark's devices | v2.1 | 0/TBD | Not started | - |
 

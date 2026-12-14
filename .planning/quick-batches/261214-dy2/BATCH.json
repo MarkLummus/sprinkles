@@ -1,0 +1,109 @@
+{
+  "schema_version": 2,
+  "batch_id": "261214-dy2",
+  "created_at": "2026-12-14T15:02:28.508Z",
+  "options": {},
+  "base_revision": "195df6fc2718c110337cb912b6b016e35a1b8c85",
+  "head_revision": "c68d86966f09097de6d6c23e6f722dae8f0a8fb8",
+  "items": [
+    {
+      "quick_id": "261214-dy3",
+      "client_id": null,
+      "description": "bug-copy-end-not-said-on-policy-page: while Getting your copy runs and the maker is on /privacy, the spoken line never changes when the copy ends. Cause (read in code, agreed by Bishop): only FirstCopyPanel sets the spoken line (app/src/ui/FirstCopyPanel.jsx:251-253) and the panel is not mounted on the policy page (app/src/ui/Shell.jsx:327). Fix: the spoken line follows the run's state wherever the maker is (set it from the provider, not only the panel), once per state, for every ending (Ready, Couldn't finish, Sign in again, No connection). Start with a test that reproduces the bug; confirm the fix in Playwright WebKit and Chromium. Source: .planning/state-machines/2026-12-14-audit.md claim 3.",
+      "status": "complete",
+      "depends_on": [],
+      "planned_files": [
+        "app/src/ui/FirstCopyPanel.jsx",
+        "app/src/ui/Shell.jsx",
+        "app/src/ui/Shell.firstCopy.test.jsx",
+        ".planning/quick/261214-dy3-bug-copy-end-not-said-on-policy-page-while-getting-your-copy/261214-dy3-copy-end-on-policy.mjs"
+      ],
+      "directory": null,
+      "worktree": null,
+      "dispatched_worktree": null,
+      "dispatched_branch": null,
+      "dispatched_base": null,
+      "wave": 0,
+      "commit": "915dd6c3",
+      "failure_reason": null,
+      "planned": true,
+      "merged": false,
+      "merge_in_flight": null,
+      "verifier_status": null
+    },
+    {
+      "quick_id": "261214-dy4",
+      "client_id": null,
+      "description": "bug-signin-marker-stays-when-joined: ?signin stays on the address, also after reload, when a device that already has its copy lands on /?signin (another tab finished the copy first, or typed by hand); that address always goes to the network so it cannot open offline. Cause: only the panel removes ?signin (FirstCopyPanel.jsx:239-241; app/sw/routes.js:32). Fix: a joined device also takes ?signin off the router's location on start, keeping path, other query and hash. Start with a test that reproduces the bug; confirm the fix in Playwright WebKit and Chromium. Source: audit claim 5.",
+      "status": "complete",
+      "depends_on": [],
+      "planned_files": [
+        "app/src/ui/Shell.firstCopy.test.jsx",
+        "app/src/ui/FirstCopyPanel.jsx",
+        "app/src/ui/Shell.jsx",
+        ".planning/phases/16-the-central-store-and-each-device-s-first-copy/16-first-copy-walk.mjs",
+        ".planning/phases/16-the-central-store-and-each-device-s-first-copy/16-SECURITY.md"
+      ],
+      "directory": null,
+      "worktree": null,
+      "dispatched_worktree": null,
+      "dispatched_branch": null,
+      "dispatched_base": null,
+      "wave": 1,
+      "commit": "f94da80e",
+      "failure_reason": null,
+      "planned": true,
+      "merged": false,
+      "merge_in_flight": null,
+      "verifier_status": null
+    },
+    {
+      "quick_id": "261214-dy5",
+      "client_id": null,
+      "description": "bug-start-with-hash-does-not-reload: on a device with no copy opened at an address with a # (e.g. /notebook#x), Start does not reload the app: location.replace to the same address with a hash is a same-page jump. Cause: FirstCopyPanel.jsx:105 and :274-277, app/src/main.jsx:76; the two tests pass a stand-in reload and cannot catch it. Fix: Start always loads the page afresh, hash or not, landing on the address first opened; add a test that exercises the real reload path. Start with a test that reproduces the bug; confirm the fix in Playwright WebKit and Chromium. Source: audit claim 6; 16-REVIEW.md WR-02.",
+      "status": "complete",
+      "depends_on": [],
+      "planned_files": [
+        "app/src/ui/FirstCopyPanel.jsx",
+        "app/tests/first-copy-start.test.js"
+      ],
+      "directory": null,
+      "worktree": null,
+      "dispatched_worktree": null,
+      "dispatched_branch": null,
+      "dispatched_base": null,
+      "wave": 2,
+      "commit": "780fa2de",
+      "failure_reason": null,
+      "planned": true,
+      "merged": false,
+      "merge_in_flight": null,
+      "verifier_status": null
+    },
+    {
+      "quick_id": "261214-dy6",
+      "client_id": null,
+      "description": "bug-tools-list-drops-focus: from 724 to 1099 wide, closing the Tools list by a tap on a blank part of the page, or by choosing Search while on the Search page, leaves focus on nothing. The board says focus returns to Tools (.planning/sketches/018-control-library/round-4-bar-list.html, sketch 018 decision 45). Cause: for choosing a row, read in code (app/src/ui/library/BarList.jsx:140: closing moves no focus); for the outside tap, unverified: measure in WebKit first. Fix: focus returns to the Tools button on both closes, without stealing focus when the close comes from a route change to another page or the maker tapping another control. Start with a test that reproduces the bug; confirm the fix in Playwright WebKit and Chromium. Source: 16-UI-REVIEW.md finding 3; audit probe 37.",
+      "status": "complete",
+      "depends_on": [],
+      "planned_files": [
+        "app/src/ui/library/BarList.jsx",
+        "app/src/ui/library/BarList.test.jsx",
+        "app/src/ui/Shell.tools.test.jsx",
+        ".planning/quick/261214-dy6-bug-tools-list-drops-focus-from-724-to-1099-wide-closing-the/261214-dy6-tools-focus.mjs"
+      ],
+      "directory": null,
+      "worktree": null,
+      "dispatched_worktree": null,
+      "dispatched_branch": null,
+      "dispatched_base": null,
+      "wave": 0,
+      "commit": "0cb19ad1",
+      "failure_reason": null,
+      "planned": true,
+      "merged": false,
+      "merge_in_flight": null,
+      "verifier_status": null
+    }
+  ]
+}

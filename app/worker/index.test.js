@@ -163,7 +163,8 @@ describe('headers', () => {
 
 describe('sweeps that keep the Worker and the app in step', () => {
   const router = readFileSync(new URL('../src/router.jsx', import.meta.url), 'utf8');
-  const routes = [...router.matchAll(/path: '([^']+)'/g)].map((m) => m[1]);
+  // Quick 261214-rny: the catch-all '*' stands for /nothing-here, sketch 021's own address with no page.
+  const routes = [...router.matchAll(/path: '([^']+)'/g)].map((m) => (m[1] === '*' ? '/nothing-here' : m[1]));
 
   it('finds the routes declared in router.jsx', () => {
     expect(routes.length).toBeGreaterThanOrEqual(16);

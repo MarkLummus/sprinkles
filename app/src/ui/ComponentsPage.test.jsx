@@ -331,6 +331,31 @@ describe('the /components page', () => {
     unmount();
   });
 
+  it("draws the State panel's fifth variant (sketch 018 decision 46) beside the other four: round-4-no-page-panel cells 1 to 3, the board's words, one link and no count or button; cell 0 is not drawn", () => {
+    const { container, unmount } = mountPage();
+    const stem = 'round-4-no-page-panel/46 · State panel, a fifth variant: no page at this address · proposed';
+    const cell = (i) => container.querySelector(`[data-board-cell="${stem}/${i}"]`);
+    expect(cell(0)).toBeNull();
+    const states = { 1: null, 2: 'pressed', 3: 'focus' };
+    for (const i of [1, 2, 3]) {
+      const still = cell(i);
+      expect(still, `cell ${i}`).not.toBeNull();
+      expect(still.closest('[data-board-sec]').getAttribute('data-board-sec')).toBe('State panel');
+      expect(still.querySelector('.sc-panel .sc-h1').textContent).toBe('Page not found');
+      expect(still.querySelector('.sc-body').textContent).toBe('Sprinkles has no page at this address.');
+      const acts = still.querySelector('.sc-acts');
+      expect(acts.children).toHaveLength(1);
+      const link = acts.children[0];
+      expect(link.tagName).toBe('A');
+      expect(link.classList.contains('sc-link')).toBe(true);
+      expect(link.textContent).toBe('Home');
+      expect(link.getAttribute('data-state')).toBe(states[i]);
+      expect(still.querySelector('.sc-count')).toBeNull();
+      expect(still.querySelector('button')).toBeNull();
+    }
+    unmount();
+  });
+
   it('draws the Reading layout with its back link, title, date line and the policy\'s nine section headings', () => {
     const { container, unmount } = mountPage();
     const read = container.querySelector('[data-board-cell="page-pieces/Reading layout/0"] .sc-read');

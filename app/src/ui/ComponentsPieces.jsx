@@ -421,8 +421,9 @@ function EntryRowSection() {
 // The panel's actions are sample words; its links lead to /components (A11).
 const POLICY = 'Privacy and network policy';
 
-// The board's four variants of the State panel, each in a framed stage at the page column's width (the
-// board sets an inline 600; the width the panel decides is a declared skip in the spec).
+// The page-pieces board's four variants of the State panel, and decision 46's fifth (PageNotFoundStill
+// below), each in a framed stage at the page column's width (the board sets an inline 600; the width the
+// panel decides is a declared skip in the spec).
 const PANELS = [
   {
     tag: 'Working, with a count in words',
@@ -467,6 +468,34 @@ function PanelStill({ section, index }) {
   );
 }
 
+// Sketch 018's round-4 board for decision 46, the State panel's fifth variant (no page at this address). Its
+// cells 1 to 3 stand with the other four on the State panel section. Board cell 0 ("No page · on arrival, the
+// title has focus") is not drawn: a still in an inert stage cannot hold focus, and StatePanel takes no prop
+// that would force the look (decision 46: no new prop). The focused Page title is the Heading section's
+// cell 6, and the built page is held to sketch 021's nf1, whose title is focused. This board stands each
+// panel in the app's own frame, at the app's body size (the page's font-size: initial is for the other
+// boards), so the wrapper takes that size from its token, as .cp-read-720 does.
+const ROUND_4_NO_PAGE = 'round-4-no-page-panel';
+const NO_PAGE_SECTION = '46 · State panel, a fifth variant: no page at this address · proposed';
+const APP_BODY_SIZE = { fontSize: 'var(--sheet-size-table-body)' };
+function PageNotFoundStill({ index, tag, state }) {
+  return (
+    <Still board={ROUND_4_NO_PAGE} section={NO_PAGE_SECTION} index={index} tag={tag} stage="cp-stage--frame">
+      <div className="cp-w640" style={APP_BODY_SIZE}>
+        <StatePanel
+          title="Page not found"
+          body="Sprinkles has no page at this address."
+          actions={
+            <TextLink to={TO} data-state={state}>
+              Home
+            </TextLink>
+          }
+        />
+      </div>
+    </Still>
+  );
+}
+
 // Live: the Stopped panel, whose Try again and policy link are real controls. Try again sits on /components
 // and does nothing (A11).
 function LivePanel() {
@@ -490,6 +519,11 @@ function StatePanelSection() {
       <div className="cp-row">
         <PanelStill section={section} index={2} />
         <PanelStill section={section} index={3} />
+      </div>
+      <div className="cp-row">
+        <PageNotFoundStill index={1} tag="No page · at rest" />
+        <PageNotFoundStill index={2} tag="The link · pressed" state="pressed" />
+        <PageNotFoundStill index={3} tag="The link · focus" state="focus" />
       </div>
       <div className="cp-row">
         <Live tag="Live, the Stopped panel" stage="cp-stage--frame">

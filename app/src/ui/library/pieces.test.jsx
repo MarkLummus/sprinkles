@@ -344,6 +344,26 @@ describe('library StatePanel', () => {
     unmount();
   });
 
+  it('the fifth variant, no page (decision 46): a title, a line and one TextLink to / as its actions', () => {
+    const { container, unmount } = mount(
+      <StatePanel title="Page not found" body="Sprinkles has no page at this address." actions={<TextLink to="/">Home</TextLink>} />,
+    );
+    const panel = container.querySelector('div.sc-panel');
+    expect([...panel.children].map((part) => part.tagName)).toEqual(['H1', 'P', 'DIV']);
+    expect(panel.children[0].className).toBe('sc-h1');
+    expect(panel.children[0].getAttribute('tabindex')).toBe('-1');
+    expect(panel.children[2].className).toBe('sc-acts');
+    expect(panel.children[2].children).toHaveLength(1);
+    const link = panel.children[2].querySelector('a.sc-ring.sc-link');
+    expect(link.getAttribute('data-look')).toBe('app');
+    expect(link.getAttribute('tabindex')).toBe('0');
+    expect(link.getAttribute('href')).toBe('/');
+    expect(link.textContent).toBe('Home');
+    expect(panel.querySelector('.sc-count')).toBeNull();
+    expect(panel.querySelector('button')).toBeNull();
+    unmount();
+  });
+
   it('draws no count line without a count and no button row without actions', () => {
     const { container, unmount } = mount(<StatePanel title="Signed out" body="A copy is kept on this device." />);
     expect(container.querySelector('.sc-count')).toBeNull();

@@ -105,7 +105,8 @@ describe('parity of isAppRoute with the Worker', () => {
   };
 
   const router = readFileSync(new URL('../src/router.jsx', import.meta.url), 'utf8');
-  const routes = [...router.matchAll(/path: '([^']+)'/g)].map((m) => m[1].replace(/:[A-Za-z]+/g, 'imported.v1'));
+  // Quick 261214-rny: the catch-all '*' stands for /nothing-here, sketch 021's own address with no page.
+  const routes = [...router.matchAll(/path: '([^']+)'/g)].map((m) => (m[1] === '*' ? '/nothing-here' : m[1]).replace(/:[A-Za-z]+/g, 'imported.v1'));
   const publicFolders = readdirSync(new URL('../public', import.meta.url), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => `/${entry.name}/gone`);

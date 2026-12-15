@@ -11,6 +11,8 @@
 // copy does not wait 10 s for a worker that cannot come (Ready then leaves out the offline sentence; the
 // reload path is untouched).
 //
+// 261214-rny adds a device with no copy opened at an address the router has no page for.
+//
 // Playwright WebKit and Chrome are not the iPad: every result here is device-unverified.
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -115,6 +117,61 @@ describe.each(['WebKit', 'Chrome'])('%s', (engine) => {
       const line = await page.locator(REGION).textContent();
       expect(line).toBe('Update needed.');
       expect(line).not.toContain('Ready');
+    } finally {
+      await context.close();
+    }
+  }, 40_000);
+
+  it(`${engine}: a device with no copy opened at /nothing-here shows Getting your copy, and Start lands on the not-found page`, async () => {
+    const context = await browsers[engine].newContext({ viewport: VIEWPORT, deviceScaleFactor: 1, serviceWorkers: 'block' });
+    try {
+      await context.addInitScript(() => {
+        delete Navigator.prototype.serviceWorker;
+      });
+      const central = fakeCentral();
+      let release;
+      const gate = new Promise((resolve) => {
+        release = resolve;
+      });
+      await context.route(
+        (url) => url.pathname.startsWith('/api/'),
+        async (route) => {
+          await gate;
+          const request = route.request();
+          const url = new URL(request.url());
+          const response = await central(url.pathname + url.search, { method: request.method(), headers: request.headers() });
+          await route.fulfill({
+            status: response.status,
+            headers: Object.fromEntries(response.headers),
+            body: await response.text(),
+          });
+        },
+      );
+      const page = await context.newPage();
+      await page.goto(baseUrl + '/nothing-here');
+      await page.getByRole('heading', { level: 1, name: 'Getting your copy', exact: true }).waitFor({ timeout: 20_000 });
+      expect(await page.locator(REGION).textContent()).toBe('Getting your copy.');
+      expect(await page.getByText('Unexpected Application Error').count()).toBe(0);
+
+      release();
+      await page.getByRole('heading', { level: 1, name: 'Ready', exact: true }).waitFor({ timeout: 20_000 });
+
+      const loaded = page.waitForEvent('load', { timeout: 10_000 }).then(
+        () => true,
+        () => false,
+      );
+      await page.getByRole('button', { name: 'Start', exact: true }).click();
+      expect(await loaded, 'Start loads a new document').toBe(true);
+
+      await page.getByRole('heading', { level: 1, name: 'Page not found', exact: true }).waitFor({ timeout: 10_000 });
+      expect(page.url()).toBe(baseUrl + '/nothing-here');
+      const active = await page.evaluate(() => ({ tag: document.activeElement?.tagName, text: document.activeElement?.textContent }));
+      expect(active).toEqual({ tag: 'H1', text: 'Page not found' });
+      expect(await page.title()).toBe('Page not found · Sprinkles');
+      expect(await page.locator('.shell__brand a[href="/"]').count()).toBe(1);
+      expect(await page.locator('.sc-acts a[href="/"]').textContent()).toBe('Home');
+      expect(await page.locator(REGION).textContent()).toBe('');
+      expect(await page.getByText('Unexpected Application Error').count()).toBe(0);
     } finally {
       await context.close();
     }

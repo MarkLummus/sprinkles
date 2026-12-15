@@ -552,7 +552,8 @@ async function walkEngine(engine, launcher, launchOptions) {
     const batch = stores.batches[0];
     const version = stores.versions.find((v) => v.id === batch.versionId);
     const params = { recipeId: version.recipeId, versionId: version.id, batchId: batch.id, id: version.id };
-    const fill = (route) => route.replace(/:([A-Za-z]+)/g, (_, name) => encodeURIComponent(params[name]));
+    // Quick 261214-rny: the catch-all '*' stands for /nothing-here, sketch 021's own address with no page.
+    const fill = (route) => (route === '*' ? '/nothing-here' : route.replace(/:([A-Za-z]+)/g, (_, name) => encodeURIComponent(params[name])));
     const targets = ROUTES.map((route) => [route, fill(route)]);
 
     // The online pass: what each route reaches with the server up.

@@ -8,6 +8,7 @@
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { StrictMode, act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -166,7 +167,7 @@ describe('the not-found page (sketch 021 decision 10, sketch 018 decision 46)', 
 });
 
 describe('router.jsx gives the Shell route the not-found page as its last child', () => {
-  const raw = readFileSync(fileURLToPath(new URL('../router.jsx', import.meta.url)), 'utf8');
+  const raw = readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../router.jsx'), 'utf8');
   const source = raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
 
   it('imports NotFoundPage and ends the Shell route children with the catch-all', () => {

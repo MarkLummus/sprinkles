@@ -17,6 +17,7 @@ import { DeskOnly } from './ui/DeskOnly.jsx';
 import { ComponentsPage } from './ui/ComponentsPage.jsx';
 import { PrivacyPage } from './ui/PrivacyPage.jsx';
 import { ThisDevicePage } from './ui/ThisDevicePage.jsx';
+import { NotFoundPage } from './ui/NotFoundPage.jsx';
 
 // A different version, or a different batch of the same version, must be a
 // different page instance (one-pen-rule-leaks.md Evidence 8-9). React
@@ -177,6 +178,11 @@ export const router = createBrowserRouter([
       // Phase 16 (STORE-04, D-08): the page the bar's status item leads to; reached by that item and by
       // address, never from PLACES.
       { path: '/this-device', Component: ThisDevicePage },
+      // Quick 261214-rny (sketch 021 decision 10): any address no route above names gets the not-found page
+      // inside the Shell, so the bar stands and a device with no copy shows Getting your copy there.
+      // react-router ranks this route below every other, so a notebook-form address that names no recipe
+      // keeps RecipeNotFound.
+      { path: '*', Component: NotFoundPage },
     ],
   },
 ]);

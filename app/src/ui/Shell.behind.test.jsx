@@ -386,6 +386,85 @@ describe('the page the item leads to (decision 44, R4_Behind)', () => {
   });
 });
 
+describe('This device on a device that is not behind (sketch 021 decision 9)', () => {
+  const block = (container) => container.querySelector('.sc-state');
+  const lead = (container) => container.querySelector('.sc-state .sc-lead')?.textContent;
+
+  it('joined, central not ahead: "Up to date" over "Nothing to send.", no button, no status item', async () => {
+    const repository = await joinedDevice();
+    const { transport } = spyTransport({ ahead: false });
+    const container = await mountShell({ repository, transport, entry: '/this-device' });
+    await settled(() => block(container));
+    expect(lead(container)).toBe('Up to date');
+    expect(block(container).querySelector('.sc-body').textContent).toBe('Nothing to send.');
+    expect(block(container).querySelector('button')).toBeNull();
+    expect(item(container)).toBeNull();
+    expect([...tools(container).querySelectorAll('a, button')].map((node) => node.textContent)).toEqual(['Search', 'Import', 'Export']);
+    expect(region(container).textContent).toBe('');
+    expect(document.activeElement).toBe(container.querySelector('h1.sc-h1'));
+  });
+
+  it('a Save in the same tab moves the count with no reload: 1, then 3 changes waiting', async () => {
+    const repository = await joinedDevice();
+    const { transport } = spyTransport({ ahead: false });
+    const container = await mountShell({ repository, transport, entry: '/this-device' });
+    await settled(() => lead(container) === 'Up to date');
+
+    const [version] = await repository.listVersions();
+    await act(async () => {
+      await repository.saveVersion({ ...version, reason: 'a Save on a device that is not behind' });
+    });
+    await settled(() => lead(container) === '1 change waiting');
+    expect(block(container).querySelector('.sc-body').textContent).toBe('Saved on this device, not yet sent.');
+    expect(block(container).querySelector('svg.sc-state__mark circle')).not.toBeNull();
+
+    const [batch] = await repository.getAllBatches();
+    await act(async () => {
+      await repository.saveBatch({ ...batch, notes: 'a batch note on a device that is not behind' });
+    });
+    const [recipe] = await repository.listRecipes();
+    await act(async () => {
+      await repository.saveRecipe({ ...recipe, name: 'A recipe renamed on a device that is not behind' });
+    });
+    await settled(() => lead(container) === '3 changes waiting');
+    expect(item(container)).toBeNull();
+    expect(block(container).querySelector('button')).toBeNull();
+  });
+
+  it('with the open check held, no block stands until it has answered; then "Up to date"', async () => {
+    const repository = await joinedDevice();
+    let answer;
+    const { transport, sent } = spyTransport({ ahead: false, hold: new Promise((resolve) => (answer = resolve)) });
+    const container = await mountShell({ repository, transport, entry: '/this-device' });
+    await settled(() => sent.length >= 1);
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 30)));
+    expect(block(container)).toBeNull();
+    await act(async () => answer());
+    await settled(() => lead(container) === 'Up to date');
+  });
+
+  it('with the open check held on a device that is behind, no block stands before the answer; after it, "Update needed"', async () => {
+    const repository = await joinedDevice();
+    let answer;
+    const { transport, sent } = spyTransport({ ahead: true, hold: new Promise((resolve) => (answer = resolve)) });
+    const container = await mountShell({ repository, transport, entry: '/this-device' });
+    await settled(() => sent.length >= 1);
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 30)));
+    expect(block(container)).toBeNull();
+    await act(async () => answer());
+    await settled(() => item(container));
+    expect(lead(container)).toBe('Update needed');
+  });
+
+  it('opened with no connection it reads "Up to date" over "Nothing to send." (the board\'s drawn limit)', async () => {
+    const repository = await joinedDevice();
+    const container = await mountShell({ repository, transport: fakeCentral({ offline: true }), entry: '/this-device' });
+    await settled(() => block(container));
+    expect(lead(container)).toBe('Up to date');
+    expect(block(container).querySelector('.sc-body').textContent).toBe('Nothing to send.');
+  });
+});
+
 describe('a behind device can still read and Export (STORE-04)', () => {
   const readBlob = (blob) =>
     new Promise((resolve) => {

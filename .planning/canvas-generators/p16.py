@@ -7,7 +7,8 @@
 #               Redrawn 2026-12-13 for 16-CONTEXT D-14 (Mark's answer): no Places in the bar while the panel stands, the wordmark plain text in its built place.
 #   R4_Behind   The "update the app" message (STORE-04), drawn against round 3's Update offer: the bar, the page it leads to, and what a Save does (two answers, for Mark's pick).
 #               Added 2026-12-14 (Mark's answer on decide-this-device-not-behind, "Show the ordinary-day State block now"): one section, what This device shows today on a device
-#               that is not behind, before Phase 17 builds sending. NOT APPROVED: the line under "Up to date" is Mark's pick (decide-this-device-now-line). Nothing else on the board changed.
+#               that is not behind, before Phase 17 builds sending. Redrawn 2026-12-15 with Mark's pick of that day on decide-this-device-now-line, "Nothing to send.": the two
+#               lines not chosen are gone, and the waiting block he left as drawn stands. Nothing else on the board changed.
 #   R4_Library  The one library gap Part A meets: a Reading layout page with no date line (the page the status item leads to). Proposed sketch 018 decision 44.
 #   Part B (P16_PART=B, or all)
 #   R4_Page     The page the status item leads to: Send now in the State block (SYNC-04), Sign in again (SIGN-04), To look at with a record set aside (SYNC-08) and a copy kept
@@ -157,9 +158,9 @@ BEHIND_A = 'This device has an older Sprinkles. Changes are saved here and send 
 BEHIND_B = 'This device has an older Sprinkles. Update it to save changes. You can still read and export.'
 BEHIND_WAIT = 'This device has an older Sprinkles. Update shows in the bar when it is ready. You can still read and export.'
 SAVE_HELD = 'Update Sprinkles to save. What you typed is kept.'
-# 2026-12-14, This device when the device is not behind, before Phase 17 (not approved; decide-this-device-now-line). Approved words only: A is the first sentence of R4_Page's Result
-# line "Nothing to send. Checked 14:02.", B the first sentence of R4_Copy's Ready, and the waiting line is R4_Page's own.
-NOW_LINE_A = 'Nothing to send.'; NOW_LINE_B = 'Your copy is on this device.'; NOW_WAITING = 'Saved on this device, not yet sent.'
+# 2026-12-14, This device when the device is not behind, before Phase 17. Mark's pick of 2026-12-15 (decide-this-device-now-line): "Nothing to send." under "Up to date", the first
+# sentence of R4_Page's Result line "Nothing to send. Checked 14:02."; the waiting line is R4_Page's own. The lines not chosen ("Your copy is on this device.", no line) are not drawn.
+NOW_LINE_A = 'Nothing to send.'; NOW_WAITING = 'Saved on this device, not yet sent.'
 
 def build_place():
     up = ('Up to date', 'up-to-date'); lng = ('3 things to look at · 12 waiting', 'attention')
@@ -285,24 +286,24 @@ def build_behind():
     # ---- added 2026-12-14: This device on a device that is not behind, as it stands before Phase 17 (decide-this-device-not-behind, Mark: "Show the ordinary-day State block now") ----
     def now_page(block, focus=True): return f'<main class="shell__main">{reading(h1(PAGE_TITLE, focus), block)}</main>'
     def now_cell(tag, block, key, say): return cell(tag, frag(f'<div data-measure="{key}">{block}</div>'), say, 'lb-stage--frame')
-    now = sec('This device when the device is not behind · now, before Phase 17 · added 2026-12-14 · not approved, for Mark\'s pick (decide-this-device-now-line)',
-              'Mark\'s answer of 2026-12-14 on decide-this-device-not-behind: "Show the ordinary-day State block now". Today the page is its Page title and nothing else (measured on the build of 7f52da88: its layout holds one element, the h1). R4_Page draws the ordinary day with "Last sent 14:02." and Send now, and Phase 16 built no sending, so neither can stand yet. This is the State block as it can stand today: the approved mark and lead, one line, no button. Phase 17 replaces it with R4_Page.',
-              bleed(window(head(), now_page(state_block('up-to-date', 'Up to date', NOW_LINE_A)), 0, 380, 'now1')), cap('Nothing waiting · drawn with line A, the recommended one · the title has focus on arrival · the bar is as built in Phase 16: no status item while the device is not behind (D-08)'),
+    now = sec('This device when the device is not behind · now, before Phase 17 · Mark\'s pick, 2026-12-15: "Nothing to send." (decide-this-device-now-line)',
+              'Mark\'s answer of 2026-12-14 on decide-this-device-not-behind: "Show the ordinary-day State block now". Today the page is its Page title and nothing else (measured on the build of 7f52da88: its layout holds one element, the h1). R4_Page draws the ordinary day with "Last sent 14:02." and Send now, and Phase 16 built no sending, so neither can stand yet. This is the State block as it stands until Phase 17: the approved mark and lead, one line, no button. Phase 17 replaces it with R4_Page.',
+              bleed(window(head(), now_page(state_block('up-to-date', 'Up to date', NOW_LINE_A)), 0, 380, 'now1')), cap('Nothing waiting · "Up to date" over "Nothing to send." · the title has focus on arrival · the bar is as built in Phase 16: no status item while the device is not behind (D-08)'),
               bleed(window(head(), now_page(state_block('waiting', '3 changes waiting', NOW_WAITING)), 0, 380, 'now2'), 28), cap('Changes saved since the copy: "Up to date" would not be true, so the block is R4_Page\'s waiting block, approved words, without Send now. One change reads "1 change waiting".'),
-              '<div style="margin-top:36px"><span class="lb-opt">The line under "Up to date" · three options</span></div>',
-              row(now_cell('A · approved words, from the Result line "Nothing to send. Checked 14:02." <b>recommended</b>', state_block('up-to-date', 'Up to date', NOW_LINE_A), 'nowA', 'True today whenever the block shows: it shows only while nothing waits. It pairs with the waiting block\'s "not yet sent".'),
-                  now_cell('B · approved words, from Ready on R4_Copy', state_block('up-to-date', 'Up to date', NOW_LINE_B), 'nowB', 'True on every device that has its copy. It says nothing about waiting or sending.')),
-              row(now_cell('C · no line', state_block('up-to-date', 'Up to date', None), 'nowC', 'The lead alone. The library\'s State block always writes its line, so this needs a library amendment first (a State block with no line leaves it out of the markup), drawn only if picked.')),
-              box('What shows when (drawn; the pick is the line only)', [
+              '<div style="margin-top:36px"><span class="lb-opt">The two blocks alone</span></div>',
+              row(now_cell('Nothing waiting', state_block('up-to-date', 'Up to date', NOW_LINE_A), 'nowA', 'True whenever the block shows: it shows only while nothing waits. It pairs with the waiting block\'s "not yet sent".'),
+                  now_cell('Changes waiting · no Send now', state_block('waiting', '3 changes waiting', NOW_WAITING), 'nowW', 'The ring, the count, one line. No button.')),
+              box('What shows when', [
                   '<b>Behind:</b> "Update needed", as approved above. Nothing changes there.',
-                  '<b>Not behind, nothing waiting:</b> the tick, "Up to date", and the picked line.',
+                  '<b>Not behind, nothing waiting:</b> the tick, "Up to date", "%s"' % NOW_LINE_A,
                   '<b>Not behind, changes waiting:</b> the ring, "N changes waiting" ("1 change waiting"), "%s" (R4_Page\'s words). Phase 16 sends nothing, so on a device that has saved since its copy this is what the page says until Phase 17. The count is the one the bar already shows as "Update needed · N waiting".' % NOW_WAITING,
                   '<b>Left out until Phase 17:</b> Send now, the Result line, "Last sent", the Sign-in section and the policy link. None has anything behind it yet. No button stands in the block: the library has no disabled state.',
                   '<b>The bar does not change.</b> In Phase 16 the status item stands only while the device is behind, so this page is reached by its address and by Update: pressed on This device, Update reloads the page in place and lands here. The approved strips under "After Update" show the bar from Phase 17 on.',
                   '<b>Said aloud:</b> nothing new. The Page title takes focus on arrival (decision 30), so "This device" is said.',
-                  '<b>One limit, for Mark to know:</b> a device learns it is behind only when its check at opening gets through. Opened with no connection, a device that is in fact behind reads "Up to date" here until the next opening with a connection. Offline gets its own words in Phase 17 (R4_Page).']),
+                  '<b>One limit, for Mark to know:</b> a device learns it is behind only when its check at opening gets through. Opened with no connection, a device that is in fact behind reads "Up to date" here until the next opening with a connection. Offline gets its own words in Phase 17 (R4_Page).',
+                  '<b>Not chosen, and no longer drawn:</b> "Your copy is on this device." under "Up to date", and the block with no line.']),
               box('Measured (the board as a plain page, 1366, coarse pointer; WebKit, Chrome in brackets where it differs)', [
-                  'The State block %s with line A, %s with line B, %s with no line, %s with changes waiting; %s under the Page title (decision 44). No button, no status item in the bar; Search, Import and Export at %s, as built.' % (both('nowA.state'), both('nowB.state'), both('nowC.state'), both('now2.state'), both('now1.titleGap', '%spx'), both('now1.toolsX')),
+                  'The State block %s with nothing waiting, %s with changes waiting; %s under the Page title (decision 44). No button, no status item in the bar; Search, Import and Export at %s, as built.' % (both('nowA.state'), both('nowW.state'), both('now1.titleGap', '%spx'), both('now1.toolsX')),
                   'As built today (the build of 7f52da88, Playwright WebKit, a joined device that is not behind): the page under the bar holds the Page title only; the same device made behind shows the State block 640 by 121.2, 20 under the title.',
                   'Not verified: nothing on the iPad; nothing is built; the Update press that lands here was read from the code, not run.']))
     notes = sec('Notes', 'The words and what was measured.',

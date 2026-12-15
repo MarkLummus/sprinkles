@@ -100,3 +100,21 @@ Drawn on `round-4-bar-list.html` (canvas board `R4_ToolsList`). Target: every pa
 - Heard (the board's words for these roles, not a recording): "Tools, button, collapsed"; "Tools, button, expanded"; "list, 3 items", then "Search, link" (on the Search page "Search, current page, link"); "Import, button"; "Export, button". The icons are aria-hidden. No live region.
 - The caller passes the words, the icon name and the rows (each an icon name and words, and either where it goes or what it does); never a class or a style. Four icon names join the library: tools (three lines), search, import, export (the shell's own drawings).
 - Measured (WebKit, Chrome in brackets): Tools 100.2 by 44 (98.7 by 44); a row 111 by 44 (109.8 by 44); the list 125 by 146 (123.8 by 146), 6px below the bar's foot, 0px between its right edge and Tools'; a focused row's ring 2px inside the list's edge; every box the same size at rest, hover, pressed, focus, open and current. Not device-verified: nothing on the iPad, no screen reader run, nothing built; the Tab path was walked in Playwright WebKit and Chrome on the board, not with the Magic Keyboard; Escape and an outside tap are drawn, not run.
+
+## 10. The third round 4 amendment (README decision 46; approved by Mark 2026-12-15, `look-unknown-address-page`, Done with no note)
+
+Drawn on `round-4-no-page-panel.html` (canvas board `R4_PanelNoPage`). Target: every panel; the board's words "proposed" and "Not approved" are history. No new CSS, token or prop. Built before the page that needs it (sketch 021, `address-not-found.html`), in Phase 16 by a quick task.
+
+- 46 · State panel, fifth variant, "No page": `div.sc-panel` holding `h1.sc-h1` (`tabindex="-1"`, focus on arrival), `p.sc-body`, and `div.sc-acts` with one Standalone link (`a.sc-ring.sc-link`, `data-look="app"`, `tabindex="0"`). No `.sc-count`, no button. It stands under the bar as built, not under the panel's bar.
+- The link's looks are the Standalone link's: underline 2px pressed; focus the ink ring with the 4px word corner and the 44px hit area behind the word (decision 35).
+- `/components` shows the fifth variant with the other four.
+- Measured (WebKit, Chrome in brackets): at 600 wide the title 34/800, the line 15/400, the link 47.8 by 18.2 (47.7 by 18.2), 20px under the line; the panel 600 by 239.8. Not device-verified; no screen reader run; nothing built.
+
+## 11. The fourth round 4 amendment (README decision 47; approved by Mark 2026-12-15, `look-state-block-narrow-column`, "approve")
+
+Drawn on `round-4-narrow-state-block.html` (canvas board `R4_BlockNarrow`). Targets: the panels tagged "Proposed"; "As built · a column of 560 · for comparison only" is not. The board's section "As StateBlock.css would carry it" holds the rule; take it from the file. Existing tokens only. Phase 17's: built before This device shows under 724; no build follows now.
+
+- 47 · Under 724 (`max-width: 723.98px`) `.sc-state` is `width: auto`, `max-width: var(--app-col-page)`, a grid of `auto minmax(0, 1fr)` with `row-gap: var(--gap-s)`; its `.sc-btn` stands in the second column, `justify-self: start`, under the words. From 724 up nothing changes.
+- Measured (WebKit, Chrome in brackets): 638 by 154.7 in a column of 638, 560 by 154.7 at 560, 335 by 154.7 at 335, the action 107.9 by 44 (108.1 by 44), 0px between its left edge and the words'; 335 by 143.7 with no action; as built 640 by 98.7 in a column of 560, 80px past it. Not device-verified: measured with the narrow rules forced into a plain page, not in a narrow window; nothing built.
+
+Section 7's sample step on `round-3-amendment.html` reads "In this Safari tab, tap Export in the bar, or in Tools when the window is narrower." since 2026-12-15 (README decision 48); no rule of section 7 changes.

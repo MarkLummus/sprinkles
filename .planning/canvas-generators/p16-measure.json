@@ -1,8 +1,8 @@
 {
- "at": "2026-12-14T16:12:21.900Z",
+ "at": "2026-12-15T00:46:41.413Z",
  "webkit": {
   "heights": {
-   "R4_Behind": 6516,
+   "R4_Behind": 6341,
    "R4_Copy": 3878,
    "R4_Library": 1216,
    "R4_Notices": 4828,
@@ -315,14 +315,9 @@
    "state": "640 by 98.7",
    "stops": "none"
   },
-  "nowB": {
+  "nowW": {
    "width": 640,
    "state": "640 by 98.7",
-   "stops": "none"
-  },
-  "nowC": {
-   "width": 640,
-   "state": "640 by 74.2",
    "stops": "none"
   },
   "copy1": {
@@ -1128,7 +1123,7 @@
  },
  "chromium": {
   "heights": {
-   "R4_Behind": 6502,
+   "R4_Behind": 6328,
    "R4_Copy": 3822,
    "R4_Library": 1215,
    "R4_Notices": 4828,
@@ -1441,14 +1436,9 @@
    "state": "640 by 98.7",
    "stops": "none"
   },
-  "nowB": {
+  "nowW": {
    "width": 640,
    "state": "640 by 98.7",
-   "stops": "none"
-  },
-  "nowC": {
-   "width": 640,
-   "state": "640 by 74.2",
    "stops": "none"
   },
   "copy1": {

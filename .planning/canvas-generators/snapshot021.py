@@ -21,7 +21,15 @@ SERVED = {'R4_Place': '021-sync-in-the-bar/place-in-the-bar.html', 'R4_States': 
           # 2026-12-13, after the Phase 16 plan review (16-CONTEXT D-11 to D-13): p16d.py's one board, snapshotted as served at canvas version 1797190913-f1f4 so the replan can
           # cite it. NOT APPROVED when snapshotted: its new words wait on Mark's look (look-p16-copy-additions).
           # Later that day, 16-CONTEXT D-14 (no Places while the panel stands): R4_Copy and R4_CopyMore were redrawn and both snapshotted again as served at 1797191511-2615.
-          'R4_CopyMore': '021-sync-in-the-bar/getting-your-copy-additions.html'}
+          'R4_CopyMore': '021-sync-in-the-bar/getting-your-copy-additions.html',
+          # 2026-12-15, Mark's answers of that day to the rows of 2026-12-14, snapshotted as served at canvas version 1797295702-9374. R4_Behind (update-needed.html, above) carries
+          # the new section This device when the device is not behind, redrawn with his pick "Nothing to send." (decide-this-device-now-line). R4_NotFound and R4_PanelNoPage are
+          # approved as drawn (look-unknown-address-page, Done, no note; sketch 018 decision 46). R4_Under724 and R4_Under724Page are redrawn with A only
+          # (decide-sync-state-place-under-724, decide-update-sentence-under-724), and R4_BlockNarrow is approved as drawn (look-state-block-narrow-column, "approve"; sketch 018
+          # decision 47); those three are Phase 17's. The same day R4_CopyMore was snapshotted again with the policy step's new words (decide-privacy-tools-words-go).
+          'R4_NotFound': '021-sync-in-the-bar/address-not-found.html', 'R4_PanelNoPage': '018-control-library/round-4-no-page-panel.html',
+          'R4_Under724': '021-sync-in-the-bar/sync-state-under-724.html', 'R4_Under724Page': '021-sync-in-the-bar/this-device-under-724.html',
+          'R4_BlockNarrow': '018-control-library/round-4-narrow-state-block.html'}
 if __name__ == '__main__':
     SRC, DEST = sys.argv[1], sys.argv[2]
     for k, out in SERVED.items():

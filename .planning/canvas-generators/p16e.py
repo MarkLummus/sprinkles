@@ -1,4 +1,8 @@
-# Sid, 2026-12-14 (after Phase 16; Mark's answers of that day on Mark's List). Five boards on the canvas page "v2.1 round 4: sync in the bar", in a third row. NOT APPROVED.
+# Sid, 2026-12-14 (after Phase 16; Mark's answers of that day on Mark's List). Five boards on the canvas page "v2.1 round 4: sync in the bar", in a third row.
+# ANSWERED by Mark 2026-12-15: look-unknown-address-page (Done, no note: R4_PanelNoPage and R4_NotFound approved as drawn, sketch 018 decision 46), decide-sync-state-place-under-724
+# ("A: in the header, at its right end"), decide-update-sentence-under-724 ("A: Update shows on the page under 724; 'Update shows here when it is ready. You can still read.'") and
+# look-state-block-narrow-column ("approve": sketch 018 decision 47). R4_Under724 and R4_Under724Page were redrawn that day with A only; the options not chosen are gone. The other
+# three boards are as drawn on 2026-12-14, byte for byte, so they still say "proposed" and "Not approved": the approval is in the sketch READMEs (018 and 021).
 #   decide-unknown-address-page ("Sid draws a not-found page with the bar, then a quick task builds it"), Phase 16:
 #     R4_PanelNoPage    Proposed sketch 018 decision 46: the State panel's fifth variant, for an address that has no page. Drawn first, as 44 and 45 were.
 #     R4_NotFound       The page for an address that does not exist, inside the shell, with the bar as built, made only of library pieces. Its words are proposals.
@@ -24,7 +28,7 @@ CAP_H = 8000
 COMMIT = CAP.get('commit')
 PAGE_NAME = p16.PAGE_NAME
 sec, box, cell, row, board = p15.sec, p15.box, p15.cell, p15.row, p15.board
-cap, tbox, tbl, opt, btn, link, h1, body, panel, state_block, reading, mark = p16.cap, p16.tbox, p16.tbl, p16.opt, p16.btn, p16.link, p16.h1, p16.body, p16.panel, p16.state_block, p16.reading, p16.mark
+cap, tbox, tbl, btn, link, h1, body, panel, state_block, reading, mark = p16.cap, p16.tbox, p16.tbl, p16.btn, p16.link, p16.h1, p16.body, p16.panel, p16.state_block, p16.reading, p16.mark
 N678, N600 = CAP['narrow']['678'], CAP['narrow']['600']
 
 # ---- the build's stylesheet at a given width ---------------------------------------------------------------------------------------------------------------------------------------
@@ -56,7 +60,8 @@ LIB47_SHOWN = ('@media (max-width: 723.98px) {\n  .sc-state {\n    width: auto;\
 # Place A (proposed; shell.css, inside its block for windows under 724): the header keeps the height of its tallest control with the status item or without it, so nothing moves
 # when the item arrives or changes (62 today, 68 from then on). The seat rule of 16-CONTEXT D-14 does the same for the bar from 724 up.
 PLACE_A_CSS = '.placeA .shell__lead{min-height:var(--touch-min)}'
-# Place C (an option): a line of its own, fixed above the tab row, as the Import error panel is fixed there under 724.
+# Place C (an option, not chosen 2026-12-15 and no longer drawn): a line of its own, fixed above the tab row. The rule stays in the boards' CSS, unused, so the three boards approved
+# as drawn (R4_PanelNoPage, R4_NotFound, R4_BlockNarrow) regenerate byte for byte; .lb-newin in NOTE6 (option B's frame) stays for the same reason.
 PLACE_C_CSS = ('.placeC .lb-line{position:fixed;inset-inline:0;inset-block-end:var(--app-size-tab-h);box-sizing:border-box;display:flex;align-items:center;padding:0 var(--gap-xs);background:var(--app-background);border-top:var(--app-rule-row) solid var(--app-divider)}'
                '.placeC .shell__main{padding-bottom:calc(var(--app-size-tab-h) + var(--touch-min) + var(--app-rule-row))}')
 NOTE6 = '''
@@ -115,8 +120,9 @@ def gap(html, top=18): return f'<div style="margin-top:{top}px">{html}</div>'
 def home_main(n): return '<div class="shell__body">' + n['homeMain']['html'] + '</div>'
 def device_main(block, focus=True, lib47=True):
     return f'<div class="shell__body{" lib47" if lib47 else ""}"><main class="shell__main">{reading(h1(p16.PAGE_TITLE, focus), block)}</main></div>'
-def SUB(what, phase):
-    return (f'Drawn 2026-12-14 ({phase}). {what} Not approved. The pages are the build\'s own markup and CSS (a scratch build of main at {COMMIT} with the central store on, Playwright WebKit, coarse pointer); '
+UNDER_STATUS = 'Redrawn 2026-12-15 with Mark\'s pick of that day, A; the options not chosen are gone.'
+def SUB(what, phase, status='Not approved.'):
+    return (f'Drawn 2026-12-14 ({phase}). {what} {status} The pages are the build\'s own markup and CSS (a scratch build of main at {COMMIT} with the central store on, Playwright WebKit, coarse pointer); '
             'the new parts are the library\'s own pieces. Purple words and frames are notes and are not in the app.')
 
 # ==== Job 2 · an address that does not exist ==========================================================================================================================================
@@ -181,40 +187,20 @@ LINES = [('Sign in again', 'attention', '3 waiting'), ('Update needed', 'attenti
          ('Offline', 'offline', '3 waiting'), ('Sending', 'sending', None), ('3 changes waiting', 'waiting', None), ('Up to date', 'up-to-date', None)]
 LONGEST = LINES[3]
 BEHIND = ('Update needed', 'attention')
-def tabs_b(open_=True, attention=True):
-    """Option B: the state as a row in More's list, and the attention mark in More's tile when the state needs attention."""
-    t = TABS_OPEN if open_ else TABS_HOME; sm = '<summary class="shell__place" tabindex="0">'
-    dots = t[t.index(sm) + len(sm):t.index('More</summary>')]
-    if attention: t = t.replace(sm + dots + 'More</summary>', sm.replace('shell__place"', 'shell__place lb-newin"') + mark('attention').replace(' class="sc-mark"', '') + 'More</summary>', 1)
-    if open_:
-        rowb = ('<li class="shell__more-sep" aria-hidden="true"><hr class="shell__divider"></li><li><a tabindex="0" class="shell__place lb-newin" href="/this-device"><span class="sc-status__name">This device, </span>'
-                + mark('attention').replace(' class="sc-mark"', '') + 'Update needed</a></li>')
-        t = t.replace('</ul></details>', rowb + '</ul></details>', 1)
-    return t
-def line_c(st): return f'<div class="lb-line">{status(*st)}</div>'
-
 def build_under():
     today = sec('Today, as built · not a target',
                 'Home on a device that is behind, in a window 678 wide. Under 724 the header holds the wordmark and nothing else (sketch 020 D-16), so the device says nothing: no "Update needed", no link to This device, nothing said aloud. Saves still land and wait, unseen. Phase 17\'s states would fall in the same gap.',
                 row(cell('678 by 460 · as built', winn(678, 460, headn(), home_main(N678), 'u0', tabs=TABS_HOME), 'Measured on the build at 723, 678, 600, 507 and 375: no link to /this-device and an empty polite region. At 724 the item stands in the bar.', 'lb-stage', 'padding:0')))
-    A = (opt('A · In the header, at its right end', True, 36) +
-         '<p class="lb-cap" style="max-width:1180px">The Bar status item as approved, first in the header\'s tools, where it stands from 724 up. The header is in the page\'s flow under 724 (as built), so the item is at the top of every page and scrolls away with the wordmark. It leads to This device. No new piece.</p>' +
+    A = ('<p class="lb-cap" style="max-width:1180px">The Bar status item as approved, first in the header\'s tools, where it stands from 724 up. The header is in the page\'s flow under 724 (as built), so the item is at the top of every page and scrolls away with the wordmark. It leads to This device. No new piece.</p>' +
          row(cell('678 by 720 · a Split View half of the iPad (1366 wide)', winn(678, 720, headn(BEHIND), home_main(N678), 'uA678', cls='placeA', tabs=TABS_HOME), None, 'lb-stage', 'padding:0')) +
          row(cell('600 by 640 · a narrow Mac window', winn(600, 640, headn(BEHIND), home_main(N600), 'uA600', cls='placeA', tabs=TABS_HOME), None, 'lb-stage', 'padding:0')))
-    B = (opt('B · In More', top=36) +
-         '<p class="lb-cap" style="max-width:1180px">The state is a row at the foot of More\'s list, a tile like the others, and leads to This device. Closed, More\'s tile shows the attention mark in place of its three dots while the state needs attention; the quiet states (Up to date, N changes waiting, Sending, Offline) show only in the open list. Framed in purple: what is new.</p>' +
-         row(cell('678 by 560 · More open', winn(678, 560, headn(), home_main(N678), 'uB1', tabs=tabs_b(True)), None, 'lb-stage', 'padding:0'),
-             cell('The tab row, More closed', f'<div class="lb-win lb-win--n" style="width:540px;height:56px" data-measure="uB2" data-w="540"><div class="aswn"><div class="shell">{tabs_b(False)}</div></div></div>', 'The only sign while More is closed: a mark, no words.', 'lb-stage', 'padding:0')))
-    C = (opt('C · A line of its own above the tab row', top=36) +
-         '<p class="lb-cap" style="max-width:1180px">The status item on a line fixed above the tab row, where the Import error panel is fixed under 724. Always in view, on every page, however far the page is scrolled. It takes %s of the window\'s height for good.</p>' % both('uC.lineH', '%spx') +
-         row(cell('678 by 560', winn(678, 560, headn(), home_main(N678), 'uC', cls='placeC', after=line_c(BEHIND), tabs=TABS_HOME), None, 'lb-stage', 'padding:0')))
-    pick = sec('Where the state shows under 724 · three options · for Mark\'s pick (decide-sync-state-place-under-724)',
-               'Each drawn on Home, on a device that is behind, which is the one state Phase 16 can show. The item\'s words, mark and link are the approved ones in every option.', A, B, C,
-               box('A, B or C', [
-                   '<b>A (recommended)</b> keeps one rule at every width: the state is the first of the bar\'s tools and leads to This device. It is the approved piece in its approved look, words included, and it stays on the wordmark\'s row down to a window 375 wide (below). Its cost: the header scrolls away under 724, so a change of state deep in a page is not seen until the top is back in view. It is still said aloud once.',
-                   '<b>B</b> costs no room, but a state that needs something (Update needed, Sign in again, Couldn\'t send) is a mark on More until More is opened, and a mark with no words is what round 4 avoided in the bar. It also needs a new drawing: a state tile in More\'s list, which grows to fit the tile\'s words (%s here, 101.5 by 186 as built).' % both('uB1.more'),
-                   '<b>C</b> is always in view, which A is not. It takes %s of every page\'s height at the foot, in a window that is already short, and stacks a second fixed row on the tab row.' % both('uC.lineH', '%spx'),
-                   'In every option the tab row, More and the header\'s wordmark are as built, there is still no Update in the header (sketch 020 D-16), and nothing here is phone work: the frames are an iPad Split View half and a narrow Mac window.']))
+    pick = sec('Where the state shows under 724 · in the header, at its right end · Mark\'s pick, 2026-12-15 (decide-sync-state-place-under-724)',
+               'Drawn on Home, on a device that is behind, which is the one state Phase 16 can show. The item\'s words, mark and link are the approved ones. Phase 17 builds it.', A,
+               box('What the pick keeps, and what it costs', [
+                   'One rule at every width: the state is the first of the bar\'s tools and leads to This device. It is the approved piece in its approved look, words included, and it stays on the wordmark\'s row down to a window 375 wide (below).',
+                   'Its cost: the header scrolls away under 724, so a change of state deep in a page is not seen until the top is back in view. It is still said aloud once.',
+                   'The tab row, More and the header\'s wordmark are as built, there is still no Update in the header (sketch 020 D-16), and nothing here is phone work: the frames are an iPad Split View half and a narrow Mac window.',
+                   '<b>Not chosen, and no longer drawn:</b> B, the state as a row in More with a mark on More\'s tile; C, a line of its own above the tab row.']))
     strips = ''.join(gap(stripn(678, headn((w, s, sec2)), f'uS{i}')) + cap(f'{w}' + (f' · in full "{w} · {sec2}", the second phrase kept in the link\'s name' if sec2 else '')) for i, (w, s, sec2) in enumerate(LINES))
     fit = ''.join(gap(stripn(wd, headn(LONGEST), f'uF{wd}')) + cap(f'{wd} wide') for wd in (723, 507, 375, 320))
     states = sec('Phase 17\'s states in place A',
@@ -222,7 +208,7 @@ def build_under():
                  strips, '<div style="margin-top:32px"><span class="lb-opt">The longest first phrase, at four more widths</span></div>', fit,
                  cap('723 is the widest window under the cut; 507 is a Split View half of the iPad held upright; 375 is the narrowest window the 1366 iPad makes (Slide Over, a Split View third). At each of the three the item stays on the wordmark\'s row. At 320 (a smaller iPad\'s Slide Over) the longest phrase does not fit beside the wordmark and the item stands under it, as the header wraps today; the other phrases are in the measures below.'))
     notes = sec('Notes', 'The rule for place A, how This device is reached, and what was measured.',
-                box('The rule (place A, proposed)', [
+                box('The rule (place A; Mark\'s pick, 2026-12-15; Phase 17 builds it)', [
                     'Under 724 the header holds the wordmark and, at its right end, the Bar status item: whenever the bar from 724 up would hold it (in Phase 16 while the device is behind; from Phase 17 always). Nothing else joins the header: no Update, no Search, no Import, no Export (sketch 020 D-16; More holds Search).',
                     'The item shows its first phrase only; its name is whole ("This device, Update needed, 1 waiting"). Its looks are the approved ones (rest, pressed, focus, current, needs attention).',
                     'The header stands %s tall with the item or without it, so nothing moves when the item arrives or its words change. It is 62 today: its wordmark group gets the height of a control, as the seat rule gave it from 724 up (16-CONTEXT D-14). The page under it starts 6 lower, once.' % both('uA678.barH'),
@@ -234,16 +220,13 @@ def build_under():
                     'Place A at 678: the item "Update needed" %s, its right edge %s from the window\'s (the page gutter), %s clear of the wordmark group; the header %s tall. At 600: the item %s, %s clear.' % (both('uA678.status.wh'), both('uA678.rightGutter', '%spx'), both('uA678.clear', '%spx'), both('uA678.barH'), both('uA600.status.wh'), both('uA600.clear', '%spx')),
                     'The eight lines at 678: from %s ("%s") to %s ("%s") wide; the header %s tall in every one.' % (both('uS4.status.w'), LINES[4][0], both('uS3.status.w'), LINES[3][0], both('stripsBarH')),
                     'The longest first phrase ("%s", %s wide): %s clear of the wordmark group at 723, %s at 507, %s at 375, on one row. At 320 it is on a second row (the header %s tall); there the room beside the wordmark is %s, and %s.' % (LONGEST[0], both('uS3.status.w'), both('uF723.clear', '%spx'), both('uF507.clear', '%spx'), both('uF375.clear', '%spx'), both('uF320.barH'), both('fit320.room', '%spx'), both('fit320.which')),
-                    'Option B: More\'s list %s with the state tile, %s as built. Option C: the line %s tall, its top %s above the window\'s foot, the item in it %s.' % (both('uB1.more'), '101.5 by 186', both('uC.lineH', '%spx'), both('uC.lineFromFoot', '%spx'), both('uC.lineStatus')),
                     'Not verified: nothing on the iPad, in Split View, Slide Over or Stage Manager, or in the Mac\'s Safari; nothing is built; no screen reader run; the Tab order was read from the markup, not walked. Not drawn: the iPhone (phone work is deferred), any creation or authoring surface, and the status item\'s pressed and focus looks, which are R4_States\'s.']))
-    return board('The sync state in a window under 724', SUB('Where the sync state shows, and how This device is reached, in a narrow window on the iPad or the Mac, for Mark\'s pick (decide-sync-state-below-724; 16-UI-REVIEW.md finding 2). Not phone work.', 'for Phase 17\'s planning'), today, pick, states, notes)
+    return board('The sync state in a window under 724', SUB('Where the sync state shows, and how This device is reached, in a narrow window on the iPad or the Mac (decide-sync-state-below-724; 16-UI-REVIEW.md finding 2). Not phone work.', 'for Phase 17\'s planning', UNDER_STATUS), today, pick, states, notes)
 
-# The sentence under 724 (proposals). From 724 up nothing changes: "…Update shows in the bar when it is ready. You can still read and export." (approved, as built).
+# The sentence under 724 (option A, Mark's pick of 2026-12-15 on decide-update-sentence-under-724; B's sentences are gone). From 724 up nothing changes: "…Update shows in the bar when it is ready. You can still read and export." (approved, as built).
 S1_WAIT = 'This device has an older Sprinkles. Update shows here when it is ready. You can still read.'
 S1_READY = 'This device has an older Sprinkles. Changes are saved here and send after you update. You can still read.'
-S2_PAGE = 'This device has an older Sprinkles. Changes are saved here and send after you update. Update it in a wider window.'
 P1_WAIT = 'This device has an older Sprinkles. Update shows here when it is ready, then your copy comes.'
-P2_PANEL = 'This device has an older Sprinkles. Update it in a wider window, then your copy comes.'
 CUR = ('Update needed', 'attention', None, True)
 def page_win(w, h, text, action, key, lib47=True, st=CUR, cls='placeA'):
     return winn(w, h, headn(st), device_main(state_block('attention', 'Update needed', text, None, action), lib47=lib47), key, cls=cls)
@@ -254,44 +237,39 @@ def build_underpage():
     today = sec('Today, as built · not a target',
                 'This device on a device that is behind, in a window 600 wide, reached by typing its address (nothing leads to it under 724). Two things are wrong: the block says "Update shows in the bar when it is ready", and under 724 the bar never shows Update (sketch 020 D-16), nor does the page; and the State block is 640 wide whatever the window, so under 680 it runs past the window\'s edge and the page scrolls sideways.',
                 row(cell('600 by 420 · as built', page_win(600, 420, p16.BEHIND_WAIT, '', 'p0', lib47=False, st=None, cls=''), 'Measured on the build: the block 640 by 121.2 at x 20; the page 660 wide in a window of 600, 507 or 375. It also says "You can still read and export", and there is no Export under 724.', 'lb-stage', 'padding:0')))
-    one = (opt('A · Update shows on the page', True, 36) +
-           '<p class="lb-cap" style="max-width:1180px">Under 724 the header still has no Update (D-16 stands for the offer). A device that is behind is a different case: it needs the update, so This device and the Too old panel offer their own Update at every width, as they do from 724 up. Before the new build has arrived the sentence says where it will show: here.</p>' +
+    one = ('<p class="lb-cap" style="max-width:1180px">Under 724 the header still has no Update (D-16 stands for the offer). A device that is behind is a different case: it needs the update, so This device and the Too old panel offer their own Update at every width, as they do from 724 up. Before the new build has arrived the sentence says where it will show: here.</p>' +
            row(cell('678 by 420 · before the new build has arrived', page_win(678, 420, S1_WAIT, '', 'p1a'), 'No button (the library has no disabled state).', 'lb-stage', 'padding:0')) +
-           row(cell('678 by 460 · with the new build waiting', page_win(678, 460, S1_READY, btn('Update'), 'p1b'), 'Update in the State block, under the words (proposed decision 47). Pressed, it reads "Updating" and the page reloads, as from 724 up.', 'lb-stage', 'padding:0')) +
+           row(cell('678 by 460 · with the new build waiting', page_win(678, 460, S1_READY, btn('Update'), 'p1b'), 'Update in the State block, under the words (sketch 018 decision 47). Pressed, it reads "Updating" and the page reloads, as from 724 up.', 'lb-stage', 'padding:0')) +
            row(cell('600 by 460 · with the new build waiting', page_win(600, 460, S1_READY, btn('Update'), 'p1c'), None, 'lb-stage', 'padding:0')))
-    two = (opt('B · No Update under 724; the sentence sends the maker to a wider window', top=36) +
-           '<p class="lb-cap" style="max-width:1180px">D-16 read to the letter: under 724 nothing offers Update, here or in the header. The sentence says where it can be done, in the words the phone pages already use ("in a wider window"). One sentence, with the new build waiting or not.</p>' +
-           row(cell('678 by 420', page_win(678, 420, S2_PAGE, '', 'p2'), None, 'lb-stage', 'padding:0')))
-    pick = sec('What the Update sentence says under 724 · two options · for Mark\'s pick (decide-update-sentence-under-724)',
-               'Drawn with the status item in place A (R4_Under724), current on its own page. From 724 up nothing changes: the approved sentence stays as built.', one, two,
-               box('A or B', [
-                   '<b>A (recommended)</b> lets a behind device in a narrow window update where it is told it must. The header rule of D-16 is untouched; what changes is that the page\'s own Update, which Phase 16 built for 724 and up, also shows under 724.',
-                   '<b>B</b> changes no behaviour, only words. The maker must widen the window (or leave Split View) to update; where the window cannot be widened, the new build still starts once Sprinkles has been closed and opened again (15-CONTEXT D-08).',
-                   '<b>Either way the last sentence changes under 724:</b> "You can still read and export." is not true there, because Export is not offered under 724 (PHONE-01). A says "You can still read."; B ends on the wider window.']))
+    pick = sec('What the Update sentence says under 724 · Update shows on the page · Mark\'s pick, 2026-12-15 (decide-update-sentence-under-724)',
+               'Drawn with the status item in the header (R4_Under724), current on its own page. From 724 up nothing changes: the approved sentence stays as built. Phase 17 builds it.', one,
+               box('What the pick changes', [
+                   'A behind device in a narrow window updates where it is told it must. The header rule of D-16 is untouched; what changes is that the page\'s own Update, which Phase 16 built for 724 and up, also shows under 724.',
+                   '<b>The last sentence changes under 724:</b> "You can still read and export." is not true there, because Export is not offered under 724 (PHONE-01). Under 724 it says "You can still read."',
+                   '<b>Not chosen, and no longer drawn:</b> B, no Update under 724 and the sentence "Update it in a wider window."']))
     pan = sec('The Too old panel under 724 · the same pick',
-              'A device with no copy yet whose Sprinkles is too old for it (R4_Copy). Its bar under 724 is the wordmark as plain text and no tab row, as built. Drawn for option A; option B\'s sentence is in the table below.',
+              'A device with no copy yet whose Sprinkles is too old for it (R4_Copy). Its bar under 724 is the wordmark as plain text and no tab row, as built. The same pick: the panel\'s own Update shows there too.',
               row(cell('678 by 380 · A, before the new build has arrived', panel_win(678, 380, P1_WAIT, None, 'pp1'), None, 'lb-stage', 'padding:0')),
               row(cell('678 by 420 · A, with the new build waiting', panel_win(678, 420, p16.OLD_B, btn('Update'), 'pp2'), 'The approved sentence and the panel\'s own Update, as from 724 up.', 'lb-stage', 'padding:0')))
     p17 = sec('Phase 17 on this page under 724 · the State block with its action',
-              'Two of R4_Page\'s blocks at 600, with their approved words, to show the block in a narrow column: the action under the words, at the words\' left edge (proposed decision 47, R4_BlockNarrow). The rest of R4_Page (To look at, Sign-in, the policy link) is not redrawn here.',
+              'Two of R4_Page\'s blocks at 600, with their approved words, to show the block in a narrow column: the action under the words, at the words\' left edge (sketch 018 decision 47, R4_BlockNarrow). The rest of R4_Page (To look at, Sign-in, the policy link) is not redrawn here.',
               row(cell('600 by 400 · 3 changes waiting', winn(600, 400, headn(('3 changes waiting', 'waiting', None, True)), device_main(p16.sblock('waiting')), 'p3a', cls='placeA'), None, 'lb-stage', 'padding:0')),
               row(cell('600 by 400 · Up to date', winn(600, 400, headn(('Up to date', 'up-to-date', None, True)), device_main(p16.sblock('up')), 'p3b', cls='placeA'), None, 'lb-stage', 'padding:0')))
     notes = sec('Notes', 'The words and what was measured.',
-                tbox('The words under 724 (proposals until Mark\'s pick; from 724 up the approved words stay)', tbl(['Where', 'From 724 up (approved, as built)', 'Under 724 · A', 'Under 724 · B'], [
-                    ['This device, before the new build has arrived', p16.BEHIND_WAIT, S1_WAIT, S2_PAGE],
-                    ['This device, with the new build waiting', p16.BEHIND_A + ' Button: Update', S1_READY + ' Button: Update', S2_PAGE + ' No button'],
-                    ['Too old panel, before the new build has arrived', p16.OLD_WAIT, P1_WAIT, P2_PANEL],
-                    ['Too old panel, with the new build waiting', p16.OLD_B + ' Button: Update', p16.OLD_B + ' Button: Update', P2_PANEL + ' No button']])),
+                tbox('The words under 724 (Mark\'s pick, 2026-12-15; from 724 up the approved words stay)', tbl(['Where', 'From 724 up (approved, as built)', 'Under 724'], [
+                    ['This device, before the new build has arrived', p16.BEHIND_WAIT, S1_WAIT],
+                    ['This device, with the new build waiting', p16.BEHIND_A + ' Button: Update', S1_READY + ' Button: Update'],
+                    ['Too old panel, before the new build has arrived', p16.OLD_WAIT, P1_WAIT],
+                    ['Too old panel, with the new build waiting', p16.OLD_B + ' Button: Update', p16.OLD_B + ' Button: Update']])),
                 box('Where the words come from', [
-                    '"here" is the approved block\'s own word ("Changes are saved here"). "in a wider window" is the phone pages\' ("Done in a wider window.", "Finish it in a wider window."). "You can still read." is the approved sentence without "and export".',
-                    'A third way, not drawn: one sentence at every width ("Update shows here when it is ready."), which would change the approved words from 724 up as well. Say so in a note if you want it.']),
+                    '"here" is the approved block\'s own word ("Changes are saved here"). "You can still read." is the approved sentence without "and export".']),
                 box('Measured (the board as a plain page with the stylesheet inlined, coarse pointer; WebKit, Chrome in brackets where it differs)', [
                     'As built at 600, the board against the build: the State block %s at x %s (640 by 121.2 at x 20), running %s past the window\'s edge.' % (both('p0.state'), both('p0.stateX'), both('p0.stateOver', '%spx')),
                     'A at 678: the block %s before the build arrives, %s with Update under the words; Update %s, its left edge on the words\' (%s apart). At 600: the block %s. Nothing runs past the window (%s).' % (both('p1a.state'), both('p1b.state'), both('p1b.button'), both('p1b.btnToWords', '%spx'), both('p1c.state'), both('p1c.overflow')),
-                    'B at 678: the block %s. The panel at 678: its line %s wide in %s line(s); Update %s.' % (both('p2.state'), both('pp1.bodyW', '%spx'), both('pp1.bodyLines'), both('pp2.button')),
+                    'The panel at 678: its line %s wide in %s line(s); Update %s.' % (both('pp1.bodyW', '%spx'), both('pp1.bodyLines'), both('pp2.button')),
                     'Phase 17 at 600: "3 changes waiting" %s with Send now %s under the words.' % (both('p3a.state'), both('p3a.button')),
                     'Not verified: nothing on the iPad or any device; nothing is built; no new build was taken and no Update was pressed; no screen reader run.']))
-    return board('This device under 724, and the Update sentence', SUB('What This device and the Too old panel say under 724, where the bar cannot show Update, for Mark\'s pick (decide-sync-state-below-724; state machine audit of 2026-12-14, claim 2). Not phone work.', 'for Phase 17\'s planning'), today, pick, pan, p17, notes)
+    return board('This device under 724, and the Update sentence', SUB('What This device and the Too old panel say under 724, where the bar cannot show Update (decide-sync-state-below-724; state machine audit of 2026-12-14, claim 2). Not phone work.', 'for Phase 17\'s planning', UNDER_STATUS), today, pick, pan, p17, notes)
 
 def build_block47():
     def col(w, block, key, lib=True): return f'<div class="aswn"><div class="lb-col{" lib47" if lib else ""}" style="width:{w}px" data-measure="{key}" data-col="{w}">{block}</div></div>'
@@ -315,15 +293,15 @@ def build_block47():
 
 TITLES = {'R4_PanelNoPage': 'v2.1 round 4 · C1 · Library amendment: a State panel for an address with no page (for Mark\'s look)',
           'R4_NotFound': 'v2.1 round 4 · C2 · An address that does not exist: the page, in the shell (for Mark\'s look)',
-          'R4_Under724': 'v2.1 round 4 · C3 · The sync state under 724: where it shows (for Mark\'s pick)',
-          'R4_Under724Page': 'v2.1 round 4 · C4 · This device under 724 and the Update sentence (for Mark\'s pick)',
+          'R4_Under724': 'v2.1 round 4 · C3 · The sync state under 724: in the header (Mark\'s pick, A)',
+          'R4_Under724Page': 'v2.1 round 4 · C4 · This device under 724: Update shows on the page (Mark\'s pick, A)',
           'R4_BlockNarrow': 'v2.1 round 4 · C5 · Library amendment: the State block in a narrow column (for Mark\'s look)'}
 BUILD = (('R4_PanelNoPage', build_panel46), ('R4_NotFound', build_notfound), ('R4_Under724', build_under), ('R4_Under724Page', build_underpage), ('R4_BlockNarrow', build_block47))
 assert all(len(t) < 120 for t in TITLES.values())
 ROW2 = ('R4_Page', 'R4_Notices', 'R4_Narrow', 'R4_SignOut', 'R4_ToolsList')
 TITLE_NOTE = ('v2.1 design round 4: the sync state in the bar (Phases 16 to 18). Top row, Part A (Phase 16): where it lives, its five states, Getting your copy, Update needed. Second row, Part B (Phases 17 and 18): '
-              'the page it leads to, the notices, Sign out; and option C for the bar from 724 to 1099 (B3) with the library\'s Bar list (B5). Third row, 2026-12-14, for Mark\'s look and picks: an address that does not exist '
-              '(C1, C2) and the sync state under 724 (C3 to C5); A4 has a new section, This device when the device is not behind.')
+              'the page it leads to, the notices, Sign out; and option C for the bar from 724 to 1099 (B3) with the library\'s Bar list (B5). Third row, 2026-12-14, answered by Mark 2026-12-15: an address that does not exist '
+              '(C1, C2, approved) and the sync state under 724 (C3 and C4 redrawn with his pick, A; C5 approved; Phase 17\'s); A4\'s section This device when the device is not behind reads "Nothing to send."')
 
 def build_boards(out, plain=False, only=None):
     sizes = {}; c = css()
@@ -345,7 +323,7 @@ if __name__ == '__main__':
         page = next(p['id'] for p in cv['pages'] if p['name'] == PAGE_NAME)
         # R4_Behind grew by its new section (p16.py): its height, and the second row moved down to stand 900 under the top row's tallest board, as p16.py first placed it.
         B['R4_Behind.dc.html']['h'] = max(int(p16.PM.get(e, {}).get('heights', {}).get('R4_Behind', 0)) for e in ('webkit', 'chromium'))
-        top = max(B[k + '.dc.html']['h'] for k, _ in p16.BUILD_A); y2 = top + 900
+        top = max(B[k + '.dc.html']['h'] for k, _ in p16.BUILD_A); y2 = max(top + 900, min(B[k + '.dc.html']['y'] for k in ROW2))    # down when R4_Behind grows, never up (it shrank 2026-12-15)
         for k in ROW2: B[k + '.dc.html']['y'] = y2
         # The third row: 900 under the second row's tallest board, 240 apart, left to right in BUILD's order. A board already placed keeps its place (Mark may have moved it).
         y3 = y2 + max(B[k + '.dc.html']['h'] for k in ROW2) + 900; x = 0

@@ -351,7 +351,24 @@ Plans:
   4. The central store decides the order, never a device's clock, and two devices saving the same content is not a clash; when two devices change different parts of one batch offline both changes land, and when they change the same part the save that reaches the store last wins, the other copy is kept and the app tells the maker, with no new screen; a version that has a batch or a child stays unchanged on every device, and a late edit to it is kept as a copy, not applied over it
   5. Export works from the device's own copy at any time; imported records are sent on as changes, and an import never deletes anything
 
-**Plans**: TBD
+**Plans:** 0/16 plans complete in 10 waves
+Plans:
+- [ ] 17-01-PLAN.md — the merge rule as pure functions: canonical moved out, decideChange (every row of the decision table, D-01, D-02, D-09, D-11, D-17), sendOrder, decidePulled
+- [ ] 17-02-PLAN.md — the sync state's words: barLine in the board's order, the State block, the Result lines, the To look at entries, what is said aloud
+- [ ] 17-03-PLAN.md — migration 0002 (op log, kept copies), GET /api/changes in one cursor space, methods per route, the one-batch preamble, the old-shape D1 trial
+- [ ] 17-04-PLAN.md — device database version 12 (kept, syncNotes), tried in fake-indexeddb and through the old build's Update in WebKit and Chrome
+- [ ] 17-05-PLAN.md — POST /api/changes: the Worker's copy of the rule, the op log, kept copies, D-11 and D-17 restores, clears, the race retry, the CPU harness
+- [ ] 17-06-PLAN.md — the repository's sync methods: waiting changes, answers, pulled pages held from open pens, set-aside records, To look at and Clear, kept copies in the Export
+- [ ] 17-07-PLAN.md — the client's two calls, the fake answering by the one rule, the contract cases on the Worker and the fake, chaos on demand
+- [ ] 17-08-PLAN.md — the sync run (lock, tries, chunks, second pull, state) and the two-device ladder
+- [ ] 17-09-PLAN.md — the engine in the device state; open pens; a held change shown once its pen closes
+- [ ] 17-10-PLAN.md — the status item on every joined device, in the tools and in the header below 724; the spoken line; the lists refreshed on a pull
+- [ ] 17-11-PLAN.md — This device as R4_Page: Send now, the Result line, To look at with Open and Clear, Sign in again, the under-724 words and Update
+- [ ] 17-12-PLAN.md — the recipe page's notices and refresh; open pens registered on the recipe page and the edit route
+- [ ] 17-13-PLAN.md — the events that start a run (open, online, return, a second after a change), another tab's run followed
+- [ ] 17-14-PLAN.md — the two-device walk in every mode in WebKit and Chrome; the end-of-phase rows
+- [ ] 17-15-PLAN.md — the side-by-side check against the five sketch 021 boards in WebKit and Chrome
+- [ ] 17-16-PLAN.md — 17-check.sh to PHASE17 PASS, /api/changes in the deploy's outside check, the deploy, the CPU readings, the rows, the record
 **Design gate**: Round 4. The sync state in the app chrome with its five states (SYNC-05) and Send now (SYNC-04); Sign in again (SIGN-04); the notice that the page was updated from another device (SYNC-06); a record set aside and reported (SYNC-08); the notice that a copy was kept (CLASH-02, with no new screen). At 1366. Not drawn yet. Also the bar from 724 to 1099 wide holding both Update and the sync state: Update pushes Search, Import and Export between 724 and about 775 today, and with the status item added the bar stops fitting below about 1033, which catches the iPad's 1024 portrait; Sid draws it and Mark picks how the tools give way (Mark, 2026-12-07, decide-bar-between-724-and-775; 15-UI-REVIEW.md P2).
 **UI hint**: yes
 **Spikes**: the cost of finding what changed on the iPad with real record counts; whether Safari supports the lock that keeps one sync running at a time across tabs; the test ladder's unreliable transport (a reply lost after the store committed, a send delivered twice, out of order, refused as out of date, or refused because the session ran out).
@@ -385,7 +402,7 @@ Phases execute in numeric order: 13 → 14 → 15 → 16 → 17 → 18. Phase 14
 | 14. The hosted address behind the login | v2.1 | 8/8 | Complete    | 2026-12-03 |
 | 15. Sprinkles opens with no connection | v2.1 | 13/13 | Complete    | 2026-12-07 |
 | 16. The central store and each device's first copy | v2.1 | 20/20 | Complete    | 2026-12-13 |
-| 17. Changes travel between the devices | v2.1 | 0/TBD | Not started | - |
+| 17. Changes travel between the devices | v2.1 | 0/16 | Not started | - |
 | 18. Leaving a device, and the proof on Mark's devices | v2.1 | 0/TBD | Not started | - |
 
 ## Later

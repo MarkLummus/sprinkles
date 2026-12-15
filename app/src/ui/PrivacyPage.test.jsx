@@ -378,17 +378,17 @@ describe('PrivacyPage arrival (sketch 018 decisions 30 and 43)', () => {
   });
 });
 
-// The Home Screen advice's words: the json block of the record, Mark's answer to decision 12 (advise, no change
-// written), as a literal, written as JSON so plan 15-09's check can parse it and prove it equals the record.
+// The Home Screen advice's words, the json block of the record: decision 12 (advise, no change written), and steps
+// 1 and 3 by decide-privacy-tools-words-go; written as JSON so plan 15-09's check can prove it equals the record.
 // words-that-ship:start
 const ADVICE_WORDS = {
   "ipad": {
     "title": "Add Sprinkles to Home Screen",
     "sentence": "A Home Screen app is not cleared after a week without use. It starts with its own copy, holding only the recipes Sprinkles comes with, so bring yours across with a file.",
     "steps": [
-      { "lead": "Export.", "text": "In this Safari tab, tap Export in the bar." },
+      { "lead": "Export.", "text": "In this Safari tab, tap Export in the bar, or in Tools when the window is narrower." },
       { "lead": "Add to Home Screen.", "text": "Tap Share, then View More, then Add to Home Screen. Turn on Open as Web App, then tap Add." },
-      { "lead": "Import.", "text": "Open Sprinkles from the Home Screen, tap Import in the bar, and choose the file you exported." }
+      { "lead": "Import.", "text": "Open Sprinkles from the Home Screen, tap Import in the bar, or in Tools when the window is narrower, and choose the file you exported." }
     ],
     "closing": "The Home Screen app and this tab keep separate copies: what you save in one does not show in the other.",
     "clearing": "If you clear Sprinkles' website data in Safari's settings, this tab's copy goes with it, and Sprinkles needs a connection to open again.",
@@ -603,7 +603,7 @@ describe('PrivacyPage before the first copy (SYNC-01, D-11, review K44)', () => 
     actAsSafariTab();
     const page = mountPage('/privacy', noCopy('/'));
     await answer('refused');
-    expect(page.textContent).not.toContain('Export. In this Safari tab, tap Export in the bar.');
+    expect(page.textContent).not.toContain('Export. In this Safari tab, tap Export in the bar, or in Tools when the window is narrower.');
     expect(page.textContent).not.toContain('Add Sprinkles to Home Screen');
     expect(adviceTitles(page)).toEqual(['Kept on this device?']);
   });

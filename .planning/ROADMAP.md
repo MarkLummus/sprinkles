@@ -353,21 +353,40 @@ Plans:
 
 **Plans:** 0/16 plans complete in 10 waves
 Plans:
+**Wave 1**
 - [ ] 17-01-PLAN.md — the merge rule as pure functions: canonical moved out, decideChange (every row of the decision table, D-01, D-02, D-09, D-11, D-17), sendOrder, decidePulled
 - [ ] 17-02-PLAN.md — the sync state's words: barLine in the board's order, the State block, the Result lines, the To look at entries, what is said aloud
 - [ ] 17-03-PLAN.md — migration 0002 (op log, kept copies), GET /api/changes in one cursor space, methods per route, the one-batch preamble, the old-shape D1 trial
 - [ ] 17-04-PLAN.md — device database version 12 (kept, syncNotes), tried in fake-indexeddb and through the old build's Update in WebKit and Chrome
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 17-05-PLAN.md — POST /api/changes: the Worker's copy of the rule, the op log, kept copies, D-11 and D-17 restores, clears, the race retry, the CPU harness
 - [ ] 17-06-PLAN.md — the repository's sync methods: waiting changes, answers, pulled pages held from open pens, set-aside records, To look at and Clear, kept copies in the Export
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 17-07-PLAN.md — the client's two calls, the fake answering by the one rule, the contract cases on the Worker and the fake, chaos on demand
+
+**Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 17-08-PLAN.md — the sync run (lock, tries, chunks, second pull, state) and the two-device ladder
+
+**Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 17-09-PLAN.md — the engine in the device state; open pens; a held change shown once its pen closes
+
+**Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 17-10-PLAN.md — the status item on every joined device, in the tools and in the header below 724; the spoken line; the lists refreshed on a pull
-- [ ] 17-11-PLAN.md — This device as R4_Page: Send now, the Result line, To look at with Open and Clear, Sign in again, the under-724 words and Update
 - [ ] 17-12-PLAN.md — the recipe page's notices and refresh; open pens registered on the recipe page and the edit route
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 17-11-PLAN.md — This device as R4_Page: Send now, the Result line, To look at with Open and Clear, Sign in again, the under-724 words and Update
+
+**Wave 8** *(blocked on Wave 7 completion)*
 - [ ] 17-13-PLAN.md — the events that start a run (open, online, return, a second after a change), another tab's run followed
+
+**Wave 9** *(blocked on Wave 8 completion)*
 - [ ] 17-14-PLAN.md — the two-device walk in every mode in WebKit and Chrome; the end-of-phase rows
 - [ ] 17-15-PLAN.md — the side-by-side check against the five sketch 021 boards in WebKit and Chrome
+
+**Wave 10** *(blocked on Wave 9 completion)*
 - [ ] 17-16-PLAN.md — 17-check.sh to PHASE17 PASS, /api/changes in the deploy's outside check, the deploy, the CPU readings, the rows, the record
 **Design gate**: Round 4. The sync state in the app chrome with its five states (SYNC-05) and Send now (SYNC-04); Sign in again (SIGN-04); the notice that the page was updated from another device (SYNC-06); a record set aside and reported (SYNC-08); the notice that a copy was kept (CLASH-02, with no new screen). At 1366. Not drawn yet. Also the bar from 724 to 1099 wide holding both Update and the sync state: Update pushes Search, Import and Export between 724 and about 775 today, and with the status item added the bar stops fitting below about 1033, which catches the iPad's 1024 portrait; Sid draws it and Mark picks how the tools give way (Mark, 2026-12-07, decide-bar-between-724-and-775; 15-UI-REVIEW.md P2).
 **UI hint**: yes

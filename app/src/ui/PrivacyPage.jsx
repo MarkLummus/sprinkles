@@ -49,15 +49,15 @@ const KEPT_WORDS = {
 // markers in 15-SPIKE.md: Mark's answer to decision 12 (decide-home-screen-advice, option advise, resolved
 // 2026-12-06T23:58:40Z), who wrote no change, so row 14's proposed sentences ship as proposed. D-16: the iPhone
 // keeps the Add to Home Screen step only. Every lead keeps its full stop: Steps adds no punctuation. A null
-// closing, clearing or narrow is left out of the markup.
+// closing, clearing or narrow is left out of the markup. Steps 1 and 3: decide-privacy-tools-words-go, 2026-12-15.
 const ADVICE = {
   ipad: {
     title: "Add Sprinkles to Home Screen",
     sentence: "A Home Screen app is not cleared after a week without use. It starts with its own copy, holding only the recipes Sprinkles comes with, so bring yours across with a file.",
     steps: [
-      { lead: "Export.", text: "In this Safari tab, tap Export in the bar." },
+      { lead: "Export.", text: "In this Safari tab, tap Export in the bar, or in Tools when the window is narrower." },
       { lead: "Add to Home Screen.", text: "Tap Share, then View More, then Add to Home Screen. Turn on Open as Web App, then tap Add." },
-      { lead: "Import.", text: "Open Sprinkles from the Home Screen, tap Import in the bar, and choose the file you exported." },
+      { lead: "Import.", text: "Open Sprinkles from the Home Screen, tap Import in the bar, or in Tools when the window is narrower, and choose the file you exported." },
     ],
     closing: "The Home Screen app and this tab keep separate copies: what you save in one does not show in the other.",
     clearing: "If you clear Sprinkles' website data in Safari's settings, this tab's copy goes with it, and Sprinkles needs a connection to open again.",

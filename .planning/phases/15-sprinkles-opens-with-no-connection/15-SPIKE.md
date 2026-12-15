@@ -615,7 +615,7 @@ What each answer leads to (one outcome each):
 
 ### Words that ship
 
-Decision 12 is `advise` (resolved 2026-12-06T23:58:40.171Z), with no words written. The advice ships exactly as row 14 proposed it; **no sentence changed**.
+Decision 12 is `advise` (resolved 2026-12-06T23:58:40.171Z), with no words written. The advice ships exactly as row 14 proposed it; **no sentence changed**. Since 2026-12-15 steps 1 and 3 name Tools, by Mark's answer on `decide-privacy-tools-words-go` ("Build it: the two sentences name Tools"; sketch 020 README, "2026-12-15: steps 1 and 3 name Tools"): the Step 1 and Step 3 lines below and the json carry those two sentences, and nothing else in this section changed.
 
 What Mark answered on each proposed sentence: nothing, and his chosen option names both as included ("the two proposed sentences included, and any change you write; to change or drop either, say so in your answer"). With no change written, both ship as proposed:
 
@@ -627,9 +627,9 @@ The iPad advice, as it will be built:
 - Title: Add Sprinkles to Home Screen
 - Sentence: "A Home Screen app is not cleared after a week without use. It starts with its own copy, holding only the recipes Sprinkles comes with, so bring yours across with a file."
 - Narrow window only, before the steps: "In a narrow window the bar leaves out Export and Import. Make this window wider first."
-- Step 1, lead "Export.": "In this Safari tab, tap Export in the bar."
+- Step 1, lead "Export.": "In this Safari tab, tap Export in the bar, or in Tools when the window is narrower." (since 2026-12-15; it was "In this Safari tab, tap Export in the bar.")
 - Step 2, lead "Add to Home Screen.": "Tap Share, then View More, then Add to Home Screen. Turn on Open as Web App, then tap Add."
-- Step 3, lead "Import.": "Open Sprinkles from the Home Screen, tap Import in the bar, and choose the file you exported."
+- Step 3, lead "Import.": "Open Sprinkles from the Home Screen, tap Import in the bar, or in Tools when the window is narrower, and choose the file you exported." (since 2026-12-15; it was "Open Sprinkles from the Home Screen, tap Import in the bar, and choose the file you exported.")
 - Closing sentence: "The Home Screen app and this tab keep separate copies: what you save in one does not show in the other."
 - Clearing paragraph, after the closing sentence: "If you clear Sprinkles' website data in Safari's settings, this tab's copy goes with it, and Sprinkles needs a connection to open again."
 
@@ -649,9 +649,9 @@ The same words once more for plan 15-09 to copy, each step's lead keeping its tr
     "title": "Add Sprinkles to Home Screen",
     "sentence": "A Home Screen app is not cleared after a week without use. It starts with its own copy, holding only the recipes Sprinkles comes with, so bring yours across with a file.",
     "steps": [
-      { "lead": "Export.", "text": "In this Safari tab, tap Export in the bar." },
+      { "lead": "Export.", "text": "In this Safari tab, tap Export in the bar, or in Tools when the window is narrower." },
       { "lead": "Add to Home Screen.", "text": "Tap Share, then View More, then Add to Home Screen. Turn on Open as Web App, then tap Add." },
-      { "lead": "Import.", "text": "Open Sprinkles from the Home Screen, tap Import in the bar, and choose the file you exported." }
+      { "lead": "Import.", "text": "Open Sprinkles from the Home Screen, tap Import in the bar, or in Tools when the window is narrower, and choose the file you exported." }
     ],
     "closing": "The Home Screen app and this tab keep separate copies: what you save in one does not show in the other.",
     "clearing": "If you clear Sprinkles' website data in Safari's settings, this tab's copy goes with it, and Sprinkles needs a connection to open again.",

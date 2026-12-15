@@ -114,3 +114,53 @@ What each lane was good at, in Bishop's words:
 
 Nine of the 76 matches were judgment calls; they are listed in the cluster file. Astra 6.3's one unique HIGH
 shares a mechanism with a finding every lane had and was kept apart because the fix differs.
+
+## Results: DeepSeek V4.1 Flash 1214 replayed on Phase 16, 2026-12-15
+
+Mark asked whether a new model could be measured on a phase that is already complete. It can. The round-one
+prompt was not kept, so it was rebuilt from the commit before the first `16-REVIEWS.md` (`2558297c`). The
+builder was first proven on round two, whose prompt was kept: it reproduces that file byte for byte. The
+rebuilt round-one prompt is 397,784 bytes, the size recorded above. DeepSeek
+(`openrouter/deepseek/deepseek-v4.1-flash-1214`, instance `opencode-deepseek`, high effort) ran in a
+throwaway checkout at that commit, so it could read neither the other reviews nor the code built since.
+Bishop scored it with `briefs/score-lane.md` against the same commit, then matched its confirmed rows into the
+2026-12-13 cluster list (Set A). The list with DeepSeek added is `2026-12-15-phase-16-clusters-deepseek.md`.
+
+DeepSeek: 4 minutes, about $0.04. 29 HIGH or MEDIUM concerns scored: 15 confirmed, 12 partial, 2 refuted,
+no wrong citations (it gives three), five uncited statements of fact wrong. It rated eight concerns HIGH;
+Bishop rated none of them HIGH. Twelve confirmed rows fell into existing clusters and three made new ones,
+so there are 79 clusters (11 HIGH, 32 MEDIUM, 36 LOW).
+
+| Lane | Confirmed findings | Unique HIGH | Unique MEDIUM | Unique LOW |
+|---|---|---|---|---|
+| Astra 6.3 | 53 | 1 | 7 | 12 |
+| Fable | 28 | 0 | 1 | 6 |
+| Neon | 20 | 0 | 0 | 1 |
+| Carbon | 16 | 0 | 1 | 0 |
+| DeepSeek V4.1 Flash 1214 | 15 | 0 | 1 | 2 |
+| Ergo | 12 | 0 | 0 | 2 |
+| Qwen4 Max | 7 | 0 | 1 | 2 |
+| GLM 5.4 | 6 | 0 | 0 | 1 |
+
+DeepSeek's unique MEDIUM is K82 (the Privacy page still says Export and Import are "in the bar"). It also
+found K79, the lapsed sign-in dead end, which had been Fable's only unique HIGH (Bishop rated DeepSeek's row
+MEDIUM), and two findings that had been unique to Astra 6.3 (K61, K62).
+
+| Lanes | HIGH covered | MEDIUM covered | LOW covered |
+|---|---|---|---|
+| Astra 6.3 | 9 of 11 | 24 of 32 | 20 of 36 |
+| Astra 6.3 + Fable | 11 of 11 | 26 of 32 | 27 of 36 |
+| Astra 6.3 + DeepSeek | 10 of 11 | 26 of 32 | 22 of 36 |
+| Astra 6.3 + Fable + Qwen4 Max | 11 of 11 | 29 of 32 | 30 of 36 |
+| Astra 6.3 + Fable + DeepSeek | 11 of 11 | 28 of 32 | 29 of 36 |
+| Astra 6.3 + Fable + Qwen4 Max + DeepSeek | 11 of 11 | 30 of 32 | 32 of 36 |
+| Astra 6.3 + Fable + Qwen4 Max + Carbon | 11 of 11 | 31 of 32 | 30 of 36 |
+| Astra 6.3 + Fable + Qwen4 Max + Carbon + DeepSeek | 11 of 11 | 32 of 32 | 32 of 36 |
+
+Bishop on DeepSeek: it finds places where a plan leans on existing code that does less than the plan assumes,
+and interaction gaps between a new control and the shell. It rates by worst case without checking Mark's
+decisions or the approved board, so its severities run high and two of its remedies contradict what is approved.
+
+Limits: one phase, one run. Five of the DeepSeek matches were judgment calls (three would move a MEDIUM count,
+none a HIGH count). LOW concerns were not checked. The seven older lanes were not re-scored: their rows come
+from the 2026-12-13 list. Nothing was checked on a device. The default lanes are unchanged.

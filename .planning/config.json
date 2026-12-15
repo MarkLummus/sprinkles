@@ -142,6 +142,10 @@
       "opencode-neon": {
         "cli": "opencode",
         "model": "openrouter/google/gemini-4-neon"
+      },
+      "opencode-deepseek": {
+        "cli": "opencode",
+        "model": "openrouter/deepseek/deepseek-v4.1-flash-1214"
       }
     }
   }

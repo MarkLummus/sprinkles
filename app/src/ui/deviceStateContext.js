@@ -8,8 +8,9 @@ import { createContext, useContext } from 'react';
 export const DeviceStateContext = createContext(null);
 
 // With no provider mounted (every default build, a device with no copy, and every test that renders the
-// Shell alone) the device is not behind and nothing waits: the bar is as before Phase 16.
-const NO_PROVIDER = { behind: false, waiting: 0 };
+// Shell alone) the device is not behind and nothing waits: the bar is as before Phase 16. Nothing is known
+// against a central store either, so the This device page shows its Page title only.
+const NO_PROVIDER = { behind: false, waiting: 0, known: false };
 
 export function useDeviceState() {
   return useContext(DeviceStateContext) ?? NO_PROVIDER;

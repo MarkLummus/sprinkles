@@ -5,7 +5,9 @@
 // src/main.jsx is the one module that imports this file, and mounts it only in a build with the central
 // store and only on a device that has joined, so a default build never asks /api/state (review round 2 F8,
 // A27, F9). The Shell and the This device page read the value through deviceStateContext.js, which imports
-// nothing of the central code. The module does nothing at import beyond declaring.
+// nothing of the central code. The module does nothing at import beyond declaring. The value also says
+// whether both answers are in (`known`), so the This device page never says "Up to date" before the check
+// has answered (sketch 021 decision 9).
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { checkOnOpen } from '../central/deviceState.js';
 import { repository as appRepository } from '../store/repository.js';
@@ -16,6 +18,8 @@ import { DeviceStateContext } from './deviceStateContext.js';
 export function DeviceStateProvider({ repository = appRepository, client, children }) {
   const [behind, setBehind] = useState(false);
   const [waiting, setWaiting] = useState(0);
+  const [checked, setChecked] = useState(false);
+  const [counted, setCounted] = useState(false);
   // The one open-time check, held in a ref so StrictMode's double effect shares it: one request per mount.
   const checkRef = useRef(null);
 
@@ -28,9 +32,13 @@ export function DeviceStateProvider({ repository = appRepository, client, childr
     checkRef.current ??= checkOnOpen({ client });
     checkRef.current.then(
       (answer) => {
-        if (live && answer === 'behind') setBehind(true);
+        if (!live) return;
+        if (answer === 'behind') setBehind(true);
+        setChecked(true);
       },
-      () => {},
+      () => {
+        if (live) setChecked(true);
+      },
     );
     return () => {
       live = false;
@@ -43,7 +51,9 @@ export function DeviceStateProvider({ repository = appRepository, client, childr
     let live = true;
     repository.waitingCount().then(
       (count) => {
-        if (live) setWaiting(count);
+        if (!live) return;
+        setWaiting(count);
+        setCounted(true);
       },
       () => {},
     );
@@ -52,6 +62,7 @@ export function DeviceStateProvider({ repository = appRepository, client, childr
     };
   }, [repository, revision]);
 
-  const value = useMemo(() => ({ behind, waiting }), [behind, waiting]);
+  const known = checked && counted;
+  const value = useMemo(() => ({ behind, waiting, known }), [behind, waiting, known]);
   return <DeviceStateContext value={value}>{children}</DeviceStateContext>;
 }

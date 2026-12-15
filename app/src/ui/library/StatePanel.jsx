@@ -1,7 +1,8 @@
-// The library State panel (Phase 13, COMP-01, A7): stands in for a page that cannot be shown yet, in the
-// page's own place under the bar, with no scrim and nothing covered. A Page title, one line of body, an
-// optional count in figures and its actions. The four variants (working, done, stopped, signed out) are the
-// caller's words and actions, not props. Every word is the caller's (D-16); a caller chooses words, never
+// The library State panel (Phase 13, COMP-01, A7): stands in for a page that cannot be shown, either yet or,
+// for an address the router has no page for, at all, in the page's own place under the bar, with no scrim
+// and nothing covered. A Page title, one line of body, an optional count in figures and its actions. The five
+// variants (working, done, stopped, signed out, and no page: sketch 018 decision 46) are the caller's words
+// and actions, not props. Every word is the caller's (D-16); a caller chooses words, never
 // a class or a style (D-07). The title takes focus when the caller moves it there, through `titleRef`.
 import './StatePanel.css';
 import { Actions } from './Actions.jsx';

@@ -52,6 +52,11 @@ Sign out, the lost-device checklist, the free-limit measurement (STORE-05) and t
   - This device, with the new build waiting: "This device has an older Sprinkles. Changes are saved here and send after you update. You can still read." Button: Update.
   - The Too old panel, before the new build has arrived: "This device has an older Sprinkles. Update shows here when it is ready, then your copy comes."
 
+### Answered at planning (Mark, 2026-12-15)
+- **D-17:** **When two devices each edit one version offline and each record a batch from their own edit, the first batch to reach the store fixes the version.** The version ends as what that batch was churned from. The second batch still lands with its own as-made record, and the other edit is kept as a copy with the "Edit arrived late" entry (D-04, D-11). — **Reversibility:** costly — part of the merge rule on every device and in the central store.
+- **D-18:** **The policy page is not changed in this phase.** A kept copy is a copy of a record the page already names. No plan edits the policy page's words.
+- **D-19:** **A device on the Phase 16 build is not refused.** The data version stays 1; the Update offer reaches that device through the service worker. No lift is planned for this.
+
 ### Carried forward (settled before this discussion; not reopened)
 - **Roadmap decisions:** 1 (the clash rule), 5 (kept drafts are never synced), 6 (reference tables are not synced), 7 (events only, no timed polling), 10 (the data version; a device behind is refused before it writes) and 11 (no delete; sync never removes a record).
 - **Design:** round 4 as approved in `.planning/sketches/021-sync-in-the-bar/`. The words on the boards are the words that ship:

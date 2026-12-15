@@ -2,7 +2,7 @@
 sketch: 020
 name: offline-shell
 question: "Where does the new-build offer stand and what does it say; how does the policy page say whether this device keeps Sprinkles' copy; and what does the Home Screen advice say, on the policy page and at the foot of Home?"
-winner: "Approved by Mark 2026-12-05 on look-p15-round3-offline-shell, 'looks good' (v2.1 design round 3; 15-CONTEXT D-15): Update in the shell bar as drawn on R3_Offer, the storage line and the Home Screen advice as drawn on R3_Privacy, the advice's line at the foot of Home as drawn on R3_Home, and the words on them; the advice's words provisional until roadmap decision 12. With the library amendment they use (sketch 018 decisions 41 to 43, approved the same day) and his answer for below 724 (15-CONTEXT D-16: no Update; the iPhone advice without Export and Import)."
+winner: "Approved by Mark 2026-12-05 on look-p15-round3-offline-shell, 'looks good' (v2.1 design round 3; 15-CONTEXT D-15): Update in the shell bar as drawn on R3_Offer, the storage line and the Home Screen advice as drawn on R3_Privacy, the advice's line at the foot of Home as drawn on R3_Home, and the words on them; the advice's words provisional until roadmap decision 12. With the library amendment they use (sketch 018 decisions 41 to 43, approved the same day) and his answer for below 724 (15-CONTEXT D-16: no Update; the iPhone advice without Export and Import). On 2026-12-15 he decided that the advice's Export and Import steps name Tools (decide-privacy-tools-words-go, 'Build it: the two sentences name Tools'); R3_Privacy was redrawn with those two sentences and snapshotted again."
 tags: [offline, service-worker, update, shell-bar, storage, home-screen, policy, home, phase-15]
 ---
 
@@ -23,7 +23,7 @@ Canvas page "v2.1 round 3: offline shell" (https://claude.ai/artifact/JHwDoAYHDf
 | File | Canvas board | What it draws |
 |------|--------------|---------------|
 | `update-offer.html` | `R3_Offer` (https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#artboard-07aa006e0cc6) | Update in the shell bar: on Home; on Olive Oil version 1 with Record another open and typed in; the same page after Update, the pen back with the built notice "Draft kept. Cancel discards it."; the place Phase 17's Bar status item takes, as a faded placeholder; the bar's Tab order; the print route; the notes and measures. |
-| `policy-storage-and-advice.html` | `R3_Privacy` (https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#artboard-a8d00775325c) | The policy page as built, in a Safari tab on the iPad, on arrival from Home's advice line (the section heading focused): under the approved paragraph of "What stays on this device", the storage line and then the Home Screen advice; then the storage line in each of its four states; the notes (the words, what each rests on, the measures). |
+| `policy-storage-and-advice.html` | `R3_Privacy` (https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#artboard-a8d00775325c) | The policy page as built, in a Safari tab on the iPad, on arrival from Home's advice line (the section heading focused): under the approved paragraph of "What stays on this device", the storage line and then the Home Screen advice; then the storage line in each of its four states; the notes (the words, what each rests on, the measures). Snapshotted again as served at canvas version 1797295702-9374, read 2026-12-15, with steps 1 and 3 in their new words (see "2026-12-15: steps 1 and 3 name Tools" under Decisions); the file still has 1302 lines with the whole board on line 1291. |
 | `home-advice-line.html` | `R3_Home` (https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#artboard-00ee5d1b0338) | Home as built at 1366 with the seed's recipes, and the advice's line beside the policy link at the foot; the line in Rest, Pressed, Focus and with its hit area dashed; the foot where the line does not show; the notes, with the one rule it changes in `home.css`. |
 | `../018-control-library/round-3-amendment.html` | `R3_Library` (https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#artboard-7a49094db853) | The fourth board of the round, the control library's amendment: the Bar button, a titled block in a Reading layout, arriving at a section (sketch 018 decisions 41 to 43). It is kept in sketch 018, the library's one authority, and not copied here. |
 
@@ -78,12 +78,35 @@ On the policy page, after the storage line's Safari-tab state (`policy-storage-a
 
 - Title: "Add Sprinkles to Home Screen"
 - "A Home Screen app is not cleared after a week without use. It starts with its own copy, holding only the recipes Sprinkles comes with, so bring yours across with a file."
-- Step 1: "**Export.** In this Safari tab, tap Export in the bar."
+- Step 1: "**Export.** In this Safari tab, tap Export in the bar, or in Tools when the window is narrower." (since 2026-12-15; it was "In this Safari tab, tap Export in the bar.")
 - Step 2: "**Add to Home Screen.** Tap Share, then View More, then Add to Home Screen. Turn on Open as Web App, then tap Add."
-- Step 3: "**Import.** Open Sprinkles from the Home Screen, tap Import in the bar, and choose the file you exported."
+- Step 3: "**Import.** Open Sprinkles from the Home Screen, tap Import in the bar, or in Tools when the window is narrower, and choose the file you exported." (since 2026-12-15; it was "Open Sprinkles from the Home Screen, tap Import in the bar, and choose the file you exported.")
 - After the steps: "The Home Screen app and this tab keep separate copies: what you save in one does not show in the other."
 
 At the foot of Home (`home-advice-line.html`): one line, the library's Standalone link, "Add Sprinkles to Home Screen", beside "Privacy and network policy", its letters 20px to the right. It goes to `/privacy#what-stays`, where the section heading "What stays on this device" takes focus (sketch 018 decision 43). Home's foot paragraph changes its rule in `home.css` to `.home__foot { display: flex; flex-wrap: wrap; column-gap: var(--gap-m); row-gap: var(--gap-l); }`, its margin kept. Where the line does not show it is left out of the markup, and the foot is sketch 019's, unchanged.
+
+### 2026-12-15: steps 1 and 3 name Tools
+
+1. **The Export and Import steps name Tools.** Row `decide-privacy-tools-words-go` on Mark's List (source `todo-privacy-tools-words`); Mark's answer, 2026-12-15: "Build it: the two sentences name Tools". From 724 to 1099 the bar holds Tools in place of Search, Import and Export (sketch 021, option C), so the two steps say where the tool is at either width. The two sentences, exactly:
+   - Step 1: "In this Safari tab, tap Export in the bar, or in Tools when the window is narrower."
+   - Step 3: "Open Sprinkles from the Home Screen, tap Import in the bar, or in Tools when the window is narrower, and choose the file you exported."
+
+   Those two sentences only: the leads ("Export.", "Import."), step 2, the title, the sentence above the steps and the one after them are as approved on 2026-12-05. Redrawn by `p15.py` (`ADV_STEPS`) on three boards, each republished at canvas version 1797295702-9374 and snapshotted as served (each equals what its generator makes, byte for byte): `policy-storage-and-advice.html` here (the page, and the Notes line that lists the steps), `../018-control-library/round-3-amendment.html` (step 1, as the sample of sketch 018 decision 42; sketch 018 decision 48) and `../021-sync-in-the-bar/getting-your-copy-additions.html` (step 1, quoted in a Notes box; `p16d.py`; sketch 021 decision 14). The words are the ones Mark chose and the build goes ahead on them; the redrawn boards are on Mark's List as `look-privacy-tools-words-boards`.
+
+   Measured 2026-12-15 (`p15-measure.mjs` into `p15-measure.json`, and a line probe of the old pages against the new; Playwright WebKit and the installed Chrome, 1366 x 1024, coarse pointer, the boards as plain pages; WebKit first, Chrome in brackets):
+   - Step 1 ran one line and now runs two, in both engines, in a column 577.3 wide (521.8). Its longest line ends 47.4 inside the column's right edge (14.5).
+   - Step 3 ran two lines and still runs two, in both engines. Its longest line ends 32.4 inside the column's right edge (25.8).
+   - Nothing runs past its column, and the page is still 1366 wide. The 65ch measure is unchanged: 598.9 (542.1).
+   - The policy page under the bar is one line taller: 2118.8 (2213.5); it was 2096.3 (2191). The spaces are unchanged: 20 above the advice, 12 to its Steps, 12 from the Steps to the last line.
+   - The Notes line that lists the steps runs two lines before and after.
+   - Board height 4447 (4521), and its canvas frame takes 4521; it was 4424 (4498). `R3_Library` 2286 (2284); it was 2263 (2261). `R3_Offer` and `R3_Home` regenerate byte for byte and were not sent.
+   - The snapshot opened as a plain page in both engines: no failed request, no page error, 1366 wide.
+
+   Line numbers: no file gained or lost a line. In `policy-storage-and-advice.html` the board is still on line 1291 of 1302.
+
+   Not verified: nothing on the iPad or any device; the wrap was measured at 1366 only, the one width the board draws; the build's page was not measured with the new words (nothing is built yet).
+
+   For the build: `15-policy-conform.mjs` brings this board's advice to the words recorded between the words-that-ship markers in `15-SPIKE.md` before it measures, so the record there has to carry the two new sentences when the page does. The record's own narrow-window sentence ("In a narrow window the bar leaves out Export and Import. Make this window wider first.") is not on any board and is not changed here.
 
 ### D-16: below 724 (not drawn)
 
@@ -117,12 +140,12 @@ The facts the words state, all read 2026-12-05 (the header of `p15.py`): webkit.
 - Update: 113.3 by 44 at x 817.2 (112.2 by 44 at x 821.8), 20px from Search. Search, Import and Export stand at the same x as built, to the half pixel: 950.5, 1081.4, 1209.8 (954, 1083.8, 1210.8).
 - Phase 17, with the status item reading up to date: the status item 133.8 by 44 (132.4 by 44); with its longest line the tools start at x 538.9 (547.8), 332.9px (341.8px) clear of the wordmark group.
 - The pen page: the window scrolled 215px, as the build scrolled it to the pen; after the reload the pen is open with "Bowl frozen overnight. Base rested 4 h." typed and the date 2026-08-02, and the notice reads "Draft kept. Cancel discards it." (build, WebKit).
-- The policy page grows from 1716.8 to 2096.3 (2191) tall under the bar. The focused section heading's ring is 230 by 32.3 (234.7 by 32.3), corner 4px.
+- The policy page grows from 1716.8 to 2096.3 (2191) tall under the bar; to 2118.8 (2213.5) since 2026-12-15, when step 1 took a second line. The focused section heading's ring is 230 by 32.3 (234.7 by 32.3), corner 4px.
 - The approved paragraph to the storage line 20px; the storage line to the advice 20px; the advice's words to its Steps 12px; Steps to the last line 12px; a Block heading to its words 2px. Block heading 14px/600; words 15px/400.
 - Every new line keeps the 65ch measure: 598.9px (542.1px), the widest new block the same. The margin notes move nothing on the page (largest difference 0px).
 - Home's new link: box 213.1 by 18.2 (212.3 by 18.2); a tap lands on it over 215 by 45 (213 by 45); its letters 20px from the policy link's (boxes 12px apart, each holding 4px of ring room); on the same line. The two hit areas stand 10.5px (11.4px) apart and do not meet.
 - The policy link does not move. Home's height under the bar is 1246.2 with the line and without it.
-- Board heights: `R3_Offer` 4731 (4712), `R3_Privacy` 4424 (4498; its canvas frame takes 4498), `R3_Home` 2707, `R3_Library` 2263 (2261).
+- Board heights: `R3_Offer` 4731 (4712), `R3_Privacy` 4424 (4498; its canvas frame takes 4498), `R3_Home` 2707, `R3_Library` 2263 (2261). Since 2026-12-15: `R3_Privacy` 4447 (4521; the frame takes 4521), `R3_Library` 2286 (2284).
 - The snapshot files, opened as plain pages in both engines at 1366 with a coarse pointer after the snapshot (2026-12-05): each loads with no failed request and no page error, 1366 wide, at its frame height.
 
 ## Not verified

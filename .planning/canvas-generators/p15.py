@@ -146,9 +146,11 @@ STATES = [
 ADV_LINK = 'Add Sprinkles to Home Screen'
 ADV_TITLE = 'Add Sprinkles to Home Screen'
 ADV_BODY = 'A Home Screen app is not cleared after a week without use. It starts with its own copy, holding only the recipes Sprinkles comes with, so bring yours across with a file.'
-ADV_STEPS = [('Export.', 'In this Safari tab, tap Export in the bar.'),
+# Steps 1 and 3 name Tools since 2026-12-15 (Mark on decide-privacy-tools-words-go, "Build it: the two sentences name Tools"; source todo-privacy-tools-words): from 724 to 1099
+# the bar holds Tools in place of Export and Import (sketch 021, option C). Nothing else on the round's boards changed.
+ADV_STEPS = [('Export.', 'In this Safari tab, tap Export in the bar, or in Tools when the window is narrower.'),
              ('Add to Home Screen.', 'Tap Share, then View More, then Add to Home Screen. Turn on Open as Web App, then tap Add.'),
-             ('Import.', 'Open Sprinkles from the Home Screen, tap Import in the bar, and choose the file you exported.')]
+             ('Import.', 'Open Sprinkles from the Home Screen, tap Import in the bar, or in Tools when the window is narrower, and choose the file you exported.')]
 ADV_AFTER = 'The Home Screen app and this tab keep separate copies: what you save in one does not show in the other.'
 ADV_IPHONE_2 = 'Tap the Page Menu button, then Share. Scroll down and tap Add to Home Screen. Turn on Open as Web App, then tap Add.'
 

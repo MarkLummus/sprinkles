@@ -574,7 +574,7 @@ describe('To look at on This device (CLASH-02, CLASH-03, SYNC-08; this-device-pa
     expect((await box.repo.lookAtEntries()).length).toBe(2);
   });
 
-  it("Clear on the first of three moves focus to the next row's first link, and on a middle row to the next row's", async () => {
+  it("Clear on the first of three moves focus to the next row's first link", async () => {
     const container = await deviceWithEntries(['clash', 'late', 'unsent']);
     await settled(() => rows(container).length === 3);
     const [first, second, third] = rows(container);
@@ -582,6 +582,15 @@ describe('To look at on This device (CLASH-02, CLASH-03, SYNC-08; this-device-pa
     await settled(() => rows(container).length === 2);
     expect(document.activeElement).toBe(linkOf(second));
     expect(rows(container)[1]).toBe(third);
+  });
+
+  it("Clear on the middle of three moves focus to the next row's first link, not the previous row's", async () => {
+    const container = await deviceWithEntries(['clash', 'late', 'unsent']);
+    await settled(() => rows(container).length === 3);
+    const [, second, third] = rows(container);
+    await act(async () => clearOf(second).click());
+    await settled(() => rows(container).length === 2);
+    expect(document.activeElement).toBe(linkOf(third));
   });
 
   it("Clear on the last of three moves focus to the previous row's first link", async () => {

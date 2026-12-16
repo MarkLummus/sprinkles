@@ -17,30 +17,68 @@
 // once the device state is known (the open-time check has answered and the counts are read); before that, and in
 // a build without the central store, the page shows the Page title only. The title takes focus on arrival
 // (sketch 018 decision 30).
-import { useEffect, useRef, useState } from 'react';
+//
+// Under the block, To look at lists what sync set aside for the maker, one entry per lookAtEntries row as
+// the store answers them (newest first): entryWords' two lines, Open to the record that won (none for a record
+// that is not on this device) and Clear, which puts the entry away and deletes nothing (D-05, D-07, D-08). A
+// Clear moves focus to the next row's first link, the previous row's when the row was the last of several, and
+// to the State block's Lead when the last entry goes and the section with it (the library's rule,
+// ComponentsPieces.jsx). The foot is the link to the policy page. The board's Sign-in section with Sign out is
+// not built: Sign out is Phase 18's. Below 724 a device that is behind says where Update shows and offers the
+// page's own Update once a build waits (D-16, this-device-under-724.html).
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { repository } from '../store/repository.js';
 import { ReadingLayout } from './library/ReadingLayout.jsx';
 import { StateBlock } from './library/StateBlock.jsx';
 import { Button } from './library/Button.jsx';
+import { Body } from './library/Body.jsx';
+import { Section } from './library/Heading.jsx';
+import { EntryList, EntryRow } from './library/EntryRow.jsx';
+import { TextLink } from './library/TextLink.jsx';
 import { PageNotice, usePageNotice } from './PageNotice.jsx';
 import { useDeviceState } from './deviceStateContext.js';
 import { useShellUpdate } from './shellUpdate.js';
-import { pageBlock, resultLine } from '../domain/syncState.js';
+import { useBelow724 } from './useBelowDesktop.js';
+import { entryWords, pageBlock, resultLine } from '../domain/syncState.js';
 
 // The board's words, character for character.
 const DETAIL_WITH_BUILD =
   'This device has an older Sprinkles. Changes are saved here and send after you update. You can still read and export.';
 const DETAIL_WITHOUT_BUILD =
   'This device has an older Sprinkles. Update shows in the bar when it is ready. You can still read and export.';
+// Below 724 the bar has no Update and there is no Export (D-16, Mark's pick of 2026-12-15).
+const DETAIL_WITH_BUILD_NARROW =
+  'This device has an older Sprinkles. Changes are saved here and send after you update. You can still read.';
+const DETAIL_WITHOUT_BUILD_NARROW =
+  'This device has an older Sprinkles. Update shows here when it is ready. You can still read.';
+const POLICY_LINK = 'Privacy and network policy';
+
+// The route of the record an entry names: the batch, else the version, else the recipe; none when this device
+// does not hold the record. Ids are stored text, so each is encoded as one path segment.
+function openPath(route) {
+  if (!route?.recipeId) return null;
+  const base = `/notebook/${encodeURIComponent(route.recipeId)}`;
+  if (!route.versionId) return base;
+  const version = `${base}/${encodeURIComponent(route.versionId)}`;
+  return route.batchId ? `${version}/batch/${encodeURIComponent(route.batchId)}` : version;
+}
+
+const rowId = (entry) => `${entry.source}:${entry.key}`;
 
 export function ThisDevicePage() {
   const titleRef = useRef(null);
   const leadRef = useRef(null);
   const { behind, known, sync, run } = useDeviceState();
   const update = useShellUpdate();
+  const below724 = useBelow724();
   const [notice, announce] = usePageNotice();
   const [result, setResult] = useState(null);
   const [ended, setEnded] = useState(0);
   const pressingRef = useRef(false);
+  const [entries, setEntries] = useState([]);
+  const rowFocusRef = useRef({});
+  const nextFocusRef = useRef(null);
+  const syncShown = !behind && known && Boolean(sync);
 
   useEffect(() => {
     titleRef.current?.focus();
@@ -58,6 +96,34 @@ export function ThisDevicePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ended]);
 
+  // The To look at entries, read again on every change to the store (a pull, a send, a Save, a Clear in another
+  // tab), only while the sync block stands.
+  const loadEntries = useCallback(() => {
+    repository.lookAtEntries().then(setEntries, () => {});
+  }, []);
+  useEffect(() => {
+    if (!syncShown) return undefined;
+    loadEntries();
+    return repository.subscribeStoreChange(loadEntries);
+  }, [syncShown, loadEntries]);
+
+  // After a Clear: focus goes where the Clear decided, once the list has been redrawn.
+  useEffect(() => {
+    const target = nextFocusRef.current;
+    if (target === null) return;
+    nextFocusRef.current = null;
+    (target === 'lead' ? leadRef.current : rowFocusRef.current[target])?.focus();
+  }, [entries]);
+
+  // Clear puts an entry away and deletes nothing; the entry leaves the list at once.
+  function clear(entry) {
+    const at = entries.findIndex((candidate) => rowId(candidate) === rowId(entry));
+    const after = entries[at + 1] ?? entries[at - 1];
+    nextFocusRef.current = after ? rowId(after) : 'lead';
+    setEntries(entries.filter((candidate) => rowId(candidate) !== rowId(entry)));
+    repository.clearEntry(entry).catch(loadEntries);
+  }
+
   // Send now and Check now are one press. A second press while one is in hand does nothing.
   async function press() {
     if (pressingRef.current || !run) return;
@@ -73,14 +139,23 @@ export function ThisDevicePage() {
 
   let block = null;
   if (behind) {
+    // From 724 up the bar's Update is the offer; below it the bar has none, so the page's own stands once a build waits.
+    const offer = below724 ? update.offered : update.shown;
+    const words = below724
+      ? offer
+        ? DETAIL_WITH_BUILD_NARROW
+        : DETAIL_WITHOUT_BUILD_NARROW
+      : offer
+        ? DETAIL_WITH_BUILD
+        : DETAIL_WITHOUT_BUILD;
     block = (
       <StateBlock
         mark="attention"
         lead="Update needed"
         leadRef={leadRef}
-        detail={update.shown ? DETAIL_WITH_BUILD : DETAIL_WITHOUT_BUILD}
+        detail={words}
         action={
-          update.shown ? (
+          offer ? (
             <Button busy={update.busy} onClick={update.press}>
               {update.busy ? 'Updating' : 'Update'}
             </Button>
@@ -122,6 +197,45 @@ export function ThisDevicePage() {
       <PageNotice message={notice} />
       <ReadingLayout title="This device" titleRef={titleRef}>
         {block}
+        {syncShown && entries.length > 0 ? (
+          <Section title="To look at">
+            <EntryList>
+              {entries.map((entry) => {
+                const words = entryWords(entry);
+                const to = words.open ? openPath(entry.route) : null;
+                const id = rowId(entry);
+                const remember = (element) => {
+                  if (element) rowFocusRef.current[id] = element;
+                  else delete rowFocusRef.current[id];
+                };
+                return (
+                  <EntryRow
+                    key={id}
+                    what={words.what}
+                    happened={words.happened}
+                    actions={
+                      <>
+                        {to ? (
+                          <TextLink to={to} ref={remember}>
+                            {words.open}
+                          </TextLink>
+                        ) : null}
+                        <Button variant="word" ref={to ? undefined : remember} onClick={() => clear(entry)}>
+                          Clear
+                        </Button>
+                      </>
+                    }
+                  />
+                );
+              })}
+            </EntryList>
+          </Section>
+        ) : null}
+        {syncShown ? (
+          <Body>
+            <TextLink to="/privacy">{POLICY_LINK}</TextLink>
+          </Body>
+        ) : null}
       </ReadingLayout>
     </>
   );

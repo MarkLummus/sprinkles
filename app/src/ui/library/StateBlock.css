@@ -25,3 +25,22 @@
 .sc-state__words .sc-result {
   margin-top: var(--gap-xs);
 }
+
+/* Sketch 018 decision 47 (round-4-narrow-state-block.html, Phase 17): under 724 the block is as wide as its
+   column, never wider than 640, and its action stands under the words at the words' left edge, at every width
+   under 724 so the block does not change shape as a window is dragged. From 724 up nothing changes. Under 724
+   only, at 723.98, a cut the build already has. Existing tokens only. */
+@media (max-width: 723.98px) {
+  .sc-state {
+    width: auto;
+    max-width: var(--app-col-page);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: var(--gap-s);
+  }
+
+  .sc-state > .sc-btn {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

@@ -61,11 +61,14 @@ beforeAll(async () => {
   browsers.Chrome = await chromium.launch({ channel: 'chrome' });
 }, 180_000);
 
+// Closing two browsers under a full-suite load can pass vitest's 10 s default for a hook (seen once on
+// 2026-12-16), so this hook has its own limit. The preview server's own close destroys any connection still
+// open before it waits, so a held connection cannot keep the hook waiting (quick 261216-f5r).
 afterAll(async () => {
   for (const browser of Object.values(browsers)) await browser.close().catch(() => {});
-  await new Promise((resolve) => (server ? server.httpServer.close(resolve) : resolve()));
+  await server?.close();
   if (outDir) rmSync(outDir, { recursive: true, force: true });
-});
+}, 60_000);
 
 describe.each(['WebKit', 'Chrome'])('%s', (engine) => {
   it.each(ADDRESSES)(`${engine}: Start at %s loads a new document at %s and runs the open check`, async (opened, landing) => {

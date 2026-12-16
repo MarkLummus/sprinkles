@@ -51,11 +51,15 @@ beforeAll(async () => {
   browser = await webkit.launch();
 }, 120_000);
 
+// Closing a browser under a full-suite load can pass vitest's 10 s default for a hook (seen once on
+// 2026-12-16 in first-copy-start.test.js, which closes two), so this hook has its own limit. The preview
+// server's own close destroys any connection still open before it waits, so a held connection cannot keep the
+// hook waiting (quick 261216-f5r).
 afterAll(async () => {
   await browser?.close().catch(() => {});
-  await new Promise((resolve) => (server ? server.httpServer.close(resolve) : resolve()));
+  await server?.close();
   if (outDir) rmSync(outDir, { recursive: true, force: true });
-});
+}, 60_000);
 
 async function frames(page) {
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));

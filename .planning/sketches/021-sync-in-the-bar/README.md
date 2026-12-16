@@ -346,7 +346,7 @@ Measured: at 678 the State block 638 by 121.2 before the build arrives and 638 b
 
 `couldnt-check.html` (canvas board `R4_CheckFailed`, https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#artboard-968940ed0ac8, in the round 4 page's fourth row), decisions 15 to 17. Made by `canvas-generators/p16f.py`, drawn over `p16e-capture.json` (the build of 7f52da88; no stylesheet, shell file or library component has changed on main since). Snapshotted as served at canvas version 1797428210-2c3a, read 2026-12-16; the served board equals what `p16f.py` generates, byte for byte (checked with cmp). The file has 1365 lines with the whole board on line 1354, its CSS on lines 10 to 1351. Phase 17's.
 
-**The redraw.** Mark approved the board as drawn (`look-p17-couldnt-check-board`, Done with no note) and answered its two picks; the board was then redrawn so the decided answer is the only drawing. What changed since the board he approved (canvas version 1797427732-6846):
+**The redraw.** Mark approved the board as drawn (`look-p17-couldnt-check-board`, Done with no note) and answered its two picks; the board was then redrawn so the decided answer is the only drawing. **Mark approved the redraw on 2026-12-16** (`look-p17-couldnt-check-redrawn`, note "Approved"). What changed since the board he approved (canvas version 1797427732-6846):
 
 - The button under Couldn't check reads "Check now" on the page (both frames) and on every block of this state. The cell that drew "Send now" under Couldn't check is gone, with the box that argued A against B; the section "The button's words" keeps one cell and one box, "Decided".
 - The standing rule is stated as decided: in Notes, "Decided by Mark 2026-12-16 (decide-p17-failed-check-after-reopen): it stands."

@@ -871,6 +871,35 @@ describe('saveVersion with expected, through the repository seam (T-11-63)', () 
     expect(await repository.getVersion(expected.version.id)).toEqual(expected.version);
   });
 
+  it("throws 'has-child' when a stored version names the version as its parent, writing nothing", async () => {
+    const repository = createRepository();
+    const { expected } = await storedRoot(repository);
+    await repository.createVersion(makeVersion('v-child', { parentVersionId: expected.version.id }));
+    const before = await stores(repository);
+    const updated = saveOverVersion(expected.version, penFieldsOf(expected.version, 'over a parent'));
+
+    const { result, seen } = await unhandledDuring(() => repository.saveVersion(updated, { expected: expected.version }).catch((e) => e));
+
+    expect(result).toBeInstanceOf(VersionChangedError);
+    expect(result.reason).toBe('has-child');
+    expect(result.versionId).toBe(expected.version.id);
+    expect(seen).toEqual([]);
+    expect(await stores(repository)).toEqual(before);
+    expect(await repository.getVersion(expected.version.id)).toEqual(expected.version);
+  });
+
+  it("answers 'has-child' before the Sheet code rule is read", async () => {
+    const repository = createRepository();
+    const { expected } = await storedRoot(repository);
+    await repository.createVersion(makeVersion('v-child', { parentVersionId: expected.version.id }));
+    const updated = { ...saveOverVersion(expected.version, penFieldsOf(expected.version, 'over a parent')), sheetCode: 'ZZZZ-0000' };
+
+    const error = await repository.saveVersion(updated, { expected: expected.version }).catch((e) => e);
+
+    expect(error).toBeInstanceOf(VersionChangedError);
+    expect(error.reason).toBe('has-child');
+  });
+
   it("throws 'gone' when no version is stored under the id", async () => {
     const repository = createRepository();
     const version = makeVersion('v-never-stored');

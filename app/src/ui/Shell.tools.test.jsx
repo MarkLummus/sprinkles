@@ -276,19 +276,30 @@ describe('where Tools is in the bar (D-09)', () => {
     expect(list()).toBeNull();
   });
 
-  it('at 723 none of Tools, the Search link, Import, Export or the status item is in the bar (the bar below 724 has no tools)', async () => {
+  // Plan 17-10 moved this test: it used to hold that no status item stands in the bar at 723. On a joined device the
+  // item now stands alone in the header's tools there (sketch 021 sync-state-under-724.html); Tools, the Search link,
+  // Import and Export are still not in the bar.
+  it('at 723 none of Tools, the Search link, Import or Export is in the bar, and the status item stands alone in the tools (the bar below 724 has no other tools)', async () => {
     const repository = await joinedDevice();
     const { transport, sent } = spyTransport();
     await mountAt(723, { repository, transport });
     await settled(() => sent.length >= 1);
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+    await settled(() => statusItem());
     expect(toolsButton()).toBeNull();
     expect(header().querySelector('.sc-barlist')).toBeNull();
     expect(header().querySelector('a[href="/search"]')).toBeNull();
     expect([...header().querySelectorAll('button')].map((button) => button.textContent)).toEqual([]);
+    expect(barWords()).toEqual(['This device, Update needed']);
+    expect(toolsRow().firstElementChild).toBe(statusItem());
+    // The hidden file input stays in the tools at every width.
+    expect(fileInput()).toBeTruthy();
+  });
+
+  it('at 723 with no provider the bar has no tools and no status item', async () => {
+    await mountAt(723);
+    expect(toolsButton()).toBeNull();
     expect(statusItem()).toBeNull();
     expect(barWords()).toEqual([]);
-    // The hidden file input stays in the tools at every width.
     expect(fileInput()).toBeTruthy();
   });
 

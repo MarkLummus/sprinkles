@@ -1,4 +1,4 @@
-import { createContext, Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { createContext, Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { repository } from '../store/repository.js';
 import { exportStore, importStore } from '../store/transfer.js';
@@ -17,6 +17,19 @@ import { useNewBuild } from './useNewBuild.js';
 import { useFirstCopy } from './firstCopyContext.js';
 import { ShellUpdateContext } from './shellUpdate.js';
 import { useDeviceState } from './deviceStateContext.js';
+import { barLine, spokenLine } from '../domain/syncState.js';
+
+// Whether the browser says it has a connection, read through the window's online and offline events so the bar
+// turns Offline when the connection drops with no other render (review K55). The offline event starts no run.
+function subscribeOnline(callback) {
+  window.addEventListener('online', callback);
+  window.addEventListener('offline', callback);
+  return () => {
+    window.removeEventListener('online', callback);
+    window.removeEventListener('offline', callback);
+  };
+}
+const readOnline = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false);
 
 // One source of truth for the App's five destinations (DESIGN.md "App
 // marks", D-09, D-10, D-16): the rail, the bottom tab row, and router.jsx's
@@ -315,18 +328,80 @@ export function Shell() {
   const noCopy = firstCopy.central && !firstCopy.joined;
   const Panel = firstCopy.Panel;
   const SigninOff = firstCopy.SigninOff;
-  // Phase 16 (STORE-04, D-08): whether this device is behind the central store, and how many records wait.
-  // Read from the context main.jsx's provider fills (never mounted here: a default build, a device with no
-  // copy and every Shell test have no provider and read { behind: false, waiting: 0 }). The status item and
-  // its spoken line stand from 724 up only: below 724 is not drawn, and the phone's bar has no room for the
-  // item (review K55); a spoken line with nothing on screen to find is worse than none.
-  const { behind, waiting } = useDeviceState();
-  const showStatus = behind && !below724;
+  // Phase 16 (STORE-04, D-08) and Phase 17 (SYNC-05, SIGN-04): what this device says in the bar. Read from the
+  // context main.jsx's provider fills (never mounted here: a default build, a device with no copy and every Shell
+  // test without a provider have no provider and read { behind: false, waiting: 0, sync: null }). On a joined
+  // device (sync present) the status item stands in every state barLine answers, from the engine's own state,
+  // once the device state is known, so no opening shows Up to date ahead of the stored state; every word is
+  // barLine's. With no sync the Phase 16 rule and words stand: the item only while the device is behind. The
+  // connection is the engine's last run or the browser's own word, whichever says offline.
+  const { behind, waiting, known, sync } = useDeviceState();
+  const online = useSyncExternalStore(subscribeOnline, readOnline, () => true);
+  let status = null;
+  if (sync) {
+    if (known) {
+      status = barLine({
+        behind,
+        signedOut: sync.signedOut,
+        failed: sync.failed,
+        lookAt: sync.lookAt,
+        offline: sync.offline || !online,
+        sending: sync.sending,
+        waiting,
+      });
+    }
+  } else if (behind) {
+    status = barLine({ behind: true, signedOut: false, failed: false, lookAt: 0, offline: false, sending: false, waiting });
+  }
+  // A joined device's item stands at every width: from 724 up first in the bar's tools, below 724 first in the
+  // header's tools, where nothing else of the tools shows (sketch 021 sync-state-under-724.html, place A; the
+  // library hides the second phrase from the eye from 983.98 down and keeps it in the name). With no sync the
+  // Phase 16 rule holds: the item stands from 724 up only.
+  const showStatus = status !== null && (sync ? true : !below724);
+  // The status line's spoken sentence (spokenLine, plan 17-02): said once per change of the item's words. A null
+  // answer clears the region, so the same words said again later are heard again (C46). visibleWait is true
+  // only when a run ended while a waiting line stood, so a save that went straight through is not answered
+  // 'Up to date.' (K11). Held in refs and set from an effect, so the region follows what is on screen.
+  const shownLine = showStatus ? status : null;
+  const lineRef = useRef(null);
+  const runningRef = useRef(false);
+  const visibleWaitRef = useRef(false);
+  const [statusSpoken, setStatusSpoken] = useState('');
+  const lineState = shownLine?.state ?? null;
+  const lineFirst = shownLine?.first ?? null;
+  const lineSecond = shownLine?.second ?? null;
+  const running = sync?.running === true;
+  useEffect(() => {
+    const endedWhileWaiting = runningRef.current && !running && lineState === 'waiting';
+    runningRef.current = running;
+    if (endedWhileWaiting) visibleWaitRef.current = true;
+    if (lineState === null) {
+      lineRef.current = null;
+      visibleWaitRef.current = false;
+      setStatusSpoken('');
+      return;
+    }
+    const next = { state: lineState, first: lineFirst, second: lineSecond };
+    const previous = lineRef.current;
+    if (previous && previous.state === next.state && previous.first === next.first && previous.second === next.second) return;
+    lineRef.current = next;
+    const said = spokenLine(previous, next, { visibleWait: visibleWaitRef.current });
+    if (lineState === 'up-to-date') visibleWaitRef.current = false;
+    setStatusSpoken(said ?? '');
+  }, [lineState, lineFirst, lineSecond, running]);
+  // A pull that wrote records raises the engine's applied revision. The Shell raises storeRevision, which every
+  // routed page reads through the Outlet context, so Home, the lists and the print sheet re-read with no notice and
+  // no reload (notices.html: nothing open, the list is current). The revision at mount is not a change.
+  const appliedRevision = sync?.applied?.revision ?? 0;
+  const appliedSeenRef = useRef(appliedRevision);
+  useEffect(() => {
+    if (appliedRevision > appliedSeenRef.current) setStoreRevision((revision) => revision + 1);
+    appliedSeenRef.current = appliedRevision;
+  }, [appliedRevision]);
   // The region's lines, in their fixed order; a line with no text is left out.
-  const BEHIND_LINE = showStatus ? 'Update needed.' : '';
   const regionLines = [
     ['first', firstCopy.spoken ?? ''],
-    ['behind', BEHIND_LINE],
+    ['status', statusSpoken],
     ['offer', showUpdate && !busy && !refused ? 'Update ready.' : ''],
   ].filter(([, text]) => text !== '');
   const [placesOpen, setPlacesOpen] = useState(false);
@@ -660,8 +735,8 @@ export function Shell() {
             1. the first-copy line (Phase 16), FirstCopyProvider's spoken line, derived from the run's state on
                every address, the policy page included: "Getting your copy.", "Ready. Sprinkles now works
                without a connection.", ...;
-            2. the behind line, "Update needed." (plan 16-11), while the device is behind and the status item
-               stands (from 724 up);
+            2. the status line (plans 16-11 and 17-10): spokenLine's answer for the item's words, once per
+               change, "Update needed." when behind, "3 changes waiting.", "Offline · 3 waiting.", ...;
             3. the offer line, "Update ready." (D-14, sketch 020), derived as Phase 15 derived it.
           Nothing is cleared by a timer: a line stands while its state holds, and a new line is a new span
           added to a region that already holds the others, so only it is announced. role status implies
@@ -723,19 +798,20 @@ export function Shell() {
               and it stands inside the bar, which does not print. Pressed, it reads "Updating" with the
               pressed look held (aria-busy) while the kept drafts are written and the page reloads. When
               a kept draft cannot be written it returns to Update, and the page notice says why. */}
-          {/* Phase 16 (STORE-04, sketch 021 update-needed.html): while the device is behind, the status item
-              stands first, left of Update, and leads to /this-device. Its words are "Update needed", and
-              "Update needed · N waiting" when something waits (D-08; the count is the second phrase, hidden
-              below 984 by the library and kept in the item's name). */}
+          {/* Phase 17 (SYNC-05, sketch 021 place-in-the-bar.html place A): the status item stands first in the
+              tools, left of Update, and leads to /this-device. On a joined device it stands in every state barLine
+              answers; with no provider only while the device is behind (Phase 16, update-needed.html), "Update
+              needed" and "Update needed · N waiting" (D-08). The second phrase is hidden below 984 by the
+              library and kept in the item's name. Every word is barLine's. */}
           {showStatus && (
             <BarStatusItem
               to="/this-device"
-              state="attention"
+              state={status.state}
               name="This device"
-              second={waiting > 0 ? `${waiting} waiting` : undefined}
+              second={status.second ?? undefined}
               current={pathname === '/this-device'}
             >
-              Update needed
+              {status.first}
             </BarStatusItem>
           )}
           {showUpdate && (
@@ -843,7 +919,7 @@ export function Shell() {
         {open && <div className="shell__scrim" aria-hidden="true" onClick={closePlaces} />}
         <main className="shell__main" inert={open}>
           {/* The one Update (review K53): every page presses through the bar's own pressUpdate. */}
-          <ShellUpdateContext value={{ shown: showUpdate, busy, refused, press: pressUpdate }}>
+          <ShellUpdateContext value={{ shown: showUpdate, offered, busy, refused, press: pressUpdate }}>
             {catalogStale ? (
               // The placeholder page's own pattern (Placeholder.jsx): the place's
               // name as its title and one sentence naming its status. The rail is

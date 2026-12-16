@@ -63,10 +63,19 @@ describe('barLine, every phrase in the board order', () => {
     });
   });
 
-  it('does not say Couldn\'t send for a failed run with nothing waiting (K09)', () => {
-    expect(bar({ failed: true, waiting: 0 })).toEqual({ state: 'up-to-date', first: 'Up to date', second: null });
+  // Moved on purpose: plan 17-18 moved this test (Mark's decision of 2026-12-16, sketch 021 decisions 15 to 17): plan
+  // 17-02 let a failed run with nothing waiting fall through to Up to date; it now reads Couldn't check, which
+  // takes Couldn't send's place in the order. It still never says Couldn't send, and Offline still wins.
+  it('does not say Couldn\'t send for a failed run with nothing waiting (K09); it says Couldn\'t check', () => {
+    expect(bar({ failed: true, waiting: 0 })).toEqual({ state: 'attention', first: "Couldn't check", second: null });
     expect(bar({ failed: true, waiting: 0, offline: true }).first).toBe('Offline');
-    expect(bar({ failed: true, waiting: 0, lookAt: 1 }).first).toBe('1 thing to look at');
+    expect(bar({ failed: true, waiting: 0, lookAt: 1 })).toEqual({ state: 'attention', first: "Couldn't check", second: null });
+  });
+
+  it("answers Couldn't check with the attention state and no second phrase, whatever lookAt is", () => {
+    for (const lookAt of [0, 1, 3, 1234]) {
+      expect(bar({ failed: true, waiting: 0, lookAt })).toEqual({ state: 'attention', first: "Couldn't check", second: null });
+    }
   });
 
   it('says Update needed with 1 waiting as the second phrase', () => {
@@ -108,8 +117,9 @@ describe('barLine, every phrase in the board order', () => {
 });
 
 describe('pageBlock, the State block per state', () => {
-  const block = (over) => pageBlock({ signedOut: false, failed: false, lookAt: 0, offline: false, sending: false, waiting: 0, sendingCount: 0, lastSentAt: null, ...over });
+  const block = (over) => pageBlock({ signedOut: false, failed: false, lookAt: 0, offline: false, sending: false, waiting: 0, sendingCount: 0, lastSentAt: null, lastCheckedAt: null, now: new Date(2026, 11, 12, 14, 2).getTime(), ...over });
   const at1402 = new Date(2026, 11, 12, 14, 2).getTime();
+  const at1340 = new Date(2026, 11, 12, 13, 40).getTime();
 
   it('up: Up to date, Last sent HH:MM., Send now outline', () => {
     expect(block({ lastSentAt: at1402 })).toEqual({
@@ -206,10 +216,24 @@ describe('pageBlock, the State block per state', () => {
     expect(block({ failed: true, waiting: 1 }).lead).toBe("Couldn't send 1 change");
   });
 
-  it('failed with waiting 0 is not given: never Couldn\'t send 0 changes (K09)', () => {
-    const b = block({ failed: true, waiting: 0, lastSentAt: at1402 });
-    expect(b.lead).toBe('Up to date');
+  // Moved on purpose: plan 17-18 moved this test (Mark's decision of 2026-12-16, sketch 021 decisions 15 to 17): a failed
+  // run with nothing waiting no longer reads Up to date. It still never says Couldn't send, and now says
+  // Couldn't check.
+  it('failed with waiting 0 is not given: never Couldn\'t send 0 changes (K09); the block is Couldn\'t check', () => {
+    const b = block({ failed: true, waiting: 0, lastSentAt: at1402, lastCheckedAt: at1340, now: at1402 });
+    expect(b.lead).toBe("Couldn't check for changes");
     expect(JSON.stringify(b)).not.toMatch(/Couldn't send/);
+  });
+
+  it("Couldn't check: the attention mark, the lead, the line ending Last checked 13:40., Check now filled, not busy", () => {
+    expect(block({ failed: true, waiting: 0, lastCheckedAt: at1340, now: at1402 })).toEqual({
+      mark: 'attention',
+      lead: "Couldn't check for changes",
+      detail: 'Sprinkles will try again. Changes from other devices may not be here yet. Last checked 13:40.',
+      label: 'Check now',
+      variant: 'filled',
+      busy: false,
+    });
   });
 
   it('look: N things to look at, Nothing is lost line, Send now outline, with waiting 3 too', () => {

@@ -6,10 +6,10 @@ current_phase: 17
 current_phase_name: Changes travel between the devices
 status: executing
 stopped_at: Phase 17 context gathered
-last_updated: "2026-12-16T16:14:49.439Z"
+last_updated: "2026-12-16T16:41:27.996Z"
 last_activity: 2026-12-16
 last_activity_desc: Phase 17 execution resumed (wave continue)
-state_head: 04809a7986f160f42b96f51d19c7ab4c43301eae
+state_head: f9246d8ca0e13c6746ab7c3be19adceb65a2b701
 progress:
   total_phases: 7
   completed_phases: 4
@@ -32,7 +32,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 Phase: 17 (Changes travel between the devices) — EXECUTING
 Plan: 1 of 17
 Status: Executing Phase 17
-Last activity: 2026-12-16 - Completed quick task 261216-f5r: Bound the teardown in the two browser test files: 60 s hook limit and the preview server's own close
+Last activity: 2026-12-16 - Completed quick task 261216-fwl: Fix the intermittent Shell catalog test: wait for the import to settle instead of sleeping 20 ms
 
 Progress: [██████░░░░] 57% (3 of 7 v2.1 phases)
 
@@ -331,6 +331,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 261214-rnz | Policy page words (decide-privacy-tools-words-go, sketch 020 entry of 2026-12-15): in app/src/ui/PrivacyPage.jsx (about lines 58 and 60) the Home Screen steps become, verbatim, "In this Safari tab, tap Export in the bar, or in Tools when the window is narrower." and "Open Sprinkles from the Home Screen, tap Import in the bar, or in Tools when the window is narrower, and choose the file you exported." Update its test, and the words-that-ship record in the phase 15 15-SPIKE.md so 15-policy-conform.mjs compares against the new sentences; rerun 15-policy-conform.mjs and 16-copy-conform.mjs. Board: .planning/sketches/020-offline-shell/policy-storage-and-advice.html. Change no other sentence. | 2026-12-14 | 6745944e | /Users/mark/Documents/projects/sprinkles/.planning/quick/261214-rnz-policy-page-words-decide-privacy-tools-words-go-sketch-020 |
 | 261216-bwm | Fix the intermittent first-copy test: wait for the copy to end instead of sleeping 60 ms | 2026-12-16 | dc6de41f | [261216-bwm-fix-the-intermittent-first-copy-test-wai](./quick/261216-bwm-fix-the-intermittent-first-copy-test-wai/) |
 | 261216-f5r | Bound the teardown in the two browser test files: 60 s hook limit and the preview server's own close | 2026-12-16 | 04809a79 | [261216-f5r-fix-the-intermittent-teardown-timeout-in](./quick/261216-f5r-fix-the-intermittent-teardown-timeout-in/) |
+| 261216-fwl | Fix the intermittent Shell catalog test: wait for the import to settle instead of sleeping 20 ms | 2026-12-16 | f9246d8c | [261216-fwl-fix-the-intermittent-shell-catalog-test-](./quick/261216-fwl-fix-the-intermittent-shell-catalog-test-/) |
 
 ### Roadmap Evolution
 

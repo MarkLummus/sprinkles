@@ -564,3 +564,361 @@ describe('what a send touches', () => {
     expect(answer.results.map((result) => result.opKey)).toEqual(['op-b2', 'op-v2', 'op-r2']);
   });
 });
+
+// ---- two sends at once, and a write that did not land ----
+
+// Another device's write made straight into D1, with the seq step the Worker's own writes take.
+async function rewrite(email, tbl, id, body) {
+  const maker = await makerId(email);
+  await env.DB.batch([
+    env.DB.prepare('UPDATE makers SET seq = seq + 1 WHERE maker_id = ?1').bind(maker),
+    env.DB.prepare("UPDATE records SET rev = rev + 1, seq = (SELECT seq FROM makers WHERE maker_id = ?1), body = ?4, updated_at = 'other' WHERE maker_id = ?1 AND tbl = ?2 AND id = ?3").bind(maker, tbl, id, JSON.stringify(body)),
+  ]);
+}
+async function insertRecord(email, tbl, body) {
+  const maker = await makerId(email);
+  await env.DB.batch([
+    env.DB.prepare('UPDATE makers SET seq = seq + 1 WHERE maker_id = ?1').bind(maker),
+    env.DB.prepare("INSERT INTO records (maker_id, tbl, id, rev, seq, body, updated_at) VALUES (?1, ?2, ?3, 1, (SELECT seq FROM makers WHERE maker_id = ?1), ?4, 'other')").bind(maker, tbl, body.id, JSON.stringify(body)),
+  ]);
+}
+
+// env.DB wrapped so a test can act between the read batch and the write batch of a send: hooks[n] runs just
+// before the n-th write batch (the one holding an op row insert) and may throw instead of letting it run.
+// onFailure is called when a write batch fails, after D1 has rolled it back.
+function interfering(db, hooks, onFailure) {
+  const state = { writes: 0, failures: [], seen: [] };
+  const wrap = (statement, sql) => ({
+    real: statement,
+    sql,
+    bind: (...values) => wrap(statement.bind(...values), sql),
+    first: (...args) => statement.first(...args),
+    all: (...args) => statement.all(...args),
+    run: (...args) => statement.run(...args),
+    raw: (...args) => statement.raw(...args),
+  });
+  return {
+    state,
+    prepare: (sql) => wrap(db.prepare(sql), sql),
+    batch: async (statements) => {
+      const writing = statements.some((statement) => /INSERT INTO applied_ops/.test(statement.sql));
+      try {
+        if (writing) {
+          const hook = hooks[state.writes];
+          state.writes += 1;
+          if (hook?.before) await hook.before();
+          if (hook?.throws) throw hook.throws;
+        }
+        return await db.batch(statements.map((statement) => statement.real));
+      } catch (error) {
+        if (writing) {
+          state.failures.push(error);
+          if (onFailure) state.seen.push(await onFailure());
+        }
+        throw error;
+      }
+    },
+  };
+}
+
+const notesOf = (body) => body.notes ?? body.name;
+// Every body the send sees must be the record's body or a kept copy of it: nothing is lost.
+async function visibleNotes(email, tbl, id) {
+  const kept = (await keptRows(email)).filter((row) => row.tbl === tbl && row.id === id).map((row) => notesOf(row.body));
+  return new Set([notesOf((await stored(email, tbl, id)).body), ...kept]);
+}
+
+describe('two sends at once for one record', () => {
+  const E1 = version('v1', 'r1', 'V001', { notes: 'from A' });
+  const E2 = version('v1', 'r1', 'V001', { notes: 'from B' });
+
+  it.each([
+    ['A then B', [E1, E2]],
+    ['B then A', [E2, E1]],
+  ])('two edits from one base (%s) end applied and clash, never a lost body', async (_name, [first, second]) => {
+    const email = `race-edits-${first.notes === 'from A' ? 'ab' : 'ba'}@sprinkles.test`;
+    await start(email);
+    const [one, two] = await Promise.all([
+      send(email, [change('op-1', 'versions', first, { baseRev: 1 })]).then((response) => response.json()),
+      send(email, [change('op-2', 'versions', second, { baseRev: 1 })]).then((response) => response.json()),
+    ]);
+    expect([one.results[0].outcome, two.results[0].outcome].sort()).toEqual(['applied', 'clash']);
+    expect(await visibleNotes(email, 'versions', 'v1')).toEqual(new Set(['from A', 'from B']));
+    expect(await seqsAreUnique(email)).toBe(true);
+  });
+
+  it('two creates of one id with different bodies end applied and clash, with a kept copy', async () => {
+    const email = 'race-creates@sprinkles.test';
+    await pull(email);
+    const [one, two] = await Promise.all([
+      send(email, [change('op-1', 'recipes', recipe('r-same', { name: 'A' }))]).then((response) => response.json()),
+      send(email, [change('op-2', 'recipes', recipe('r-same', { name: 'B' }))]).then((response) => response.json()),
+    ]);
+    expect([one.results[0].outcome, two.results[0].outcome].sort()).toEqual(['applied', 'clash']);
+    expect(await visibleNotes(email, 'recipes', 'r-same')).toEqual(new Set(['A', 'B']));
+    expect(await keptRows(email)).toHaveLength(1);
+    expect(await seqsAreUnique(email)).toBe(true);
+  });
+
+  it('two sends of one opKey answer the same result, leave one op row and answer no 500 (N10)', async () => {
+    const email = 'race-opkey@sprinkles.test';
+    await start(email);
+    const same = change('op-twin', 'versions', E1, { baseRev: 1 });
+    const [one, two] = await Promise.all([send(email, [same]), send(email, [same])]);
+    expect([one.status, two.status]).toEqual([200, 200]);
+    const [first, second] = [await one.json(), await two.json()];
+    expect(first.results).toEqual(second.results);
+    expect(first.results[0]).toMatchObject({ outcome: 'applied', rev: 2 });
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM applied_ops WHERE maker_id = ?1 AND op_key = 'op-twin'").bind(await makerId(email)).first()).n).toBe(1);
+    expect((await stored(email, 'versions', 'v1')).rev).toBe(2);
+  });
+
+  it('a GET page read at the same time as a send is a seq prefix of what the store holds afterwards', async () => {
+    const email = 'race-pull@sprinkles.test';
+    await start(email);
+    const changes = Array.from({ length: 10 }, (_, place) => change(`op-p${place}`, 'recipes', recipe(`r-p${place}`)));
+    const [page] = await Promise.all([pull(email, 'after=0&limit=100'), send(email, changes)]);
+    const all = await pull(email, 'after=0&limit=100');
+    expect(page.items.map((item) => item.seq)).toEqual(all.items.slice(0, page.items.length).map((item) => item.seq));
+  });
+});
+
+describe('a write batch that did not land', () => {
+  const edit = (notes) => change('op-e', 'versions', version('v1', 'r1', 'V001', { notes }), { baseRev: 1 });
+
+  it('rolls back whole when the record moved between the read and the write, and the second try decides again', async () => {
+    const email = 'retry-once@sprinkles.test';
+    await start(email);
+    const snapshots = [];
+    let seqAfterOther;
+    const db = interfering(
+      env.DB,
+      [{ before: async () => { await rewrite(email, 'versions', 'v1', version('v1', 'r1', 'V001', { notes: 'moved' })); seqAfterOther = await makerSeq(email); } }],
+      async () => ({ seq: await makerSeq(email), ops: await opCount(email), kept: (await keptRows(email)).length }),
+    );
+    const response = await send(email, [edit('mine')], [], { db });
+    expect(response.status).toBe(200);
+    snapshots.push(...db.state.seen);
+    // The first batch left nothing: no seq step, no op row, no kept copy.
+    expect(snapshots).toEqual([{ seq: seqAfterOther, ops: 2, kept: 0 }]);
+    const answer = await response.json();
+    expect(answer.results[0]).toMatchObject({ opKey: 'op-e', outcome: 'clash', rev: 3, keptIds: ['k-op-e-0'] });
+    expect(await visibleNotes(email, 'versions', 'v1')).toEqual(new Set(['mine', 'moved']));
+    expect(await seqsAreUnique(email)).toBe(true);
+  });
+
+  it('answers 503 busy after three tries that each rolled back, with nothing written', async () => {
+    const email = 'retry-busy@sprinkles.test';
+    await start(email);
+    const move = (notes) => ({ before: () => rewrite(email, 'versions', 'v1', version('v1', 'r1', 'V001', { notes })) });
+    const db = interfering(env.DB, [move('m1'), move('m2'), move('m3')]);
+    const response = await send(email, [edit('mine')], [], { db });
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: 'busy' });
+    expect(db.state.writes).toBe(3);
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM applied_ops WHERE maker_id = ?1 AND op_key = 'op-e'").bind(await makerId(email)).first()).n).toBe(0);
+    expect(await keptRows(email)).toEqual([]);
+    expect((await stored(email, 'versions', 'v1')).body.notes).toBe('m3');
+  });
+
+  it('decides again when the error names no constraint but the record moved (K25)', async () => {
+    const email = 'retry-by-state@sprinkles.test';
+    await start(email);
+    const db = interfering(env.DB, [
+      { before: () => rewrite(email, 'versions', 'v1', version('v1', 'r1', 'V001', { notes: 'moved' })), throws: new Error('storage hiccup') },
+    ]);
+    const response = await send(email, [edit('mine')], [], { db });
+    expect(response.status).toBe(200);
+    expect((await response.json()).results[0].outcome).toBe('clash');
+    expect(db.state.writes).toBe(2);
+  });
+
+  it('answers 500 failed, and does not try again, when the write failed with nothing moved', async () => {
+    const email = 'retry-nothing-moved@sprinkles.test';
+    await start(email);
+    const db = interfering(env.DB, [{ throws: new Error('storage hiccup') }]);
+    const response = await send(email, [edit('mine')], [], { db });
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ error: 'failed' });
+    expect(db.state.writes).toBe(1);
+  });
+});
+
+describe('a version edit and what locks the version, at once (CLASH-03, K22)', () => {
+  const V0 = version('v1', 'r1', 'V001');
+  const edit = change('op-edit', 'versions', version('v1', 'r1', 'V001', { notes: 'the edit' }), { baseRev: 1 });
+  const newBatch = change('op-batch', 'batches', batch('b1', 'v1'), { madeFrom: { versionId: 'v1', body: V0 } });
+
+  it.each([
+    ['edit then batch', true],
+    ['batch then edit', false],
+  ])('Promise.all of a version edit and a new batch made from it (%s) ends with the batch stored and the version never standing edited over a batch', async (_name, editFirst) => {
+    const email = `race-edit-batch-${editFirst ? 'eb' : 'be'}@sprinkles.test`;
+    await start(email);
+    const sends = editFirst ? [[edit], [newBatch]] : [[newBatch], [edit]];
+    await Promise.all(sends.map((changes) => send(email, changes)));
+    expect(await stored(email, 'batches', 'b1')).not.toBeNull();
+    // The version is what the batch was made from, and the edit is kept, late.
+    expect((await stored(email, 'versions', 'v1')).body.notes).toBe('first');
+    expect((await keptRows(email)).map((row) => [row.why, row.body.notes])).toEqual([['late-batch', 'the edit']]);
+    expect(await seqsAreUnique(email)).toBe(true);
+  });
+
+  it('a batch stored between the edit\'s read and write rolls the edit back, and it is decided again as late-batch', async () => {
+    const email = 'hook-edit-batch@sprinkles.test';
+    await start(email);
+    const db = interfering(env.DB, [{ before: () => insertRecord(email, 'batches', batch('b-other', 'v1')) }]);
+    const answer = await (await send(email, [edit], [], { db })).json();
+    expect(answer.results[0]).toMatchObject({ outcome: 'late', rev: 1 });
+    expect((await stored(email, 'versions', 'v1')).rev).toBe(1);
+    expect((await keptRows(email)).map((row) => row.why)).toEqual(['late-batch']);
+  });
+
+  it.each([
+    ['edit then child', true],
+    ['child then edit', false],
+  ])('Promise.all of a version edit and a new child of the version (%s) ends with the child stored and the edit kept late or applied first', async (_name, editFirst) => {
+    const email = `race-edit-child-${editFirst ? 'ec' : 'ce'}@sprinkles.test`;
+    await start(email);
+    const child = change('op-child', 'versions', version('v2', 'r1', 'V002', { parentVersionId: 'v1' }));
+    const sends = editFirst ? [[edit], [child]] : [[child], [edit]];
+    await Promise.all(sends.map((changes) => send(email, changes)));
+    expect(await stored(email, 'versions', 'v2')).not.toBeNull();
+    const v1 = await stored(email, 'versions', 'v1');
+    const kept = await keptRows(email);
+    const lateKept = kept.length === 1 && kept[0].why === 'late-child' && v1.rev === 1 && v1.body.notes === 'first';
+    const appliedFirst = kept.length === 0 && v1.rev === 2 && v1.body.notes === 'the edit';
+    expect(lateKept || appliedFirst).toBe(true);
+    expect(await seqsAreUnique(email)).toBe(true);
+  });
+
+  it('a child stored between the edit\'s read and write rolls the edit back, and it is decided again as late-child', async () => {
+    const email = 'hook-edit-child@sprinkles.test';
+    await start(email);
+    const db = interfering(env.DB, [{ before: () => insertRecord(email, 'versions', version('v-child', 'r1', 'V009', { parentVersionId: 'v1' })) }]);
+    const answer = await (await send(email, [edit], [], { db })).json();
+    expect(answer.results[0].outcome).toBe('late');
+    expect((await keptRows(email)).map((row) => row.why)).toEqual(['late-child']);
+  });
+});
+
+describe('two new versions with one Sheet code (K22, N12, DS11)', () => {
+  it('Promise.all of two creates under different ids ends with one applied and one refused sheetcode', async () => {
+    const email = 'race-code@sprinkles.test';
+    await start(email);
+    const [one, two] = await Promise.all([
+      send(email, [change('op-a', 'versions', version('v-a', 'r1', 'V777'))]).then((response) => response.json()),
+      send(email, [change('op-b', 'versions', version('v-b', 'r1', 'V777'))]).then((response) => response.json()),
+    ]);
+    const outcomes = [one.results[0], two.results[0]].map((result) => [result.outcome, result.reason]).sort();
+    expect(outcomes).toEqual([['applied', undefined], ['refused', 'sheetcode']]);
+    const held = (await env.DB.prepare("SELECT COUNT(*) AS n FROM records WHERE maker_id = ?1 AND tbl = 'versions' AND json_extract(body, '$.sheetCode') = 'V777'").bind(await makerId(email)).first()).n;
+    expect(held).toBe(1);
+  });
+
+  it('a version stored with the code between the read and the write rolls the create back, and it is refused sheetcode', async () => {
+    const email = 'hook-code@sprinkles.test';
+    await start(email);
+    const db = interfering(env.DB, [{ before: () => insertRecord(email, 'versions', version('v-other', 'r1', 'V888')) }]);
+    const answer = await (await send(email, [change('op-a', 'versions', version('v-a', 'r1', 'V888'))], [], { db })).json();
+    expect(answer.results).toEqual([{ opKey: 'op-a', outcome: 'refused', reason: 'sheetcode' }]);
+    expect(await stored(email, 'versions', 'v-a')).toBeNull();
+  });
+});
+
+describe('a D-11 restore and what races it (K23, A8)', () => {
+  const V0 = version('v1', 'r1', 'V001');
+  const V1 = version('v1', 'r1', 'V001', { notes: 'edited elsewhere' });
+  // The version stands as V1 at rev 2; a device that made its batch from V0 sends the restore.
+  async function restoreSetup(email) {
+    await start(email);
+    await only(email, [change('op-v1-edit', 'versions', V1, { baseRev: 1 })]);
+  }
+  const restoreBatch = (id = 'b-restore') => change(`op-${id}`, 'batches', batch(id, 'v1'), { madeFrom: { versionId: 'v1', body: V0 } });
+  // A batch made from the body the store holds: it takes no restore, and it locks the version.
+  const plainBatch = (id = 'b-plain') => change(`op-${id}`, 'batches', batch(id, 'v1'), { madeFrom: { versionId: 'v1', body: V1 } });
+
+  it.each([
+    ['restore then edit', true],
+    ['edit then restore', false],
+  ])('Promise.all of a restore and an edit of the version (%s) never misses silently and loses no body', async (_name, restoreFirst) => {
+    const email = `race-restore-edit-${restoreFirst ? 're' : 'er'}@sprinkles.test`;
+    await restoreSetup(email);
+    const editTwo = change('op-edit2', 'versions', version('v1', 'r1', 'V001', { notes: 'E2' }), { baseRev: 2 });
+    const sends = restoreFirst ? [[restoreBatch()], [editTwo]] : [[editTwo], [restoreBatch()]];
+    await Promise.all(sends.map((changes) => send(email, changes)));
+    expect(await stored(email, 'batches', 'b-restore')).not.toBeNull();
+    expect((await stored(email, 'versions', 'v1')).body.notes).toBe('first');
+    expect(await visibleNotes(email, 'versions', 'v1')).toContain('E2');
+    expect(await seqsAreUnique(email)).toBe(true);
+  });
+
+  it.each([
+    ['restore then plain batch', true],
+    ['plain batch then restore', false],
+  ])('Promise.all of a restore and a second new batch made from the stored body (%s) never changes the version while another batch names it, and loses no body', async (_name, restoreFirst) => {
+    const email = `race-restore-batch-${restoreFirst ? 'rb' : 'br'}@sprinkles.test`;
+    await restoreSetup(email);
+    const sends = restoreFirst ? [[restoreBatch()], [plainBatch()]] : [[plainBatch()], [restoreBatch()]];
+    await Promise.all(sends.map((changes) => send(email, changes)));
+    expect(await stored(email, 'batches', 'b-restore')).not.toBeNull();
+    expect(await stored(email, 'batches', 'b-plain')).not.toBeNull();
+    const seen = await visibleNotes(email, 'versions', 'v1');
+    expect(seen.has('first')).toBe(true);
+    expect(seen.has('edited elsewhere')).toBe(true);
+    expect(await seqsAreUnique(email)).toBe(true);
+  });
+
+  it.each([
+    ['restore then child', true],
+    ['child then restore', false],
+  ])('Promise.all of a restore and a new child of the version (%s) never changes the version while the child names it, and loses no body', async (_name, restoreFirst) => {
+    const email = `race-restore-child-${restoreFirst ? 'rc' : 'cr'}@sprinkles.test`;
+    await restoreSetup(email);
+    const child = change('op-child', 'versions', version('v2', 'r1', 'V002', { parentVersionId: 'v1' }));
+    const sends = restoreFirst ? [[restoreBatch()], [child]] : [[child], [restoreBatch()]];
+    await Promise.all(sends.map((changes) => send(email, changes)));
+    expect(await stored(email, 'batches', 'b-restore')).not.toBeNull();
+    expect(await stored(email, 'versions', 'v2')).not.toBeNull();
+    const seen = await visibleNotes(email, 'versions', 'v1');
+    expect(seen.has('first')).toBe(true);
+    expect(seen.has('edited elsewhere')).toBe(true);
+    expect(await seqsAreUnique(email)).toBe(true);
+  });
+
+  it('a batch stored for the version between the restore\'s read and write rolls the restore back: the version keeps the stored body and the madeFrom body is kept (A8)', async () => {
+    const email = 'hook-restore-batch@sprinkles.test';
+    await restoreSetup(email);
+    const db = interfering(env.DB, [{ before: () => insertRecord(email, 'batches', batch('b-other', 'v1')) }]);
+    const answer = await (await send(email, [restoreBatch()], [], { db })).json();
+    expect(answer.results[0]).toMatchObject({ outcome: 'applied', keptIds: ['k-op-b-restore-0'] });
+    expect(db.state.writes).toBe(2);
+    const v1 = await stored(email, 'versions', 'v1');
+    expect(v1.rev).toBe(2);
+    expect(v1.body.notes).toBe('edited elsewhere');
+    expect((await keptRows(email)).map((row) => [row.tbl, row.id, row.why, row.body.notes])).toEqual([['versions', 'v1', 'late-batch', 'first']]);
+    expect(await stored(email, 'batches', 'b-restore')).not.toBeNull();
+  });
+
+  it('a child stored for the version between the restore\'s read and write rolls the restore back the same way (A8)', async () => {
+    const email = 'hook-restore-child@sprinkles.test';
+    await restoreSetup(email);
+    const db = interfering(env.DB, [{ before: () => insertRecord(email, 'versions', version('v-child', 'r1', 'V009', { parentVersionId: 'v1' })) }]);
+    const answer = await (await send(email, [restoreBatch()], [], { db })).json();
+    expect(answer.results[0].outcome).toBe('applied');
+    expect(db.state.writes).toBe(2);
+    expect((await stored(email, 'versions', 'v1')).body.notes).toBe('edited elsewhere');
+    expect((await keptRows(email)).map((row) => row.body.notes)).toEqual(['first']);
+  });
+
+  it('an edit of the version made between the restore\'s read and write rolls the restore back, and it is decided again (K23)', async () => {
+    const email = 'hook-restore-edit@sprinkles.test';
+    await restoreSetup(email);
+    const db = interfering(env.DB, [{ before: () => rewrite(email, 'versions', 'v1', version('v1', 'r1', 'V001', { notes: 'E3' })) }]);
+    const answer = await (await send(email, [restoreBatch()], [], { db })).json();
+    expect(answer.results[0].outcome).toBe('applied');
+    expect(db.state.writes).toBe(2);
+    expect((await stored(email, 'versions', 'v1')).body.notes).toBe('first');
+    expect((await keptRows(email)).map((row) => row.body.notes)).toEqual(['E3']);
+  });
+});

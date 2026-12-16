@@ -259,6 +259,24 @@ function linksFor(change, view) {
   return {};
 }
 
+// The cross-record facts a write rested on, which its op row's read-back holds again at commit time (T-17-48):
+//   lock    a version written over must still have no batch (other than ownBatch) and no child
+//   code    a new version's Sheet code must still be held by no other version
+//   stands  a new batch's version must still stand at the rev decided on (for a D-11 restore, at the
+//           restore's rev and seq, and then it must still have no other batch and no child, so a restore
+//           never changes a version that something else locked in between)
+// A lock never lifts and a record's rev only rises, so the later of two racing batches always finds one of
+// these false, rolls back, and is decided again from what is then stored.
+function guardsFor(change, stored, decision, links) {
+  if (change.tbl === 'versions') return stored ? { lock: change.id } : { code: change.body.sheetCode };
+  if (change.tbl === 'batches' && !stored) {
+    const versionId = change.body.versionId;
+    if (decision.restore) return { stands: { versionId, rev: decision.restore.expectedRev + 1, restored: true }, lock: versionId, ownBatch: change.id };
+    return { stands: { versionId, rev: links.version.rev, restored: false } };
+  }
+  return {};
+}
+
 const keptWhy = (keep) => (keep.why === 'clash' ? 'clash' : keep.lock === 'child' ? 'late-child' : 'late-batch');
 
 // Decide every live change of the send, in sendOrder, against the view. Pure: no D1 call. Answers an entry
@@ -295,11 +313,8 @@ function decideAll(prepared, rows) {
     entry.turn = turn++;
     const key = `${change.tbl}:${change.id}`;
     const stored = view.records.get(key) ?? null;
-    const decision = decideChange({
-      change,
-      current: stored ? { rev: stored.rev, seq: stored.seq, body: stored.body } : null,
-      links: linksFor(change, view),
-    });
+    const links = linksFor(change, view);
+    const decision = decideChange({ change, current: stored ? { rev: stored.rev, seq: stored.seq, body: stored.body } : null, links });
     entry.decision = decision;
     entry.outcome = decision.outcome;
     entry.reason = decision.reason;
@@ -313,6 +328,7 @@ function decideAll(prepared, rows) {
     if (decision.write) {
       entry.write = { create: !stored, expectedRev: stored ? stored.rev : null, newRev: stored ? stored.rev + 1 : 1 };
       entry.text = decision.body === change.body ? change.bodyText : JSON.stringify(decision.body);
+      entry.guards = guardsFor(change, stored, decision, links);
       view.records.set(key, { rev: entry.write.newRev, seq: null, body: decision.body });
       if (change.tbl === 'versions' && !stored) {
         view.codes.set(change.body.sheetCode, change.id);
@@ -384,7 +400,22 @@ function opRow(db, makerId, entry, now) {
     let rev;
     let seq;
     if (entry.write) {
-      rev = `(SELECT r.rev FROM records r WHERE r.maker_id = ?1 AND r.tbl = ${tbl} AND r.id = ${id} AND r.seq = (SELECT seq FROM makers WHERE maker_id = ?1))`;
+      const guards = entry.guards ?? {};
+      let held = '';
+      if (guards.code !== undefined) {
+        held += ` AND NOT EXISTS (SELECT 1 FROM records o WHERE o.maker_id = ?1 AND o.tbl = 'versions' AND o.id != ${id} AND json_extract(o.body, '$.sheetCode') = ${at(guards.code)})`;
+      }
+      if (guards.stands) {
+        const restored = guards.stands.restored ? ' AND v.seq = (SELECT seq FROM makers WHERE maker_id = ?1) - 1' : '';
+        held += ` AND EXISTS (SELECT 1 FROM records v WHERE v.maker_id = ?1 AND v.tbl = 'versions' AND v.id = ${at(guards.stands.versionId)} AND v.rev = ${at(guards.stands.rev)}${restored})`;
+      }
+      if (guards.lock !== undefined) {
+        const locked = at(guards.lock);
+        const own = guards.ownBatch === undefined ? '' : ` AND b.id != ${at(guards.ownBatch)}`;
+        held += ` AND NOT EXISTS (SELECT 1 FROM records b WHERE b.maker_id = ?1 AND b.tbl = 'batches' AND json_extract(b.body, '$.versionId') = ${locked}${own})`;
+        held += ` AND NOT EXISTS (SELECT 1 FROM records c WHERE c.maker_id = ?1 AND c.tbl = 'versions' AND json_extract(c.body, '$.parentVersionId') = ${locked})`;
+      }
+      rev = `(SELECT r.rev FROM records r WHERE r.maker_id = ?1 AND r.tbl = ${tbl} AND r.id = ${id} AND r.seq = (SELECT seq FROM makers WHERE maker_id = ?1)${held})`;
       seq = '(SELECT seq FROM makers WHERE maker_id = ?1)';
     } else {
       const expected = at(entry.unwritten.rev);
@@ -524,25 +555,52 @@ function resultOf(entry, settledBy) {
   return result;
 }
 
-export async function applyChanges(db, makerId, sent, dataVersion) {
-  const now = new Date().toISOString();
-  const seen = new Set();
-  const prepared = sent.changes.map((raw, place) => prepareChange(raw, place, seen));
-  const rows = prepared.some((change) => !change.refused) ? await readState(db, makerId, collectLists(prepared)) : null;
-  const entries = decideAll(prepared, rows ?? { records: [], batches: [], children: [], codes: [], recipes: [], copies: [], ops: [] });
-  for (const entry of entries) entry.answerBody = entry.repeat || entry.outcome === 'refused' ? null : answerBody(entry);
+const TRIES = 3;
+const NO_ROWS = { records: [], batches: [], children: [], codes: [], recipes: [], copies: [], ops: [] };
 
-  const { statements, settled, cleared } = buildWrites(db, makerId, entries, sent.clears, now);
-  const done = statements.length > 0 ? await db.batch(statements) : [];
+// What the decision rested on, as text, so a failed write can be told apart by state and not by D1's
+// message: a record's rev and seq, the batches and children of its versions, the Sheet code holders, the
+// recipes with a version, the late copies and the op rows of the sent opKeys.
+const signature = (rows) =>
+  JSON.stringify([rows.records.map((row) => [row.tbl, row.id, row.rev, row.seq]), rows.batches, rows.children, rows.codes, rows.recipes, rows.copies, rows.ops]);
 
+function answerOf(dataVersion, entries, sent, done, settled, cleared) {
   const settledBy = new Map(settled < 0 ? [] : done[settled].results.map((row) => [row.op_key, row]));
   const results = entries.map((entry) => resultOf(entry, settledBy));
   // A clear is answered true when its update changed a row; a second ask for one id in the same send is false.
   const askedBefore = new Set();
-  const clearsAnswered = sent.clears.map((keptId) => {
+  const clears = sent.clears.map((keptId) => {
     const first = !askedBefore.has(keptId);
     askedBefore.add(keptId);
     return { keptId, cleared: first && done[cleared.get(keptId)].meta.changes === 1 };
   });
-  return json(200, { dataVersion, results, clears: clearsAnswered });
+  return json(200, { dataVersion, results, clears });
+}
+
+// One send: read once, decide every change by decideChange, write once. A write batch that did not land
+// (a record moved, a version was locked, a Sheet code taken between the read and the write) is rolled back
+// whole by its op row's NOT NULL read-back; the send is then read again and decided again from what is now
+// stored, up to three tries, then 503 busy. A failure with nothing moved is not retried (500 failed).
+export async function applyChanges(db, makerId, sent, dataVersion) {
+  const now = new Date().toISOString();
+  const seen = new Set();
+  const prepared = sent.changes.map((raw, place) => prepareChange(raw, place, seen));
+  const lists = collectLists(prepared);
+  const reading = prepared.some((change) => !change.refused);
+  let rows = reading ? await readState(db, makerId, lists) : NO_ROWS;
+
+  for (let attempt = 1; attempt <= TRIES; attempt += 1) {
+    const entries = decideAll(prepared, rows);
+    for (const entry of entries) entry.answerBody = entry.repeat || entry.outcome === 'refused' ? null : answerBody(entry);
+    const { statements, settled, cleared } = buildWrites(db, makerId, entries, sent.clears, now);
+    if (statements.length === 0) return answerOf(dataVersion, entries, sent, [], settled, cleared);
+    try {
+      return answerOf(dataVersion, entries, sent, await db.batch(statements), settled, cleared);
+    } catch (error) {
+      const again = reading ? await readState(db, makerId, lists) : rows;
+      if (signature(again) === signature(rows)) throw error;
+      rows = again;
+    }
+  }
+  return json(503, { error: 'busy' });
 }

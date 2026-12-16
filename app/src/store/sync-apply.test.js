@@ -829,4 +829,154 @@ describe('an unanswered send is settled first (plan 17-19, A2)', () => {
     expect(await repository.waitingCount()).toBe(1);
     expect(await repository.waitingChanges()).toEqual([{ tbl: 'versions', id: V1.id, baseRev: 1, body: x }]);
   });
+
+  // A version whose first save was sent, its reply lost, then reverted to the base, then another device's body pulled.
+  async function lostThenReverted() {
+    const repository = await joinedDevice();
+    const x = titled(V1, 'Sent, reply lost');
+    const y = titled(V1, 'Another device after the send');
+    await repository.saveVersion(x);
+    await repository.markSent([change('versions', x, 'op-x')]);
+    await repository.saveVersion(structuredClone(V1));
+    await repository.applyPulled(page([record('versions', y, 3, 70)]));
+    return { repository, x, y };
+  }
+
+  it('the three-step case, to its end: the first answer moves the base to X and keeps the held Y, the revert is then listed and sent, and its clash answer drops Y', async () => {
+    const { repository, x, y } = await lostThenReverted();
+    await repository.applySent([change('versions', x, 'op-x')], [result('op-x', 'applied', 2, 60)], { openPens: new Set() });
+    expect(await repository.getVersion(V1.id)).toEqual(V1);
+    expect(await metaRow('versions', V1.id)).toEqual({
+      key: `versions:${V1.id}`,
+      tbl: 'versions',
+      id: V1.id,
+      rev: 2,
+      seq: 60,
+      base: x,
+      incoming: { rev: 3, seq: 70, body: y },
+    });
+    expect(await repository.waitingChanges()).toEqual([{ tbl: 'versions', id: V1.id, baseRev: 2, body: V1 }]);
+
+    await repository.applySent([change('versions', V1, 'op-r')], [result('op-r', 'clash', 4, 71, V1, { keptIds: ['k-y'] })], { openPens: new Set() });
+    expect(await repository.getVersion(V1.id)).toEqual(V1);
+    expect(await metaRow('versions', V1.id)).toEqual({ key: `versions:${V1.id}`, tbl: 'versions', id: V1.id, rev: 4, seq: 71, base: V1 });
+    expect(await repository.waitingChanges()).toEqual([]);
+    expect(await repository.waitingCount()).toBe(0);
+  });
+
+  it('the merged-answer variant: a batch tasting sent and merged at the store, the reply lost, the tasting reverted, the merged body pulled', async () => {
+    const repository = await joinedDevice();
+    const mine = tasted(B1, 'my tasting');
+    const theirChurn = churned(B1, 'their churn note');
+    const merged = { ...theirChurn, tasting: mine.tasting };
+    await repository.saveBatch(mine);
+    await repository.markSent([change('batches', mine, 'op-m')]);
+    await repository.saveBatch(structuredClone(B1));
+    await repository.applyPulled(page([record('batches', merged, 3, 70)]));
+
+    expect(await repository.getBatch(B1.id)).toEqual(B1);
+    expect((await metaRow('batches', B1.id)).incoming).toEqual({ rev: 3, seq: 70, body: merged });
+    expect(await repository.waitingChanges()).toEqual([
+      { tbl: 'batches', id: B1.id, baseRev: 1, base: B1, body: mine, madeFrom: { versionId: V1.id, body: V1 } },
+    ]);
+
+    // The replay's merged answer: the base moves to the sent body at the answer's rev, the batch stays the revert (K36).
+    await repository.applySent([change('batches', mine, 'op-m')], [result('op-m', 'merged', 3, 70, merged)], { openPens: new Set() });
+    expect(await repository.getBatch(B1.id)).toEqual(B1);
+    expect(await metaRow('batches', B1.id)).toEqual({ key: `batches:${B1.id}`, tbl: 'batches', id: B1.id, rev: 3, seq: 70, base: mine });
+    expect(await repository.waitingChanges()).toEqual([
+      { tbl: 'batches', id: B1.id, baseRev: 3, base: mine, body: B1, madeFrom: { versionId: V1.id, body: V1 } },
+    ]);
+
+    // The revert, sent against that base, is a change to the tasting part alone: the store lands the other device's churn with it.
+    const landed = { ...theirChurn, tasting: B1.tasting };
+    await repository.applySent([change('batches', B1, 'op-r')], [result('op-r', 'merged', 4, 71, landed)], { openPens: new Set() });
+    expect(await repository.getBatch(B1.id)).toEqual(landed);
+    expect(await metaRow('batches', B1.id)).toMatchObject({ rev: 4, seq: 71, base: landed });
+    expect(await repository.waitingChanges()).toEqual([]);
+    expect(await rawRead('kept')).toEqual([]);
+    expect(await noteRows()).toEqual([]);
+  });
+
+  it('a second save after a lost reply, then another device\'s write pulled: the first save is listed, and after its answer the second', async () => {
+    const repository = await joinedDevice();
+    const first = titled(V1, 'First save');
+    const second = titled(V1, 'Second save');
+    await repository.saveVersion(first);
+    await repository.markSent([change('versions', first, 'op-1')]);
+    await repository.saveVersion(second);
+    const out = await repository.applyPulled(page([record('versions', titled(V1, 'Another device'), 3, 70)]));
+    expect(out).toEqual({ applied: [], held: [], kept: [], setAside: [] });
+    expect(await repository.getVersion(V1.id)).toEqual(second);
+    expect(await repository.waitingChanges()).toEqual([{ tbl: 'versions', id: V1.id, baseRev: 1, body: first }]);
+
+    await repository.applySent([change('versions', first, 'op-1')], [result('op-1', 'applied', 2, 60)], { openPens: new Set() });
+    expect(await metaRow('versions', V1.id)).toMatchObject({ rev: 2, seq: 60, base: first });
+    expect(await repository.waitingChanges()).toEqual([{ tbl: 'versions', id: V1.id, baseRev: 2, body: second }]);
+  });
+
+  it('a record whose body still equals its sent body is listed once, as for a plain retry of a send that never arrived', async () => {
+    const repository = await joinedDevice();
+    const x = titled(V1, 'Sent');
+    await repository.saveVersion(x);
+    await repository.markSent([change('versions', x, 'op-x')]);
+    expect(await repository.waitingChanges()).toEqual([{ tbl: 'versions', id: V1.id, baseRev: 1, body: x }]);
+    expect(await repository.waitingCount()).toBe(1);
+  });
+
+  it('a version named by a batch that has an unanswered send and equals its base is held when pulled', async () => {
+    const repository = await joinedDevice();
+    await repository.markSent([change('batches', B1, 'op-b')]);
+    const out = await repository.applyPulled(page([record('versions', titled(V1, 'Edited elsewhere'), 2, 70)]));
+    expect(out).toEqual({ applied: [], held: [], kept: [], setAside: [] });
+    expect(await repository.getVersion(V1.id)).toEqual(V1);
+    expect((await metaRow('versions', V1.id)).incoming).toMatchObject({ rev: 2, seq: 70 });
+  });
+
+  it('applyHeld while the sent mark is on the row leaves the held incoming held', async () => {
+    const { repository, y } = await lostThenReverted();
+    expect(await repository.applyHeld({ openPens: new Set() })).toEqual({ applied: [] });
+    expect(await repository.getVersion(V1.id)).toEqual(V1);
+    const row = await metaRow('versions', V1.id);
+    expect(row.incoming).toEqual({ rev: 3, seq: 70, body: y });
+    expect(row.sent).toMatchObject({ opKey: 'op-x' });
+  });
+
+  it('a replay answered refused while the record equals its base clears the sent mark and writes no unsent note', async () => {
+    const repository = await joinedDevice();
+    const x = titled(V1, 'Sent and refused');
+    await repository.saveVersion(x);
+    await repository.markSent([change('versions', x, 'op-x')]);
+    await repository.saveVersion(structuredClone(V1));
+    await repository.applySent([change('versions', x, 'op-x')], [result('op-x', 'refused', 0, 0, null, { reason: 'sheetcode' })], { openPens: new Set() });
+    expect(await noteRows()).toEqual([]);
+    expect((await metaRow('versions', V1.id)).sent).toBeUndefined();
+    expect(await repository.waitingCount()).toBe(0);
+    expect(await repository.waitingChanges()).toEqual([]);
+  });
+
+  it('a replay answered refused while the record holds another body that differs from its base writes the unsent note as built', async () => {
+    const repository = await joinedDevice();
+    const x = titled(V1, 'Sent and refused');
+    const later = titled(V1, 'Changed again after the send');
+    await repository.saveVersion(x);
+    await repository.markSent([change('versions', x, 'op-x')]);
+    await repository.saveVersion(later);
+    await repository.applySent([change('versions', x, 'op-x')], [result('op-x', 'refused', 0, 0, null, { reason: 'sheetcode' })], { openPens: new Set() });
+    const [note] = await noteRows();
+    expect(note).toMatchObject({ key: `unsent:versions:${V1.id}`, kind: 'unsent', reason: 'sheetcode', body: x });
+    expect((await metaRow('versions', V1.id)).sent).toBeUndefined();
+    expect(await repository.waitingChanges()).toEqual([{ tbl: 'versions', id: V1.id, baseRev: 1, body: later }]);
+  });
+
+  it('a replay whose own answer is lost again changes nothing: markSent with the same opKey and body leaves the row and the list as they were (SYNC-03)', async () => {
+    const { repository, x } = await lostThenReverted();
+    const row = await rawRead('syncMeta');
+    const waiting = await repository.waitingChanges();
+    const count = await repository.waitingCount();
+    await repository.markSent([change('versions', x, 'op-x')]);
+    expect(await rawRead('syncMeta')).toEqual(row);
+    expect(await repository.waitingChanges()).toEqual(waiting);
+    expect(await repository.waitingCount()).toBe(count);
+  });
 });

@@ -1063,7 +1063,8 @@ export function createRepository() {
     // left (K28); an answer with nothing to hold moves the base as in the unguarded case and holds nothing. A late
     // answer carries the store's current rev, in the usual case the base rev, so the mark lets applyHeld land it when
     // the guard is released and not skip it as stale. refused writes an unsent note and leaves the record; any other
-    // outcome removes the record's unsent note (K31); a held incoming whose seq is at or below the answer's seq is
+    // outcome removes the record's unsent note (K31); a refused replay of a body the record no longer holds, while the
+    // record equals its base, only clears the sent mark; a held incoming whose seq is at or below the answer's seq is
     // dropped (D-10). Resolves { applied, held }, each { tbl, id, recipeId }: the records written, and the records
     // whose answer was held under a guard.
     async applySent(sent, answer, { openPens } = {}) {
@@ -1084,6 +1085,13 @@ export function createRepository() {
           const sentBody = parseBody(change.body).value;
 
           if (r.outcome === 'refused') {
+            // A refused replay of a body the record no longer holds, while the record equals its base: nothing on this
+            // device is unsent, so the mark goes and no note is written (A2).
+            const heldNow = ctx.records[tbl]?.get(id);
+            if (heldNow !== undefined && hasBase(row) && !sameRecord(heldNow, sentBody) && sameRecord(heldNow, row.base)) {
+              if (row.sent) writeMeta(ctx, withoutField(row, 'sent'));
+              continue;
+            }
             const noteKey = `unsent:${key}`;
             const prior = ctx.notes.get(noteKey);
             const same = prior && prior.reason === r.reason && sameRecord(prior.body, sentBody);

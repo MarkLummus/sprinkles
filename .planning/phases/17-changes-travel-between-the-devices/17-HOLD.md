@@ -83,10 +83,22 @@ copy is current? Related plan rows: `decide-sync-unreadable-pull-item`, `decide-
 ## Resume here (updated 2026-12-16, after Mark's two answers, the narrow second pass and Bishop's recheck)
 
 State: waves 1 to 5 are built (12 of 19 plans; 17-09 merged at 22ae4420, build passes, 209 test files and 7017
-tests passing). Nothing is deployed. In 17-08 Hicks changed a built 17-07 rule in `applySent`
-(commit ee14762e, three lines: a late answer at the base rev is no longer taken for the same answer met twice
-while the stored record is still the sent body); Bishop is asked to check it before wave 5's engine is wired. Quick tasks 261216-bwm,
-261216-f5r and 261216-fwl (three intermittent tests) are merged and their bug rows closed.
+tests passing). Nothing is deployed.
+
+In 17-08 Hicks changed a built 17-06 rule in `applySent` (commit ee14762e, three lines: a late answer at the base
+rev is no longer taken for the same answer met twice while the stored record is still the sent body). Bishop
+checked it on 2026-12-16: right, with notes. The defect was real (the real Worker in workerd gives that answer
+for the ordinary CLASH-03 case, and the edit waited for ever); the new condition holds in every case traced.
+Left from that check:
+
+- To do as a `/gsd-quick` when no executor is running (tests and comments only): pin the rule at the repository
+  seam in `app/src/store/sync-apply.test.js` with a store-shaped late answer (base body, base rev, base seq),
+  with and without a pen, and one test for an amend save that changes no part; say the exception in the comment
+  at `app/src/store/repository.js` about line 1223; correct `17-06-SUMMARY.md` line 116 and the "plan 17-07's"
+  wording in `17-08-SUMMARY.md` deviation 1 (the rule is 17-06's).
+- On Mark's List as `bug-p17-second-tab-keeps-old-offline-or-signin`: a tab whose run ended busy does not hear
+  the other tab's offline or signedOut, in either direction, until its own next run. If Mark answers Fix before
+  wave 8, it rides 17-13 as an executor note; otherwise a quick task.
 
 The one plan revision is done and committed, with Bishop's recheck. No further round has run.
 

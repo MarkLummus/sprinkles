@@ -226,3 +226,81 @@ Limits: two phases, one run per lane on each. Thirteen matches were judgment cal
 five would change a unique MEDIUM count (four of them could take Astra 6.3's unique MEDIUM from five to one).
 LOW concerns were counted and not checked. Nothing was run on a device or in a browser, since no Phase 17
 screen exists; one finding (K01) was reproduced by a probe. The default lanes are unchanged.
+
+## Results: Phase 15 replay, ten lanes, 2026-12-15
+
+Mark asked for the full test on a third phase, and added Kimi K3.1 Pro and MiniMax M4 as new lanes after a
+look at recent releases on OpenRouter. Phase 15 is closed, so this is a replay: the round-one prompt was
+rebuilt from commit `3c2467fc` (the commit before the first review, `ab9250d4`) and every lane ran in a
+checkout at that commit. Twelve plans, one prompt of 415,360 bytes, every lane at high effort. The nine
+OpenCode lanes cost $32.09 together. Bishop scored every HIGH and MEDIUM concern in all ten reviews: 129
+confirmed rows in 69 distinct findings (7 HIGH, 35 MEDIUM, 27 LOW). The cluster list is
+`2026-12-15-phase-15-clusters.md` in this folder. The phase's `15-REVIEWS.md` from 2026-12-06 is unchanged.
+
+| Lane | Time | Confirmed rows | Findings it is in | Unique HIGH | Unique MEDIUM | Unique LOW | Refuted | Wrong citations |
+|---|---|---|---|---|---|---|---|---|
+| Astra 6.3 (`gpt-6.3-astra`) | 6 min | 30 | 31 | 1 | 7 | 6 | 1 | 0 |
+| Kimi K3.1 Pro (`kimi-k3.1-pro`) | 8 min | 23 | 23 | 0 | 2 | 6 | 2 | 0 |
+| Ergo 1.0 | 25 min | 19 | 20 | 0 | 1 | 3 | 1 | 0 |
+| Neon (`gemini-4-neon`) | 10 min | 14 | 14 | 0 | 0 | 1 | 5 | 0 |
+| Carbon (`gemini-4-carbon`) | 28 min | 13 | 15 | 0 | 1 | 0 | 0 | 12 |
+| Fable (`claude-fable-5-2`) | 12 min | 13 | 13 | 0 | 3 | 4 | 0 | 1 |
+| Qwen4 Max | 11 min | 6 | 6 | 0 | 0 | 1 | 1 | 1 |
+| GLM 5.4 | 3 min | 4 | 4 | 0 | 0 | 0 | 1 | 0 |
+| MiniMax M4 (`minimax-m4`) | 10 min | 4 | 4 | 0 | 0 | 0 | 6 | 8 |
+| DeepSeek V4.1 Flash 1214 | 2 min | 3 | 3 | 0 | 0 | 1 | 2 | 1 |
+
+Carbon's twelve wrong citations are plan line numbers off by 3 to 19 lines with the quoted text right; no
+repo citation of Carbon's was wrong. Six of MiniMax's eight say something the plan or code does not.
+
+| Lanes | HIGH covered | MEDIUM covered | LOW covered |
+|---|---|---|---|
+| Astra 6.3 | 5 of 7 | 19 of 35 | 7 of 27 |
+| Astra 6.3 + DeepSeek | 6 of 7 | 19 of 35 | 8 of 27 |
+| Astra 6.3 + Fable | 5 of 7 | 25 of 35 | 11 of 27 |
+| Astra 6.3 + Kimi | 5 of 7 | 26 of 35 | 14 of 27 |
+| Astra 6.3 + Ergo | 6 of 7 | 27 of 35 | 12 of 27 |
+| Astra 6.3 + DeepSeek + Fable (the default lanes) | 6 of 7 | 25 of 35 | 12 of 27 |
+| Astra 6.3 + Fable + Neon | 6 of 7 | 28 of 35 | 13 of 27 |
+| Astra 6.3 + Fable + Carbon | 6 of 7 | 29 of 35 | 13 of 27 |
+| Astra 6.3 + Kimi + Fable | 5 of 7 | 31 of 35 | 18 of 27 |
+| Astra 6.3 + DeepSeek + Neon | 7 of 7 | 23 of 35 | 10 of 27 |
+| Astra 6.3 + Carbon + Ergo | 7 of 7 | 28 of 35 | 13 of 27 |
+| Astra 6.3 + DeepSeek + Fable + Kimi | 6 of 7 | 31 of 35 | 19 of 27 |
+| Astra 6.3 + Carbon + Ergo + Kimi | 7 of 7 | 31 of 35 | 19 of 27 |
+| Astra 6.3 + Carbon + Ergo + Fable + Kimi | 7 of 7 | 34 of 35 | 23 of 27 |
+| The eight lanes without Kimi and MiniMax | 7 of 7 | 33 of 35 | 21 of 27 |
+
+The coverage rows were computed by script from the cluster list, over every set of one to five lanes; the
+rows shown are the best set of each size and the sets that include today's defaults or a new lane.
+
+What this phase shows:
+
+- The default lanes missed one HIGH: K06 (no spike row puts a real sign-in through an installed worker),
+  found by Carbon and Neon. DeepSeek earned its place on one finding: K07 (a failed spike deploy prints the
+  production placeholder hint), which only DeepSeek and Ergo confirmed.
+- Astra 6.3 was the strongest single lane for the third phase running, again with the only unique HIGH (K02,
+  the probe address).
+- Kimi K3.1 Pro was the second largest lane (23 confirmed rows, no wrong citations, 2 unique MEDIUM, 6 unique
+  LOW) and it is quick. Most of what it found Astra 6.3 also found; added to the defaults it lifts MEDIUM
+  from 25 to 31 and adds no HIGH.
+- MiniMax M4 added nothing unique: 4 confirmed rows, 6 refuted, 8 wrong citations. Its one HIGH (K04, the
+  first-visit tab) was measured by Bishop in WebKit and Chromium and was also found by Astra 6.3 and Carbon.
+- Fable had three unique MEDIUM here against one on Phase 17; two of the three are doubtful matches (below).
+- Carbon and Ergo were the slowest lanes again (28 and 25 minutes). Ergo took 9 and 12 minutes on the
+  earlier phases.
+- Qwen4 Max, GLM 5.4 and Neon had no unique HIGH or MEDIUM.
+
+Limits: three phases, one run per lane on each. This is a replay on plans that have since been revised and
+executed; the prompt was rebuilt by a script checked byte for byte against the kept Phase 17 prompt, not
+kept from the first review, and it covers 12 of the phase's 13 plans (15-13 came later). Ten matches were
+judgment calls: none removes Astra 6.3's unique HIGH; one would make K11 an eighth HIGH; merging every
+doubtful pair takes unique MEDIUM to Astra 6.3 4, Fable 1, Carbon 0, with Kimi 2 and Ergo 1 unchanged.
+Each lane had its own Bishop, and they rated the same defect differently: K01 is HIGH in three verdict
+tables and MEDIUM in four, and a cluster takes its highest rating. "Unique" means no other lane has a
+confirmed row; several unique findings were raised by another lane and scored partial (the write already
+under way was confirmed for four lanes and partial for DeepSeek, whose Bishop probed it and lost 0 of 120
+writes in WebKit and in Chromium). LOW concerns were counted and not checked. No Phase 15 code exists at
+that commit, so most findings were read from the plans and the installed packages; a few were measured in
+Playwright WebKit and Chromium, and nothing was run on a device. The default lanes are unchanged. Kimi and
+MiniMax are in `review.reviewer_instances` as `opencode-kimi` and `opencode-minimax` for further trials.

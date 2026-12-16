@@ -146,6 +146,14 @@
       "opencode-deepseek": {
         "cli": "opencode",
         "model": "openrouter/deepseek/deepseek-v4.1-flash-1214"
+      },
+      "opencode-kimi": {
+        "cli": "opencode",
+        "model": "openrouter/moonshotai/kimi-k3.1-pro"
+      },
+      "opencode-minimax": {
+        "cli": "opencode",
+        "model": "openrouter/minimax/minimax-m4"
       }
     }
   }

@@ -63,10 +63,19 @@ describe('barLine, every phrase in the board order', () => {
     });
   });
 
-  it('does not say Couldn\'t send for a failed run with nothing waiting (K09)', () => {
-    expect(bar({ failed: true, waiting: 0 })).toEqual({ state: 'up-to-date', first: 'Up to date', second: null });
+  // Moved on purpose: plan 17-18 moved this test (Mark's decision of 2026-12-16, sketch 021 decisions 15 to 17): plan
+  // 17-02 let a failed run with nothing waiting fall through to Up to date; it now reads Couldn't check, which
+  // takes Couldn't send's place in the order. It still never says Couldn't send, and Offline still wins.
+  it('does not say Couldn\'t send for a failed run with nothing waiting (K09); it says Couldn\'t check', () => {
+    expect(bar({ failed: true, waiting: 0 })).toEqual({ state: 'attention', first: "Couldn't check", second: null });
     expect(bar({ failed: true, waiting: 0, offline: true }).first).toBe('Offline');
-    expect(bar({ failed: true, waiting: 0, lookAt: 1 }).first).toBe('1 thing to look at');
+    expect(bar({ failed: true, waiting: 0, lookAt: 1 })).toEqual({ state: 'attention', first: "Couldn't check", second: null });
+  });
+
+  it("answers Couldn't check with the attention state and no second phrase, whatever lookAt is", () => {
+    for (const lookAt of [0, 1, 3, 1234]) {
+      expect(bar({ failed: true, waiting: 0, lookAt })).toEqual({ state: 'attention', first: "Couldn't check", second: null });
+    }
   });
 
   it('says Update needed with 1 waiting as the second phrase', () => {
@@ -108,8 +117,9 @@ describe('barLine, every phrase in the board order', () => {
 });
 
 describe('pageBlock, the State block per state', () => {
-  const block = (over) => pageBlock({ signedOut: false, failed: false, lookAt: 0, offline: false, sending: false, waiting: 0, sendingCount: 0, lastSentAt: null, ...over });
+  const block = (over) => pageBlock({ signedOut: false, failed: false, lookAt: 0, offline: false, sending: false, waiting: 0, sendingCount: 0, lastSentAt: null, lastCheckedAt: null, now: new Date(2026, 11, 12, 14, 2).getTime(), ...over });
   const at1402 = new Date(2026, 11, 12, 14, 2).getTime();
+  const at1340 = new Date(2026, 11, 12, 13, 40).getTime();
 
   it('up: Up to date, Last sent HH:MM., Send now outline', () => {
     expect(block({ lastSentAt: at1402 })).toEqual({
@@ -206,10 +216,24 @@ describe('pageBlock, the State block per state', () => {
     expect(block({ failed: true, waiting: 1 }).lead).toBe("Couldn't send 1 change");
   });
 
-  it('failed with waiting 0 is not given: never Couldn\'t send 0 changes (K09)', () => {
-    const b = block({ failed: true, waiting: 0, lastSentAt: at1402 });
-    expect(b.lead).toBe('Up to date');
+  // Moved on purpose: plan 17-18 moved this test (Mark's decision of 2026-12-16, sketch 021 decisions 15 to 17): a failed
+  // run with nothing waiting no longer reads Up to date. It still never says Couldn't send, and now says
+  // Couldn't check.
+  it('failed with waiting 0 is not given: never Couldn\'t send 0 changes (K09); the block is Couldn\'t check', () => {
+    const b = block({ failed: true, waiting: 0, lastSentAt: at1402, lastCheckedAt: at1340, now: at1402 });
+    expect(b.lead).toBe("Couldn't check for changes");
     expect(JSON.stringify(b)).not.toMatch(/Couldn't send/);
+  });
+
+  it("Couldn't check: the attention mark, the lead, the line ending Last checked 13:40., Check now filled, not busy", () => {
+    expect(block({ failed: true, waiting: 0, lastCheckedAt: at1340, now: at1402 })).toEqual({
+      mark: 'attention',
+      lead: "Couldn't check for changes",
+      detail: 'Sprinkles will try again. Changes from other devices may not be here yet. Last checked 13:40.',
+      label: 'Check now',
+      variant: 'filled',
+      busy: false,
+    });
   });
 
   it('look: N things to look at, Nothing is lost line, Send now outline, with waiting 3 too', () => {
@@ -226,11 +250,12 @@ describe('pageBlock, the State block per state', () => {
     expect(block({ lookAt: 1 }).lead).toBe('1 thing to look at');
   });
 
-  it('variant is a lookup by state: only waiting, signin and failed are filled', () => {
+  it("variant is a lookup by state: only waiting, signin, failed and Couldn't check are filled", () => {
     expect(block({}).variant).toBe('outline');
     expect(block({ waiting: 4 }).variant).toBe('filled');
     expect(block({ signedOut: true }).variant).toBe('filled');
     expect(block({ failed: true, waiting: 4 }).variant).toBe('filled');
+    expect(block({ failed: true, waiting: 0 }).variant).toBe('filled');
     expect(block({ lookAt: 2, waiting: 4 }).variant).toBe('outline');
     expect(block({ offline: true, waiting: 4 }).variant).toBe('outline');
     expect(block({ sending: true, waiting: 4, sendingCount: 4 }).variant).toBe('outline');
@@ -238,13 +263,132 @@ describe('pageBlock, the State block per state', () => {
 
   it('busy is true only in the sending state', () => {
     expect(block({ sending: true, sendingCount: 2, waiting: 2 }).busy).toBe(true);
-    for (const over of [{}, { waiting: 2 }, { offline: true }, { signedOut: true }, { failed: true, waiting: 2 }, { lookAt: 1 }]) {
+    for (const over of [{}, { waiting: 2 }, { offline: true }, { signedOut: true }, { failed: true, waiting: 2 }, { failed: true, waiting: 0 }, { lookAt: 1 }]) {
       expect(block(over).busy).toBe(false);
     }
   });
 
   it('says Offline, not Sign in again or Couldn\'t send, when offline', () => {
     expect(block({ offline: true, signedOut: true, failed: true, waiting: 2 }).lead).toBe('Offline');
+  });
+});
+
+describe("Couldn't check, a failed run with nothing waiting (plan 17-18, sketch 021 decisions 15 to 17)", () => {
+  const block = (over) => pageBlock({ signedOut: false, failed: true, lookAt: 0, offline: false, sending: false, waiting: 0, sendingCount: 0, lastSentAt: null, lastCheckedAt: null, now: new Date(2026, 11, 12, 14, 2).getTime(), ...over });
+  const local = (d, h, m, ms = 0) => new Date(2026, 11, d, h, m, 0, ms).getTime();
+  const TRIES = 'Sprinkles will try again. Changes from other devices may not be here yet.';
+
+  it('ends the line with Last checked 13:40. when the last check was on the same local day as now', () => {
+    expect(block({ lastCheckedAt: local(12, 13, 40), now: local(12, 14, 2) }).detail).toBe(`${TRIES} Last checked 13:40.`);
+  });
+
+  it('ends the line with Last checked 12 Dec. when the last check was on an earlier local day', () => {
+    expect(block({ lastCheckedAt: local(12, 13, 40), now: local(13, 9, 5) }).detail).toBe(`${TRIES} Last checked 12 Dec.`);
+    expect(block({ lastCheckedAt: local(2, 8, 0), now: local(12, 9, 0) }).detail).toBe(`${TRIES} Last checked 2 Dec.`);
+  });
+
+  it('has its two sentences only when lastCheckedAt is null', () => {
+    expect(block({ lastCheckedAt: null }).detail).toBe(TRIES);
+  });
+
+  it('reads a check at 23:59 on the day before now as the earlier day, with its date and no time', () => {
+    expect(block({ lastCheckedAt: local(11, 23, 59), now: local(12, 0, 1) }).detail).toBe(`${TRIES} Last checked 11 Dec.`);
+  });
+
+  it('reads a check at 00:00 on the same day as now as Last checked 00:00.', () => {
+    expect(block({ lastCheckedAt: local(12, 0, 0), now: local(12, 23, 59) }).detail).toBe(`${TRIES} Last checked 00:00.`);
+  });
+
+  it('reads a lastCheckedAt on a later local day than now as any other day, with the date', () => {
+    expect(block({ lastCheckedAt: local(13, 9, 0), now: local(12, 9, 0) }).detail).toBe(`${TRIES} Last checked 13 Dec.`);
+  });
+
+  it("wins over N things to look at: Couldn't check, no second phrase, in the bar and the page block", () => {
+    expect(barLine({ ...none, failed: true, lookAt: 3 })).toEqual({ state: 'attention', first: "Couldn't check", second: null });
+    expect(block({ lookAt: 3 }).lead).toBe("Couldn't check for changes");
+  });
+
+  it('is hidden by Offline, shadowed by Sign in again and by Update needed', () => {
+    expect(barLine({ ...none, failed: true, offline: true }).first).toBe('Offline');
+    expect(block({ offline: true }).lead).toBe('Offline');
+    expect(barLine({ ...none, failed: true, signedOut: true }).first).toBe('Sign in again');
+    expect(block({ signedOut: true }).lead).toBe('Sign in again');
+    expect(barLine({ ...none, failed: true, behind: true }).first).toBe('Update needed');
+  });
+
+  it('holds while a run is in progress: Couldn\'t check, not Sending, and the block is not busy', () => {
+    expect(barLine({ ...none, failed: true, sending: true })).toEqual({ state: 'attention', first: "Couldn't check", second: null });
+    const b = block({ sending: true });
+    expect(b.lead).toBe("Couldn't check for changes");
+    expect(b.busy).toBe(false);
+  });
+
+  it("failed with waiting 1 answers Couldn't send with Send now; the same input with waiting 0 answers Couldn't check with Check now", () => {
+    expect(barLine({ ...none, failed: true, waiting: 1 }).first).toBe("Couldn't send");
+    const send = block({ waiting: 1 });
+    expect(send.lead).toBe("Couldn't send 1 change");
+    expect(send.label).toBe('Send now');
+    const check = block({ waiting: 0 });
+    expect(check.lead).toBe("Couldn't check for changes");
+    expect(check.label).toBe('Check now');
+  });
+
+  it('failed false with waiting 0 answers Up to date with Send now outline, as before', () => {
+    expect(block({ failed: false, lastSentAt: local(12, 14, 2) })).toEqual({
+      mark: 'up-to-date',
+      lead: 'Up to date',
+      detail: 'Last sent 14:02.',
+      label: 'Send now',
+      variant: 'outline',
+      busy: false,
+    });
+    expect(barLine({ ...none }).first).toBe('Up to date');
+  });
+
+  it('Check now is the label of this state only', () => {
+    const states = [
+      block({ failed: false }),
+      block({ failed: false, waiting: 3 }),
+      block({ failed: false, sending: true, sendingCount: 2, waiting: 2 }),
+      block({ failed: false, offline: true }),
+      block({ failed: false, signedOut: true }),
+      block({ failed: false, lookAt: 2 }),
+      block({ waiting: 2 }),
+    ];
+    for (const b of states) expect(b.label).not.toBe('Check now');
+    expect(block({}).label).toBe('Check now');
+  });
+
+  it('Up to date is never answered for a failed run with nothing waiting, over every combination of the other inputs', () => {
+    const bools = [false, true];
+    for (const sending of bools) {
+      for (const offline of bools) {
+        for (const signedOut of bools) {
+          for (const behind of bools) {
+            for (const lookAt of [0, 2]) {
+              const input = { behind, signedOut, failed: true, lookAt, offline, sending, waiting: 0 };
+              expect(barLine(input).first, JSON.stringify(input)).not.toBe('Up to date');
+              expect(barLine(input).state, JSON.stringify(input)).not.toBe('up-to-date');
+              const page = pageBlock({ ...input, sendingCount: 0, lastSentAt: null, lastCheckedAt: null, now: 0 });
+              expect(page.lead, JSON.stringify(input)).not.toBe('Up to date');
+              expect(page.mark, JSON.stringify(input)).not.toBe('up-to-date');
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it("holds exactly the board's strings for the new state, by value", () => {
+    const bar = barLine({ ...none, failed: true });
+    const page = block({ lastCheckedAt: local(12, 13, 40), now: local(12, 14, 2) });
+    expect([bar.first, page.lead, page.label]).toEqual(["Couldn't check", "Couldn't check for changes", 'Check now']);
+    expect(page.detail).toBe("Sprinkles will try again. Changes from other devices may not be here yet. Last checked 13:40.");
+  });
+
+  it('never says Couldn\'t send anywhere in the Couldn\'t check answers', () => {
+    const all = [barLine({ ...none, failed: true }), block({ lastCheckedAt: local(12, 13, 40) }), block({ lastCheckedAt: null })];
+    expect(JSON.stringify(all)).not.toMatch(/Couldn't send/);
   });
 });
 
@@ -416,6 +560,23 @@ describe('spokenLine, the polite line once per change of words', () => {
   it('says Sign in again. and Update needed.', () => {
     expect(spokenLine(up, signin, { visibleWait: false })).toBe('Sign in again.');
     expect(spokenLine(up, bar({ behind: true }), { visibleWait: false })).toBe('Update needed.');
+  });
+
+  it("says Couldn't check. once when the bar's words become it, after Up to date or a wait", () => {
+    const check = bar({ failed: true });
+    expect(spokenLine(up, check, { visibleWait: false })).toBe("Couldn't check.");
+    expect(spokenLine(w3, check, { visibleWait: false })).toBe("Couldn't check.");
+    expect(spokenLine(null, check, { visibleWait: false })).toBe("Couldn't check.");
+  });
+
+  it("says nothing while Couldn't check stands, over many failed tries", () => {
+    const check = bar({ failed: true });
+    expect(spokenLine(check, bar({ failed: true }), { visibleWait: false })).toBeNull();
+    expect(spokenLine(check, bar({ failed: true, sending: true }), { visibleWait: true })).toBeNull();
+  });
+
+  it("says Up to date. when the line after Couldn't check is Up to date", () => {
+    expect(spokenLine(bar({ failed: true }), up, { visibleWait: false })).toBe('Up to date.');
   });
 
   it('says again when only the count moves', () => {

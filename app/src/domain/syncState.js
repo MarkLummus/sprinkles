@@ -7,6 +7,10 @@
 // Mark 2026-12-13; D-05, D-16): an ASCII apostrophe in Couldn't, and a middle dot (U+00B7) with a space each
 // side between phrases.
 //
+// The order, first to last: Sign in again, Update needed, Couldn't send (changes waiting) or Couldn't check
+// (nothing waiting; couldnt-check.html, plan 17-18), N things to look at, Offline, Sending, N changes waiting, Up
+// to date. A failed run never reads Up to date.
+//
 // Counts are given in full, never capped or rounded; 1 reads change and thing, every other number changes and
 // things. Every function returns plain strings; the page renders them as text (T-17-05).
 //
@@ -30,14 +34,31 @@ export function clockTime(ms) {
   return `${two(at.getHours())}:${two(at.getMinutes())}`;
 }
 
-// The order the boards give, first true wins (decide-p17-bar-attention-or-offline, recommended A): the state
-// that needs the maker comes before Offline. With no connection Sign in again and Couldn't send cannot be
-// known, so offline hides both. Couldn't send is said only with something waiting: a run that failed with
-// nothing waiting (a stopped pull) falls through to the next phrase that holds.
+// When the last check that went through happened, for the Couldn't check line: the time when it falls on the same
+// local day as `now`, the day and month ('12 Dec', the form of 'Batch 12 Nov', no time) on any other day, so an
+// old check never reads as today's. The local date parts are handed to dayMonthWords, never the UTC date.
+function checkedWhen(checkedAt, now) {
+  const then = new Date(checkedAt);
+  const present = new Date(now);
+  const sameDay =
+    then.getFullYear() === present.getFullYear() &&
+    then.getMonth() === present.getMonth() &&
+    then.getDate() === present.getDate();
+  if (sameDay) return clockTime(checkedAt);
+  const two = (n) => String(n).padStart(2, '0');
+  return dayMonthWords(`${then.getFullYear()}-${two(then.getMonth() + 1)}-${two(then.getDate())}`);
+}
+
+// The order the boards give, first true wins (decide-p17-bar-attention-or-offline, recommended A; sketch 021
+// decision 15 of 2026-12-16): the state that needs the maker comes before Offline. With no connection Sign in
+// again, Couldn't send and Couldn't check cannot be known, so offline hides all three. A failed run takes one
+// slot, worded by what waits: Couldn't send with something waiting, Couldn't check with nothing waiting (plan
+// 17-18), so a run that failed never reads Up to date, and Couldn't check comes before N things to look at and
+// before Sending.
 function whichState({ behind, signedOut, failed, lookAt, offline, sending, waiting }) {
   if (signedOut && !offline) return 'signin';
   if (behind) return 'behind';
-  if (failed && waiting > 0 && !offline) return 'failed';
+  if (failed && !offline) return waiting > 0 ? 'failed' : 'checkFailed';
   if (lookAt > 0) return 'look';
   if (offline) return 'offline';
   if (sending) return 'sending';
@@ -49,7 +70,7 @@ function whichState({ behind, signedOut, failed, lookAt, offline, sending, waiti
  * barLine({ behind, signedOut, failed, lookAt, offline, sending, waiting }) -> { state, first, second }
  * `state` is one of the BarStatusItem's states, `first` its words, `second` the optional second phrase. The
  * second phrase, 'N waiting', rides only after Sign in again, Update needed, Couldn't send, N things to look
- * at and Offline, and only when something waits.
+ * at and Offline, and only when something waits; Couldn't check never has one (nothing waits when it is said).
  */
 export function barLine(input) {
   const { lookAt, waiting } = input;
@@ -61,6 +82,8 @@ export function barLine(input) {
       return { state: 'attention', first: 'Update needed', second };
     case 'failed':
       return { state: 'attention', first: "Couldn't send", second };
+    case 'checkFailed':
+      return { state: 'attention', first: "Couldn't check", second: null };
     case 'look':
       return { state: 'attention', first: `${things(lookAt)} to look at`, second };
     case 'offline':
@@ -75,15 +98,17 @@ export function barLine(input) {
 }
 
 /**
- * pageBlock({ signedOut, failed, lookAt, offline, sending, waiting, sendingCount, lastSentAt })
+ * pageBlock({ signedOut, failed, lookAt, offline, sending, waiting, sendingCount, lastSentAt, lastCheckedAt, now })
  *   -> { mark, lead, detail, label, variant, busy }
  * The This device page's State block (this-device-page.html's Notes table). `mark` is the StatusMark kind of
  * the same phrase, `variant` the button's look by state (never read from waiting), `busy` true only while
  * Sending. `sendingCount` is the changes the run is sending (plan 17-08's getState); with 0, a check, the block
  * keeps the up line under Sending and never says 'Sending 0 changes.' (K91). Behind is the page's own block
- * (plan 16-11) and is not handled here.
+ * (plan 16-11) and is not handled here. `lastCheckedAt` is the time of the last check that went through (ms, or
+ * null) and `now` the present time (ms); both are given, the module reads no clock. They matter only to
+ * Couldn't check, whose line ends with when the last check went through (plan 17-18).
  */
-export function pageBlock({ signedOut, failed, lookAt, offline, sending, waiting, sendingCount, lastSentAt }) {
+export function pageBlock({ signedOut, failed, lookAt, offline, sending, waiting, sendingCount, lastSentAt, lastCheckedAt, now }) {
   const upLine = lastSentAt == null ? 'Nothing to send.' : `Last sent ${clockTime(lastSentAt)}.`;
   const state = whichState({ behind: false, signedOut, failed, lookAt, offline, sending, waiting });
   switch (state) {
@@ -105,6 +130,17 @@ export function pageBlock({ signedOut, failed, lookAt, offline, sending, waiting
         variant: 'filled',
         busy: false,
       };
+    case 'checkFailed': {
+      const tries = 'Sprinkles will try again. Changes from other devices may not be here yet.';
+      return {
+        mark: 'attention',
+        lead: "Couldn't check for changes",
+        detail: lastCheckedAt == null ? tries : `${tries} Last checked ${checkedWhen(lastCheckedAt, now)}.`,
+        label: 'Check now',
+        variant: 'filled',
+        busy: false,
+      };
+    }
     case 'look':
       return {
         mark: 'attention',

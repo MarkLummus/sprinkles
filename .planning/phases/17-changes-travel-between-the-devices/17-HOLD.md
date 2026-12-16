@@ -82,8 +82,8 @@ copy is current? Related plan rows: `decide-sync-unreadable-pull-item`, `decide-
 
 ## Resume here (updated 2026-12-16, after Mark's two answers, the narrow second pass and Bishop's recheck)
 
-State: waves 1 to 3 as first planned and the follow-up 17-18 are built (9 of 19 plans; 17-18 merged at d65e31d9,
-build passes, 203 test files and 6862 tests passing). Nothing is deployed. Quick tasks 261216-bwm,
+State: waves 1 to 3 as first planned and the follow-ups 17-18 and 17-19 are built (10 of 19 plans; 17-19 merged
+at 781c6eb5, build passes, 203 test files and 6899 tests passing). Nothing is deployed. Quick tasks 261216-bwm,
 261216-f5r and 261216-fwl (three intermittent tests) are merged and their bug rows closed.
 
 The one plan revision is done and committed, with Bishop's recheck. No further round has run.
@@ -120,7 +120,7 @@ recheck. No further round.
 Next steps, in order:
 
 1. Done: 17-18 is built and merged.
-2. Run 17-19, then wave 4 (17-08) and on to wave 11. 17-16 is not autonomous.
+2. Done: 17-19 is built and merged. Next: wave 4 (17-08) and on to wave 11. 17-16 is not autonomous.
 3. The deploy is held: it applies migration 0002 to the central store and moves devices to database version 12.
    Ask Mark before running it.
 

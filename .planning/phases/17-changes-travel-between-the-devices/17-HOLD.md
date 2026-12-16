@@ -80,7 +80,7 @@ copy is current? Related plan rows: `decide-sync-unreadable-pull-item`, `decide-
 - Round 5's open MEDIUM is carried as an executor note at the end of `17-06-PLAN.md`.
 - `todo-p17-plans-round-4` on Mark's List is closed.
 
-## Resume here (updated 2026-12-16, after the one revision pass and Bishop's one recheck)
+## Resume here (updated 2026-12-16, after Mark's two answers, the narrow second pass and Bishop's recheck)
 
 State: waves 1 to 3 as first planned and the follow-up 17-18 are built (9 of 19 plans; 17-18 merged at d65e31d9,
 build passes, 203 test files and 6862 tests passing). Nothing is deployed. Quick tasks 261216-bwm,
@@ -99,22 +99,28 @@ The one plan revision is done and committed, with Bishop's recheck. No further r
 - Bishop's lower findings are executor notes at the end of 17-08 (F5, F6, F8, F10), 17-13 (F3, F9), 17-15 (F4)
   and 17-19 (F7). The notes on 17-13 and 17-15 are appended sections; their plan text is unchanged.
 
-Waiting on Mark, both on Mark's List:
+Mark answered both rows on 2026-12-16, and the one narrow second pass he approved has run, with Bishop's one
+recheck. No further round.
 
-- `decide-p17-rename-over-changed-recipe` (Bishop F1, HIGH, older than this revision): a Rename saved from a
-  form opened before a pull landed writes its old description back over another device's change, with no kept
-  copy (breaks D-09). `saveRecipe` is a bare put. Fixing it is a narrow second planner pass on 17-19 Task 3 and
-  the Rename caller, with one Bishop recheck; that pass needs Mark's say. **17-19 is not run until he answers.**
-- `decide-p17-updating-reads-couldnt-check` (Bishop F2): a run the store answers with `updating`, with nothing
-  waiting and no earlier failed check, keeps Up to date. Bishop reads that as inside Mark's decision of
-  2026-12-16. If Mark says it reads Couldn't check, 17-08 changes (one rule) and the waiting cells in 17-13 line
-  124 and 17-15 line 26 are made with a held sync lock. **17-08 is not run until he answers.**
+- `decide-p17-rename-over-changed-recipe`: "Fix it now". `saveRecipe` takes what the form read (17-19 Task 3,
+  wave 3) and the Rename caller passes it (17-09 Task 3, wave 5). A recipe is one part (D-09), so a stale Rename
+  is a clash at the store: the Rename stands, the other device's recipe is kept as a copy, and both devices list
+  it under To look at. No new words. Between wave 3 and wave 5 `saveRecipe` has no caller passing `expected`;
+  no built app can sync in that window (Bishop confirmed: the engine is wired in 17-09, the same plan).
+- `decide-p17-updating-reads-couldnt-check`: "Yes". In 17-08 a run that ends `failed` or `updating` sets the
+  stored failed state; only an `ok` end clears it; `busy`, offline, signedOut and tooOld leave it. The test
+  set-ups that stopped the open run with an `updating` answer now hold the sync lock (17-13 by the lease row,
+  17-14 and 17-15 by `holdSyncLock` on the Web Lock `sprinkles-sync`).
+- Second pass edited 17-08, 17-09, 17-12, 17-13, 17-14, 17-15, 17-19. Bishop: both jobs delivered with notes, no
+  HIGH, no MEDIUM. The eight LOW findings are executor notes at the end of 17-19, 17-08, 17-13, 17-14 and 17-15.
+- One residual an executor cannot repair, on Mark's List as `bug-p17-stale-rename-over-own-unsent-save`: with
+  two tabs on one device, an unsent Rename of the device's own between the pull and the stale form still lets
+  the stale form erase the pulled change with no copy.
 
 Next steps, in order:
 
 1. Done: 17-18 is built and merged.
-2. On Mark's answers: the narrow second pass if he asks for it (one planner pass, one Bishop recheck), then
-   17-19, then wave 4 (17-08) and on to wave 11.
+2. Run 17-19, then wave 4 (17-08) and on to wave 11. 17-16 is not autonomous.
 3. The deploy is held: it applies migration 0002 to the central store and moves devices to database version 12.
    Ask Mark before running it.
 
@@ -122,4 +128,6 @@ Known and not built: Couldn't check is not drawn below 1366 (the plans reuse the
 it); Couldn't check has no iPad check, since neither the hosted address nor the LAN entry can be made to fail a
 check on demand (17-14 walks it in WebKit and Chrome on the Mac; named in 17-16's "Open at UAT").
 
-Open on Mark's List for this phase: the two rows above, and `decide-review-default-lanes` (after phase 17).
+Open on Mark's List for this phase: `bug-p17-stale-rename-over-own-unsent-save`, and `decide-review-default-lanes`
+(after phase 17). The `updating` route to Couldn't check shows at once, not after the quick tries the board's
+note names, and no browser walk covers it (17-08's unit tests and ladder do).

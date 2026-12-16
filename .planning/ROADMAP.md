@@ -367,7 +367,7 @@ Plans:
 **Wave 3** *(blocked on Wave 2 completion)*
 - [x] 17-07-PLAN.md — the client's two calls, the fake answering by the one rule, the contract cases on the Worker and the fake, chaos on demand
 - [x] 17-18-PLAN.md — follow-up to 17-02: a failed check with nothing waiting reads Couldn't check, with Check now and the last check that went through (Mark's decision, 2026-12-16)
-- [ ] 17-19-PLAN.md — follow-up to 17-01 and 17-06: an unanswered send is settled first (A2); the pens are read at the write and a batch save is checked against what its pen read (A25)
+- [ ] 17-19-PLAN.md — follow-up to 17-01 and 17-06: an unanswered send is settled first (A2); the pens are read at the write and a batch save is checked against what its pen read (A25); a Rename save is checked against what its form read (Bishop F1, Mark's decision 2026-12-16)
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 17-08-PLAN.md — the sync run (lock, tries, chunks, second pull, state) and the two-device ladder

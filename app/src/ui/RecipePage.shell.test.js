@@ -174,7 +174,8 @@ const JOBS = [
       '.listBatchesForVersion(',
       '.listDrafts(',
       '.listVersions(',
-      '.getRecipe(',
+      // Plan 17-09 moved this pin: Rename's own save reads the stored recipe back (handleSaveRecipe), the one
+      // read of the recipe the shell makes; the page's first read of it stays in useRecipeData.
       '.getBatch(',
       '.getAllBatches(',
       'setLoadFailed',

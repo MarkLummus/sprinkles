@@ -164,3 +164,56 @@ decisions or the approved board, so its severities run high and two of its remed
 Limits: one phase, one run. Five of the DeepSeek matches were judgment calls (three would move a MEDIUM count,
 none a HIGH count). LOW concerns were not checked. The seven older lanes were not re-scored: their rows come
 from the 2026-12-13 list. Nothing was checked on a device. The default lanes are unchanged.
+
+## Results: Phase 17, all eight lanes, 2026-12-15
+
+Mark asked for the full test on a second phase with DeepSeek added, to judge the lanes on two phases. Sixteen
+plans, one prompt of 373,101 bytes, every lane at high effort, repo at `fd079163`. The OpenCode lanes cost
+$18.85 together. Bishop scored every HIGH and MEDIUM concern in all eight reviews: 160 confirmed rows in 89
+distinct findings (10 HIGH, 43 MEDIUM, 36 LOW). The findings are in
+`.planning/phases/17-changes-travel-between-the-devices/17-REVIEWS.md`; the cluster list is
+`2026-12-15-phase-17-clusters.md` in this folder.
+
+| Lane | Time | Confirmed rows | Findings it is in | Unique HIGH | Unique MEDIUM | Unique LOW | Refuted | Wrong citations |
+|---|---|---|---|---|---|---|---|---|
+| Astra 6.3 (`gpt-6.3-astra`) | 6 min | 45 | 47 | 1 | 5 | 10 | 1 | 0 |
+| Carbon (`gemini-4-carbon`) | 32 min | 30 | 32 | 0 | 4 | 3 | 2 | 2 |
+| Neon (`gemini-4-neon`) | 11 min | 25 | 28 | 0 | 1 | 2 | 4 | 3 |
+| Fable (`claude-fable-5-2`) | 10 min | 19 | 20 | 0 | 1 | 2 | 0 | 0 |
+| Ergo 1.0 | 9 min | 18 | 19 | 0 | 3 | 4 | 2 | 6 |
+| DeepSeek V4.1 Flash 1214 | 6 min | 15 | 17 | 0 | 0 | 4 | 3 | 3 |
+| Qwen4 Max | 18 min | 4 | 4 | 0 | 0 | 0 | 0 | 0 |
+| GLM 5.4 | 2 min | 4 | 4 | 0 | 0 | 1 | 0 | 3 |
+
+| Lanes | HIGH covered | MEDIUM covered | LOW covered |
+|---|---|---|---|
+| Astra 6.3 | 8 of 10 | 25 of 43 | 14 of 36 |
+| Astra 6.3 + Fable | 9 of 10 | 28 of 43 | 18 of 36 |
+| Astra 6.3 + Fable + Qwen4 Max (the default lanes) | 9 of 10 | 28 of 43 | 20 of 36 |
+| Astra 6.3 + Fable + DeepSeek | 9 of 10 | 29 of 43 | 24 of 36 |
+| Astra 6.3 + Carbon | 10 of 10 | 35 of 43 | 19 of 36 |
+| Astra 6.3 + Carbon + Fable | 10 of 10 | 38 of 43 | 22 of 36 |
+| Astra 6.3 + Carbon + Ergo | 10 of 10 | 40 of 43 | 24 of 36 |
+| Astra 6.3 + Carbon + Ergo + Fable | 10 of 10 | 42 of 43 | 27 of 36 |
+| Astra 6.3 + Carbon + Ergo + Fable + Neon | 10 of 10 | 43 of 43 | 29 of 36 |
+
+The coverage rows were computed by script from the cluster list, over every set of one to five lanes; the
+rows shown are the best set of each size and the sets that include today's defaults.
+
+What differs from Phase 16:
+
+- The default lanes missed a HIGH here: K52 (under 724 the plan puts the status item in a different place
+  from the approved board), found by Carbon, Neon and Ergo. On Phase 16 the defaults covered every HIGH.
+- Carbon was the second strongest lane (6 of 10 HIGH, 4 unique MEDIUM); on Phase 16 it had one unique MEDIUM.
+- Qwen4 Max, in the defaults for what it added on Phase 16, added nothing unique here: 4 confirmed rows, all
+  found by others.
+- Fable's four HIGH findings were all confirmed and none refuted, but every one was also found by another lane.
+- Ergo had three unique MEDIUM here and none on Phase 16.
+- DeepSeek confirmed two HIGH (both also found by others) and had no unique HIGH or MEDIUM; on Phase 16 it had
+  one unique MEDIUM.
+- Astra 6.3 was the strongest single lane on both phases, with the only unique HIGH on each.
+
+Limits: two phases, one run per lane on each. Thirteen matches were judgment calls; none changes a HIGH count,
+five would change a unique MEDIUM count (four of them could take Astra 6.3's unique MEDIUM from five to one).
+LOW concerns were counted and not checked. Nothing was run on a device or in a browser, since no Phase 17
+screen exists; one finding (K01) was reproduced by a probe. The default lanes are unchanged.

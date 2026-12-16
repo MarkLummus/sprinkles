@@ -10,6 +10,12 @@ Verify one reviewer's findings on the Phase {PHASE} plans of the Sprinkles repo 
 - **refuted**: the cited fact is wrong, or the plans already do what the reviewer says is missing.
 Count LOW concerns only; do not verify them. If two concerns in this review are the same point, score them once. If the review holds more HIGH and MEDIUM concerns than you can check, check every HIGH first, then MEDIUM in order, and say how many are unchecked.
 
+**Your severity** for a confirmed or partial row follows this rubric, whatever the reviewer rated it:
+- **HIGH**: executed as written, the plan loses or corrupts a maker's data, breaks a locked decision in CONTEXT.md, leaves a phase requirement unmet, or contains a step that cannot be carried out, and no test, verify step or device row in the plans would catch it before it ships.
+- **MEDIUM**: a real defect that a plan's own test, verify step or device row would catch, or one that costs rework without touching data, a locked decision or a requirement.
+- **LOW**: wording, a stale pointer, an estimate, or a risk the plans already name and accept.
+For a partial row, rate what is left of the point after the overstatement is taken away.
+
 Do not open any other review, any verdict file, or the phase's REVIEWS.md.
 
 **Write your full result** with a Bash heredoc to {VERDICT_FILE} (this scratch file is the only thing you may write). One row per HIGH or MEDIUM concern, in a markdown table with these columns: id ({ID_PREFIX}1, {ID_PREFIX}2, ...), plan, the reviewer's severity, the claim in one plain sentence, verdict, your evidence as `path:line` plus one sentence, and for confirmed or partial rows the severity you would give it (HIGH, MEDIUM or LOW). Under the table, list any wrong citations (a file or line that does not exist or does not say that).

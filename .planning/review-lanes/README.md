@@ -67,11 +67,29 @@ One Bishop per lane, in parallel, read-only. Each one:
 
 Give Bishop the review as claims to test, never the conclusion you expect.
 
+### Severity rubric (since 2026-12-16)
+
+Mark asked for a rubric after the Phase 15 replay, where separate Bishops rated the same defect HIGH in three
+verdict tables and MEDIUM in four. It is in both briefs. The lanes' prompt is unchanged and carries no rubric.
+
+- **HIGH**: executed as written, the plan loses or corrupts a maker's data, breaks a locked decision in
+  CONTEXT.md, leaves a phase requirement unmet, or contains a step that cannot be carried out, and no test,
+  verify step or device row in the plans would catch it before it ships.
+- **MEDIUM**: a real defect that a plan's own test, verify step or device row would catch, or one that costs
+  rework without touching data, a locked decision or a requirement.
+- **LOW**: wording, a stale pointer, an estimate, or a risk the plans already name and accept.
+
+The cross-match Bishop rates each finding once with the same rubric and marks where that differs from the
+highest row rating. Every result below dated before 2026-12-16, and the Kimi and MiniMax replays on Phases 16
+and 17 scored that night, were rated without the rubric; their HIGH and MEDIUM counts are not comparable with
+later ones.
+
 ## Measuring uniqueness (trialling a new lane)
 
 Run the candidate beside the current lanes on a real phase, score every lane, then have one Bishop
 cross-match the verdict tables: confirmed rows only, rows describing the same defect grouped into one
-finding, each finding given the highest severity any of its rows carries. A finding is unique to a lane
+finding, each finding rated once by that Bishop with the severity rubric above (before 2026-12-16: the
+highest severity any of its rows carries). A finding is unique to a lane
 when no other lane confirmed it. Then work out which sets of lanes cover the confirmed HIGH and MEDIUM
 findings. Keep the smallest set that covers them; a lane that adds nothing above LOW is a parrot.
 

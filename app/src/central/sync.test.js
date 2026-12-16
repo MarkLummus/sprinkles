@@ -1288,10 +1288,10 @@ describe("another tab's run: the ran message and its receipt (plan 17-13)", () =
   });
 
   it("a ran message turns a second engine's failed true, and a later one turns it false (F3)", async () => {
-    const { a, tabB } = await twoTabs();
+    const { a, tabB, channelA } = await twoTabs();
     a.gate.fail('stopped', 3);
     expect((await a.engine.run('fail')).end).toBe('failed');
-    expect(a.channel.posted).toEqual([{ type: 'ran' }]);
+    expect(channelA.posted).toEqual([{ type: 'ran' }]);
     await vi.waitFor(() => expect(tabB.getState().failed).toBe(true));
 
     expect((await a.engine.run('ok')).end).toBe('ok');
@@ -1300,13 +1300,13 @@ describe("another tab's run: the ran message and its receipt (plan 17-13)", () =
   });
 
   it('the listeners of subscribeRan are called after the re-read, with the counts as they then stand; a stopped listener is not called', async () => {
-    const { a, tabB } = await twoTabs();
+    const { a, tabB, channelA } = await twoTabs();
     const heard = [];
     const stop = tabB.subscribeRan(() => heard.push(tabB.getState().waiting));
     const stopped = tabB.subscribeRan(() => heard.push('stopped'));
     stopped();
     await a.repository.saveVersion(titled(V1, 'Waiting in tab A'));
-    a.channel.postMessage({ type: 'ran' });
+    channelA.postMessage({ type: 'ran' });
 
     await vi.waitFor(() => expect(heard).toEqual([1]));
     stop();

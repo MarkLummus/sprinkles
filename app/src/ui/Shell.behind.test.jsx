@@ -113,7 +113,7 @@ function spyTransport({ ahead = true, hold } = {}) {
 
 // The Shell, with DeviceStateProvider around it exactly when `provider` is true, at an address, with
 // /this-device routed to the page itself.
-async function mountShell({ repository, transport, initialWidth = 1366, entry = '/', provider = true, strict = false }) {
+async function mountShell({ repository, transport, initialWidth = 1366, entry = '/', provider = true, strict = false, sleep }) {
   installMatchMedia(initialWidth);
   box.repo = repository;
   const container = document.createElement('div');
@@ -135,7 +135,7 @@ async function mountShell({ repository, transport, initialWidth = 1366, entry = 
     </CatalogFixture>
   );
   const tree = provider ? (
-    <DeviceStateProvider repository={repository} client={client}>
+    <DeviceStateProvider repository={repository} client={client} sleep={sleep}>
       {shell}
     </DeviceStateProvider>
   ) : (
@@ -156,6 +156,22 @@ async function settled(until, { turns = 400 } = {}) {
     });
   }
   throw new Error('the screen did not reach the expected state');
+}
+
+// Plan 17-13: the open run on a joined device that is not behind ends ok and records the time of its check; a test
+// that saves and then reads a count waits for that first, so the run does not send what the test has just saved.
+async function openRunEnded(repository) {
+  for (let turn = 0; turn < 400; turn += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    if ((await repository.deviceSyncState())?.lastCheckedAt) break;
+    // eslint-disable-next-line no-await-in-loop
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    });
+  }
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
 }
 
 const tools = (container) => container.querySelector('.shell__tools');
@@ -220,7 +236,10 @@ describe('the status item in the bar while the device is behind (STORE-04, D-08)
     });
     await settled(() => seen(item(container)) === 'Update needed · 1 waiting');
     expect((await repository.getBatch(batch.id)).notes).toBe('saved while behind');
-    expect(sent.every((request) => request.method === 'GET' && request.path === '/api/state')).toBe(true);
+    // Plan 17-13 moved this line: the open run (a GET to /api/changes) goes out beside the open check, so every
+    // request is a GET to /api/state or /api/changes, and nothing is posted while the device is behind.
+    expect(sent.every((request) => request.method === 'GET' && (request.path === '/api/state' || request.path.startsWith('/api/changes')))).toBe(true);
+    expect(sent.some((request) => request.method !== 'GET')).toBe(false);
   });
 
   // Plan 17-10 moved this test: at 723 nothing used to stand and nothing was said (review K55); the item now stands first
@@ -246,7 +265,9 @@ describe('the status item in the bar while the device is behind (STORE-04, D-08)
     const { transport, sent } = spyTransport();
     const container = await mountShell({ repository, transport, strict: true });
     await settled(() => item(container));
-    expect(sent.map((request) => request.path)).toEqual(['/api/state']);
+    // Plan 17-13 moved this line: one /api/state (the open check) and one /api/changes (the open run, which ends
+    // tooOld at once on the 426), compared as a sorted list since the two go out side by side.
+    expect(sent.map((request) => request.path).sort()).toEqual(['/api/changes?after=0&limit=25&only=kept', '/api/state']);
   });
 
   // Plan 17-10 moved this test: a joined device that is not behind used to have no item and exactly Search, Import
@@ -430,6 +451,8 @@ describe('This device on a device that is not behind (sketch 021 decision 9)', (
     const { transport } = spyTransport({ ahead: false });
     const container = await mountShell({ repository, transport, entry: '/this-device' });
     await settled(() => lead(container) === 'Up to date');
+    // Plan 17-13 moved this line: the open run ends before the first Save, so it does not send it.
+    await openRunEnded(repository);
 
     const [version] = await repository.listVersions();
     await act(async () => {
@@ -479,12 +502,14 @@ describe('This device on a device that is not behind (sketch 021 decision 9)', (
     expect(lead(container)).toBe('Update needed');
   });
 
-  it('opened with no connection it reads "Up to date" over "Nothing to send." (the board\'s drawn limit)', async () => {
+  it('opened with no connection it reads "Offline" once the open run has ended (plan 17-13; the board\'s drawn limit before)', async () => {
     const repository = await joinedDevice();
-    const container = await mountShell({ repository, transport: fakeCentral({ offline: true }), entry: '/this-device' });
+    const container = await mountShell({ repository, transport: fakeCentral({ offline: true }), entry: '/this-device', sleep: async () => {} });
     await settled(() => block(container));
-    expect(lead(container)).toBe('Up to date');
-    expect(block(container).querySelector('.sc-body').textContent).toBe('Nothing to send.');
+    // Plan 17-13 moved these lines: the open run now ends offline (three tries, no wait here), so the block reads
+    // Offline over the page block's offline detail, where it read Up to date over Nothing to send.
+    await settled(() => lead(container) === 'Offline');
+    expect(block(container).querySelector('.sc-body').textContent).toBe('Changes are kept on this device and send when the connection returns.');
   });
 });
 

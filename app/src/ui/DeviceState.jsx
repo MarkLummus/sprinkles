@@ -33,7 +33,8 @@ const SIGNIN_RETURN_ADDRESS = '/this-device';
 
 // `repository` is the app's own unless a test hands in one over its own database; `client` likewise
 // (checkOnOpen's and the engine's default is the app's own client).
-export function DeviceStateProvider({ repository = appRepository, client, navigate = (url) => window.location.assign(url), children }) {
+// `sleep` is the engine's wait between the tries of a request, injectable so a test need not wait out the real one.
+export function DeviceStateProvider({ repository = appRepository, client, sleep, navigate = (url) => window.location.assign(url), children }) {
   const [openBehind, setOpenBehind] = useState(false);
   const [checked, setChecked] = useState(false);
   const [counted, setCounted] = useState(false);
@@ -46,6 +47,7 @@ export function DeviceStateProvider({ repository = appRepository, client, naviga
   if (engineRef.current === null) {
     const config = { repository, openPens: devicePenVersionIds, tabPens: openPenVersionIds };
     if (client) config.client = client;
+    if (sleep) config.sleep = sleep;
     engineRef.current = createSync(config);
     firstStateRef.current = engineRef.current.getState();
   }
@@ -88,6 +90,15 @@ export function DeviceStateProvider({ repository = appRepository, client, naviga
     return () => {
       live = false;
     };
+  }, [engine]);
+
+  // The app opening is the first event that starts a run (SYNC-03, D-13): one run per mount, shared under
+  // StrictMode's second effect by a ref, so what waits on a joined device is sent with no press (plan 17-13).
+  const openRunRef = useRef(false);
+  useEffect(() => {
+    if (openRunRef.current) return;
+    openRunRef.current = true;
+    engine.run('open').catch(() => {});
   }, [engine]);
 
   // The engine is given back when the provider goes. StrictMode's simulated unmount and mount run in one

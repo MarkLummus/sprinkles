@@ -23,6 +23,10 @@ export function RecipeBand({ recipe, onSave, initiallyRenaming = false, initialE
   const [saving, setSaving] = useState(false);
   const nameFieldRef = useRef(null);
   const renameButtonRef = useRef(null);
+  // The recipe the form's fields were filled from: the prop at mount and again at each opening. The prop can be
+  // read again while Rename is open (the page re-reads when its version changes), so the save is built on this
+  // one and handed over as the recipe the form read, for the store to check against (plan 17-09, F1).
+  const filledFromRef = useRef(recipe);
 
   // A blocked Save (a blank name) refocuses the name field — mirrors the
   // versionLineBlockedAttempt precedent (Headnote.jsx/VersionRow.jsx),
@@ -34,6 +38,7 @@ export function RecipeBand({ recipe, onSave, initiallyRenaming = false, initialE
   }, [error]);
 
   function handleOpen() {
+    filledFromRef.current = recipe;
     setFields({ name: recipe.name, description: recipe.description });
     setError(null);
     setStatus('');
@@ -56,7 +61,8 @@ export function RecipeBand({ recipe, onSave, initiallyRenaming = false, initialE
     setError(null);
     setStatus('');
     setSaving(true);
-    Promise.resolve(onSave(renamedRecipe(recipe, fields)))
+    const filledFrom = filledFromRef.current;
+    Promise.resolve(onSave(renamedRecipe(filledFrom, fields), filledFrom))
       .then(() => {
         setSaving(false);
         setRenaming(false);

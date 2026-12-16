@@ -34,6 +34,21 @@ export function clockTime(ms) {
   return `${two(at.getHours())}:${two(at.getMinutes())}`;
 }
 
+// When the last check that went through happened, for the Couldn't check line: the time when it falls on the same
+// local day as `now`, the day and month ('12 Dec', the form of 'Batch 12 Nov', no time) on any other day, so an
+// old check never reads as today's. The local date parts are handed to dayMonthWords, never the UTC date.
+function checkedWhen(checkedAt, now) {
+  const then = new Date(checkedAt);
+  const present = new Date(now);
+  const sameDay =
+    then.getFullYear() === present.getFullYear() &&
+    then.getMonth() === present.getMonth() &&
+    then.getDate() === present.getDate();
+  if (sameDay) return clockTime(checkedAt);
+  const two = (n) => String(n).padStart(2, '0');
+  return dayMonthWords(`${then.getFullYear()}-${two(then.getMonth() + 1)}-${two(then.getDate())}`);
+}
+
 // The order the boards give, first true wins (decide-p17-bar-attention-or-offline, recommended A; sketch 021
 // decision 15 of 2026-12-16): the state that needs the maker comes before Offline. With no connection Sign in
 // again, Couldn't send and Couldn't check cannot be known, so offline hides all three. A failed run takes one
@@ -120,7 +135,7 @@ export function pageBlock({ signedOut, failed, lookAt, offline, sending, waiting
       return {
         mark: 'attention',
         lead: "Couldn't check for changes",
-        detail: lastCheckedAt == null ? tries : `${tries} Last checked ${clockTime(lastCheckedAt)}.`,
+        detail: lastCheckedAt == null ? tries : `${tries} Last checked ${checkedWhen(lastCheckedAt, now)}.`,
         label: 'Check now',
         variant: 'filled',
         busy: false,

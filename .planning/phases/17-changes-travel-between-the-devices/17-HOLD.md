@@ -82,8 +82,8 @@ copy is current? Related plan rows: `decide-sync-unreadable-pull-item`, `decide-
 
 ## Resume here (updated 2026-12-16, after Mark's two answers, the narrow second pass and Bishop's recheck)
 
-State: waves 1 to 6 are built (14 of 19 plans; 17-12 merged at e27d6a45, build passes, 212 test files and 7096
-tests passing). Nothing is deployed.
+State: waves 1 to 7 are built (15 of 19 plans; 17-11 merged at 66e62a11, build passes, 212 test files and 7135
+tests passing). From 17-11 on, main is NOT safe to deploy until 17-16 (the first build with a button that sends). Nothing is deployed.
 
 In 17-08 Hicks changed a built 17-06 rule in `applySent` (commit ee14762e, three lines: a late answer at the base
 rev is no longer taken for the same answer met twice while the stored record is still the sent body). Bishop
@@ -134,8 +134,8 @@ recheck. No further round.
 Next steps, in order:
 
 1. Done: 17-18 is built and merged.
-2. Done: 17-19, wave 4 (17-08) and wave 5 (17-09) are built and merged. Wave 6 (17-10, 17-12) is built
-   too. Next: wave 7 (17-11) and on to wave 11. 17-16 is not autonomous.
+2. Done: 17-19, wave 4 (17-08) and wave 5 (17-09) are built and merged. Waves 6 and 7 (17-10, 17-12,
+   17-11) are built too. Next: wave 8 (17-13) and on to wave 11. 17-16 is not autonomous.
 3. The deploy is held: it applies migration 0002 to the central store and moves devices to database version 12.
    Ask Mark before running it.
 
@@ -143,6 +143,8 @@ Known and not built: Couldn't check is not drawn below 1366 (the plans reuse the
 it); Couldn't check has no iPad check, since neither the hosted address nor the LAN entry can be made to fail a
 check on demand (17-14 walks it in WebKit and Chrome on the Mac; named in 17-16's "Open at UAT").
 
-Open on Mark's List for this phase: `bug-p17-stale-rename-over-own-unsent-save`, and `decide-review-default-lanes`
+Open on Mark's List for this phase: `bug-p17-stale-rename-over-own-unsent-save`,
+`bug-p17-second-tab-keeps-old-offline-or-signin`, `bug-p17-this-device-block-lags-bar-offline`,
+`bug-first-copy-start-error-page-assertion-once`, and `decide-review-default-lanes`
 (after phase 17). The `updating` route to Couldn't check shows at once, not after the quick tries the board's
 note names, and no browser walk covers it (17-08's unit tests and ladder do).

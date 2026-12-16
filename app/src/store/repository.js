@@ -14,7 +14,8 @@ import { catalogConflicts, mergeById, CatalogConflictError } from './seedTables.
 // With `expected` (the record the writer read) the same transaction also spans the
 // batches store, and the checks run before the Sheet code rule: no stored version
 // under the id is a VersionChangedError 'gone', a batch stored for it is
-// 'has-batch', and a stored version that is not sameRecord-equal to expected is
+// 'has-batch', a stored version that names it as its parent is 'has-child'
+// (CLASH-03), and a stored version that is not sameRecord-equal to expected is
 // 'changed'. Each goes down the same catch, so nothing is written and no
 // AbortError goes unhandled. Without expected the transaction is exactly the one
 // createVersion has always made.
@@ -29,6 +30,7 @@ async function putVersionChecked(db, version, expected = null) {
       const current = stored.find((existing) => existing.id === version.id);
       if (!current) throw new VersionChangedError(version.id, 'gone');
       if (batches.length > 0) throw new VersionChangedError(version.id, 'has-batch');
+      if (stored.some((other) => other.parentVersionId === version.id)) throw new VersionChangedError(version.id, 'has-child');
       if (!sameRecord(current, expected)) throw new VersionChangedError(version.id, 'changed');
     }
     const problems = sheetCodeProblems(stored, [version]);

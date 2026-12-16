@@ -365,12 +365,13 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
   // is open reads openPen/penReason from here, never mode directly.
   const { openPen, reason: penReason } = derivePenState({ mode, amendingBatchId });
 
-  // D-01: on any version with no batch recorded, both saves are offered;
-  // on a churned version only Save (a fork) exists, so a churned
-  // version's own record is never written to (D04). Computed once here
+  // D-01: on any version with no batch recorded and no child, both saves are
+  // offered; on a churned version, or one that another version names as its
+  // parent (CLASH-03), only Save (a fork) exists, so such a version's own
+  // record is never written to (D04). Computed once here
   // and passed to both Versions' ceremony and PenFoot's repeated pair —
   // never twice (RESEARCH.md Pattern 2).
-  const canSaveOver = batches.length === 0;
+  const canSaveOver = batches.length === 0 && !versions.some((other) => other.parentVersionId === version.id);
 
   // The Next version draft waiting on another version of this recipe, if any
   // (the newest, when several): the band names it while no pen is open, and

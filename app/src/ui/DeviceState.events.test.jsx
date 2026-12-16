@@ -322,20 +322,25 @@ describe('a second after a change (the debounce) and the rules around it', () =>
 
   it("a store change during a run starts no debounce; the run's own end follows it with one debounced run when it left something unsent", async () => {
     const { repository, requests, control } = await openedDevice();
-    await saveRecipeName(repository, 'Sent by the first run'); // the debounce is not running yet: real timers
     await withFakeClock(async () => {
-      // The first run is started by the press of an event; its POST is held while a second change is saved.
+      await saveRecipeName(repository, 'Sent by the first run');
+      // The first run is started by an event (which clears the Save's debounce); its POST is held while a second
+      // change is saved.
+      // The debounce is the only timer of one second: the client's are 600 s and the engine's display timer 500 ms.
+      const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout');
+      const debounces = () => setTimeoutSpy.mock.calls.filter(([, ms]) => ms === 1000).length;
+      const debouncesBefore = debounces();
       let release;
       control.holdPost = new Promise((resolve) => (release = resolve));
       await act(async () => window.dispatchEvent(new Event('online')));
       await pumpUntil(() => posts(requests).length === 1);
-      const timersWhileRunning = vi.getTimerCount();
       const [, second] = await repository.listRecipes();
       await act(async () => {
         await repository.saveRecipe({ ...second, name: 'Saved during the run' });
       });
       await pump();
-      expect(vi.getTimerCount()).toBe(timersWhileRunning);
+      // The run's own writes and the Save made during it start no debounce.
+      expect(debounces()).toBe(debouncesBefore);
 
       control.holdPost = null;
       await act(async () => release());
@@ -343,6 +348,7 @@ describe('a second after a change (the debounce) and the rules around it', () =>
       // The run ended ok with a change it had not sent: one debounced run follows, a second later.
       expect(posts(requests)).toHaveLength(1);
       expect(seen.value.waiting).toBe(1);
+      expect(debounces()).toBe(debouncesBefore + 1);
       await advance(999);
       await pump();
       expect(posts(requests)).toHaveLength(1);
@@ -429,18 +435,24 @@ describe('a second after a change (the debounce) and the rules around it', () =>
     expect(control.mostInFlight).toBe(1);
   });
 
-  it("another tab's run: a tab whose open run ended busy, with a change waiting, runs once more, a second later, when the ran message comes (E28, X51)", async () => {
+  it("another tab's run: a tab whose last run ended busy, with a change waiting, runs once more, a second later, when the ran message comes, and not before (E28, X51)", async () => {
     const { repository, requests } = await openedDevice({ held: true });
-    expect(seen.value.sync.lastResult).toBeNull();
-    await act(async () => {
-      const [recipe] = await repository.listRecipes();
-      await repository.saveRecipe({ ...recipe, name: 'Saved in the tab that lost the lock' });
-    });
-    expect(seen.value.waiting).toBe(1);
-    // The other tab lets go of the lock, runs, and says so.
-    await repository.releaseSyncLease('another tab');
     const otherTab = new FakeBroadcastChannel('sprinkles-sync');
     await withFakeClock(async () => {
+      await saveRecipeName(repository, 'Saved in the tab that lost the lock');
+      await pumpUntil(() => seen.value.waiting === 1);
+      // The Save's own run ends busy: the other tab holds the lock, so nothing goes out and nothing follows.
+      await advance(1000);
+      await pump();
+      expect(requests).toEqual([]);
+      expect(seen.value.waiting).toBe(1);
+
+      // The other tab lets go of the lock, runs, and says so. No timer polls for it before the message comes.
+      await repository.releaseSyncLease('another tab');
+      await advance(30000);
+      await pump();
+      expect(requests).toEqual([]);
+
       await act(async () => otherTab.postMessage({ type: 'ran' }));
       await pump();
       expect(requests).toEqual([]); // the message makes no request of its own
@@ -466,14 +478,14 @@ describe('a second after a change (the debounce) and the rules around it', () =>
     });
   });
 
-  it("a tab whose last run went through does not run again on another tab's ran message", async () => {
+  it("a tab whose last run went through does not run again on another tab's ran message: only the Save's own debounce sends", async () => {
     const { repository, requests } = await openedDevice();
-    await saveRecipeName(repository, 'Saved after a run that went through');
     const otherTab = new FakeBroadcastChannel('sprinkles-sync');
     await withFakeClock(async () => {
+      await saveRecipeName(repository, 'Saved after a run that went through');
+      await pumpUntil(() => seen.value.waiting === 1);
       await act(async () => otherTab.postMessage({ type: 'ran' }));
       await pump();
-      // The change waits and the last run ended ok: the Save's own debounce sends it, not the message.
       await advance(999);
       await pump();
       expect(requests).toEqual([]);
@@ -483,6 +495,24 @@ describe('a second after a change (the debounce) and the rules around it', () =>
       await advance(5000);
       await pump();
       expect(posts(requests)).toHaveLength(1);
+      expect(gets(requests)).toHaveLength(2);
+    });
+  });
+
+  it("a tab whose last run ended offline does not run on another tab's ran message either: only a busy end is followed", async () => {
+    const { repository, requests, control } = await openedDevice();
+    const otherTab = new FakeBroadcastChannel('sprinkles-sync');
+    await withFakeClock(async () => {
+      control.offline = true;
+      await saveRecipeName(repository, 'Saved with no connection');
+      await advance(1000);
+      await pumpUntil(() => seen.value.sync.offline === true && seen.value.sync.running === false);
+      const made = requests.length;
+      await act(async () => otherTab.postMessage({ type: 'ran' }));
+      await pump();
+      await advance(10000);
+      await pump();
+      expect(requests).toHaveLength(made);
     });
   });
 
@@ -519,6 +549,7 @@ describe('the provider gives its listeners and its timer back', () => {
     const removed = [...windowRemove.mock.calls, ...documentRemove.mock.calls].filter(([type]) => ['online', 'pageshow', 'visibilitychange'].includes(type));
     for (const [type, listener] of added) expect(removed.some(([removedType, removedListener]) => removedType === type && removedListener === listener)).toBe(true);
 
+    expect(vi.getTimerCount()).toBe(0); // the Save's debounce is cleared with the provider
     await advance(5000);
     await pump();
     window.dispatchEvent(new Event('online'));

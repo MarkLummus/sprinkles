@@ -9,8 +9,10 @@ export const DeviceStateContext = createContext(null);
 
 // With no provider mounted (every default build, a device with no copy, and every test that renders the
 // Shell alone) the device is not behind and nothing waits: the bar is as before Phase 16. Nothing is known
-// against a central store either, so the This device page shows its Page title only.
-const NO_PROVIDER = { behind: false, waiting: 0, known: false };
+// against a central store either, so the This device page shows its Page title only. There is no sync engine
+// either (Phase 17): `sync` is the engine's state and `run` asks it for a run, and both are null with no
+// provider, so a screen that asks for them checks for null and every default build and test stays as it was.
+const NO_PROVIDER = { behind: false, waiting: 0, known: false, sync: null, run: null };
 
 export function useDeviceState() {
   return useContext(DeviceStateContext) ?? NO_PROVIDER;

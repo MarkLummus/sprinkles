@@ -1,0 +1,1186 @@
+// The sync engine (plan 17-08): one run on one device against the fake central store, in fake-indexeddb. Every
+// engine here gets its own injected locks and its own channel, because Node has a real navigator.locks and a
+// process-wide BroadcastChannel that would otherwise be shared by every "device" of a test (Bishop's note on
+// lines 23, 143 and 209); a `locks: null` passed in is never defaulted back.
+import 'fake-indexeddb/auto';
+import { IDBFactory } from 'fake-indexeddb';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createRepository } from '../store/repository.js';
+import { seedIfEmpty } from '../store/seed.js';
+import { DB_NAME } from '../store/db.js';
+import { seedRecipeGroups } from '../data/seed-recipes.js';
+import { fakeCentral } from '../../tests/fake-central.js';
+import { chaos } from '../../tests/chaos.js';
+import { DATA_VERSION } from '../domain/dataVersion.js';
+import { codeFromVersionId } from '../domain/sheetCode.js';
+import { createClient } from './client.js';
+import { runFirstCopy } from './firstCopy.js';
+import { createSync } from './sync.js';
+
+beforeEach(() => {
+  globalThis.indexedDB = new IDBFactory();
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+const group = (recipeId) => structuredClone(seedRecipeGroups.find((entry) => entry.recipe.id === recipeId));
+const coconut = group('coconut');
+// standard-base-v2 has no batch and no child, so an edit to it is never late; coconut's two versions each hold a batch.
+const standard = group('standard-base');
+const [, V1] = standard.versions;
+const [B1, B2] = coconut.batches;
+const titled = (version, sheetTitle) => ({ ...structuredClone(version), sheetTitle });
+const tasted = (batch, note) => ({ ...structuredClone(batch), tasting: { ...structuredClone(batch.tasting), note } });
+
+// A lock of the Web Locks shape, one per engine; two engines given the same one are two tabs of one device.
+function fakeLocks() {
+  const held = new Set();
+  return {
+    async request(name, options, callback) {
+      if (options?.ifAvailable && held.has(name)) return callback(null);
+      held.add(name);
+      try {
+        return await callback({ name });
+      } finally {
+        held.delete(name);
+      }
+    },
+  };
+}
+
+function fakeChannel() {
+  const channel = {
+    posted: [],
+    closed: false,
+    postMessage(message) {
+      channel.posted.push(message);
+    },
+    close() {
+      channel.closed = true;
+    },
+  };
+  return channel;
+}
+
+// Every store of the database, read raw, from the database factory a device was made with.
+function snapshot(factory) {
+  const STORES = ['recipes', 'versions', 'batches', 'syncMeta', 'syncState', 'kept', 'syncNotes', 'drafts'];
+  return new Promise((resolve, reject) => {
+    const request = factory.open(DB_NAME);
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      const tx = db.transaction(STORES, 'readonly');
+      const reads = STORES.map((name) => tx.objectStore(name).getAll());
+      tx.oncomplete = () => {
+        db.close();
+        resolve(Object.fromEntries(STORES.map((name, index) => [name, reads[index].result])));
+      };
+      tx.onerror = () => reject(tx.error);
+    };
+  });
+}
+
+const HTML_STOPPED = '<!DOCTYPE html><html><body>Error 1102</body></html>';
+const JSON_HEADERS = { 'Content-Type': 'application/json' };
+
+// What a failure of the link looks like to the client, by name.
+function failure(mode) {
+  if (mode === 'offline') throw new TypeError('Failed to reach the store');
+  if (mode === 'stopped') return new Response(HTML_STOPPED, { status: 503, headers: { 'Content-Type': 'text/html' } });
+  if (mode === 'updating') return new Response(JSON.stringify({ error: 'updating' }), { status: 503, headers: JSON_HEADERS });
+  if (mode === 'tooOld') return new Response(JSON.stringify({ error: 'update', dataVersion: 1e6 }), { status: 426, headers: JSON_HEADERS });
+  return { type: 'opaqueredirect', status: 0, ok: false, headers: new Headers() }; // signedOut
+}
+
+// The link between a device and the fake, in front of chaos: requests are counted from the engine's first,
+// `fail` makes the next requests fail by name, `downFrom` makes every request from the Nth on throw, and
+// `holdNext` keeps the next request until the release function is called.
+function gated(inner, gate) {
+  return async (path, init = {}) => {
+    gate.count += 1;
+    const n = gate.count;
+    gate.log.push({ n, path, method: init.method ?? 'GET' });
+    const hold = gate.holds.get(n);
+    if (hold) await hold;
+    if (n >= gate.downFrom) throw new TypeError('Failed to reach the store');
+    const mode = gate.queue.shift();
+    if (mode) return failure(mode);
+    return inner(path, init);
+  };
+}
+
+function makeGate() {
+  const gate = { count: 0, log: [], queue: [], holds: new Map(), downFrom: Infinity };
+  gate.fail = (mode, times = 1) => gate.queue.push(...Array(times).fill(mode));
+  gate.holdNext = (skip = 0) => {
+    let release;
+    gate.holds.set(gate.count + skip + 1, new Promise((resolve) => (release = resolve)));
+    return release;
+  };
+  gate.since = (mark = 0) => gate.log.slice(mark);
+  return gate;
+}
+
+// One device: its own database, joined to the fake by the first copy through a plain client, and an engine whose
+// client goes through the gate and chaos(plan). `options` reaches createSync as given (locks: null is the lease
+// path), so a test can give it any of the engine's arguments.
+async function device(central, { plan = {}, now = () => 1_000_000, sleep, ...options } = {}) {
+  const factory = new IDBFactory();
+  globalThis.indexedDB = factory;
+  const repository = createRepository();
+  await seedIfEmpty(repository);
+  const joined = await runFirstCopy({ repository, client: createClient({ transport: central }), secureContext: false });
+  expect(joined).toEqual({ end: 'ready', offline: false });
+  const gate = makeGate();
+  const link = chaos(central, plan);
+  const client = createClient({ transport: gated(link, gate) });
+  const sleeps = [];
+  const channel = fakeChannel();
+  const engine = createSync({
+    repository,
+    client,
+    now,
+    sleep: sleep ?? (async (ms) => void sleeps.push(ms)),
+    locks: fakeLocks(),
+    channel,
+    ...options,
+  });
+  await engine.reread();
+  return { repository, client, engine, link, gate, channel, sleeps, factory, central };
+}
+
+// What the fake holds, read straight from it.
+async function storeRecord(central, id) {
+  const response = await central('/api/changes?after=0&limit=100', { method: 'GET', headers: { 'X-Sprinkles-Data-Version': String(DATA_VERSION) } });
+  const text = await response.text();
+  const page = JSON.parse(text);
+  return page.items.find((item) => item.kind === 'record' && item.id === id);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Task 1 (the tracer): one device sends an edit and pulls another's
+// ---------------------------------------------------------------------------------------------------------------
+describe('one run: an edit is sent and another device edit is pulled', () => {
+  it('sends a saved edit: the fake holds it, nothing waits, lastSentAt is the given now', async () => {
+    const central = fakeCentral();
+    const a = await device(central, { now: () => 1_700_000_000_000 });
+    const edited = titled(V1, 'More coconut');
+    await a.repository.saveVersion(edited);
+    expect(await a.repository.waitingCount()).toBe(1);
+
+    const result = await a.engine.run('test');
+
+    expect(result).toEqual({ end: 'ok', newWork: false });
+    expect(JSON.parse((await storeRecord(central, V1.id)).body)).toEqual(edited);
+    expect(await a.repository.waitingCount()).toBe(0);
+    expect(a.engine.getState()).toMatchObject({ waiting: 0, lastSentAt: 1_700_000_000_000, lastCheckedAt: 1_700_000_000_000, running: false });
+    expect(a.engine.getState().lastResult).toEqual({ kind: 'sent', count: 1 });
+  });
+
+  it('pulls a second device edit on its next run', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    const edited = titled(V1, 'More coconut');
+    await b.repository.saveVersion(edited);
+    await b.engine.run('test');
+
+    expect(await a.engine.run('test')).toEqual({ end: 'ok', newWork: false });
+
+    expect(await a.repository.getVersion(V1.id)).toEqual(edited);
+    expect((await a.repository.deviceSyncState()).cursor).toBe((await b.repository.deviceSyncState()).cursor);
+    expect(a.engine.getState().applied).toMatchObject({ revision: 1, recipeIds: [standard.recipe.id] });
+  });
+
+  it('reaches the store only through client.js and the repository: the module names no request function', async () => {
+    const { readFileSync } = await import('node:fs');
+    const source = readFileSync(new URL('./sync.js', import.meta.url), 'utf8');
+    expect(source.match(/fetch/g)).toBeNull();
+    expect(source).not.toMatch(/from 'idb'/);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Task 2: the lock, the coalesced re-run, the tries, the chunks, the second pull and the state
+// ---------------------------------------------------------------------------------------------------------------
+const changesGets = (gate, mark = 0) => gate.since(mark).filter((request) => request.method === 'GET' && request.path.startsWith('/api/changes'));
+const posts = (gate, mark = 0) => gate.since(mark).filter((request) => request.method === 'POST');
+
+describe('two runs at once, and the lock', () => {
+  it('two run calls at once make one run and one coalesced re-run after it', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    await a.repository.saveVersion(titled(V1, 'Edited'));
+
+    const first = a.engine.run('one');
+    const second = a.engine.run('two');
+
+    expect(second).toBe(first);
+    await first;
+    // The first run: the kept pass, the pull, one send, the pull after it (one GET kept + 3 GETs + 1 POST for the
+    // run) and the re-run: one GET. No send twice.
+    expect(posts(a.gate)).toHaveLength(1);
+    expect(changesGets(a.gate).map((request) => request.path.includes('only=kept'))).toEqual([true, false, false, false]);
+    expect(a.engine.getState().running).toBe(false);
+  });
+
+  it('a lock already held makes run return busy with no request', async () => {
+    const central = fakeCentral();
+    const held = { request: async (name, options, callback) => callback(null) };
+    const a = await device(central, { locks: held });
+    await a.repository.saveVersion(titled(V1, 'Edited'));
+
+    expect(await a.engine.run('test')).toEqual({ end: 'busy', newWork: false });
+
+    expect(a.gate.log).toHaveLength(0);
+    expect(a.engine.getState()).toMatchObject({ running: false, failed: false, offline: false, signedOut: false, waiting: 1 });
+    expect(a.channel.posted).toEqual([]);
+  });
+
+  it('asks the lock for the name sprinkles-sync with ifAvailable', async () => {
+    const central = fakeCentral();
+    const asked = [];
+    const locks = { request: async (name, options, callback) => (asked.push({ name, options }), callback({ name })) };
+    const a = await device(central, { locks });
+    await a.engine.run('test');
+    expect(asked).toEqual([{ name: 'sprinkles-sync', options: { ifAvailable: true } }]);
+  });
+
+  it('with no locks object a lease row is taken and released; locks: null is never defaulted back to navigator.locks', async () => {
+    const central = fakeCentral();
+    const a = await device(central, { locks: null });
+    const taken = [];
+    const original = a.repository.takeSyncLease;
+    a.repository.takeSyncLease = async (...args) => (taken.push(args), original(...args));
+
+    expect(await a.engine.run('test')).toEqual({ end: 'ok', newWork: false });
+
+    expect(taken).toHaveLength(1);
+    expect(taken[0][1]).toBe(1_000_000);
+    expect(taken[0][2]).toBe(60000);
+    expect((await snapshot(a.factory)).syncState.map((row) => row.key)).toEqual(['device']);
+  });
+
+  it('a lease another owner holds that has not expired ends the run busy: no request, nothing written to the device row, failed stays false', async () => {
+    const central = fakeCentral();
+    const a = await device(central, { locks: null });
+    await a.repository.takeSyncLease('another tab', 1_000_000, 60000);
+    const before = (await snapshot(a.factory)).syncState.find((row) => row.key === 'device');
+
+    expect(await a.engine.run('test')).toEqual({ end: 'busy', newWork: false });
+
+    expect(a.gate.log).toHaveLength(0);
+    expect((await snapshot(a.factory)).syncState.find((row) => row.key === 'device')).toEqual(before);
+    expect(a.engine.getState().failed).toBe(false);
+    expect(a.engine.getState().lastResult).toBeNull();
+  });
+
+  it('a lease that has expired is taken over', async () => {
+    const central = fakeCentral();
+    const a = await device(central, { locks: null });
+    await a.repository.takeSyncLease('another tab', 0, 60000);
+    expect((await a.engine.run('test')).end).toBe('ok');
+  });
+
+  it('where the lease cannot be had either the run goes ahead', async () => {
+    const central = fakeCentral();
+    const a = await device(central, { locks: null });
+    a.repository.takeSyncLease = async () => {
+      throw new Error('storage');
+    };
+    expect((await a.engine.run('test')).end).toBe('ok');
+    expect(changesGets(a.gate).length).toBeGreaterThan(0);
+  });
+});
+
+describe('the tries and the ends', () => {
+  it('offline on the first two tries and ok on the third sends, with sleeps of about 1000 and 3000 ms', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    await a.repository.saveVersion(titled(V1, 'Edited'));
+    a.gate.fail('offline', 2);
+
+    expect(await a.engine.run('test')).toEqual({ end: 'ok', newWork: false });
+
+    expect(a.sleeps).toEqual([1000, 3000]);
+    expect(await a.repository.waitingCount()).toBe(0);
+  });
+
+  it('offline on all three tries ends offline, with no further request and nothing lost', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    await a.repository.saveVersion(titled(V1, 'Edited'));
+    a.gate.fail('offline', 3);
+
+    expect(await a.engine.run('test')).toEqual({ end: 'offline', newWork: false });
+
+    expect(a.gate.log).toHaveLength(3);
+    expect(a.sleeps).toEqual([1000, 3000]);
+    expect(a.engine.getState()).toMatchObject({ offline: true, waiting: 1, lastResult: { kind: 'offline' } });
+    expect(await a.repository.waitingCount()).toBe(1);
+  });
+
+  it('signedOut ends the run at once: one request, no sleep, nothing written', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    await a.repository.saveVersion(titled(V1, 'Edited'));
+    const before = await snapshot(a.factory);
+    a.gate.fail('signedOut');
+
+    expect(await a.engine.run('test')).toEqual({ end: 'signedOut', newWork: false });
+
+    expect(a.gate.log).toHaveLength(1);
+    expect(a.sleeps).toEqual([]);
+    expect(await snapshot(a.factory)).toEqual(before);
+    expect(a.engine.getState()).toMatchObject({ signedOut: true, offline: false, failed: false, waiting: 1, lastResult: null });
+    expect(a.channel.posted).toEqual([]);
+  });
+
+  it('a 503 HTML page three times ends failed', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    a.gate.fail('stopped', 3);
+
+    expect(await a.engine.run('test')).toEqual({ end: 'failed', newWork: false });
+
+    expect(a.gate.log).toHaveLength(3);
+    expect(a.sleeps).toEqual([1000, 3000]);
+    expect(a.engine.getState().failed).toBe(true);
+  });
+
+  it('a run while behind makes no request and ends tooOld (N39); a 426 sets behind', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    a.gate.fail('tooOld');
+
+    expect(await a.engine.run('test')).toEqual({ end: 'tooOld', newWork: false });
+    expect(a.gate.log).toHaveLength(1);
+    expect(a.engine.getState().behind).toBe(true);
+
+    expect(await a.engine.run('again')).toEqual({ end: 'tooOld', newWork: false });
+    expect(a.gate.log).toHaveLength(1);
+    expect(a.engine.getState().lastResult).toBeNull();
+  });
+});
+
+// A link that answers every GET /api/changes with the page the real answer would be, one item's rev made a string:
+// the one defect the client's envelope check refuses (K40).
+function stuckPage(transport) {
+  return async (path, init) => {
+    const response = await transport(path, init);
+    if (!path.startsWith('/api/changes') || (init?.method ?? 'GET') !== 'GET' || path.includes('only=kept')) return response;
+    const page = await response.json();
+    if (page.items.length > 0) page.items[0].rev = String(page.items[0].rev);
+    return new Response(JSON.stringify(page), { status: 200, headers: JSON_HEADERS });
+  };
+}
+
+// Another device's change in the store: one saved recipe name, sent.
+async function otherDeviceChanges(central, edit) {
+  const b = await device(central);
+  await edit(b.repository);
+  expect((await b.engine.run('b')).end).toBe('ok');
+  return b;
+}
+
+describe('the failed state, the stuck page and the updating answer', () => {
+  it('the real client over a page with one item whose rev is a string and one sound item: three tries, failed, no POST, nothing written, the change still waits, the next run asks after the same cursor', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    expect((await a.engine.run('first')).end).toBe('ok'); // the kept pass is done, so the stores below are the whole story
+    await otherDeviceChanges(central, async (repository) => {
+      await repository.saveVersion(titled(V1, 'From B'));
+      await repository.saveRecipe({ ...structuredClone(standard.recipe), description: 'From B' });
+    });
+    const ownEdit = tasted(B1, 'A tasting');
+    await a.repository.saveBatch(ownEdit);
+    const before = await snapshot(a.factory);
+    const mark = a.gate.count;
+    const stuck = createSync({
+      repository: a.repository,
+      client: createClient({ transport: stuckPage(gated(a.link, a.gate)) }),
+      now: () => 1_000_000,
+      sleep: async () => {},
+      locks: fakeLocks(),
+      channel: fakeChannel(),
+    });
+
+    expect(await stuck.run('test')).toEqual({ end: 'failed', newWork: false });
+
+    expect(posts(a.gate, mark)).toHaveLength(0);
+    expect(changesGets(a.gate, mark)).toHaveLength(3);
+    const after = await snapshot(a.factory);
+    const device_ = (snap) => snap.syncState.find((row) => row.key === 'device');
+    expect({ ...after, syncState: undefined }).toEqual({ ...before, syncState: undefined });
+    expect(device_(after)).toEqual({ ...device_(before), failed: true });
+    expect(await a.repository.waitingCount()).toBe(1);
+    expect(stuck.getState()).toMatchObject({ failed: true, waiting: 1 });
+
+    const cursor = device_(before).cursor;
+    a.gate.log.length = 0;
+    await stuck.run('again');
+    expect(a.gate.log[0].path).toBe(`/api/changes?after=${cursor}&limit=25`);
+  });
+
+  it('the same stuck page with nothing waiting: failed true with waiting 0, lastResult null, lastCheckedAt still the last ok run time', async () => {
+    const central = fakeCentral();
+    let clock = 5000;
+    const a = await device(central, { now: () => clock });
+    expect((await a.engine.run('first')).end).toBe('ok');
+    expect(a.engine.getState().lastCheckedAt).toBe(5000);
+    await otherDeviceChanges(central, (repository) => repository.saveVersion(titled(V1, 'From B')));
+    clock = 9000;
+    const stuck = createSync({
+      repository: a.repository,
+      client: createClient({ transport: stuckPage(gated(a.link, a.gate)) }),
+      now: () => clock,
+      sleep: async () => {},
+      locks: fakeLocks(),
+      channel: fakeChannel(),
+    });
+    await stuck.reread();
+
+    expect((await stuck.run('test')).end).toBe('failed');
+
+    expect(stuck.getState()).toMatchObject({ failed: true, waiting: 0, lastResult: null, lastCheckedAt: 5000 });
+  });
+
+  it('a failed end writes failed true to the device row; a new engine over the same repository reads it before any run; offline and busy leave it, updating keeps it, ok clears it and sets lastCheckedAt', async () => {
+    const central = fakeCentral();
+    let clock = 5000;
+    const a = await device(central, { now: () => clock });
+    a.gate.fail('stopped', 3);
+    expect((await a.engine.run('one')).end).toBe('failed');
+    expect((await a.repository.deviceSyncState()).failed).toBe(true);
+
+    const reopened = createSync({ repository: a.repository, client: a.client, now: () => clock, sleep: async () => {}, locks: fakeLocks(), channel: fakeChannel() });
+    await reopened.reread();
+    expect(reopened.getState()).toMatchObject({ failed: true, lastCheckedAt: null });
+
+    a.gate.fail('offline', 3);
+    expect((await reopened.run('offline')).end).toBe('offline');
+    expect(reopened.getState().failed).toBe(true);
+    expect((await a.repository.deviceSyncState()).failed).toBe(true);
+
+    const busy = createSync({ repository: a.repository, client: a.client, now: () => clock, sleep: async () => {}, locks: { request: async (n, o, cb) => cb(null) }, channel: fakeChannel() });
+    await busy.reread();
+    expect((await busy.run('busy')).end).toBe('busy');
+    expect(busy.getState().failed).toBe(true);
+
+    a.gate.fail('updating');
+    expect((await reopened.run('updating')).end).toBe('updating');
+    expect(reopened.getState().failed).toBe(true);
+    expect(reopened.getState().lastCheckedAt).toBeNull();
+
+    clock = 7000;
+    expect(await reopened.run('ok')).toEqual({ end: 'ok', newWork: false });
+    expect(reopened.getState()).toMatchObject({ failed: false, lastCheckedAt: 7000 });
+    expect(await a.repository.deviceSyncState()).toMatchObject({ failed: false, lastCheckedAt: 7000 });
+  });
+
+  it('lastCheckedAt is null on a device whose runs have never ended ok, and no run that does not end ok moves it', async () => {
+    const central = fakeCentral();
+    let clock = 5000;
+    const a = await device(central, { now: () => clock });
+    a.gate.fail('offline', 3);
+    await a.engine.run('offline');
+    expect(a.engine.getState().lastCheckedAt).toBeNull();
+    await a.engine.run('ok');
+    expect(a.engine.getState().lastCheckedAt).toBe(5000);
+    clock = 8000;
+    a.gate.fail('stopped', 3);
+    await a.engine.run('failed');
+    a.gate.fail('signedOut');
+    await a.engine.run('signedOut');
+    a.gate.fail('tooOld');
+    await a.engine.run('tooOld');
+    expect(a.engine.getState().lastCheckedAt).toBe(5000);
+    expect((await a.repository.deviceSyncState()).lastCheckedAt).toBe(5000);
+  });
+
+  it('failed true with nothing waiting, then a Save: with no run, waiting is 1 and failed is still true', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    a.gate.fail('stopped', 3);
+    await a.engine.run('one');
+    expect(a.engine.getState()).toMatchObject({ failed: true, waiting: 0 });
+    const mark = a.gate.count;
+
+    await a.repository.saveVersion(titled(V1, 'Edited'));
+
+    await vi.waitFor(() => expect(a.engine.getState().waiting).toBe(1));
+    expect(a.engine.getState().failed).toBe(true);
+    expect(a.gate.count).toBe(mark);
+  });
+
+  it('an updating answer with nothing waiting and no earlier failed check: one request, no sleep, ends updating, failed true, ran posted, lastResult null, lastCheckedAt unchanged; the next ok run clears it', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    a.gate.fail('updating');
+
+    expect(await a.engine.run('test')).toEqual({ end: 'updating', newWork: false });
+
+    expect(a.gate.log).toHaveLength(1);
+    expect(a.sleeps).toEqual([]);
+    expect(a.engine.getState()).toMatchObject({ failed: true, waiting: 0, lastResult: null, lastCheckedAt: null });
+    expect((await a.repository.deviceSyncState()).failed).toBe(true);
+    expect(a.channel.posted).toEqual([{ type: 'ran' }]);
+
+    expect((await a.engine.run('next')).end).toBe('ok');
+    expect(a.engine.getState().failed).toBe(false);
+  });
+
+  it('the same updating answer with 2 changes waiting: failed true with waiting 2, both still wait, newWork false', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    await a.repository.saveVersion(titled(V1, 'Edited'));
+    await a.repository.saveBatch(tasted(B1, 'Noted'));
+    a.gate.fail('updating');
+
+    expect(await a.engine.run('test')).toEqual({ end: 'updating', newWork: false });
+
+    expect(posts(a.gate)).toHaveLength(0);
+    expect(a.engine.getState()).toMatchObject({ failed: true, waiting: 2 });
+    expect(await a.repository.waitingCount()).toBe(2);
+  });
+
+  it('a run that changes the stored failed state posts ran with no record written; the engine re-read answers what another engine has written', async () => {
+    const central = fakeCentral();
+    let clock = 5000;
+    const a = await device(central, { now: () => clock });
+    const other = createSync({ repository: a.repository, client: a.client, now: () => clock, sleep: async () => {}, locks: fakeLocks(), channel: fakeChannel() });
+    await other.reread();
+
+    a.gate.fail('stopped', 3);
+    await a.engine.run('fail');
+    expect(a.channel.posted).toEqual([{ type: 'ran' }]);
+    expect(other.getState().failed).toBe(false);
+    await other.reread();
+    expect(other.getState().failed).toBe(true);
+
+    await a.engine.run('ok');
+    await other.reread();
+    expect(other.getState()).toMatchObject({ failed: false, lastCheckedAt: 5000 });
+  });
+
+  it('the channel posts ran after a run that applied anything, and not after a run that applied nothing and left the failed state as it was', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    await b.repository.saveVersion(titled(V1, 'From B'));
+    await b.engine.run('b');
+    await a.engine.run('quiet-first'); // pulls B's edit: applied
+    expect(a.channel.posted).toEqual([{ type: 'ran' }]);
+    a.channel.posted.length = 0;
+    await a.engine.run('quiet');
+    expect(a.channel.posted).toEqual([]);
+  });
+
+  it('recordSyncOutcome and the lease raise no store-change signal (R16)', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const before = a.repository.storeChangeRevision();
+    await a.repository.recordSyncOutcome({ lastCheckedAt: 1, failed: true });
+    await a.repository.takeSyncLease('x', 1, 1000);
+    await a.repository.releaseSyncLease('x');
+    expect(a.repository.storeChangeRevision()).toBe(before);
+    expect(await a.repository.deviceSyncState()).toMatchObject({ lastCheckedAt: 1, failed: true });
+  });
+
+  it('recordSyncOutcome on a device that has not joined writes nothing and answers null', async () => {
+    globalThis.indexedDB = new IDBFactory();
+    const repository = createRepository();
+    expect(await repository.recordSyncOutcome({ failed: true })).toBeNull();
+    expect(await repository.deviceSyncState()).toBeNull();
+  });
+});
+
+// Every call a repository method gets, recorded, the original still run.
+function spyOn(repository, name, calls) {
+  const original = repository[name].bind(repository);
+  repository[name] = async (...args) => {
+    calls.push(args);
+    return original(...args);
+  };
+}
+
+describe('an unanswered send, the pens at the write, the chunks', () => {
+  it('a record with an unanswered send: the next run posts the first send body under the same opKey, holds a pulled body that is not its echo without raising applied.revision for it, ends ok with newWork true, and the run after posts the revert (A2)', async () => {
+    const central = fakeCentral();
+    const a = await device(central, { plan: { loseAnswer: 3 } });
+    const posted = [];
+    const original = a.client.postChanges;
+    a.client.postChanges = (sent) => (posted.push(structuredClone(sent)), original(sent));
+    const edited = titled(V1, 'X');
+    await a.repository.saveVersion(edited);
+    a.gate.downFrom = 4; // the answer of request 3 is lost and the link stays down for the tries after it
+    expect((await a.engine.run('lost')).end).toBe('offline');
+    a.gate.downFrom = Infinity;
+    expect(posted).toHaveLength(3);
+    const firstKey = posted[0].changes[0].opKey;
+    expect(JSON.parse(posted[0].changes[0].body)).toEqual(edited);
+
+    await a.repository.saveVersion(V1); // saved back to its base
+    const b = await device(central);
+    await b.repository.saveVersion(titled(V1, 'Y'));
+    // B joined after X: its copy holds X at rev 2, so Y is a plain edit of it.
+    expect((await b.engine.run('b')).end).toBe('ok');
+
+    posted.length = 0;
+    const revisionBefore = a.engine.getState().applied.revision;
+    expect(await a.engine.run('replay')).toEqual({ end: 'ok', newWork: true });
+    expect(posted).toHaveLength(1);
+    expect(posted[0].changes).toHaveLength(1);
+    expect(posted[0].changes[0].opKey).toBe(firstKey);
+    expect(JSON.parse(posted[0].changes[0].body)).toEqual(edited);
+    expect(a.engine.getState().applied.revision).toBe(revisionBefore);
+
+    posted.length = 0;
+    expect((await a.engine.run('revert')).end).toBe('ok');
+    expect(JSON.parse(posted[0].changes[0].body)).toEqual(V1);
+  });
+
+  it('a pen opened after the engine read of the pens: the pulled version is held with its recipe in heldRecipeIds and not written; every guarded call is given a function (A25)', async () => {
+    const central = fakeCentral();
+    const pens = new Set();
+    const a = await device(central, {
+      openPens: () => {
+        const answer = [];
+        pens.add(V1.id); // a pen opens just after the read answered an empty list
+        return answer;
+      },
+      tabPens: () => [...pens],
+    });
+    const b = await device(central);
+    await b.repository.saveVersion(titled(V1, 'From B'));
+    await b.engine.run('b');
+    const calls = { applyPulled: [], applySent: [], applyHeld: [], retrySetAside: [] };
+    for (const name of Object.keys(calls)) spyOn(a.repository, name, calls[name]);
+    await a.repository.saveBatch(tasted(B1, 'A tasting'));
+
+    expect((await a.engine.run('test')).end).toBe('ok');
+
+    expect(await a.repository.getVersion(V1.id)).toEqual(V1);
+    expect(a.engine.getState().applied.heldRecipeIds).toEqual([standard.recipe.id]);
+    for (const name of Object.keys(calls)) {
+      expect(calls[name].length).toBeGreaterThan(0);
+      for (const args of calls[name]) expect(typeof args[args.length - 1].openPens).toBe('function');
+    }
+  });
+
+  it('23 waiting changes go in three sends of at most 10, cut after sendOrder; one change over 256 KB goes alone', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const sent = [];
+    const original = a.client.postChanges;
+    a.client.postChanges = (send) => (sent.push(send.changes.map((change) => change.id)), original(send));
+    for (let index = 0; index < 23; index += 1) await a.repository.saveRecipe({ id: `r-${String(index).padStart(2, '0')}`, name: `Recipe ${index}`, description: '' });
+
+    expect((await a.engine.run('test')).end).toBe('ok');
+    expect(sent.map((ids) => ids.length)).toEqual([10, 10, 3]);
+    expect(sent.flat()).toEqual(Array.from({ length: 23 }, (_, index) => `r-${String(index).padStart(2, '0')}`));
+
+    sent.length = 0;
+    await a.repository.saveRecipe({ id: 'r-a', name: 'A', description: '' });
+    await a.repository.saveRecipe({ id: 'r-b', name: 'B', description: 'x'.repeat(300 * 1024) });
+    await a.repository.saveRecipe({ id: 'r-c', name: 'C', description: '' });
+    expect((await a.engine.run('big')).end).toBe('ok');
+    expect(sent).toEqual([['r-a'], ['r-b'], ['r-c']]);
+  });
+
+  it('a new recipe with three new versions and 9 other changes: the recipe and its versions in one send; a version with 12 waiting batches: the batches split across sends after the version (K45)', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const sent = [];
+    const original = a.client.postChanges;
+    a.client.postChanges = (send) => (sent.push(send.changes.map((change) => `${change.tbl}:${change.id}`)), original(send));
+    const template = standard.versions[1];
+    await a.repository.saveRecipe({ id: 'r-zz', name: 'New', description: '' });
+    for (const id of ['r-zz-v1', 'r-zz-v2', 'r-zz-v3']) {
+      await a.repository.saveVersion({ ...structuredClone(template), id, recipeId: 'r-zz', parentVersionId: null, sheetCode: codeFromVersionId(id) });
+    }
+    for (let index = 0; index < 9; index += 1) await a.repository.saveRecipe({ id: `r-a${index}`, name: `Other ${index}`, description: '' });
+
+    expect((await a.engine.run('test')).end).toBe('ok');
+
+    // The nine recipes fill a send to nine; the new recipe and its three versions do not fit the tenth place
+    // and stay together in the next send, never split.
+    expect(sent.map((ids) => ids.length)).toEqual([9, 4]);
+    const together = sent.find((ids) => ids.includes('recipes:r-zz'));
+    expect(together).toEqual(expect.arrayContaining(['versions:r-zz-v1', 'versions:r-zz-v2', 'versions:r-zz-v3']));
+
+    sent.length = 0;
+    const lonely = standard.versions[1];
+    for (let index = 0; index < 12; index += 1) {
+      await a.repository.saveBatch({ ...structuredClone(B1), id: `many-${String(index).padStart(2, '0')}`, versionId: lonely.id });
+    }
+    await a.repository.saveVersion(titled(lonely, 'Titled'));
+    expect((await a.engine.run('batches')).end).toBe('ok');
+    expect(sent.map((ids) => ids.length)).toEqual([10, 3]);
+    expect(sent[0][0]).toBe(`versions:${lonely.id}`);
+    expect(sent[1].every((id) => id.startsWith('batches:'))).toBe(true);
+  });
+
+  it('a change whose JSON text is 1,000,001 bytes is never posted and gets an unsent note toolarge (R10)', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    await a.repository.saveRecipe({ id: 'r-huge', name: 'Huge', description: 'y'.repeat(1_000_001) });
+
+    expect((await a.engine.run('test')).end).toBe('ok');
+
+    expect(posts(a.gate)).toHaveLength(0);
+    const notes = (await snapshot(a.factory)).syncNotes;
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toMatchObject({ key: 'unsent:recipes:r-huge', kind: 'unsent', reason: 'toolarge' });
+    expect(a.engine.getState().lookAt).toBe(1);
+    expect(a.engine.getState().lastResult).toBeNull();
+    expect(await a.repository.waitingCount()).toBe(0);
+  });
+});
+
+describe('the second pull, the kept pass and the lists', () => {
+  it('a send that kept a copy is followed by a second pull in the same run, so lookAt counts it at the end; the clash is in keptRecipeIds', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    await b.repository.saveRecipe({ ...structuredClone(standard.recipe), description: 'From B' });
+    await b.engine.run('b');
+    await a.repository.saveRecipe({ ...structuredClone(standard.recipe), description: 'From A' });
+
+    expect((await a.engine.run('a')).end).toBe('ok');
+
+    expect(a.engine.getState().lookAt).toBe(1);
+    expect(a.engine.getState().applied.keptRecipeIds).toEqual([standard.recipe.id]);
+    expect(await a.repository.getRecipe(standard.recipe.id)).toMatchObject({ description: 'From A' });
+    // The kept copy came with this run: the last request is a pull, after the send.
+    const kinds = a.gate.log.map((request) => request.method);
+    expect(kinds[kinds.length - 1]).toBe('GET');
+    expect(kinds).toContain('POST');
+  });
+
+  it('a device state with no keptPulled makes the first run ask GET only=kept from after 0 and then write keptPulled; the second run does not ask it (K14)', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    expect((await a.repository.deviceSyncState()).keptPulled).toBeUndefined();
+    await a.engine.run('one');
+    expect(a.gate.log[0].path).toBe('/api/changes?after=0&limit=25&only=kept');
+    expect((await a.repository.deviceSyncState()).keptPulled).toBe(true);
+    a.gate.log.length = 0;
+    await a.engine.run('two');
+    expect(a.gate.log.map((request) => request.path)).toEqual([expect.not.stringContaining('only=kept')]);
+  });
+
+  it('a device at cursor 39 over a store with records after it and a kept row after those: the kept-only pull leaves the cursor, the ordinary pull lands the records and the kept row once, the cursor ends at the last seq (K14)', async () => {
+    const central = fakeCentral();
+    const a = await device(central); // joined at the seed cursor and never run
+    const b = await device(central);
+    await b.repository.saveVersion(titled(V1, 'From B'));
+    await b.engine.run('b');
+    // D joined after B's first edit, so D's own edit is saved over rev 2; B then writes again and D's send meets rev 3,
+    // which makes a clash that keeps B's second body: the kept row is the last seq in the store, after the record.
+    const clashing = await device(central);
+    await clashing.repository.saveVersion(titled(V1, 'From D'));
+    await b.repository.saveVersion(titled(V1, 'From B again'));
+    await b.engine.run('b2');
+    await clashing.engine.run('d');
+    const cursorAtStart = (await a.repository.deviceSyncState()).cursor;
+
+    const cursors = [];
+    const original = a.repository.applyPulled.bind(a.repository);
+    a.repository.applyPulled = async (page, options) => {
+      const out = await original(page, options);
+      cursors.push({ moveCursor: options.moveCursor, cursor: (await a.repository.deviceSyncState()).cursor, items: page.items.map((item) => item.kind) });
+      return out;
+    };
+
+    expect((await a.engine.run('a')).end).toBe('ok');
+
+    expect(cursors[0]).toMatchObject({ moveCursor: false, cursor: cursorAtStart });
+    expect(cursors[0].items).toEqual(['kept']);
+    const last = cursors[cursors.length - 1];
+    expect(last.cursor).toBeGreaterThan(cursorAtStart);
+    expect(await a.repository.getVersion(V1.id)).toEqual(titled(V1, 'From D'));
+    expect((await snapshot(a.factory)).kept).toHaveLength(1);
+    const state = await a.repository.deviceSyncState();
+    const end = JSON.parse(await (await central('/api/state', { headers: { 'X-Sprinkles-Data-Version': String(DATA_VERSION) } })).text());
+    expect(state.cursor).toBe(end.seq);
+  });
+
+  it('a late answer with keptIds puts no recipe in keptRecipeIds, and its late kept row, pulled in the same run, puts the recipe in recipeIds (K69)', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    // B records a batch on the version, which locks it at the store; A edits the version without having pulled it.
+    await b.repository.saveBatch({ ...structuredClone(B1), id: 'lock-batch', versionId: V1.id });
+    await b.engine.run('b');
+    await a.repository.saveVersion(titled(V1, 'Late edit'));
+
+    expect((await a.engine.run('a')).end).toBe('ok');
+
+    const { applied } = a.engine.getState();
+    expect(applied.keptRecipeIds).toEqual([]);
+    expect(applied.recipeIds).toContain(standard.recipe.id);
+    expect((await snapshot(a.factory)).kept.map((row) => row.why)).toEqual(['late-batch']);
+  });
+
+  it('a pulled kept row that arrives already cleared puts its recipe in no list and only leaves To look at (K66)', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    await b.repository.saveRecipe({ ...structuredClone(standard.recipe), description: 'From B' });
+    await b.engine.run('b');
+    await a.repository.saveRecipe({ ...structuredClone(standard.recipe), description: 'From A' });
+    await a.engine.run('a');
+    const [entry] = await a.repository.lookAtEntries();
+    await a.repository.clearEntry(entry);
+    await a.engine.run('clear'); // sends the clear
+    const c = await device(central);
+
+    expect((await c.engine.run('c')).end).toBe('ok');
+
+    expect(c.engine.getState().applied).toMatchObject({ recipeIds: [], keptRecipeIds: [], heldRecipeIds: [] });
+    expect(c.engine.getState().lookAt).toBe(0);
+    expect((await snapshot(c.factory)).kept).toHaveLength(1);
+  });
+
+  it('a Clear between runs moves lookAt on the store-change signal with no run (N19)', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    await b.repository.saveRecipe({ ...structuredClone(standard.recipe), description: 'From B' });
+    await b.engine.run('b');
+    await a.repository.saveRecipe({ ...structuredClone(standard.recipe), description: 'From A' });
+    await a.engine.run('a');
+    expect(a.engine.getState().lookAt).toBe(1);
+    const mark = a.gate.count;
+
+    await a.repository.clearEntry((await a.repository.lookAtEntries())[0]);
+
+    await vi.waitFor(() => expect(a.engine.getState().lookAt).toBe(0));
+    expect(a.gate.count).toBe(mark);
+  });
+});
+
+describe('Sending, the counts and the snapshot', () => {
+  // Fake timers for setTimeout only: fake-indexeddb runs on setImmediate and Date stays real.
+  const fakeTimers = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  // The database answers on real event-loop turns, which the fake clock does not run.
+  const turns = async () => {
+    for (let turn = 0; turn < 20; turn += 1) await new Promise((resolve) => setImmediate(resolve));
+  };
+
+  it('Sending is false before 500 ms of a run and true after, for a send of 3 changes and for a check with nothing to send, and sendingCount reads 3 through the whole send run (K91)', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    await a.repository.saveVersion(titled(V1, 'One'));
+    await a.repository.saveBatch(tasted(B1, 'Two'));
+    await a.repository.saveRecipe({ ...structuredClone(standard.recipe), description: 'Three' });
+    const releases = [a.gate.holdNext(), a.gate.holdNext(1), a.gate.holdNext(2), a.gate.holdNext(3)];
+    const seen = [];
+    a.engine.subscribe(() => seen.push(a.engine.getState().sending));
+    fakeTimers();
+
+    const running = a.engine.run('test');
+    await vi.advanceTimersByTimeAsync(499);
+    await turns();
+    expect(a.engine.getState()).toMatchObject({ running: true, sending: false, sendingCount: 3 });
+    await vi.advanceTimersByTimeAsync(1);
+    expect(a.engine.getState()).toMatchObject({ sending: true, sendingCount: 3 });
+    expect(seen).toContain(true);
+    releases[0](); // the kept pass
+    releases[1](); // the pull
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.waitFor(() => expect(a.gate.log.length).toBeGreaterThanOrEqual(3));
+    releases[2](); // the send
+    await vi.waitFor(() => expect(a.gate.log.length).toBeGreaterThanOrEqual(4));
+    expect(a.engine.getState()).toMatchObject({ sending: true, sendingCount: 3 }); // its pull after the answer, held
+    releases[3]();
+    await running;
+    expect(a.engine.getState()).toMatchObject({ running: false, sending: false, sendingCount: 0 });
+
+    // A check: nothing waits, the pull is held past 500 ms.
+    const release = a.gate.holdNext();
+    const check = a.engine.run('check');
+    await vi.advanceTimersByTimeAsync(499);
+    await turns();
+    expect(a.engine.getState()).toMatchObject({ sending: false, sendingCount: 0 });
+    await vi.advanceTimersByTimeAsync(1);
+    expect(a.engine.getState()).toMatchObject({ sending: true, sendingCount: 0 });
+    release();
+    await check;
+    expect(a.engine.getState()).toMatchObject({ sending: false, sendingCount: 0 });
+  });
+
+  it('a run that ends at 400 ms never sets sending, and its display timer is cleared when the run ends first (K43)', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const notes = [];
+    a.engine.subscribe(() => notes.push(a.engine.getState().sending));
+    const release = a.gate.holdNext();
+    fakeTimers();
+    const running = a.engine.run('short');
+    await vi.advanceTimersByTimeAsync(400);
+    release();
+    await running;
+    const countAtEnd = notes.length;
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(notes.every((sending) => sending === false)).toBe(true);
+    expect(notes).toHaveLength(countAtEnd);
+    expect(a.engine.getState().sending).toBe(false);
+  });
+
+  it('a subscriber is notified when a run passes 500 ms with no other change', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const release = a.gate.holdNext();
+    fakeTimers();
+    const running = a.engine.run('held');
+    await vi.advanceTimersByTimeAsync(10);
+    let notified = 0;
+    a.engine.subscribe(() => {
+      notified += 1;
+    });
+    await vi.advanceTimersByTimeAsync(500);
+    expect(notified).toBe(1);
+    release();
+    await running;
+  });
+
+  it('getState returns the same object twice in a row with nothing changed, and a new one after a change (K44)', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const first = a.engine.getState();
+    expect(a.engine.getState()).toBe(first);
+    await a.engine.run('test');
+    expect(a.engine.getState()).not.toBe(first);
+    const second = a.engine.getState();
+    expect(a.engine.getState()).toBe(second);
+  });
+
+  it('lastResult is sent with the count after a send, nothing with the time when nothing waited, offline after an offline end, and null after busy, updating, failed, tooOld and signedOut (K46, C42, DS28)', async () => {
+    const central = fakeCentral();
+    const a = await device(central, { now: () => 4242 });
+    await a.repository.saveVersion(titled(V1, 'One'));
+    await a.engine.run('send');
+    expect(a.engine.getState().lastResult).toEqual({ kind: 'sent', count: 1 });
+    await a.engine.run('nothing');
+    expect(a.engine.getState().lastResult).toEqual({ kind: 'nothing', at: 4242 });
+    a.gate.fail('offline', 3);
+    await a.engine.run('offline');
+    expect(a.engine.getState().lastResult).toEqual({ kind: 'offline' });
+    for (const mode of ['updating', 'signedOut', 'tooOld']) {
+      await a.engine.run('ok');
+      expect(a.engine.getState().lastResult).not.toBeNull();
+      a.gate.fail(mode);
+      await a.engine.run(mode);
+      expect(a.engine.getState().lastResult).toBeNull();
+      if (mode === 'tooOld') break;
+    }
+  });
+
+  it('lastResult after 3 changes of which 1 is refused is sent with count 2; after all refused it is null (K46)', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    await a.repository.saveVersion(titled(V1, 'One'));
+    await a.repository.saveRecipe({ ...structuredClone(standard.recipe), description: 'Two' });
+    const orphan = { ...structuredClone(V1), id: 'v-orphan', recipeId: 'r-missing', parentVersionId: null, sheetCode: codeFromVersionId('v-orphan') };
+    await a.repository.saveVersion(orphan);
+
+    const result = await a.engine.run('test');
+
+    expect(a.engine.getState().lastResult).toEqual({ kind: 'sent', count: 2 });
+    // A dependency refusal is listed again at each run, but its body was sent and refused in this one: not new work.
+    expect(result).toEqual({ end: 'ok', newWork: false });
+    expect(await a.repository.waitingCount()).toBe(1);
+
+    await a.engine.run('again');
+    expect(a.engine.getState().lastResult).toBeNull();
+  });
+});
+
+describe('newWork', () => {
+  it('is false after an offline, failed, signedOut, tooOld, updating or busy end with a record waiting, and true after an ok end with a Save made during the run (K41)', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    await a.repository.saveVersion(titled(V1, 'One'));
+    const ends = [];
+    for (const [mode, times] of [['offline', 3], ['stopped', 3], ['signedOut', 1], ['updating', 1], ['tooOld', 1]]) {
+      a.gate.fail(mode, times);
+      ends.push(await a.engine.run(mode));
+    }
+    expect(ends.map((result) => result.end)).toEqual(['offline', 'failed', 'signedOut', 'updating', 'tooOld']);
+    expect(ends.every((result) => result.newWork === false)).toBe(true);
+    const busy = await device(central, { locks: { request: async (n, o, cb) => cb(null) } });
+    await busy.repository.saveVersion(titled(V1, 'One'));
+    expect(await busy.engine.run('busy')).toEqual({ end: 'busy', newWork: false });
+
+    const c = await device(central);
+    await c.repository.saveVersion(titled(V1, 'Two'));
+    const release = c.gate.holdNext(2); // the send (kept pass, pull, then the POST)
+    const running = c.engine.run('save-during');
+    await vi.waitFor(() => expect(c.gate.log).toHaveLength(3));
+    await c.repository.saveVersion(titled(V1, 'Three'));
+    release();
+    expect(await running).toEqual({ end: 'ok', newWork: true });
+    expect(await c.repository.waitingCount()).toBe(1);
+  });
+});
+
+describe('held records, the revision and the lists', () => {
+  const churned = (batch, nextTimeNote) => ({ ...structuredClone(batch), churn: { ...structuredClone(batch.churn), nextTimeNote } });
+
+  it('a run that only holds a record under an open pen raises applied.revision with heldRecipeIds (K49); applyHeld() after the pen closes raises it again with the recipe it applied, and with nothing held raises nothing (K48)', async () => {
+    const central = fakeCentral();
+    const pens = new Set([V1.id]);
+    const a = await device(central, { openPens: () => [...pens] });
+    const b = await device(central);
+    await b.repository.saveVersion(titled(V1, 'From B'));
+    await b.engine.run('b');
+
+    expect((await a.engine.run('test')).end).toBe('ok');
+
+    expect(a.engine.getState().applied).toMatchObject({ revision: 1, recipeIds: [], keptRecipeIds: [], heldRecipeIds: [standard.recipe.id] });
+    expect(await a.repository.getVersion(V1.id)).toEqual(V1);
+
+    await a.engine.applyHeld(); // the pen is still open: nothing lands
+    expect(a.engine.getState().applied.revision).toBe(1);
+
+    pens.clear();
+    await a.engine.applyHeld();
+    expect(a.engine.getState().applied).toMatchObject({ revision: 2, recipeIds: [standard.recipe.id] });
+    expect(await a.repository.getVersion(V1.id)).toEqual(titled(V1, 'From B'));
+
+    await a.engine.applyHeld();
+    expect(a.engine.getState().applied.revision).toBe(2);
+  });
+
+  it('a run whose pull holds a batch for this device own waiting tasting, no pen open, names it in no list; when the send is answered merged the revision rises once with the recipe in recipeIds and heldRecipeIds empty', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    await b.repository.saveBatch(churned(B1, 'B churn'));
+    await b.engine.run('b');
+    await a.repository.saveBatch(tasted(B1, 'A tasting'));
+
+    expect((await a.engine.run('test')).end).toBe('ok');
+
+    const { applied } = a.engine.getState();
+    expect(applied).toMatchObject({ revision: 1, recipeIds: [coconut.recipe.id], keptRecipeIds: [], heldRecipeIds: [] });
+    const stored = await a.repository.getBatch(B1.id);
+    expect(stored.tasting.note).toBe('A tasting');
+    expect(stored.churn.nextTimeNote).toBe('B churn');
+    expect(await a.repository.waitingCount()).toBe(0);
+  });
+
+  it('the same hold when the send fails three times: no revision, every list empty, failed true with 1 waiting', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    await b.repository.saveBatch(churned(B1, 'B churn'));
+    await b.engine.run('b');
+    await a.repository.saveBatch(tasted(B1, 'A tasting'));
+    // The kept pass and the pull go through; the send's three tries meet the stopped page.
+    const original = a.client.postChanges;
+    a.client.postChanges = (send) => (a.gate.fail('stopped', 3), original(send));
+
+    expect((await a.engine.run('test')).end).toBe('failed');
+
+    expect(a.engine.getState().applied).toEqual({ revision: 0, recipeIds: [], keptRecipeIds: [], heldRecipeIds: [] });
+    expect(a.engine.getState()).toMatchObject({ failed: true, waiting: 1 });
+  });
+
+  it('a version held for a waiting batch with no pen open leaves heldRecipeIds empty', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    const lonely = standard.versions[1];
+    await b.repository.saveVersion(titled(lonely, 'From B'));
+    await b.engine.run('b');
+    await a.repository.saveBatch({ ...structuredClone(B1), id: 'waiting-batch', versionId: lonely.id });
+    const original = a.client.postChanges;
+    a.client.postChanges = (send) => (a.gate.fail('stopped', 3), original(send));
+
+    expect((await a.engine.run('test')).end).toBe('failed');
+
+    expect(await a.repository.getVersion(lonely.id)).toEqual(lonely);
+    expect(a.engine.getState().applied).toEqual({ revision: 0, recipeIds: [], keptRecipeIds: [], heldRecipeIds: [] });
+  });
+
+  it('a merged answer that arrives while openPens holds the batch version: the record is not written, the revision rises once with the recipe in heldRecipeIds and no other list names it (K28)', async () => {
+    const central = fakeCentral();
+    const pens = new Set();
+    const a = await device(central, { openPens: () => [...pens] });
+    const b = await device(central);
+    await b.repository.saveBatch(churned(B1, 'B churn'));
+    await b.engine.run('b');
+    await a.repository.saveBatch(tasted(B1, 'A tasting'));
+    // The pen opens once A's run has made its pulls: the send is the call that meets it.
+    const original = a.client.postChanges;
+    a.client.postChanges = (send) => (pens.add(B1.versionId), original(send));
+
+    expect((await a.engine.run('test')).end).toBe('ok');
+
+    expect(a.engine.getState().applied).toMatchObject({ revision: 1, recipeIds: [], keptRecipeIds: [], heldRecipeIds: [coconut.recipe.id] });
+    expect((await a.repository.getBatch(B1.id)).churn.nextTimeNote).toBe(B1.churn.nextTimeNote);
+    pens.clear();
+    await a.engine.applyHeld();
+    expect((await a.repository.getBatch(B1.id)).churn.nextTimeNote).toBe('B churn');
+    expect((await a.repository.getBatch(B1.id)).tasting.note).toBe('A tasting');
+  });
+});
+
+describe('the engine as a module', () => {
+  it('has no setInterval, and its setTimeout calls are the tries sleep and the one Sending display timer', async () => {
+    const { readFileSync } = await import('node:fs');
+    const source = readFileSync(new URL('./sync.js', import.meta.url), 'utf8');
+    expect(source).not.toMatch(/setInterval/);
+    const calls = source.split('\n').filter((line) => /setTimeout\(/.test(line) && !line.trim().startsWith('//'));
+    expect(calls).toHaveLength(2);
+    expect(calls[0]).toMatch(/defaultSleep/);
+    expect(source).toMatch(/displayTimer = setTimeout\(/);
+  });
+
+  it('imports nothing from app/src/ui and does nothing at import: the channel and the subscription are made by createSync', async () => {
+    const { readFileSync } = await import('node:fs');
+    const source = readFileSync(new URL('./sync.js', import.meta.url), 'utf8');
+    expect(source).not.toMatch(/from '\.\.\/ui\//);
+    expect(source).not.toMatch(/^new BroadcastChannel/m);
+  });
+
+  it('dispose closes the channel and the store-change subscription: a later Save does not move the state', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const notes = [];
+    a.engine.subscribe(() => notes.push(1));
+    a.engine.dispose();
+    expect(a.channel.closed).toBe(true);
+    await a.repository.saveVersion(titled(V1, 'After'));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(a.engine.getState().waiting).toBe(0);
+    expect(notes).toEqual([]);
+  });
+
+  it('a tab whose run ended busy keeps the offline and signedOut flags of its own last run: another tab signedOut or offline end does not reach it (Bishop note, second pass)', async () => {
+    const central = fakeCentral();
+    const locks = fakeLocks(); // one lock: two tabs of one device
+    const first = await device(central, { locks });
+    const second = createSync({ repository: first.repository, client: first.client, now: () => 1_000_000, sleep: async () => {}, locks, channel: fakeChannel() });
+    await second.reread();
+    const release = first.gate.holdNext();
+    const running = first.engine.run('tab one');
+    await vi.waitFor(() => expect(first.gate.log).toHaveLength(1));
+    first.gate.fail('signedOut');
+
+    expect(await second.run('tab two')).toEqual({ end: 'busy', newWork: false });
+
+    release();
+    expect((await running).end).toBe('signedOut');
+    expect(first.engine.getState().signedOut).toBe(true);
+    expect(first.channel.posted).toEqual([]); // nothing applied and the failed state is as it was: no ran
+    await second.reread();
+    expect(second.getState().signedOut).toBe(false);
+    expect(second.getState().offline).toBe(false);
+  });
+});

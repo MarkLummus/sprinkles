@@ -1035,6 +1035,48 @@ export function createRepository() {
         throw error;
       }
     },
+    // Phase 17 (plan 17-08): what the sync engine keeps on the device's one sync row (key 'device'): when the last
+    // send and the last successful check were, whether the last check failed, and whether the kept-copies pass has
+    // been made. The fields given are merged into the row and the row as it stands is returned (null on a device
+    // that has not joined, which writes nothing). It writes syncState only and never calls changed(), which is for
+    // the record stores, so an outcome write cannot start the next debounced run (R16).
+    async recordSyncOutcome({ lastSentAt, lastCheckedAt, keptPulled, failed } = {}) {
+      const db = await dbPromise;
+      const { result } = await inTransaction(db, ['syncState'], async (tx, queued) => {
+        const row = await tx.objectStore('syncState').get('device');
+        if (!row) return null;
+        const next = { ...row };
+        if (lastSentAt !== undefined) next.lastSentAt = lastSentAt;
+        if (lastCheckedAt !== undefined) next.lastCheckedAt = lastCheckedAt;
+        if (keptPulled !== undefined) next.keptPulled = keptPulled;
+        if (failed !== undefined) next.failed = failed;
+        queued.push(tx.objectStore('syncState').put(next));
+        return next;
+      });
+      return result;
+    },
+    // The sync lease, for a device with no Web Locks (plan 17-08): one row (key 'lease') in syncState, taken in one
+    // readwrite transaction. It is taken when no row is held, the row is this owner's or the row has expired; it
+    // resolves true when taken and false when another owner holds it. Neither call touches the record stores or
+    // calls changed().
+    async takeSyncLease(owner, nowMs, ms) {
+      const db = await dbPromise;
+      const { result } = await inTransaction(db, ['syncState'], async (tx, queued) => {
+        const row = await tx.objectStore('syncState').get('lease');
+        if (row && row.owner !== owner && row.expires > nowMs) return false;
+        queued.push(tx.objectStore('syncState').put({ key: 'lease', owner, expires: nowMs + ms }));
+        return true;
+      });
+      return result;
+    },
+    // Gives the lease back; only the owner's own row is removed.
+    async releaseSyncLease(owner) {
+      const db = await dbPromise;
+      await inTransaction(db, ['syncState'], async (tx, queued) => {
+        const row = await tx.objectStore('syncState').get('lease');
+        if (row && row.owner === owner) queued.push(tx.objectStore('syncState').delete('lease'));
+      });
+    },
     // D-08: how many of the device's recipes, versions and batches differ from
     // the base the device last had from the central store (a record with no
     // base counts). The four stores are read in one readonly transaction, so
@@ -1179,7 +1221,9 @@ export function createRepository() {
           const parsedAnswer = r.body === undefined || r.body === null ? { ok: false } : parseBody(r.body);
           const answerBody = parsedAnswer.ok ? parsedAnswer.value : null;
           // The same answer met twice: the base already holds it, so only the sent mark goes.
-          if (hasBase(row) && answerBody !== null && row.rev === r.rev && row.seq === r.seq && sameRecord(row.base, answerBody)) {
+          const heldRecord = ctx.records[tbl]?.get(id);
+          const stillSent = heldRecord !== undefined && sameRecord(heldRecord, sentBody) && !sameRecord(heldRecord, answerBody);
+          if (!stillSent && hasBase(row) && answerBody !== null && row.rev === r.rev && row.seq === r.seq && sameRecord(row.base, answerBody)) {
             if (row.sent) writeMeta(ctx, withoutField(row, 'sent'));
             continue;
           }

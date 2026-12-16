@@ -1,0 +1,889 @@
+// The two-device ladder (plan 17-08, research Pitfall 15): two devices, each its own repository over its own
+// fake-indexeddb database (its own IDBFactory, K42), one fake central store, the real client and the real engine,
+// with chaos where a scenario names a failure. Every scenario runs the devices until nothing waits and then
+// reads both sides: the record bodies equal on both and at the store, every losing body a kept row on both, and
+// nothing waiting. A pen is modelled by the set a device's engine is given as openPens, and its close by
+// emptying the set and calling that engine's applyHeld(), as the provider does (plan 17-09).
+//
+// Every engine here has its own locks and its own channel: Node has a real navigator.locks and a process-wide
+// BroadcastChannel, which would be shared by every "device" of the file otherwise (Bishop's note on lines 23,
+// 143 and 209 of the plan).
+import 'fake-indexeddb/auto';
+import { IDBFactory } from 'fake-indexeddb';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createRepository } from '../src/store/repository.js';
+import { seedIfEmpty } from '../src/store/seed.js';
+import { DB_NAME } from '../src/store/db.js';
+import { seedRecipeGroups } from '../src/data/seed-recipes.js';
+import { DATA_VERSION } from '../src/domain/dataVersion.js';
+import { codeFromVersionId } from '../src/domain/sheetCode.js';
+import { sameRecord } from '../src/domain/canonical.js';
+import { createClient } from '../src/central/client.js';
+import { runFirstCopy } from '../src/central/firstCopy.js';
+import { createSync } from '../src/central/sync.js';
+import { fakeCentral } from './fake-central.js';
+import { chaos } from './chaos.js';
+
+beforeEach(() => {
+  globalThis.indexedDB = new IDBFactory();
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+const group = (recipeId) => structuredClone(seedRecipeGroups.find((entry) => entry.recipe.id === recipeId));
+// standard-base-v2 has no batch and no child, so an edit to it is never late until a batch is recorded on it.
+const standard = group('standard-base');
+const RECIPE = standard.recipe;
+const VERSION = standard.versions[1];
+// coconut-v1's batch: a batch with churn and tasting, on a version that is already locked.
+const coconut = group('coconut');
+const BATCH = coconut.batches[0];
+
+const titled = (version, sheetTitle) => ({ ...structuredClone(version), sheetTitle });
+const tasted = (batch, note) => ({ ...structuredClone(batch), tasting: { ...structuredClone(batch.tasting), note } });
+const churned = (batch, nextTimeNote) => ({ ...structuredClone(batch), churn: { ...structuredClone(batch.churn), nextTimeNote } });
+const described = (recipe, description) => ({ ...structuredClone(recipe), description });
+const newBatch = (id, versionId) => ({ ...structuredClone(BATCH), id, versionId });
+
+function fakeLocks() {
+  const held = new Set();
+  return {
+    async request(name, options, callback) {
+      if (options?.ifAvailable && held.has(name)) return callback(null);
+      held.add(name);
+      try {
+        return await callback({ name });
+      } finally {
+        held.delete(name);
+      }
+    },
+  };
+}
+
+function fakeChannel() {
+  const channel = {
+    posted: [],
+    postMessage(message) {
+      channel.posted.push(message);
+    },
+    close() {},
+  };
+  return channel;
+}
+
+const HTML_STOPPED = '<!DOCTYPE html><html><body>Error 1102</body></html>';
+const JSON_HEADERS = { 'Content-Type': 'application/json' };
+
+function failure(mode) {
+  if (mode === 'offline') throw new TypeError('Failed to reach the store');
+  if (mode === 'stopped') return new Response(HTML_STOPPED, { status: 503, headers: { 'Content-Type': 'text/html' } });
+  if (mode === 'updating') return new Response(JSON.stringify({ error: 'updating' }), { status: 503, headers: JSON_HEADERS });
+  if (mode === 'tooOld') return new Response(JSON.stringify({ error: 'update', dataVersion: 1e6 }), { status: 426, headers: JSON_HEADERS });
+  return { type: 'opaqueredirect', status: 0, ok: false, headers: new Headers() };
+}
+
+// The link between a device and the fake, in front of chaos: `fail` makes the next requests fail by name,
+// `downFrom` makes every request from the Nth on throw, and `holdNext` keeps a request until it is released.
+function gated(inner, gate) {
+  return async (path, init = {}) => {
+    gate.count += 1;
+    const n = gate.count;
+    gate.log.push({ n, path, method: init.method ?? 'GET' });
+    const hold = gate.holds.get(n);
+    if (hold) await hold;
+    if (n >= gate.downFrom) throw new TypeError('Failed to reach the store');
+    const mode = gate.queue.shift();
+    if (mode) return failure(mode);
+    return inner(path, init);
+  };
+}
+
+function makeGate() {
+  const gate = { count: 0, log: [], queue: [], holds: new Map(), downFrom: Infinity };
+  gate.fail = (mode, times = 1) => gate.queue.push(...Array(times).fill(mode));
+  gate.holdNext = (skip = 0) => {
+    let release;
+    gate.holds.set(gate.count + skip + 1, new Promise((resolve) => (release = resolve)));
+    return release;
+  };
+  return gate;
+}
+
+// One device: its own database, joined by the first copy, warmed by one run (so its kept-copies pass is done and
+// the engine's request count starts at its first real request), and an engine whose client goes through the gate
+// and chaos(plan). `pens` is the set the engine is given as openPens and tabPens. warm: false leaves the device
+// as a first copy leaves it.
+async function device(central, { plan = {}, warm = true, now = () => 1_000_000, pens = new Set(), ...options } = {}) {
+  const factory = new IDBFactory();
+  globalThis.indexedDB = factory;
+  const repository = createRepository();
+  await seedIfEmpty(repository);
+  const plain = createClient({ transport: central });
+  expect(await runFirstCopy({ repository, client: plain, secureContext: false })).toEqual({ end: 'ready', offline: false });
+  if (warm) {
+    const warmer = createSync({ repository, client: plain, now, sleep: async () => {}, locks: fakeLocks(), channel: fakeChannel() });
+    expect((await warmer.run('warm')).end).toBe('ok');
+    warmer.dispose();
+  }
+  const gate = makeGate();
+  const link = chaos(central, plan);
+  const client = createClient({ transport: gated(link, gate) });
+  const channel = fakeChannel();
+  const sleeps = [];
+  const engine = createSync({
+    repository,
+    client,
+    now,
+    sleep: async (ms) => void sleeps.push(ms),
+    openPens: () => [...pens],
+    tabPens: () => [...pens],
+    locks: fakeLocks(),
+    channel,
+    ...options,
+  });
+  await engine.reread();
+  return { repository, client, engine, gate, link, channel, sleeps, factory, pens };
+}
+
+function snapshot(factory) {
+  const STORES = ['syncMeta', 'syncState', 'kept', 'syncNotes'];
+  return new Promise((resolve, reject) => {
+    const request = factory.open(DB_NAME);
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      const tx = db.transaction(STORES, 'readonly');
+      const reads = STORES.map((name) => tx.objectStore(name).getAll());
+      tx.oncomplete = () => {
+        db.close();
+        resolve(Object.fromEntries(STORES.map((name, index) => [name, reads[index].result])));
+      };
+      tx.onerror = () => reject(tx.error);
+    };
+  });
+}
+
+// What the fake holds: every record (body parsed) and every kept copy, read through its own GET.
+async function theStore(central) {
+  const records = new Map();
+  const kept = new Map();
+  let after = 0;
+  for (;;) {
+    const response = await central(`/api/changes?after=${after}&limit=100`, { headers: { 'X-Sprinkles-Data-Version': String(DATA_VERSION) } });
+    const page = await response.json();
+    for (const item of page.items) {
+      if (item.kind === 'record') records.set(`${item.tbl}:${item.id}`, { rev: item.rev, body: JSON.parse(item.body) });
+      else kept.set(item.keptId, { why: item.why, tbl: item.tbl, id: item.id, body: JSON.parse(item.body), clearedAt: item.clearedAt });
+    }
+    if (!page.next) break;
+    after = page.cursor;
+  }
+  return { records, kept };
+}
+
+async function theDevice(d) {
+  const file = await d.repository.exportAll();
+  const records = new Map();
+  for (const tbl of ['recipes', 'versions', 'batches']) for (const body of file[tbl]) records.set(`${tbl}:${body.id}`, body);
+  return { records, kept: new Map(file.keptCopies.map((row) => [row.keptId, row])) };
+}
+
+// Runs the devices one after the other, round on round, until a whole round changes nothing on any of them and
+// nothing waits: the state read is the records, the kept copies, the waiting counts.
+async function runUntilQuiet(devices, { rounds = 8 } = {}) {
+  let last = null;
+  for (let round = 0; round < rounds; round += 1) {
+    for (const d of devices) await d.engine.run('ladder');
+    const state = JSON.stringify(
+      await Promise.all(
+        devices.map(async (d) => {
+          const read = await theDevice(d);
+          return [[...read.records.entries()], [...read.kept.keys()].sort(), await d.repository.waitingCount()];
+        }),
+      ),
+    );
+    const waiting = await Promise.all(devices.map((d) => d.repository.waitingCount()));
+    if (state === last && waiting.every((count) => count === 0)) return round;
+    last = state;
+  }
+  throw new Error('the devices did not settle');
+}
+
+// Both devices' records, bases and kept rows read and compared: the bodies equal on both and at the store, every
+// kept copy the store holds on both, nothing waiting, and no sent mark or held incoming left on any base.
+async function expectConverged(devices, central, { keptWhy } = {}) {
+  const store = await theStore(central);
+  for (const d of devices) {
+    const read = await theDevice(d);
+    expect([...read.records.keys()].sort()).toEqual([...store.records.keys()].sort());
+    for (const [key, body] of read.records) expect(sameRecord(body, store.records.get(key).body), `${key} equals the store's`).toBe(true);
+    expect([...read.kept.keys()].sort()).toEqual([...store.kept.keys()].sort());
+    expect(await d.repository.waitingCount()).toBe(0);
+    const marks = (await snapshot(d.factory)).syncMeta;
+    expect(marks.filter((row) => row.sent)).toEqual([]);
+    expect(marks.filter((row) => row.incoming)).toEqual([]);
+  }
+  if (keptWhy) expect([...store.kept.values()].map((row) => row.why).sort()).toEqual([...keptWhy].sort());
+  return store;
+}
+
+const lookAt = async (d) => (await d.repository.lookAtEntries()).length;
+
+// ---------------------------------------------------------------------------------------------------------------
+// The scenarios
+// ---------------------------------------------------------------------------------------------------------------
+describe('an edit on one device reaches the other', () => {
+  it('an edit on A reaches B and both end equal with nothing kept', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    await a.repository.saveVersion(titled(VERSION, 'From A'));
+
+    await runUntilQuiet([a, b]);
+
+    expect(await b.repository.getVersion(VERSION.id)).toEqual(titled(VERSION, 'From A'));
+    await expectConverged([a, b], central, { keptWhy: [] });
+  });
+});
+
+describe('parts of a batch (D-01, D-03, D-04, K07)', () => {
+  it('D-01: a batch part on A and a tasting on B both land; the run whose pull held the batch for its own waiting change names the recipe in recipeIds and in no other list', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    await a.repository.saveBatch(churned(BATCH, 'A churn'));
+    await a.engine.run('a');
+    await b.repository.saveBatch(tasted(BATCH, 'B tasting'));
+
+    expect((await b.engine.run('b')).end).toBe('ok');
+
+    expect(b.engine.getState().applied).toMatchObject({ recipeIds: [coconut.recipe.id], keptRecipeIds: [], heldRecipeIds: [] });
+    await runUntilQuiet([a, b]);
+    const batch = await a.repository.getBatch(BATCH.id);
+    expect(batch.churn.nextTimeNote).toBe('A churn');
+    expect(batch.tasting.note).toBe('B tasting');
+    expect(await lookAt(a)).toBe(0);
+    expect(await lookAt(b)).toBe(0);
+    await expectConverged([a, b], central, { keptWhy: [] });
+  });
+
+  it('D-03: a batch recorded offline on each device for one version both stay, with no entry', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    await a.repository.saveBatch(newBatch('batch-from-a', VERSION.id));
+    await b.repository.saveBatch(newBatch('batch-from-b', VERSION.id));
+
+    await runUntilQuiet([a, b]);
+
+    for (const d of [a, b]) {
+      expect(await d.repository.getBatch('batch-from-a')).toBeTruthy();
+      expect(await d.repository.getBatch('batch-from-b')).toBeTruthy();
+      expect(await lookAt(d)).toBe(0);
+    }
+    await expectConverged([a, b], central, { keptWhy: [] });
+  });
+
+  it('D-04: the same part on both keeps one copy and both devices list it', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    await a.repository.saveBatch(tasted(BATCH, 'A tasting'));
+    await b.repository.saveBatch(tasted(BATCH, 'B tasting'));
+
+    await runUntilQuiet([a, b]);
+
+    expect((await a.repository.getBatch(BATCH.id)).tasting.note).toBe('B tasting'); // the later send wins
+    expect(await lookAt(a)).toBe(1);
+    expect(await lookAt(b)).toBe(1);
+    await expectConverged([a, b], central, { keptWhy: ['clash'] });
+  });
+
+  it('K07: a batch clash where the store also changed the other part ends with the merged body on both devices', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    await b.repository.saveBatch({ ...churned(BATCH, 'B churn'), tasting: { ...structuredClone(BATCH.tasting), note: 'B tasting' } });
+    await b.engine.run('b');
+    await a.repository.saveBatch(tasted(BATCH, 'A tasting'));
+
+    await runUntilQuiet([a, b]);
+
+    for (const d of [a, b]) {
+      const batch = await d.repository.getBatch(BATCH.id);
+      expect(batch.churn.nextTimeNote).toBe('B churn');
+      expect(batch.tasting.note).toBe('A tasting');
+    }
+    await expectConverged([a, b], central, { keptWhy: ['clash'] });
+  });
+
+  it('K28: a merged answer that arrives while B has an amend pen open on the batch is held, B raises the revision with the recipe in heldRecipeIds, and the answer lands after the pen closes with the other device part kept', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const pens = new Set();
+    const b = await device(central, { pens });
+    await a.repository.saveBatch(churned(BATCH, 'A churn'));
+    await b.repository.saveBatch(tasted(BATCH, 'B tasting'));
+    // The pen opens once B's pulls are made: the send's answer is what meets it.
+    const original = b.client.postChanges;
+    b.client.postChanges = (sent) => (pens.add(BATCH.versionId), original(sent));
+    await a.engine.run('a');
+
+    expect((await b.engine.run('b')).end).toBe('ok');
+
+    expect(b.engine.getState().applied).toMatchObject({ revision: 1, recipeIds: [], keptRecipeIds: [], heldRecipeIds: [coconut.recipe.id] });
+    pens.clear();
+    await b.engine.applyHeld();
+    const landed = await b.repository.getBatch(BATCH.id);
+    expect(landed.churn.nextTimeNote).toBe('A churn');
+    expect(landed.tasting.note).toBe('B tasting');
+    await runUntilQuiet([a, b]);
+    await expectConverged([a, b], central, { keptWhy: [] });
+  });
+});
+
+describe('lost answers and what follows (CLASH-01, K34, K35, K36)', () => {
+  it('CLASH-01: a lost answer repeated loses nothing and keeps no second copy', async () => {
+    const central = fakeCentral();
+    const a = await device(central, { plan: { loseAnswer: 2 } }); // the send, after the pull
+    const edited = titled(VERSION, 'Sent once');
+    await a.repository.saveVersion(edited);
+
+    expect((await a.engine.run('a')).end).toBe('ok'); // the try after the lost answer meets the stored result
+
+    const store = await expectConverged([a], central, { keptWhy: [] });
+    expect(store.records.get(`versions:${VERSION.id}`)).toMatchObject({ rev: 2, body: edited });
+  });
+
+  it('CLASH-01: a lost answer that the run does not recover, repeated by the next run, loses nothing and keeps no second copy', async () => {
+    const central = fakeCentral();
+    const a = await device(central, { plan: { loseAnswer: 2 } });
+    const edited = titled(VERSION, 'Sent once');
+    await a.repository.saveVersion(edited);
+    a.gate.downFrom = 3;
+    expect((await a.engine.run('lost')).end).toBe('offline');
+    a.gate.downFrom = Infinity;
+
+    await runUntilQuiet([a]);
+
+    const store = await expectConverged([a], central, { keptWhy: [] });
+    expect(store.records.get(`versions:${VERSION.id}`)).toMatchObject({ rev: 2, body: edited });
+  });
+
+  it('K34: a lost answer followed by a second save of the record ends with the second save at the store and no kept copy', async () => {
+    const central = fakeCentral();
+    const a = await device(central, { plan: { loseAnswer: 2 } });
+    await a.repository.saveVersion(titled(VERSION, 'First'));
+    a.gate.downFrom = 3;
+    await a.engine.run('lost');
+    a.gate.downFrom = Infinity;
+    await a.repository.saveVersion(titled(VERSION, 'Second'));
+
+    await runUntilQuiet([a]);
+
+    const store = await expectConverged([a], central, { keptWhy: [] });
+    expect(store.records.get(`versions:${VERSION.id}`).body).toEqual(titled(VERSION, 'Second'));
+  });
+
+  it('K35: a lost answer followed by a revert ends with the revert at the store', async () => {
+    const central = fakeCentral();
+    const a = await device(central, { plan: { loseAnswer: 2 } });
+    await a.repository.saveVersion(titled(VERSION, 'First'));
+    a.gate.downFrom = 3;
+    await a.engine.run('lost');
+    a.gate.downFrom = Infinity;
+    await a.repository.saveVersion(VERSION);
+
+    await runUntilQuiet([a]);
+
+    const store = await expectConverged([a], central, { keptWhy: [] });
+    expect(store.records.get(`versions:${VERSION.id}`).body).toEqual(VERSION);
+  });
+
+  it('K36: a second tasting save while a merged answer is on its way keeps the other device churn', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    await b.repository.saveBatch(churned(BATCH, 'B churn'));
+    await b.engine.run('b');
+    await a.repository.saveBatch(tasted(BATCH, 'First tasting'));
+    const release = a.gate.holdNext(1); // the send: the pull comes first
+    const running = a.engine.run('a');
+    await vi.waitFor(() => expect(a.gate.log.length).toBe(2));
+    await a.repository.saveBatch(tasted(BATCH, 'Second tasting'));
+    release();
+    await running;
+
+    await runUntilQuiet([a, b]);
+
+    for (const d of [a, b]) {
+      const batch = await d.repository.getBatch(BATCH.id);
+      expect(batch.churn.nextTimeNote).toBe('B churn');
+      expect(batch.tasting.note).toBe('Second tasting');
+    }
+    await expectConverged([a, b], central, { keptWhy: [] });
+  });
+});
+
+describe('the same change meeting the store twice or out of order (K38)', () => {
+  it('K38: a send delivered twice after the other device wrote ends with nothing lost and nothing kept twice', async () => {
+    const central = fakeCentral();
+    const a = await device(central, { plan: { deliverTwiceAt: 2 } });
+    const b = await device(central);
+    await a.repository.saveVersion(titled(VERSION, 'From A'));
+    await b.repository.saveVersion(titled(VERSION, 'From B'));
+    const release = a.gate.holdNext(2); // A's pull after the send: B writes before it is answered
+    const running = a.engine.run('a');
+    await vi.waitFor(() => expect(a.gate.log.length).toBe(3));
+    await b.engine.run('b'); // meets A's rev 2 with baseRev 1: B wins, A's body kept
+    release();
+    await running;
+    await a.link.flush();
+
+    await runUntilQuiet([a, b]);
+
+    expect(a.link.redeliveries).toHaveLength(1);
+    await expectConverged([a, b], central, { keptWhy: ['clash'] });
+    expect((await a.repository.getVersion(VERSION.id)).sheetTitle).toBe('From B');
+  });
+
+  it('K38: two sends released out of order end with nothing lost and nothing kept twice', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    await a.repository.saveBatch(churned(BATCH, 'A churn'));
+    await b.repository.saveBatch(tasted(BATCH, 'B tasting'));
+    // A's send is released after B's whole run: the store sees B's send first.
+    const release = a.gate.holdNext(1);
+    const running = a.engine.run('a');
+    await vi.waitFor(() => expect(a.gate.log.length).toBe(2));
+    await b.engine.run('b');
+    release();
+    await running;
+
+    await runUntilQuiet([a, b]);
+
+    for (const d of [a, b]) {
+      const batch = await d.repository.getBatch(BATCH.id);
+      expect(batch.churn.nextTimeNote).toBe('A churn');
+      expect(batch.tasting.note).toBe('B tasting');
+    }
+    await expectConverged([a, b], central, { keptWhy: [] });
+  });
+});
+
+describe('late edits and the restore of a version (CLASH-03, D-11, D-17)', () => {
+  it('CLASH-03: an edit to a version with a batch on the other device is late on both', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    await b.repository.saveBatch(newBatch('batch-from-b', VERSION.id));
+    await b.engine.run('b');
+    await a.repository.saveVersion(titled(VERSION, 'Late edit'));
+
+    await runUntilQuiet([a, b]);
+
+    for (const d of [a, b]) {
+      expect(await d.repository.getVersion(VERSION.id)).toEqual(VERSION);
+      expect(await lookAt(d)).toBe(1);
+    }
+    await expectConverged([a, b], central, { keptWhy: ['late-batch'] });
+  });
+
+  it('CLASH-03: the same late edit answered while A has a pen open on that version is held, told in heldRecipeIds, and after the pen closes with no save A has the store body as B has it', async () => {
+    const central = fakeCentral();
+    const pens = new Set([VERSION.id]);
+    const a = await device(central, { pens });
+    const b = await device(central);
+    // B records a batch on the version: it locks the version at the store without changing its rev.
+    await b.repository.saveBatch(newBatch('batch-from-b', VERSION.id));
+    await b.engine.run('b');
+    await a.repository.saveVersion(titled(VERSION, 'Late edit'));
+
+    expect((await a.engine.run('a')).end).toBe('ok');
+
+    expect(a.engine.getState().applied.heldRecipeIds).toEqual([RECIPE.id]);
+    expect(a.engine.getState().applied.revision).toBeGreaterThan(0);
+    expect(await a.repository.getVersion(VERSION.id)).toEqual(titled(VERSION, 'Late edit'));
+
+    pens.clear();
+    await a.engine.applyHeld();
+    expect(await a.repository.getVersion(VERSION.id)).toEqual(VERSION);
+    expect(await a.repository.waitingCount()).toBe(0);
+
+    await runUntilQuiet([a, b]);
+    await expectConverged([a, b], central, { keptWhy: ['late-batch'] });
+    expect(await lookAt(a)).toBe(1);
+    expect(await lookAt(b)).toBe(1);
+  });
+
+  it.each([
+    ['A edits the version first, B records a batch from the version as it was', 'edit-first'],
+    ['B records a batch from the version as it was first, A edits the version', 'batch-first'],
+  ])('D-11: a batch on B made from a version as it was and an edit to that version on A end with the version as B made it (%s)', async (_name, order) => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    await a.repository.saveVersion(titled(VERSION, 'Edited on A'));
+    await b.repository.saveBatch(newBatch('batch-from-b', VERSION.id));
+    if (order === 'edit-first') {
+      await a.engine.run('a');
+      await b.engine.run('b');
+    } else {
+      await b.engine.run('b');
+      await a.engine.run('a');
+    }
+
+    await runUntilQuiet([a, b]);
+
+    for (const d of [a, b]) {
+      expect(await d.repository.getVersion(VERSION.id)).toEqual(VERSION);
+      expect(await d.repository.getBatch('batch-from-b')).toBeTruthy();
+    }
+    const store = await expectConverged([a, b], central);
+    expect([...store.kept.values()].map((row) => row.body.sheetTitle)).toEqual(['Edited on A']);
+  });
+
+  it('D-17: two batches from two edits keep the first version', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    await a.repository.saveVersion(titled(VERSION, 'First edit'));
+    await a.repository.saveBatch(newBatch('batch-from-a', VERSION.id));
+    await b.repository.saveVersion(titled(VERSION, 'Second edit'));
+    await b.repository.saveBatch(newBatch('batch-from-b', VERSION.id));
+    await a.engine.run('a');
+
+    await runUntilQuiet([b, a]);
+
+    for (const d of [a, b]) {
+      expect((await d.repository.getVersion(VERSION.id)).sheetTitle).toBe('First edit');
+      expect(await d.repository.getBatch('batch-from-a')).toBeTruthy();
+      expect(await d.repository.getBatch('batch-from-b')).toBeTruthy();
+    }
+    const store = await expectConverged([a, b], central);
+    expect([...store.kept.values()].map((row) => row.body.sheetTitle)).toEqual(['Second edit']);
+  });
+});
+
+describe('pens and pulls (SYNC-06)', () => {
+  it('SYNC-06: a pull while A has a pen open on the version holds it and lands after the pen closes', async () => {
+    const central = fakeCentral();
+    const pens = new Set([VERSION.id]);
+    const a = await device(central, { pens });
+    const b = await device(central);
+    await b.repository.saveVersion(titled(VERSION, 'From B'));
+    await b.engine.run('b');
+
+    await a.engine.run('a');
+    expect(await a.repository.getVersion(VERSION.id)).toEqual(VERSION);
+    expect(a.engine.getState().applied.heldRecipeIds).toEqual([RECIPE.id]);
+
+    pens.clear();
+    await a.engine.applyHeld();
+    expect(await a.repository.getVersion(VERSION.id)).toEqual(titled(VERSION, 'From B'));
+    await runUntilQuiet([a, b]);
+    await expectConverged([a, b], central, { keptWhy: [] });
+  });
+});
+
+describe('an import (SYNC-07)', () => {
+  it('SYNC-07: an import on A reaches B and deletes nothing', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    const before = await theDevice(b);
+    const imported = { id: 'imported-recipe', name: 'Imported', description: 'From a file' };
+    const importedVersion = { ...structuredClone(VERSION), id: 'imported-v1', recipeId: imported.id, parentVersionId: null, sheetCode: codeFromVersionId('imported-v1') };
+    await a.repository.importAll({
+      recipes: [imported],
+      versions: [importedVersion],
+      batches: [],
+      library: [],
+      machines: [],
+      styles: [],
+      scales: [],
+      problems: [],
+    });
+
+    await runUntilQuiet([a, b]);
+
+    const after = await theDevice(b);
+    for (const key of before.records.keys()) expect(after.records.has(key)).toBe(true);
+    expect(await b.repository.getRecipe(imported.id)).toEqual(imported);
+    expect(await b.repository.getVersion(importedVersion.id)).toEqual(importedVersion);
+    await expectConverged([a, b], central, { keptWhy: [] });
+  });
+});
+
+describe('a record B checks refuse (SYNC-08)', () => {
+  it('SYNC-08: a version B checks refuse is set aside with a note, and lands on a later run once B scales let it pass', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    // A declares its own scale under the key `hardness`, which is a core scale on B: B refuses the version.
+    const scale = { key: 'hardness', name: 'Hardness', low: 'soft', high: 'hard', kind: 'goldilocks', group: 'declared' };
+    const declared = { ...structuredClone(VERSION), declaredAxes: [scale] };
+    await a.repository.saveVersion(declared);
+    await a.engine.run('a');
+
+    expect((await b.engine.run('b')).end).toBe('ok');
+    expect(await b.repository.getVersion(VERSION.id)).toEqual(VERSION);
+    expect((await snapshot(b.factory)).syncNotes.map((note) => note.kind)).toEqual(['setAside']);
+    expect(await lookAt(b)).toBe(1);
+
+    // B's core scale `hardness` becomes a declared one and another takes its place as the fourth core scale.
+    const scales = (await b.repository.listScales()).map((row) => (row.key === 'hardness' ? { ...row, group: 'declared' } : row));
+    scales.push({ id: 'firmness', key: 'firmness', name: 'Firmness', low: 'soft', high: 'firm', kind: 'goldilocks', group: 'core', order: 7 });
+    await b.repository.importAll({ recipes: [], versions: [], batches: [], library: [], machines: [], styles: [], scales, problems: [] });
+    expect((await b.engine.run('b')).end).toBe('ok');
+
+    expect(await b.repository.getVersion(VERSION.id)).toEqual(declared);
+    expect((await snapshot(b.factory)).syncNotes).toEqual([]);
+    expect(await lookAt(b)).toBe(0);
+    await runUntilQuiet([a, b]);
+    await expectConverged([a, b], central, { keptWhy: [] });
+  });
+});
+
+describe('failures mid-run (SIGN-04, K38)', () => {
+  it('SIGN-04: a run-out sign-in ends the run with signedOut and nothing lost', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    await a.repository.saveVersion(titled(VERSION, 'Waiting'));
+    a.gate.fail('signedOut');
+
+    expect((await a.engine.run('a')).end).toBe('signedOut');
+    expect(a.engine.getState()).toMatchObject({ signedOut: true, waiting: 1 });
+    expect(await a.repository.getVersion(VERSION.id)).toEqual(titled(VERSION, 'Waiting'));
+
+    await runUntilQuiet([a]);
+    expect(a.engine.getState().signedOut).toBe(false);
+    await expectConverged([a], central, { keptWhy: [] });
+    expect((await theStore(central)).records.get(`versions:${VERSION.id}`).body).toEqual(titled(VERSION, 'Waiting'));
+  });
+
+  it('a 1102 page ends with failed after three tries and nothing lost', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    await a.repository.saveVersion(titled(VERSION, 'Waiting'));
+    a.gate.fail('stopped', 3);
+
+    expect((await a.engine.run('a')).end).toBe('failed');
+    expect(a.sleeps).toEqual([1000, 3000]);
+    expect(a.engine.getState()).toMatchObject({ failed: true, waiting: 1 });
+
+    await runUntilQuiet([a]);
+    await expectConverged([a], central, { keptWhy: [] });
+  });
+
+  it('a 426 mid-run ends tooOld with nothing lost and behind true', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    await a.repository.saveVersion(titled(VERSION, 'Waiting'));
+    a.gate.fail('tooOld');
+
+    expect((await a.engine.run('a')).end).toBe('tooOld');
+
+    expect(a.engine.getState()).toMatchObject({ behind: true, waiting: 1 });
+    expect(await a.repository.getVersion(VERSION.id)).toEqual(titled(VERSION, 'Waiting'));
+    expect((await theStore(central)).records.get(`versions:${VERSION.id}`).body).toEqual(VERSION);
+  });
+
+  it('an updating answer mid-run ends updating with nothing lost; failed is true (Couldn\'t send with changes waiting, Couldn\'t check with none) and the next run that ends ok clears it', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    await a.repository.saveVersion(titled(VERSION, 'Waiting'));
+    a.gate.fail('updating');
+
+    expect((await a.engine.run('a')).end).toBe('updating');
+    expect(a.engine.getState()).toMatchObject({ failed: true, waiting: 1 });
+    expect(await a.repository.waitingCount()).toBe(1);
+
+    await a.engine.run('b'); // the store answers: sent
+    expect(a.engine.getState()).toMatchObject({ failed: false, waiting: 0 });
+    await expectConverged([a], central, { keptWhy: [] });
+
+    // With nothing waiting the same answer reads Couldn't check.
+    a.gate.fail('updating');
+    await a.engine.run('c');
+    expect(a.engine.getState()).toMatchObject({ failed: true, waiting: 0 });
+    await a.engine.run('d');
+    expect(a.engine.getState().failed).toBe(false);
+  });
+});
+
+describe('a device that joins later (K14)', () => {
+  it('K14: a third device C that takes its first copy after a clash lists the kept copy after its first run', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    await a.repository.saveBatch(tasted(BATCH, 'A tasting'));
+    await b.repository.saveBatch(tasted(BATCH, 'B tasting'));
+    await runUntilQuiet([a, b]);
+    expect(await lookAt(a)).toBe(1);
+
+    const c = await device(central, { warm: false });
+    expect(await lookAt(c)).toBe(0);
+    expect((await c.engine.run('c')).end).toBe('ok');
+
+    expect(await lookAt(c)).toBe(1);
+    await expectConverged([a, b, c], central, { keptWhy: ['clash'] });
+  });
+});
+
+describe('a send whose reply was lost, then a revert (A2)', () => {
+  it('the three-step case: A sends an edit X and the answer is lost, A saves the version back to its base, B pulls X and saves Y, and A runs until nothing waits', async () => {
+    const central = fakeCentral();
+    const a = await device(central, { plan: { loseAnswer: 2 } });
+    const b = await device(central);
+    const posted = [];
+    const original = a.client.postChanges;
+    a.client.postChanges = (sent) => (posted.push(structuredClone(sent)), original(sent));
+    const x = titled(VERSION, 'X');
+    const y = titled(VERSION, 'Y');
+    await a.repository.saveVersion(x);
+    a.gate.downFrom = 3; // the answer of request 2 is lost and the link stays down for the tries after it
+    expect((await a.engine.run('lost')).end).toBe('offline');
+    a.gate.downFrom = Infinity;
+    await a.repository.saveVersion(VERSION); // saved back to its base
+    await b.engine.run('b'); // B pulls X
+    expect((await b.repository.getVersion(VERSION.id)).sheetTitle).toBe('X');
+    await b.repository.saveVersion(y);
+    await b.engine.run('b2'); // Y at the store, rev 3
+
+    posted.length = 0;
+    expect(await a.engine.run('a1')).toEqual({ end: 'ok', newWork: true }); // X again under its first opKey; Y held
+    expect(await a.engine.run('a2')).toEqual({ end: 'ok', newWork: false }); // the revert
+    await runUntilQuiet([a, b]);
+
+    expect(posted.map((send) => send.changes.map((change) => change.opKey)).slice(0, 1)[0]).toHaveLength(1);
+    const keys = posted.flatMap((send) => send.changes.map((change) => JSON.parse(change.body).sheetTitle));
+    expect(keys.slice(0, 2)).toEqual(['X', VERSION.sheetTitle]);
+    const store = await expectConverged([a, b], central);
+    expect(store.records.get(`versions:${VERSION.id}`).body).toEqual(VERSION);
+    expect([...store.kept.values()].map((row) => row.body.sheetTitle)).toEqual(['Y']);
+    expect(await lookAt(a)).toBe(1);
+    expect(await lookAt(b)).toBe(1);
+  });
+
+  it('the three-step case: the two posts of X carry one opKey', async () => {
+    const central = fakeCentral();
+    const a = await device(central, { plan: { loseAnswer: 2 } });
+    const b = await device(central);
+    const posted = [];
+    const original = a.client.postChanges;
+    a.client.postChanges = (sent) => (posted.push(structuredClone(sent)), original(sent));
+    await a.repository.saveVersion(titled(VERSION, 'X'));
+    a.gate.downFrom = 3;
+    await a.engine.run('lost');
+    a.gate.downFrom = Infinity;
+    await a.repository.saveVersion(VERSION);
+    await b.engine.run('b');
+    await b.repository.saveVersion(titled(VERSION, 'Y'));
+    await b.engine.run('b2');
+
+    await runUntilQuiet([a, b]);
+
+    const ofX = posted.flatMap((send) => send.changes).filter((change) => JSON.parse(change.body).sheetTitle === 'X');
+    expect(ofX.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(ofX.map((change) => change.opKey)).size).toBe(1);
+    await expectConverged([a, b], central);
+  });
+
+  it('the merged-answer variant: B changes a batch churn, A tasting send is merged at the store and its answer lost, A saves the first tasting back, and both devices and the store end with B churn and the first tasting, nothing kept and nothing waiting', async () => {
+    const central = fakeCentral();
+    const a = await device(central, { plan: { loseAnswer: 2 } });
+    const b = await device(central);
+    await b.repository.saveBatch(churned(BATCH, 'B churn'));
+    await b.engine.run('b');
+    await a.repository.saveBatch(tasted(BATCH, 'A tasting'));
+    a.gate.downFrom = 3;
+    expect((await a.engine.run('lost')).end).toBe('offline');
+    a.gate.downFrom = Infinity;
+    await a.repository.saveBatch(BATCH); // the first tasting, back
+
+    await runUntilQuiet([a, b]);
+
+    for (const d of [a, b]) {
+      const batch = await d.repository.getBatch(BATCH.id);
+      expect(batch.churn.nextTimeNote).toBe('B churn');
+      expect(batch.tasting).toEqual(BATCH.tasting);
+    }
+    await expectConverged([a, b], central, { keptWhy: [] });
+  });
+});
+
+describe('a batch that changed under an amend pen (A25)', () => {
+  // A's pen read the batch as it was; B's change then landed on A's device by a pull (no pen in A's set at that
+  // moment), and the pen's amend is saved with the batch the pen read as `expected`.
+  async function amendOverPulled(change, amend) {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    const read = await a.repository.getBatch(BATCH.id);
+    await b.repository.saveBatch(change(BATCH));
+    await b.engine.run('b');
+    await a.engine.run('a'); // the pull lands B's batch on A
+    expect((await a.repository.getBatch(BATCH.id)).id).toBe(BATCH.id);
+    await a.repository.saveBatch(amend(read), { expected: read });
+    await runUntilQuiet([a, b]);
+    return { central, a, b };
+  }
+
+  it('the pen changed the other part: both parts stand on both devices with no entry', async () => {
+    const { central, a, b } = await amendOverPulled(
+      (batch) => churned(batch, 'B churn'),
+      (batch) => tasted(batch, 'Pen tasting'),
+    );
+
+    for (const d of [a, b]) {
+      const batch = await d.repository.getBatch(BATCH.id);
+      expect(batch.churn.nextTimeNote).toBe('B churn');
+      expect(batch.tasting.note).toBe('Pen tasting');
+      expect(await lookAt(d)).toBe(0);
+    }
+    await expectConverged([a, b], central, { keptWhy: [] });
+  });
+
+  it('the pen changed the same part: the pen part stands on both devices and the other device body is a kept copy listed on both', async () => {
+    const { central, a, b } = await amendOverPulled(
+      (batch) => tasted(batch, 'B tasting'),
+      (batch) => tasted(batch, 'Pen tasting'),
+    );
+
+    for (const d of [a, b]) {
+      expect((await d.repository.getBatch(BATCH.id)).tasting.note).toBe('Pen tasting');
+      expect(await lookAt(d)).toBe(1);
+    }
+    const store = await expectConverged([a, b], central, { keptWhy: ['clash'] });
+    expect([...store.kept.values()][0].body.tasting.note).toBe('B tasting');
+  });
+});
+
+describe('the stale Rename (F1)', () => {
+  it('the stale Rename: B saves a new description and runs, A pulls it, A saves a Rename built from the recipe as it was before that pull, and both devices end with A Rename, B recipe a kept copy listed on both', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    const read = await a.repository.getRecipe(RECIPE.id); // the form's read, before the pull
+    await b.repository.saveRecipe(described(RECIPE, 'B description'));
+    await b.engine.run('b');
+    await a.engine.run('a'); // the pull lands B's recipe: no pen in A's set
+    expect((await a.repository.getRecipe(RECIPE.id)).description).toBe('B description');
+    const rename = { ...structuredClone(read), name: 'A new name' };
+    await a.repository.saveRecipe(rename, { expected: read });
+
+    expect((await a.engine.run('a2')).end).toBe('ok');
+    expect(a.engine.getState().applied.keptRecipeIds).toEqual([RECIPE.id]);
+    await runUntilQuiet([a, b]);
+
+    for (const d of [a, b]) {
+      expect(await d.repository.getRecipe(RECIPE.id)).toEqual(rename);
+      expect(await lookAt(d)).toBe(1);
+    }
+    const store = await expectConverged([a, b], central, { keptWhy: ['clash'] });
+    expect([...store.kept.values()][0].body.description).toBe('B description');
+  });
+});

@@ -55,57 +55,16 @@ export function editStateFor({ version, versions, batches, drafts }) {
   return firstVersionRefusal({ version, versions, batches }) === null ? 'editable' : null;
 }
 
-// A value as a string that is the same for two values equal by every leaf,
-// whatever the order their keys were written in. Arrays keep their order (a
-// reordering is a change), a leaf carries its type (the string '5' is not the
-// number 5), and a key holding undefined is not an absent key.
-function canonical(value) {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
-  if (value !== null && typeof value === 'object') {
-    return `{${Object.keys(value)
-      .sort()
-      .map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`)
-      .join(',')}}`;
-  }
-  if (typeof value === 'string') return JSON.stringify(value);
-  return `${typeof value}:${String(value)}`;
-}
-
-/**
- * sameRecord(a, b) -> true when two records are equal by every leaf, whatever
- * their key order; false when one leaf differs. The store's guards use it to
- * tell that a record is still the one a writer read (D-06).
- */
-export function sameRecord(a, b) {
-  return canonical(a) === canonical(b);
-}
-
-const FNV_OFFSET_BASIS = 0xcbf29ce484222325n;
-const FNV_PRIME = 0x100000001b3n;
-const MASK_64 = 0xffffffffffffffffn;
-
-/**
- * fingerprint(value) -> a 16-digit lowercase hex string, the 64-bit FNV-1a of
- * the value's canonical text. Two values sameRecord calls equal give the same
- * string; a change to any leaf gives a different one, except with negligible
- * chance. It is not a security hash. The edit route keeps it as the base an
- * edit began from, so a kept edit can tell that the version moved (WR-02).
- */
-export function fingerprint(value) {
-  const text = canonical(value);
-  let hash = FNV_OFFSET_BASIS;
-  for (let i = 0; i < text.length; i += 1) {
-    hash ^= BigInt(text.charCodeAt(i));
-    hash = (hash * FNV_PRIME) & MASK_64;
-  }
-  return hash.toString(16).padStart(16, '0');
-}
+// canonical, sameRecord and fingerprint live in canonical.js, so the sync merge rule can use
+// them without this module's imports; they are re-exported here for every existing importer.
+export { sameRecord, fingerprint } from './canonical.js';
 
 /**
  * VersionChangedError -> what the store throws when a version is no longer what
  * the writer read: `reason` is 'gone' (no version under the id), 'has-batch' (a
- * batch is stored for it) or 'changed' (the stored version is not the record
- * the writer read). Nothing is written. It lives in this pure module, beside
+ * batch is stored for it), 'has-child' (a version names it as its parent) or
+ * 'changed' (the stored version is not the record the writer read). Nothing is
+ * written. It lives in this pure module, beside
  * sameRecord, and not in the repository module, because the page tests mock
  * the repository module whole and the pen's instanceof test must still
  * resolve.

@@ -18,6 +18,7 @@ import { ComponentsPage } from './ui/ComponentsPage.jsx';
 import { PrivacyPage } from './ui/PrivacyPage.jsx';
 import { ThisDevicePage } from './ui/ThisDevicePage.jsx';
 import { NotFoundPage } from './ui/NotFoundPage.jsx';
+import { useSyncNotice } from './ui/useSyncNotice.js';
 
 // A different version, or a different batch of the same version, must be a
 // different page instance (one-pen-rule-leaks.md Evidence 8-9). React
@@ -80,6 +81,10 @@ export function RecipePageForRoute() {
     return guardImport(announcePageStatus);
   }, [penOpen, guardImport, announcePageStatus]);
 
+  // A change pulled from another device is told on the page it concerns, and the page is read again with the
+  // revision this raises when no pen is open (SYNC-06, CLASH-02).
+  const pageRevision = useSyncNotice({ recipeId, penOpen, announce: announcePageStatus });
+
   // The route's own notice receives a creation's import refusal (D-10a), so the
   // Shell's fallback notice is never drawn on a recipe route.
   useEffect(() => registerPageNotice(announcePageStatus), [registerPageNotice, announcePageStatus]);
@@ -112,7 +117,7 @@ export function RecipePageForRoute() {
       <div className="page-status-anchor">
         <PageStatus message={pageStatus} />
       </div>
-      <RecipePage key={`${recipeId}::${versionId}::${batchId ?? ''}`} onPageStatus={announcePageStatus} onPenOpenChange={setPenOpen} />
+      <RecipePage key={`${recipeId}::${versionId}::${batchId ?? ''}::${pageRevision}`} onPageStatus={announcePageStatus} onPenOpenChange={setPenOpen} />
     </>
   );
 }

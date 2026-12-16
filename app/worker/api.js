@@ -3,8 +3,11 @@
 // learns nothing about the API's shape, a device at another data version is refused before anything
 // else can happen, and nothing here writes except the signed-in maker's own first row.
 //
-//   1. verifyAccess (403)   2. data version header (400, 426)   3. method (405)
+//   1. verifyAccess (403)   2. data version header (400, 426)   3. method (405, by the route's own methods)
 //   4. central data version (503)   5. the route (404, or the answer)
+//
+// Steps 4 and 5 start from one D1 call: the central data version and the signed-in maker's row are read in
+// one batch (phase 17, D-14), so a seeded maker's request makes one call before its route reads.
 //
 // A known route also seeds the maker (plan 16-08): once the checks have passed and the route is one
 // the API has, the maker is found or made and ensureSeeded writes the maker's seed if it is not there
@@ -13,30 +16,24 @@
 // Every answer is JSON with Cache-Control no-store and nothing else: no cookie, no CORS header. The
 // Worker logs nothing. The maker comes from the verified token and is bound into every statement.
 import { verifyAccess } from './auth.js';
+import { changes, changesPaging } from './changes.js';
+import { json } from './json.js';
 import { ensureSeeded } from './seed.js';
 
 const DATA_VERSION_HEADER = 'x-sprinkles-data-version';
 const DEFAULT_LIMIT = 100;
 const MAX_LIMIT = 200;
 
-function json(status, body, extra = {}) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...extra },
-  });
-}
+const makerByEmail = (db, email) => db.prepare('SELECT maker_id, seed_rev FROM makers WHERE email = ?1').bind(email);
 
-const findMaker = (db, email) => db.prepare('SELECT maker_id FROM makers WHERE email = ?1').bind(email).first();
-
-// A write only when the maker is missing; two first requests racing leave one row (email is unique).
-async function makerFor(db, email) {
-  const found = await findMaker(db, email);
-  if (found) return found;
+// A write only when the maker the preamble read is missing; two first requests racing leave one row
+// (email is unique).
+async function makeMaker(db, email) {
   await db
     .prepare('INSERT INTO makers (maker_id, email, created_at) VALUES (?1, ?2, ?3) ON CONFLICT (email) DO NOTHING')
     .bind(crypto.randomUUID(), email, new Date().toISOString())
     .run();
-  const made = await findMaker(db, email);
+  const made = await makerByEmail(db, email).first();
   if (!made) throw new Error('the maker row is missing after its insert');
   return made;
 }
@@ -83,9 +80,11 @@ async function copy(db, makerId, asked, dataVersion) {
 
 // A route reads what it was asked first (null refuses it as paging, before anything is written), then
 // answers for the maker.
+// methods are the HTTP methods the route answers; a path that is no route answers GET only.
 const ROUTES = {
-  '/api/state': { ask: () => ({}), answer: state },
-  '/api/copy': { ask: paging, answer: copy },
+  '/api/state': { methods: ['GET'], ask: () => ({}), answer: state },
+  '/api/copy': { methods: ['GET'], ask: paging, answer: copy },
+  '/api/changes': { methods: ['GET'], ask: changesPaging, answer: changes },
 };
 
 async function pipeline(request, env, options) {
@@ -98,19 +97,24 @@ async function pipeline(request, env, options) {
   if (header === null || !/^[1-9][0-9]*$/.test(header)) return json(400, { error: 'dataversion' });
   if (header !== String(dataVersion)) return json(426, { error: 'update', dataVersion });
 
-  if (request.method !== 'GET') return json(405, { error: 'method' }, { Allow: 'GET' });
-
-  const central = await env.DB.prepare("SELECT value FROM central_meta WHERE key = 'data_version'").first();
-  if (!central || central.value !== String(dataVersion)) return json(503, { error: 'updating' });
-
   const url = new URL(request.url);
   const route = ROUTES[url.pathname];
+  const allowed = route ? route.methods : ['GET'];
+  if (!allowed.includes(request.method)) return json(405, { error: 'method' }, { Allow: allowed.join(', ') });
+
+  const [central, found] = await env.DB.batch([
+    env.DB.prepare("SELECT value FROM central_meta WHERE key = 'data_version'"),
+    makerByEmail(env.DB, access.email),
+  ]);
+  const version = central.results[0];
+  if (!version || version.value !== String(dataVersion)) return json(503, { error: 'updating' });
+
   if (!route) return json(404, { error: 'notfound' });
   const asked = route.ask(url);
   if (!asked) return json(400, { error: 'paging' });
 
-  const maker = await makerFor(env.DB, access.email);
-  await ensureSeeded(env.DB, maker.maker_id);
+  const maker = found.results[0] ?? (await makeMaker(env.DB, access.email));
+  await ensureSeeded(env.DB, maker.maker_id, { seedRev: maker.seed_rev });
   return route.answer(env.DB, maker.maker_id, asked, dataVersion);
 }
 

@@ -22,9 +22,16 @@
 // batch.
 import { SEED_RECORDS, SEED_REV } from './seed.generated.js';
 
-export async function ensureSeeded(db, makerId, { records = SEED_RECORDS, rev = SEED_REV } = {}) {
-  const maker = await db.prepare('SELECT seed_rev FROM makers WHERE maker_id = ?1').bind(makerId).first();
-  if (!maker || !(maker.seed_rev < rev)) return;
+export async function ensureSeeded(db, makerId, { records = SEED_RECORDS, rev = SEED_REV, seedRev } = {}) {
+  // The caller may already hold the maker's seed_rev (the API's one-batch preamble reads it); then it is
+  // not read again. With none given it is read here.
+  let current = seedRev;
+  if (current === undefined) {
+    const maker = await db.prepare('SELECT seed_rev FROM makers WHERE maker_id = ?1').bind(makerId).first();
+    if (!maker) return;
+    current = maker.seed_rev;
+  }
+  if (!(current < rev)) return;
 
   const due = records.filter((record) => record.addedIn <= rev);
   const { results } = await db

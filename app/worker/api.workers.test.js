@@ -268,6 +268,7 @@ describe('what the API refuses', () => {
         }),
         first: () => Promise.reject(new Error('database unavailable')),
       }),
+      batch: () => Promise.reject(new Error('database unavailable')),
     };
     const response = await call('/api/state', { email: 'rejects@sprinkles.test', db: rejecting });
     expect(response.status).toBe(500);

@@ -22,6 +22,10 @@ export default defineConfig({
             wrangler: { configPath: './wrangler.jsonc' },
             miniflare: {
               bindings: { TEST_MIGRATIONS: await readD1Migrations('./worker/migrations') },
+              // A second local D1 for the upgrade trial (schema.workers.test.js): it gets migration 0001 only,
+              // then every migration, as a deployed database in the old shape would. Declared here and not in
+              // wrangler.jsonc, which holds the production bindings.
+              d1Databases: { UPGRADE_DB: 'upgrade-trial' },
             },
           })),
         ],

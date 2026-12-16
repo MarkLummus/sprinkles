@@ -64,13 +64,29 @@ async function mount(ui) {
   return container;
 }
 
-async function chooseFile(content = '{}') {
+// Lets the run's promises and the store's transactions settle, until `until` holds.
+async function settled(until, { turns = 400 } = {}) {
+  for (let turn = 0; turn < turns; turn += 1) {
+    if (until()) return;
+    // eslint-disable-next-line no-await-in-loop
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    });
+  }
+  throw new Error('the import did not reach the expected state');
+}
+
+// Waits for the condition that marks the end of this case's import path, not for a
+// fixed time. The handler reads the drafts store before it calls importStore, and
+// under a full-suite load that read outlasted the old 20 ms timer, so the call
+// landed in the next test (seen once on 2026-12-16). Quick 261216-fwl.
+async function chooseFile(until, content = '{}') {
   const input = current.container.querySelector('input.shell__file-input');
   Object.defineProperty(input, 'files', { value: [{ text: async () => content }], configurable: true });
   await act(async () => {
     input.dispatchEvent(new Event('change', { bubbles: true }));
-    await new Promise((resolve) => setTimeout(resolve, 20));
   });
+  await settled(until);
 }
 
 async function click(element) {
@@ -112,7 +128,7 @@ describe('the Shell reloads the catalog before the routed page sees the new stor
         </MemoryRouter>
       </CatalogFixture>,
     );
-    await chooseFile();
+    await chooseFile(() => log.includes('home:revision:1'));
     expect(importStore).toHaveBeenCalledTimes(1);
     expect(reloadCatalog).toHaveBeenCalledTimes(1);
     expect(log).toContain('home:revision:1');
@@ -134,7 +150,7 @@ describe('the Shell reloads the catalog before the routed page sees the new stor
         </MemoryRouter>
       </CatalogFixture>,
     );
-    await chooseFile();
+    await chooseFile(() => current.container.querySelector('.shell__import-errors') !== null);
     expect(reloadCatalog).not.toHaveBeenCalled();
     expect(current.container.querySelector('.shell__import-errors-title').textContent).toBe('This file can’t be imported');
   });
@@ -172,7 +188,7 @@ describe('a catalog reload that fails after a committed import (T-09-37)', () =>
     );
     expect(log).toEqual(['home:revision:0', 'home:mount']);
 
-    await chooseFile();
+    await chooseFile(() => current.container.querySelector('main.shell__main p.place__note') !== null);
     expect(importStore).toHaveBeenCalledTimes(1);
     expect(reloadCatalog).toHaveBeenCalledTimes(1);
 
@@ -254,7 +270,7 @@ describe('the real provider over a real repository (D-03a, T-09-26)', () => {
     );
     expect(renders.at(-1)).toEqual({ revision: 0, low: 'soft' });
 
-    await chooseFile();
+    await chooseFile(() => renders.some((render) => render.revision === 1));
     expect(importStore).toHaveBeenCalledTimes(1);
     const firstNew = renders.find((render) => render.revision === 1);
     expect(firstNew).toEqual({ revision: 1, low: 'mushy' });

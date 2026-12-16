@@ -5,6 +5,7 @@ import { draftFamily } from '../domain/draft.js';
 import { draftsKeptAtFirstCopy } from '../domain/firstCopyDrafts.js';
 import { countWaiting } from '../domain/waiting.js';
 import { decidePulled } from '../domain/mergeApply.js';
+import { mergeBatch } from '../domain/merge.js';
 import { sortedVersions, versionsForRecipe } from '../domain/lineage.js';
 import { catalogConflicts, mergeById, CatalogConflictError } from './seedTables.js';
 import { recordProblems } from './transfer.js';
@@ -116,9 +117,17 @@ async function readSyncContext(tx, queued, openPens) {
   const [recipes, versions, batches, meta, drafts, notes, kept, scales] = await Promise.all(
     ['recipes', 'versions', 'batches', 'syncMeta', 'drafts', 'syncNotes', 'kept', 'scales'].map((name) => tx.objectStore(name).getAll()),
   );
+  // The pens that guard a record are read where the record is decided, not here: openPens may be a function (A25), and
+  // the repository calls it in the same step as the write that decision queues, so a pen registered after the
+  // caller's own read of the pens, and before the write, holds the record. A list or a Set is taken as it is. A kept
+  // draft guards its version either way.
+  const draftVersionIds = new Set(drafts.map((draft) => draft.versionId));
+  const penSource = openPens ?? [];
+  const staticGuard = typeof penSource === 'function' ? null : new Set([...penSource, ...draftVersionIds]);
   return {
     tx,
     queued,
+    guardNow: () => staticGuard ?? new Set([...(penSource() ?? []), ...draftVersionIds]),
     records: {
       recipes: new Map(recipes.map((record) => [record.id, record])),
       versions: new Map(versions.map((record) => [record.id, record])),
@@ -128,8 +137,6 @@ async function readSyncContext(tx, queued, openPens) {
     notes: new Map(notes.map((note) => [note.key, note])),
     kept: new Map(kept.map((row) => [row.keptId, row])),
     scales,
-    // An open pen (the caller's set, device-wide) or a kept draft guards the version it is on.
-    guard: new Set([...(openPens ?? []), ...drafts.map((draft) => draft.versionId)]),
   };
 }
 
@@ -166,10 +173,11 @@ function withoutField(row, field) {
 // versionId, a recipe when any of its versions is (SYNC-06).
 function isGuarded(ctx, tbl, body) {
   if (!isObject(body)) return false;
-  if (tbl === 'versions') return ctx.guard.has(body.id);
-  if (tbl === 'batches') return ctx.guard.has(body.versionId);
+  const guard = ctx.guardNow();
+  if (tbl === 'versions') return guard.has(body.id);
+  if (tbl === 'batches') return guard.has(body.versionId);
   if (tbl === 'recipes') {
-    for (const version of ctx.records.versions.values()) if (version.recipeId === body.id && ctx.guard.has(version.id)) return true;
+    for (const version of ctx.records.versions.values()) if (version.recipeId === body.id && guard.has(version.id)) return true;
   }
   return false;
 }
@@ -631,10 +639,37 @@ export function createRepository() {
       const db = await dbPromise;
       return db.get('batches', id);
     },
-    async saveBatch(batch) {
+    // With `{ expected }`, the batch the pen read, the save is checked against what is stored, in one readwrite
+    // transaction over batches and syncMeta (A25). With no expected, with none stored, or with the stored batch equal
+    // to expected, the batch is put as it always was. When the stored batch differs the save still goes through (D-10:
+    // a Save is never held): it writes mergeBatch's body, the pen's parts where the pen changed them against expected
+    // and the stored parts elsewhere, and writes nothing when no part is taken. When the stored batch equalled its
+    // syncMeta base and the row holds no sent mark, the row's base body becomes expected with its rev and seq left
+    // (K36's precedent), so the next send is merged by part at the store against what the pen started from; a row with
+    // a sent mark keeps its base whatever the save does.
+    async saveBatch(batch, { expected } = {}) {
       const db = await dbPromise;
-      const key = await db.put('batches', batch);
-      changed();
+      if (!expected) {
+        const key = await db.put('batches', batch);
+        changed();
+        return key;
+      }
+      const { result: key, wrote } = await inTransaction(db, ['batches', 'syncMeta'], async (tx, queued) => {
+        const stored = await tx.objectStore('batches').get(batch.id);
+        const row = await tx.objectStore('syncMeta').get(metaKey('batches', batch.id));
+        if (stored === undefined || sameRecord(stored, expected)) {
+          queued.push(tx.objectStore('batches').put(batch));
+          return batch.id;
+        }
+        const merged = mergeBatch({ base: expected, current: stored, incoming: batch });
+        if (merged.took.length === 0) return batch.id;
+        queued.push(tx.objectStore('batches').put(merged.body));
+        if (hasBase(row) && !row.sent && sameRecord(stored, row.base)) {
+          queued.push(tx.objectStore('syncMeta').put({ ...row, base: expected }));
+        }
+        return batch.id;
+      });
+      if (wrote) changed();
       return key;
     },
     async getAllBatches() {
@@ -656,10 +691,41 @@ export function createRepository() {
       const db = await dbPromise;
       return db.get('recipes', id);
     },
-    async saveRecipe(recipe) {
+    // With `{ expected }`, the recipe the form read, the save is checked against what is stored, in one readwrite
+    // transaction over recipes and syncMeta (F1, D-09). With no expected, with none stored, or with the stored recipe
+    // equal to expected, the recipe is put as it always was. When the stored recipe differs the save still goes
+    // through (D-10), whole, never mixed field by field with the stored one (a recipe is one part): it writes nothing
+    // when the form's recipe equals expected or equals the stored one, and otherwise puts the form's recipe. When the
+    // stored recipe equalled its syncMeta base and the row holds no sent mark, the row's base becomes expected and its
+    // rev one below (never below 0), its seq and any held incoming left: the store decides a recipe by its baseRev
+    // alone, so the next send is a clash at the store, the Rename stands and the other device's recipe is kept as a
+    // copy. With no held incoming, the stored recipe being written over is held at the row's old rev and seq, so a
+    // Rename taken back before any send lets applyHeld bring the other device's recipe in. A stored recipe that
+    // differs from its base (this device's own unsent save), or a row with a sent mark, leaves the row alone.
+    async saveRecipe(recipe, { expected } = {}) {
       const db = await dbPromise;
-      const key = await db.put('recipes', recipe);
-      changed();
+      if (!expected) {
+        const key = await db.put('recipes', recipe);
+        changed();
+        return key;
+      }
+      const { result: key, wrote } = await inTransaction(db, ['recipes', 'syncMeta'], async (tx, queued) => {
+        const stored = await tx.objectStore('recipes').get(recipe.id);
+        const row = await tx.objectStore('syncMeta').get(metaKey('recipes', recipe.id));
+        if (stored === undefined || sameRecord(stored, expected)) {
+          queued.push(tx.objectStore('recipes').put(recipe));
+          return recipe.id;
+        }
+        if (sameRecord(recipe, expected) || sameRecord(recipe, stored)) return recipe.id;
+        queued.push(tx.objectStore('recipes').put(recipe));
+        if (hasBase(row) && !row.sent && sameRecord(stored, row.base)) {
+          const next = { ...row, base: expected, rev: Math.max(0, row.rev - 1) };
+          if (!row.incoming) next.incoming = { rev: row.rev, seq: row.seq, body: stored };
+          queued.push(tx.objectStore('syncMeta').put(next));
+        }
+        return recipe.id;
+      });
+      if (wrote) changed();
       return key;
     },
     async putAllRecipes(recipes) {
@@ -1155,7 +1221,8 @@ export function createRepository() {
     // with moveCursor false, which an only=kept page needs: its cursor is a kept row's seq and may lie past records
     // this device has not pulled yet (K14). A kept item lands once, as new to this device, with keptAt from this
     // device's clock; a kept row met again only takes the store's clearedAt. Resolves { applied, held, kept, setAside },
-    // each a list of { tbl, id, recipeId }: held names guard holds only (a hold for the device's own waiting change or
+    // each a list of { tbl, id, recipeId }: openPens may be a function (this call, applySent, applyHeld and retrySetAside
+    // read it at each record's decision, A25); held names guard holds only (a hold for the device's own waiting change or
     // for a version a waiting batch names writes its incoming all the same and is in no list), and a kept entry also
     // carries keptId, why and clearedAt.
     async applyPulled(page, { openPens, moveCursor = true } = {}) {

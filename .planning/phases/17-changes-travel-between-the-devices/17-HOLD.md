@@ -82,8 +82,11 @@ copy is current? Related plan rows: `decide-sync-unreadable-pull-item`, `decide-
 
 ## Resume here (updated 2026-12-16, after Mark's two answers, the narrow second pass and Bishop's recheck)
 
-State: waves 1 to 7 are built (15 of 19 plans; 17-11 merged at 66e62a11, build passes, 212 test files and 7135
-tests passing). From 17-11 on, main is NOT safe to deploy until 17-16 (the first build with a button that sends). Nothing is deployed.
+State: waves 1 to 8 are built (16 of 19 plans; 17-13 merged at a3ff0a2f, build passes, 213 test files and 7163
+tests passing). With 17-13 a joined device syncs on its own (on open, online, return to the page, a second after a
+Save). In 17-13 Hicks changed a built 17-08 rule in `sync.js` in its own commit (d6d5a249: the counts and the
+device row each have their own read sequence, so a run's end no longer drops an in-flight re-read's answer about
+the stored failed state); only Hicks has looked at it, and the phase's code review should. From 17-11 on, main is NOT safe to deploy until 17-16 (the first build with a button that sends). Nothing is deployed.
 
 In 17-08 Hicks changed a built 17-06 rule in `applySent` (commit ee14762e, three lines: a late answer at the base
 rev is no longer taken for the same answer met twice while the stored record is still the sent body). Bishop
@@ -134,8 +137,8 @@ recheck. No further round.
 Next steps, in order:
 
 1. Done: 17-18 is built and merged.
-2. Done: 17-19, wave 4 (17-08) and wave 5 (17-09) are built and merged. Waves 6 and 7 (17-10, 17-12,
-   17-11) are built too. Next: wave 8 (17-13) and on to wave 11. 17-16 is not autonomous.
+2. Done: 17-19, wave 4 (17-08) and wave 5 (17-09) are built and merged. Waves 6 to 8 (17-10, 17-12,
+   17-11, 17-13) are built too. Next: wave 9 (17-14, the walk), wave 10 (17-15, conformance), wave 11 (17-16). 17-16 is not autonomous.
 3. The deploy is held: it applies migration 0002 to the central store and moves devices to database version 12.
    Ask Mark before running it.
 

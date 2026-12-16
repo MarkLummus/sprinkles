@@ -329,7 +329,7 @@ export async function offlineApi(context) {
       context.pages().map((page) =>
         page
           .evaluate((on) => {
-            window.__walkOnline = on;
+            sessionStorage.setItem('walk-online', on ? 'true' : 'false');
             window.dispatchEvent(new Event(on ? 'online' : 'offline'));
           }, online)
           .catch(() => {}),
@@ -341,8 +341,10 @@ export async function offlineApi(context) {
       control.mode = 'abort';
       await say(false);
     },
-    async off() {
-      control.mode = 'pass';
+    // after is the mode the context's requests go to as the connection returns ('failChanges' to come back to a failing
+    // store with no moment of passing between).
+    async off(after = 'pass') {
+      control.mode = after;
       await say(true);
     },
     // The route's own end without the online event: for a walk that must send by a press of its own.
@@ -412,33 +414,49 @@ export async function holderPage(context, base) {
 
 // ---- a pair of devices ------------------------------------------------------------------------------------
 
-// Written into every page of the walk's contexts. navigator.onLine answers window.__walkOnline (true until the
-// walk's offlineApi says otherwise); each new text of the bar's status item is appended to sessionStorage with a
-// '#load' mark at each document, so the words an item showed from a load on can be read afterwards.
+// Written into every page of the walk's contexts. navigator.onLine answers the walk's own flag (true until the
+// walk's offlineApi says otherwise, kept in sessionStorage so a reload keeps it). Each new text of the bar's status item (walk-bar) and of the polite region
+// (walk-region) is appended to sessionStorage, which a reload does not clear, with a '#load' mark at each document, so
+// the words the item showed and the region said from a load on can be read afterwards.
 function walkInit() {
-  Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => window.__walkOnline !== false });
+  Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => sessionStorage.getItem('walk-online') !== 'false' });
   try {
-    const key = 'walk-bar';
-    const seen = JSON.parse(sessionStorage.getItem(key) || '[]');
-    seen.push('#load');
-    sessionStorage.setItem(key, JSON.stringify(seen));
-    const note = () => {
-      const link = document.querySelector('.shell .sc-status');
-      if (!link) return;
-      const text = link.textContent.trim();
-      const list = JSON.parse(sessionStorage.getItem(key) || '[]');
-      if (list[list.length - 1] !== text) {
-        list.push(text);
-        sessionStorage.setItem(key, JSON.stringify(list));
-      }
+    const watch = (key, read) => {
+      const seen = JSON.parse(sessionStorage.getItem(key) || '[]');
+      seen.push('#load');
+      sessionStorage.setItem(key, JSON.stringify(seen));
+      const note = () => {
+        const text = read();
+        if (text === null || text === '') return;
+        const list = JSON.parse(sessionStorage.getItem(key) || '[]');
+        if (list[list.length - 1] !== text) {
+          list.push(text);
+          sessionStorage.setItem(key, JSON.stringify(list));
+        }
+      };
+      new MutationObserver(note).observe(document, { childList: true, subtree: true, characterData: true });
     };
-    new MutationObserver(note).observe(document, { childList: true, subtree: true, characterData: true });
+    watch('walk-bar', () => document.querySelector('.shell .sc-status')?.textContent.trim() ?? null);
+    watch('walk-region', () => document.querySelector('.shell > p.visually-hidden[role="status"]')?.textContent.trim() ?? null);
   } catch {
     /* a page with no sessionStorage is not one the walk reads */
   }
 }
 
+// The words each recorded since the page's last load (after its '#load' mark), or since the whole walk of the page
+// when since is false; a mark is also written by markSeen, to say "from here on".
 export const barWordsSeen = (page) => page.evaluate(() => JSON.parse(sessionStorage.getItem('walk-bar') || '[]'));
+export const regionWordsSeen = (page) => page.evaluate(() => JSON.parse(sessionStorage.getItem('walk-region') || '[]'));
+// A mark in both records: what is read after it was shown or said after the mark.
+export const markSeen = (page, mark) =>
+  page.evaluate((text) => {
+    for (const key of ['walk-bar', 'walk-region']) {
+      const list = JSON.parse(sessionStorage.getItem(key) || '[]');
+      list.push(`#${text}`);
+      sessionStorage.setItem(key, JSON.stringify(list));
+    }
+  }, mark);
+export const afterMark = (list, mark) => list.slice(list.lastIndexOf(`#${mark}`) + 1).filter((entry) => !entry.startsWith('#'));
 
 // Opens a context at 1366 by 1024 with the walk's init script and the context's API control; the first page is
 // tagged. extra is merged into the context options (acceptDownloads, a viewport...).
@@ -602,6 +620,14 @@ export async function goThisDevice(page) {
   await page.getByRole('heading', { level: 1, name: 'This device', exact: true }).waitFor({ timeout: 15000 });
 }
 
+// A picture of a failing step, kept when WALK_SHOTS names a folder (evidence for a report; the walk never needs it).
+export async function shot(page, name) {
+  const dir = process.env.WALK_SHOTS;
+  if (!dir) return;
+  mkdirSync(dir, { recursive: true });
+  await page.screenshot({ path: path.join(dir, `${name}.png`) }).catch(() => {});
+}
+
 // ---- running a mode in an engine -----------------------------------------------------------------------------
 
 const argv = process.argv.slice(2);
@@ -714,13 +740,1053 @@ async function defaultEngine(engine, launcher, launchOptions) {
   });
 }
 
+// ---- --offline -------------------------------------------------------------------------------------------------
+
+async function offlineEngine(engine, launcher, launchOptions) {
+  await inEngine(engine, launcher, launchOptions, 'offline', async ({ tag, browser, base }) => {
+    const { a, b } = await joinPair(browser, base);
+    const edits = [
+      ['pineapple', 'pineapple-v1', 'Pineapple, offline one'],
+      ['coconut', 'coconut-v1', 'Coconut, offline two'],
+      ['mocha', 'mocha-v1', 'Mocha, offline three'],
+    ];
+    const offline = await offlineApi(a.context);
+    await offline.on();
+    for (const [recipe, version, name] of edits) {
+      await openRecipe(a.page, base, recipe, version);
+      await renameRecipe(a.page, name);
+    }
+    const off = await waitBar(a.page, 'Offline · 3 waiting', 15000);
+    check(off.ok, tag('three changes waiting offline read "Offline · 3 waiting"'), JSON.stringify(off.value));
+    check(off.value?.state === 'offline' && off.value?.name === 'This device, Offline · 3 waiting', tag('the item is the offline kind and its name is "This device, Offline · 3 waiting"'), JSON.stringify(off.value));
+    await sleep(500);
+    const said = (await regionWordsSeen(a.page)).slice((await regionWordsSeen(a.page)).lastIndexOf('#load') + 1);
+    check(said.filter((line) => line === 'Offline · 3 waiting.').length === 1, tag('the region says "Offline · 3 waiting." once'), JSON.stringify(said));
+
+    // Online: the event runs the engine, which sends the three changes and reads Up to date.
+    await markSeen(a.page, 'online');
+    await offline.off();
+    const up = await waitBar(a.page, 'Up to date', 30000);
+    check(up.ok, tag('online again, A sends and its bar reads "Up to date"'), JSON.stringify(up.value));
+    await sleep(500);
+    const after = afterMark(await regionWordsSeen(a.page), 'online');
+    if (!after.includes('Up to date.')) await shot(a.page, `${engine}-offline-region`);
+    check(after.includes('Up to date.'), tag('and the region says "Up to date."'), `region after the online event ${JSON.stringify(after)}; the bar showed ${JSON.stringify(afterMark(await barWordsSeen(a.page), 'online'))}`);
+    const arrived = async () => {
+      await nudge(b.page);
+      const got = await readDb(b.page, ['recipes']);
+      const names = new Set((got.stores.recipes ?? []).map((recipe) => recipe.name));
+      return edits.every(([, , name]) => names.has(name));
+    };
+    check((await poll(arrived, (ok) => ok === true, 30000, 1000)).ok, tag('B, returning to the page, holds the three renamed recipes'));
+    await a.context.close();
+    await b.context.close();
+  });
+}
+
+// ---- --couldnt-check (Mark's decision of 2026-12-16; sketch 021 decisions 15 to 17, couldnt-check.html) -----------
+
+const CHECK_TRIES_MS = 6500; // three tries, 1 s and 3 s between, then the end
+
+async function couldntCheckEngine(engine, launcher, launchOptions) {
+  await inEngine(engine, launcher, launchOptions, 'couldntcheck', async ({ tag, browser, base }) => {
+    const { a } = await joinPair(browser, base);
+    await openRecipe(a.page, base, RECIPE, VERSION);
+    check((await waitBar(a.page, 'Up to date', 20000)).ok, tag('A is joined with nothing waiting and its last check went through'));
+    const failing = await failedApi(a.context);
+    const tries = Date.now();
+    await failing.on();
+    await markSeen(a.page, 'failing');
+    await nudge(a.page);
+    const bar = await waitBar(a.page, "Couldn't check", 20000);
+    check(bar.ok, tag('after the run\'s three tries the bar reads "Couldn\'t check"'), JSON.stringify(bar.value));
+    check(bar.value?.state === 'attention' && bar.value?.name === "This device, Couldn't check" && !/·/.test(bar.value?.words ?? ''), tag('the attention mark, no second phrase, and the item\'s name is "This device, Couldn\'t check"'), JSON.stringify(bar.value));
+    check(Date.now() - tries > 3500, tag('and it took the run\'s tries to get there'), `${Date.now() - tries} ms`);
+    await sleep(CHECK_TRIES_MS);
+    // The first failing run starts from Up to date, so its tries past half a second may read Sending on the way (a
+    // check that lasts reads Sending); what must not appear is Up to date. Once Couldn't check stands, a further run
+    // stands through its tries with no Sending (couldnt-check.html: "It stands through the tries in between").
+    const barSeen = afterMark(await barWordsSeen(a.page), 'failing');
+    check(!barSeen.some((words) => /Up to date/.test(words)), tag('through the tries the bar never read Up to date'), JSON.stringify(barSeen));
+    await markSeen(a.page, 'standing');
+    await nudge(a.page);
+    await sleep(CHECK_TRIES_MS);
+    const standing = afterMark(await barWordsSeen(a.page), 'standing');
+    check(standing.every((words) => words === "This device, Couldn't check"), tag('a further run while Couldn\'t check stands keeps it through its tries, with no Sending'), JSON.stringify(standing));
+    const spoken = afterMark(await regionWordsSeen(a.page), 'failing');
+    check(spoken.filter((line) => line === "Couldn't check.").length === 1, tag('the region said "Couldn\'t check." once'), JSON.stringify(spoken));
+
+    // This device, from the link in the bar.
+    await goThisDevice(a.page);
+    const block = await poll(() => readBlock(a.page), (value) => value?.lead === "Couldn't check for changes", 10000);
+    check(block.ok, tag('This device leads with "Couldn\'t check for changes"'), JSON.stringify(block.value));
+    check(/^Sprinkles will try again\. Changes from other devices may not be here yet\. Last checked \d\d:\d\d\.$/.test(block.value?.detail ?? ''), tag('and says "Sprinkles will try again. Changes from other devices may not be here yet. Last checked HH:MM."'), JSON.stringify(block.value?.detail));
+    check(block.value?.button === 'Check now' && !/outline/.test(block.value?.variant ?? ''), tag('with the button Check now, filled'), JSON.stringify([block.value?.button, block.value?.variant]));
+
+    // A reload with the route still on: from the load on the item shows Couldn't check and never Up to date or Sending.
+    await a.page.reload({ waitUntil: 'load' });
+    await a.page.waitForSelector('.shell', { timeout: 20000 });
+    await sleep(CHECK_TRIES_MS + 1500);
+    const fromLoad = afterMark(await barWordsSeen(a.page), 'load');
+    check(fromLoad.length > 0 && fromLoad.every((words) => words.includes("Couldn't check")), tag('a reload with the route still on shows Couldn\'t check from the load on'), JSON.stringify(fromLoad));
+    check(!fromLoad.some((words) => /Up to date|Sending/.test(words)), tag('and the words the item showed since the load never hold Up to date or Sending'), JSON.stringify(fromLoad));
+
+    // A press of Check now with the route on: the block stays, no Result line, focus on the Lead.
+    const stillBlock = await poll(() => readBlock(a.page), (value) => value?.lead === "Couldn't check for changes", 10000);
+    await a.page.getByRole('button', { name: 'Check now', exact: true }).click();
+    await sleep(CHECK_TRIES_MS);
+    const pressed = await readBlock(a.page);
+    const focused = await a.page.evaluate(() => document.activeElement?.className ?? '');
+    check(stillBlock.ok && pressed?.lead === "Couldn't check for changes" && pressed?.result === null, tag('a press of Check now with the route on leaves the block and shows no Result line'), JSON.stringify(pressed));
+    check(/sc-lead/.test(focused), tag('and puts focus on the Lead'), focused);
+
+    // Offline wins: the abort and the offline event.
+    const offline = await offlineApi(a.context);
+    await offline.on();
+    const off = await waitBar(a.page, 'Offline', 10000);
+    check(off.ok && off.value?.state === 'offline', tag('with A\'s /api/ aborted and the offline event the bar reads Offline'), JSON.stringify(off.value));
+    await markSeen(a.page, 'back');
+    await offline.off('failChanges');
+    const again = await waitBar(a.page, "Couldn't check", 20000);
+    await sleep(500);
+    const between = afterMark(await barWordsSeen(a.page), 'back');
+    check(again.ok && !between.some((words) => /Up to date|Sending/.test(words)), tag('with the abort removed, the 503 route still on and the online event it reads Couldn\'t check again, with no Up to date in between'), JSON.stringify(between));
+
+    // A save with the route on: Couldn't send · 1 waiting and Send now.
+    await openRecipe(a.page, base, RECIPE, VERSION);
+    await renameRecipe(a.page, NAME_ONE);
+    const failed = await waitBar(a.page, "Couldn't send · 1 waiting", 20000);
+    check(failed.ok, tag('a rename saved with the route on turns the bar to "Couldn\'t send · 1 waiting"'), JSON.stringify(failed.value));
+    await sleep(CHECK_TRIES_MS);
+    await goThisDevice(a.page);
+    const sendBlock = await poll(() => readBlock(a.page), (value) => value?.lead === "Couldn't send 1 change" && value?.button === 'Send now', 10000);
+    check(sendBlock.ok, tag('and This device\'s button turns to Send now'), JSON.stringify(sendBlock.value));
+    await failing.off();
+    await a.page.getByRole('button', { name: 'Send now', exact: true }).click();
+    const sent = await poll(() => readBlock(a.page), (value) => value?.result === 'Sent 1 change.' && value?.lead === 'Up to date', 20000);
+    check(sent.ok, tag('with the route removed Send now ends "Sent 1 change." and the block reads Up to date'), JSON.stringify(sent.value));
+    check((await waitBar(a.page, 'Up to date', 10000)).ok, tag('and the bar reads "Up to date"'), JSON.stringify(await readBar(a.page)));
+
+    // A second round with nothing waiting: the route on, then removed, and Check now goes through.
+    await failing.on();
+    await nudge(a.page);
+    const second = await waitBar(a.page, "Couldn't check", 20000);
+    check(second.ok, tag('a second round: with the route on again the bar reads "Couldn\'t check"'), JSON.stringify(second.value));
+    await sleep(500);
+    await failing.off();
+    await markSeen(a.page, 'second');
+    await a.page.getByRole('button', { name: 'Check now', exact: true }).click();
+    const through = await poll(() => readBlock(a.page), (value) => /^Nothing to send\. Checked \d\d:\d\d\.$/.test(value?.result ?? '') && value?.lead === 'Up to date' && value?.button === 'Send now', 20000);
+    check(through.ok, tag('Check now ends "Nothing to send. Checked HH:MM.", the block reads Up to date with Send now'), JSON.stringify(through.value));
+    await sleep(500);
+    check(afterMark(await regionWordsSeen(a.page), 'second').includes('Up to date.'), tag('and the region says "Up to date."'), JSON.stringify(afterMark(await regionWordsSeen(a.page), 'second')));
+    await a.context.close();
+  });
+}
+
+// ---- the notices' words (sketch 021 notices.html, Notes: "The words (they ship with Mark's approval)") --------------
+
+const UPDATED_NOTICE = 'Updated from another device.';
+const PEN_NOTICE = 'Changed on another device. What you typed is kept; the change shows once you save or cancel.';
+const CLASH_NOTICE = 'Changed on two devices. The last change was kept; the other is saved as a copy.';
+
+// ---- the version pen's own controls ------------------------------------------------------------------------------
+
+const PEN_RECIPE = 'standard-base';
+const PEN_VERSION = 'standard-base-v2';
+const GRAMS_LABEL = 'Sucrose, grams';
+const WHY = 'textarea[aria-label="Why"]';
+
+export async function openPen(page, base, recipeId = PEN_RECIPE, versionId = PEN_VERSION) {
+  await openRecipe(page, base, recipeId, versionId);
+  await page.getByRole('button', { name: 'Next version', exact: true }).click();
+  await page.locator(WHY).waitFor({ state: 'visible', timeout: 10000 });
+}
+
+// Save over this version, through the pen's own controls, with the sucrose figure changed to grams.
+export async function saveOverWithGrams(page, base, grams, { recipeId = PEN_RECIPE, versionId = PEN_VERSION } = {}) {
+  await openPen(page, base, recipeId, versionId);
+  const field = page.getByLabel(GRAMS_LABEL, { exact: true });
+  await field.click();
+  await field.fill(String(grams));
+  // The pen refuses a blank version name; the version keeps the name it had.
+  await page.getByLabel('Version name', { exact: true }).fill(await page.evaluate(() => document.querySelector('.notebook-helper')?.textContent.replace(/^was /, '') ?? 'v2'));
+  await page.getByRole('button', { name: 'Save over this version', exact: true }).click();
+  await page.getByRole('button', { name: 'Next version', exact: true }).waitFor({ state: 'visible', timeout: 15000 });
+}
+
+const gramsShown = (page) => page.evaluate((label) => document.querySelector(`textarea[aria-label="${label}"]`)?.value ?? null, GRAMS_LABEL);
+// The sucrose figure of the version as the page shows it, in its own (read) form: the row's figure on the page.
+const sucroseOnPage = (page) =>
+  page.evaluate(() => {
+    const rows = [...document.querySelectorAll('tr, li')].filter((row) => /Sucrose/.test(row.textContent));
+    return rows.map((row) => row.textContent.replace(/\s+/g, ' ').trim()).slice(0, 2);
+  });
+
+// ---- --two-tabs ----------------------------------------------------------------------------------------------------
+
+// Every /api/ request of a page with its walk tag and the times it started and ended (Playwright's own events).
+function traceRequests(page, log) {
+  const started = new Map();
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (!isApiUrl(url)) return;
+    const note = { tab: page.__walkTag, method: request.method(), path: url.pathname, start: Date.now(), end: null };
+    started.set(request, note);
+    log.push(note);
+  });
+  const finish = (request) => {
+    const note = started.get(request);
+    if (note && note.end === null) note.end = Date.now();
+  };
+  page.on('requestfinished', finish);
+  page.on('requestfailed', finish);
+}
+
+async function twoTabsEngine(engine, launcher, launchOptions) {
+  await inEngine(engine, launcher, launchOptions, 'twotabs', async ({ tag, browser, base }) => {
+    const { a, b } = await joinPair(browser, base);
+    const tab1 = a.page;
+    const log = [];
+    traceRequests(tab1, log);
+    await openRecipe(tab1, base, RECIPE, VERSION);
+    const tab2 = await a.context.newPage();
+    tab2.__walkTag = 'A-2';
+    traceRequests(tab2, log);
+    await tab2.goto(`${base}/notebook`, { waitUntil: 'load', timeout: 20000 });
+    await tab2.waitForSelector('.shell', { timeout: 20000 });
+    check((await waitBar(tab1, 'Up to date', 20000)).ok && (await waitBar(tab2, 'Up to date', 20000)).ok, tag('two tabs of one device both read "Up to date"'));
+    await sleep(1500);
+
+    // A change B made, pulled by tab 1, shows in tab 2's list with no request from tab 2: the ran message carries it.
+    await openRecipe(b.page, base, RECIPE, VERSION);
+    await renameRecipe(b.page, NAME_ONE);
+    check((await waitBar(b.page, 'Up to date', 20000)).ok, tag('B renames a recipe and its change is sent'), JSON.stringify(await readBar(b.page)));
+    const before = log.length;
+    await markSeen(tab2, 'pull');
+    await nudge(tab1);
+    check((await poll(() => readDb(tab1, ['recipes']), (got) => (got.stores.recipes ?? []).some((recipe) => recipe.name === NAME_ONE), 20000)).ok, tag('tab 1 pulls B\'s change'));
+    const listed = await poll(() => bodyText(tab2), (text) => text.includes(NAME_ONE), 15000);
+    check(listed.ok, tag(`tab 2's list shows the new name "${NAME_ONE}" with no reload`), listed.ok ? '' : 'the list in tab 2 still shows the old name');
+    const fromTab2 = log.slice(before).filter((note) => note.tab === 'A-2');
+    check(fromTab2.length === 0, tag('with no request from tab 2'), JSON.stringify(fromTab2.map((note) => `${note.method} ${note.path}`)));
+
+    // The plan's own reading, a Save in tab 1: does tab 2's bar and list show it? A tab hears of another tab's Save only
+    // through the ran message of the run that sent it (the store's change signal is each tab's own).
+    await markSeen(tab2, 'save');
+    await renameRecipe(tab1, NAME_TWO);
+    check((await waitBar(tab1, 'Up to date', 20000)).ok, tag('a Save in tab 1 is sent and tab 1 reads "Up to date"'), JSON.stringify(await readBar(tab1)));
+    await sleep(1500);
+    const saved = await poll(() => bodyText(tab2), (text) => text.includes(NAME_TWO), 5000);
+    if (!saved.ok) await shot(tab2, `${engine}-two-tabs-list`);
+    check(saved.ok, tag(`tab 2's list shows the name saved in tab 1, "${NAME_TWO}"`), `tab 2's list kept the old name; tab 2's bar showed ${JSON.stringify(afterMark(await barWordsSeen(tab2), 'save'))}`);
+
+    // Two tabs asked to run at once: the first holds the lock behind a held request; the second ends busy with no request;
+    // when the request goes on, the runs' requests never overlap in time.
+    await renameRecipe(tab1, NAME_ONE);
+    const gate = await holdApi(a.context);
+    const mark = log.length;
+    await nudge(tab1);
+    await sleep(500);
+    await nudge(tab2);
+    await sleep(1500);
+    const whileHeld = log.slice(mark).filter((note) => note.tab === 'A-2');
+    check(whileHeld.length === 0, tag('while tab 1\'s run is held at a request, tab 2\'s run ends busy and makes no request'), JSON.stringify(whileHeld.map((note) => `${note.method} ${note.path}`)));
+    await gate.release();
+    for (let round = 0; round < 3; round += 1) {
+      await Promise.all([nudge(tab1), nudge(tab2)]);
+      await sleep(250);
+    }
+    check((await waitBar(tab1, 'Up to date', 30000)).ok && (await waitBar(tab2, 'Up to date', 30000)).ok, tag('after both tabs asked to run, both read "Up to date"'), JSON.stringify([await readBar(tab1), await readBar(tab2)]));
+    await sleep(1500);
+    const mine = log.slice(mark).filter((note) => note.end !== null);
+    let overlaps = 0;
+    for (const x of mine) for (const y of mine) if (x.tab < y.tab && x.start < y.end && y.start < x.end) overlaps += 1;
+    const tabsSeen = new Set(mine.map((note) => note.tab));
+    check(mine.length > 0 && overlaps === 0, tag('the two tabs\' runs never overlap: no request of one tab was in flight with a request of the other'), `${mine.length} requests from ${[...tabsSeen].join(' and ')}, ${overlaps} overlaps`);
+    console.log(`INFO ${engine} two-tabs requests ${mine.map((note) => `${note.tab}:${note.method} ${note.path}`).join(' | ')}`);
+
+    // Tab 2 opens a pen with typed words on a version; B changes that version; tab 1 pulls the change; the pen holds it.
+    // The pen is open before B's change is sent, since a tab opening a page runs once and would pull it first.
+    await openPen(tab2, base);
+    const why = tab2.locator(WHY);
+    await why.click();
+    await tab2.keyboard.type('walk two tabs words');
+    await sleep(600);
+    check((await gramsShown(tab2)) === '70', tag('tab 2\'s pen opens on the version with sucrose 70'), String(await gramsShown(tab2)));
+    await saveOverWithGrams(b.page, base, 71);
+    check((await waitBar(b.page, 'Up to date', 20000)).ok, tag('B\'s Save over is sent'), JSON.stringify(await readBar(b.page)));
+    const tab2Before = log.length;
+    await nudge(tab1);
+    const heldNotice = await poll(() => readNotice(tab2), (text) => text === PEN_NOTICE, 20000, 150);
+    check(heldNotice.ok, tag('tab 1 pulls the change; tab 2\'s pen notice says "Changed on another device. What you typed is kept; the change shows once you save or cancel."'), JSON.stringify(heldNotice.value));
+    check((await why.inputValue()) === 'walk two tabs words', tag('the words typed in tab 2 are kept'), await why.inputValue());
+    check((await gramsShown(tab2)) === '70', tag('and the pen\'s own figure is not moved by the pulled change'), String(await gramsShown(tab2)));
+    check(log.slice(tab2Before).filter((note) => note.tab === 'A-2').length === 0, tag('tab 2 made no request to hold it'));
+    await tab2.getByRole('button', { name: 'Cancel', exact: true }).first().click();
+    const shown = await poll(() => sucroseOnPage(tab2), (rows) => rows.some((row) => /71/.test(row)), 20000);
+    if (!shown.ok) await shot(tab2, `${engine}-two-tabs-cancel`);
+    check(shown.ok, tag('after Cancel in tab 2 the page shows B\'s change (sucrose 71 g)'), JSON.stringify(shown.value));
+    const after = await poll(() => readNotice(tab2), (text) => text === UPDATED_NOTICE, 10000, 100);
+    check(after.ok, tag('and says "Updated from another device."'), JSON.stringify(after.value));
+    await a.context.close();
+    await b.context.close();
+  });
+}
+
+// ---- --signin ------------------------------------------------------------------------------------------------------
+
+const SIGNIN_WORDS = 'walk sign in words';
+
+async function signinEngine(engine, launcher, launchOptions) {
+  await inEngine(engine, launcher, launchOptions, 'signin', async ({ tag, entry, browser, base }) => {
+    const { a, b } = await joinPair(browser, base);
+    await openRecipe(a.page, base, RECIPE, VERSION);
+    check((await waitBar(a.page, 'Up to date', 20000)).ok, tag('A is joined and reads "Up to date"'));
+    // A pen with typed words is a kept draft on the device (the page is left by the link to This device, and the
+    // draft stays). The pen is opened before the entry restarts, since a signed-out entry answers every page load with
+    // the sign-in address.
+    await a.page.getByRole('button', { name: 'Next version', exact: true }).click();
+    await a.page.locator(WHY).waitFor({ state: 'visible', timeout: 10000 });
+    await a.page.locator(WHY).click();
+    await a.page.keyboard.type(SIGNIN_WORDS);
+    await sleep(700);
+    // The entry restarts with the sign-in out; its site and its local D1 are kept (restartEntry, K72).
+    await restartEntry(entry, { DEV_SIGNED_OUT: 1 });
+    await renameRecipe(a.page, NAME_ONE);
+    const signin = await waitBar(a.page, 'Sign in again · 1 waiting', 30000);
+    check(signin.ok, tag('with the sign-in out a run ends "Sign in again · 1 waiting", not Offline'), JSON.stringify(signin.value));
+    check(signin.value?.state === 'attention', tag('and the item is the attention kind'), JSON.stringify(signin.value));
+    await goThisDevice(a.page);
+    const block = await poll(() => readBlock(a.page), (value) => value?.lead === 'Sign in again' && value?.button === 'Sign in again', 15000);
+    check(block.ok, tag('This device leads with "Sign in again" and its button reads Sign in again'), JSON.stringify(block.value));
+    check(/^Your sign-in ran out\. Your changes are safe on this device and send once you sign in\.$/.test(block.value?.detail ?? ''), tag('and says "Your sign-in ran out. Your changes are safe on this device and send once you sign in."'), JSON.stringify(block.value?.detail));
+    const waitingBefore = (await readDb(a.page, ['syncMeta', 'recipes'])).stores;
+    await a.page.getByRole('button', { name: 'Sign in again', exact: true }).click();
+    const left = await poll(() => a.page.url(), (url) => url.includes('/cdn-cgi/access/login'), 20000);
+    check(left.ok, tag('the press leaves for the sign-in address'), left.value);
+    const draft = await readDb(a.page, ['drafts', 'recipes', 'syncMeta']);
+    const kept = (draft.stores.drafts ?? []).some((row) => JSON.stringify(row).includes(SIGNIN_WORDS));
+    check(kept, tag('the kept draft with the typed words is in the drafts store after the press'), `${(draft.stores.drafts ?? []).length} drafts`);
+    const renamed = (draft.stores.recipes ?? []).some((recipe) => recipe.name === NAME_ONE);
+    check(renamed && (draft.stores.syncMeta ?? []).length === (waitingBefore.syncMeta ?? []).length, tag('and the change that waited is still on the device'));
+
+    // Signed in again: the entry restarts without the variable and the return to This device sends what waited.
+    await restartEntry(entry, {});
+    await a.page.goto(`${base}/this-device?signin`, { waitUntil: 'load', timeout: 30000 });
+    await a.page.waitForSelector('.shell', { timeout: 30000 });
+    const up = await waitBar(a.page, 'Up to date', 40000);
+    check(up.ok, tag('after signing in the return to /this-device sends what waited and the bar reads "Up to date"'), JSON.stringify(up.value));
+    await nudge(b.page);
+    const reached = await poll(() => readDb(b.page, ['recipes']), (got) => (got.stores.recipes ?? []).some((recipe) => recipe.name === NAME_ONE), 30000, 1000);
+    check(reached.ok, tag('B holds the renamed recipe: nothing was lost'));
+    const kept2 = (await readDb(a.page, ['drafts'])).stores.drafts ?? [];
+    check(kept2.some((row) => JSON.stringify(row).includes(SIGNIN_WORDS)), tag('and the kept draft is still there'));
+    await a.context.close();
+    await b.context.close();
+  });
+}
+
+// ---- --pens ----------------------------------------------------------------------------------------------------------
+
+const PEN_WORDS_ONE = 'walk pen words one';
+const PEN_WORDS_TWO = 'walk pen words two';
+
+// What the pen's Cancel is meant to do for a held change (plan 17-09: "a pen that closes applies what it held"): the
+// page shows the change at once. If it does not within a few seconds the walk reports it, then asks for a run (the
+// next event the app has) so that the rest of the walk goes on from a page that shows the change.
+async function cancelShowsChange(page, tag, base, gramsText) {
+  await page.getByRole('button', { name: 'Cancel', exact: true }).first().click();
+  const shown = await poll(() => sucroseOnPage(page), (rows) => rows.some((row) => new RegExp(`${gramsText}\\s*g`).test(row)), 6000);
+  const noticed = await poll(() => readNotice(page), (text) => text === UPDATED_NOTICE, 2000, 100);
+  if (!shown.ok) await shot(page, `${tag('pens-cancel').split(' ')[0]}-pens-cancel`);
+  check(shown.ok && noticed.ok, tag(`Cancel shows the other device's change (sucrose ${gramsText} g) with "Updated from another device."`), `the page showed ${JSON.stringify(shown.value)} and the notice ${JSON.stringify(noticed.value)}; the held change was still held when the pen closed`);
+  if (!shown.ok) {
+    await nudge(page);
+    const later = await poll(() => sucroseOnPage(page), (rows) => rows.some((row) => new RegExp(`${gramsText}\\s*g`).test(row)), 20000);
+    check(later.ok, tag('the held change lands at the next run, once the pen is closed'), JSON.stringify(later.value));
+  }
+  void base;
+}
+
+async function pensEngine(engine, launcher, launchOptions) {
+  await inEngine(engine, launcher, launchOptions, 'pens', async ({ tag, browser, base }) => {
+    const { a, b } = await joinPair(browser, base);
+    // Round 1: a pen open on B with typed words; A's change arrives.
+    await openPen(b.page, base);
+    const why = b.page.locator(WHY);
+    await why.click();
+    await b.page.keyboard.type(PEN_WORDS_ONE);
+    await sleep(700);
+    await saveOverWithGrams(a.page, base, 71);
+    check((await waitBar(a.page, 'Up to date', 20000)).ok, tag('A saves over the version and its change is sent'), JSON.stringify(await readBar(a.page)));
+    await nudge(b.page);
+    const held = await poll(() => readNotice(b.page), (text) => text === PEN_NOTICE, 20000, 100);
+    check(held.ok, tag('B\'s notice says "Changed on another device. What you typed is kept; the change shows once you save or cancel."'), JSON.stringify(held.value));
+    check((await why.inputValue()) === PEN_WORDS_ONE, tag('and the words typed in the pen stay'), await why.inputValue());
+    check((await gramsShown(b.page)) === '70', tag('the pen\'s own figure is as it was (70)'), String(await gramsShown(b.page)));
+    await cancelShowsChange(b.page, tag, base, '71');
+
+    // Round 2: the pen ends with Save, which goes through and wins at the store.
+    await openPen(b.page, base);
+    await b.page.locator(WHY).click();
+    await b.page.keyboard.type(PEN_WORDS_TWO);
+    await sleep(700);
+    await saveOverWithGrams(a.page, base, 72);
+    check((await waitBar(a.page, 'Up to date', 20000)).ok, tag('round 2: A saves over again and its change is sent'), JSON.stringify(await readBar(a.page)));
+    await nudge(b.page);
+    const held2 = await poll(() => readNotice(b.page), (text) => text === PEN_NOTICE, 20000, 100);
+    check(held2.ok, tag('round 2: B\'s pen notice says the same words'), JSON.stringify(held2.value));
+    const field = b.page.getByLabel(GRAMS_LABEL, { exact: true });
+    await field.click();
+    await field.fill('73');
+    await b.page.getByLabel('Version name', { exact: true }).fill(await b.page.evaluate(() => document.querySelector('.notebook-helper')?.textContent.replace(/^was /, '') ?? 'v2'));
+    await b.page.getByRole('button', { name: 'Save over this version', exact: true }).click();
+    const clash = await poll(() => readNotice(b.page), (text) => text === CLASH_NOTICE, 25000, 100);
+    check(clash.ok, tag('B\'s Save goes through and B\'s page says "Changed on two devices. The last change was kept; the other is saved as a copy."'), JSON.stringify(clash.value));
+    check((await waitBar(b.page, '1 thing to look at', 25000)).ok, tag('B\'s bar says "1 thing to look at"'), JSON.stringify(await readBar(b.page)));
+    await nudge(a.page);
+    check((await waitBar(a.page, '1 thing to look at', 25000)).ok, tag('A, returning to the page, says "1 thing to look at" too'), JSON.stringify(await readBar(a.page)));
+    for (const [name, device] of [['B', b], ['A', a]]) {
+      await goThisDevice(device.page);
+      const listed = await poll(() => bodyText(device.page), (text) => text.includes('Changed on two devices. The last change was kept; the other is saved as a copy.'), 10000);
+      check(listed.ok, tag(`${name}'s This device lists "Changed on two devices. The last change was kept; the other is saved as a copy."`), '');
+    }
+    // B's Save won at the store: the version reads 73 on A.
+    await openRecipe(a.page, base, PEN_RECIPE, PEN_VERSION);
+    const winner = await poll(() => sucroseOnPage(a.page), (rows) => rows.some((row) => /73\s*g/.test(row)), 20000);
+    check(winner.ok, tag('the version stands as B saved it on A too (sucrose 73 g)'), JSON.stringify(winner.value));
+    await a.context.close();
+    await b.context.close();
+  });
+}
+
+// ---- batches: amend and record through the page's own controls -------------------------------------------------------
+
+const BATCH_ID = 'pineapple-v1-batch-01';
+
+// Correct (the amend pen), one field of it, Save batch. The pen's Save batch stands twice (top and foot): the last.
+export async function amendBatch(page, base, label, value, target = { recipe: RECIPE, version: VERSION, batch: BATCH_ID }) {
+  await page.goto(`${base}/notebook/${target.recipe}/${target.version}/batch/${target.batch}`, { waitUntil: 'load', timeout: 20000 });
+  await page.getByRole('button', { name: 'Correct', exact: true }).waitFor({ state: 'visible', timeout: 20000 });
+  await page.getByRole('button', { name: 'Correct', exact: true }).click();
+  const field = page.getByLabel(label, { exact: true });
+  await field.waitFor({ state: 'visible', timeout: 10000 });
+  await field.click();
+  await field.fill(value);
+  await page.getByRole('button', { name: 'Save batch', exact: true }).last().click();
+  await page.getByRole('button', { name: 'Correct', exact: true }).waitFor({ state: 'visible', timeout: 15000 });
+}
+
+const TASTING = 'How did it turn out?';
+const MACHINE = 'At the machine';
+
+// Record batch on a version that has none: the churn date, a line at the machine, Save batch.
+export async function recordBatch(page, base, recipeId, versionId, date, machine) {
+  await openRecipe(page, base, recipeId, versionId);
+  await page.getByRole('button', { name: 'Record batch', exact: true }).click();
+  await page.locator('input[type=date]').fill(date);
+  const field = page.getByLabel(MACHINE, { exact: true });
+  await field.click();
+  await field.fill(machine);
+  await page.getByRole('button', { name: 'Save batch', exact: true }).last().click();
+  await poll(() => readNotice(page), (text) => text === 'Batch saved.', 15000, 100);
+}
+
+const batchRows = async (page) => (await readDb(page, ['batches'])).stores.batches ?? [];
+const batchOf = async (page, id = BATCH_ID) => (await batchRows(page)).find((row) => row.id === id) ?? null;
+const keptRows = async (page) => (await readDb(page, ['kept'])).stores.kept ?? [];
+const sameJson = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+
+// Both devices go offline and their in-flight runs end offline, before the walk's edits are brought back one at a time.
+const RUN_ENDS_MS = 5500;
+
+// ---- --clash ----------------------------------------------------------------------------------------------------------
+
+async function clashEngine(engine, launcher, launchOptions) {
+  await inEngine(engine, launcher, launchOptions, 'clash', async ({ tag, browser, base }) => {
+    const { a, b } = await joinPair(browser, base);
+    const offA = await offlineApi(a.context);
+    const offB = await offlineApi(b.context);
+    const A_NOTE = 'Soft, tart, walk device A.';
+    const B_NOTE = 'Soft, sweet, walk device B.';
+
+    // Both offline; the same batch's tasting changed on both; then online one after the other.
+    await offA.on();
+    await offB.on();
+    await amendBatch(a.page, base, TASTING, A_NOTE);
+    await amendBatch(b.page, base, TASTING, B_NOTE);
+    await sleep(RUN_ENDS_MS);
+    check((await waitBar(a.page, 'Offline · 1 waiting', 10000)).ok && (await waitBar(b.page, 'Offline · 1 waiting', 10000)).ok, tag('both devices offline with the tasting changed read "Offline · 1 waiting"'), JSON.stringify([await readBar(a.page), await readBar(b.page)]));
+    await offA.off();
+    check((await waitBar(a.page, 'Up to date', 30000)).ok, tag('A online sends its change first and reads "Up to date"'), JSON.stringify(await readBar(a.page)));
+    await offB.off();
+    check((await waitBar(b.page, '1 thing to look at', 30000)).ok, tag('B online next: its bar says "1 thing to look at"'), JSON.stringify(await readBar(b.page)));
+    await nudge(a.page);
+    check((await waitBar(a.page, '1 thing to look at', 30000)).ok, tag('A, returning to the page, says "1 thing to look at" too'), JSON.stringify(await readBar(a.page)));
+    await sleep(500);
+
+    const onA = await batchOf(a.page);
+    const onB = await batchOf(b.page);
+    check(onA && onB && sameJson(onA, onB), tag('one body stands on both devices'), `A ${onA?.tasting?.note} / B ${onB?.tasting?.note}`);
+    const stands = onA?.tasting?.note;
+    check(stands === A_NOTE || stands === B_NOTE, tag('and it is one of the two edits'), String(stands));
+    const keptA = await keptRows(a.page);
+    const keptB = await keptRows(b.page);
+    const copy = (rows) => rows.map((row) => row.body?.tasting?.note ?? JSON.parse(row.body ?? '{}')?.tasting?.note);
+    const other = stands === A_NOTE ? B_NOTE : A_NOTE;
+    check(keptA.length === 1 && keptB.length === 1 && copy(keptA)[0] === other && copy(keptB)[0] === other, tag('and the other edit is a kept copy on both'), JSON.stringify([copy(keptA), copy(keptB)]));
+    for (const [name, device] of [['A', a], ['B', b]]) {
+      await goThisDevice(device.page);
+      const text = await poll(() => bodyText(device.page), (body) => body.includes('Changed on two devices. The last change was kept; the other is saved as a copy.'), 10000);
+      check(text.ok && /Open batch/.test(text.value) && /\bClear\b/.test(text.value), tag(`${name}'s This device lists "Changed on two devices. The last change was kept; the other is saved as a copy." with Open batch and Clear`));
+    }
+
+    // Clear on A, a run on B: the entry is gone from both.
+    await a.page.getByRole('button', { name: 'Clear', exact: true }).click();
+    check((await waitBar(a.page, 'Up to date', 20000)).ok, tag('Clear on A: the entry goes at once and A reads "Up to date"'), JSON.stringify(await readBar(a.page)));
+    await nudge(a.page);
+    await sleep(3000);
+    await nudge(b.page);
+    check((await waitBar(b.page, 'Up to date', 30000)).ok, tag('a run on B and B reads "Up to date"'), JSON.stringify(await readBar(b.page)));
+    await goThisDevice(b.page);
+    check(!(await bodyText(b.page)).includes('Changed on two devices'), tag('the entry is gone from B\'s This device too'));
+    check(!(await bodyText(a.page)).includes('Changed on two devices'), tag('and from A\'s'));
+
+    // A churn change on A with a tasting change on B both land with no entry (D-01).
+    await offA.on();
+    await offB.on();
+    const MACHINE_NOTE = 'walk machine note A';
+    const TASTE_AGAIN = 'Soft, again, walk device B.';
+    await amendBatch(a.page, base, MACHINE, MACHINE_NOTE);
+    await amendBatch(b.page, base, TASTING, TASTE_AGAIN);
+    await sleep(RUN_ENDS_MS);
+    await offA.off();
+    check((await waitBar(a.page, 'Up to date', 30000)).ok, tag('a churn change on A and a tasting change on B, online one after the other: A sends and reads "Up to date"'), JSON.stringify(await readBar(a.page)));
+    await offB.off();
+    check((await waitBar(b.page, 'Up to date', 30000)).ok, tag('B reads "Up to date" with no entry'), JSON.stringify(await readBar(b.page)));
+    await nudge(a.page);
+    await sleep(2500);
+    check((await waitBar(a.page, 'Up to date', 20000)).ok, tag('and A still reads "Up to date"'), JSON.stringify(await readBar(a.page)));
+    const mergedA = await batchOf(a.page);
+    const mergedB = await batchOf(b.page);
+    check(sameJson(mergedA, mergedB) && mergedA?.churn?.atTheMachine === MACHINE_NOTE && mergedA?.tasting?.note === TASTE_AGAIN, tag('both changes stand on both devices'), JSON.stringify([mergedA?.churn?.atTheMachine, mergedA?.tasting?.note, mergedB?.churn?.atTheMachine, mergedB?.tasting?.note]));
+    check((await keptRows(a.page)).filter((row) => !row.clearedAt).length === 0 && (await keptRows(b.page)).filter((row) => !row.clearedAt).length === 0, tag('and neither device holds an uncleared kept copy'));
+    await a.context.close();
+    await b.context.close();
+  });
+}
+
+// ---- --late -----------------------------------------------------------------------------------------------------------
+
+const LATE_SENTENCE = 'Edit arrived late. Version 2 has a batch, so it stays as it was. The edit is saved as a copy.';
+
+async function lateEngine(engine, launcher, launchOptions) {
+  await inEngine(engine, launcher, launchOptions, 'late', async ({ tag, browser, base }) => {
+    const { a, b } = await joinPair(browser, base);
+    const offA = await offlineApi(a.context);
+    const offB = await offlineApi(b.context);
+    const rounds = [
+      { recipe: 'standard-base', version: 'standard-base-v2', first: 'B', label: 'B online first' },
+      { recipe: 'underbelly-light-base', version: 'underbelly-light-base-v2', first: 'A', label: 'A online first' },
+    ];
+    for (const round of rounds) {
+      const say = (line) => tag(`${round.label}: ${line}`);
+      await offA.on();
+      await offB.on();
+      await recordBatch(b.page, base, round.recipe, round.version, '2026-12-01', 'walk late machine');
+      await saveOverWithGrams(a.page, base, 71, { recipeId: round.recipe, versionId: round.version });
+      await sleep(RUN_ENDS_MS);
+      const order = round.first === 'B' ? [[offB, b], [offA, a]] : [[offA, a], [offB, b]];
+      for (const [off] of order) {
+        await off.off();
+        await sleep(6000);
+      }
+      await nudge(a.page);
+      await nudge(b.page);
+      check((await waitBar(a.page, '1 thing to look at', 40000)).ok, say('A\'s bar says "1 thing to look at"'), JSON.stringify(await readBar(a.page)));
+      check((await waitBar(b.page, '1 thing to look at', 40000)).ok, say('B\'s bar says "1 thing to look at"'), JSON.stringify(await readBar(b.page)));
+      const versionOf = async (page) => ((await readDb(page, ['versions'])).stores.versions ?? []).find((row) => row.id === round.version);
+      const onA = await versionOf(a.page);
+      const onB = await versionOf(b.page);
+      const sucrose = (row) => row?.rows?.find((r) => r.ingredientName === 'Sucrose')?.portions?.[0]?.grams;
+      check(sameJson(onA, onB) && sucrose(onA) === 70, say('the version is as B made it on both (sucrose still 70 g, A\'s 71 g is not in it)'), JSON.stringify([sucrose(onA), sucrose(onB)]));
+      const batches = (page) => batchRows(page).then((rows) => rows.filter((row) => row.versionId === round.version).length);
+      check((await batches(a.page)) === 1 && (await batches(b.page)) === 1, say('and the batch B recorded is on both'));
+      await goThisDevice(a.page);
+      const entry = await poll(() => bodyText(a.page), (text) => text.includes(LATE_SENTENCE), 10000);
+      check(entry.ok && /Open version/.test(entry.value), say('A\'s This device lists "Edit arrived late. Version 2 has a batch, so it stays as it was. The edit is saved as a copy." with Open version'), JSON.stringify((entry.value ?? '').slice(-300)));
+      await a.page.getByRole('button', { name: 'Clear', exact: true }).first().click();
+      await nudge(a.page);
+      await sleep(2500);
+      await nudge(b.page);
+      await waitBar(b.page, 'Up to date', 30000);
+    }
+    await a.context.close();
+    await b.context.close();
+  });
+}
+
+// ---- --set-aside -------------------------------------------------------------------------------------------------------
+
+const sqlText = (value) => `'${String(value).replaceAll("'", "''")}'`;
+const seedBody = (tbl, id) => JSON.parse(SEED_RECORDS.find((record) => record.tbl === tbl && record.id === id).body);
+const SET_ASIDE_ID = 'walk-set-aside';
+const SET_ASIDE_LABEL = 'walk aside';
+const SET_ASIDE_SENTENCE = 'Came from another device but could not be added here. Everything else came.';
+
+// The version this build refuses: pineapple's own version under a new id, declaring a scale under the key hardness,
+// which is a core scale of every version (the engine's own SYNC-08 case, tests/sync-ladder.test.js).
+const refusedBody = (declared) => ({
+  ...seedBody('versions', 'pineapple-v1'),
+  id: SET_ASIDE_ID,
+  versionLabel: SET_ASIDE_LABEL,
+  // No two versions share a Sheet code, so this copy takes one of its own (Crockford symbols, XXXX-XXXX).
+  sheetCode: 'WA2K-A5DE',
+  declaredAxes: declared ? [{ key: 'hardness', name: 'Hardness', low: 'soft', high: 'hard', kind: 'goldilocks', group: 'declared' }] : [],
+});
+
+// A record of this maker written to the local D1 as the Worker's own writes number it: the maker's seq is raised by one
+// and the record takes it (app/worker/changes.js: UPDATE makers SET seq = seq + 1, then the row's seq is the maker's).
+const newRecordSql = (tbl, id, body) =>
+  `UPDATE makers SET seq = seq + 1; INSERT INTO records (maker_id, tbl, id, rev, seq, body, updated_at) SELECT maker_id, ${sqlText(tbl)}, ${sqlText(id)}, 1, seq, ${sqlText(JSON.stringify(body))}, '2026-12-16T00:00:00.000Z' FROM makers;`;
+// A record changed in place: rev up by one, the maker's next seq, which is past every cursor.
+const changedRecordSql = (tbl, id, body) =>
+  `UPDATE makers SET seq = seq + 1; UPDATE records SET rev = rev + 1, seq = (SELECT seq FROM makers WHERE makers.maker_id = records.maker_id), body = ${sqlText(JSON.stringify(body))}, updated_at = '2026-12-16T00:00:01.000Z' WHERE tbl = ${sqlText(tbl)} AND id = ${sqlText(id)};`;
+
+async function setAsideEngine(engine, launcher, launchOptions) {
+  await inEngine(engine, launcher, launchOptions, 'setaside', async ({ tag, entry, browser, base }) => {
+    const { a, b } = await joinPair(browser, base);
+    // The entry stops for the writes (wrangler d1 execute --local on the site's dev config) and starts again on the same site.
+    await stopEntry(entry);
+    const renamed = { ...seedBody('recipes', 'pineapple'), name: 'Pineapple, walk page' };
+    writeD1(entry, newRecordSql('versions', SET_ASIDE_ID, refusedBody(true)));
+    writeD1(entry, changedRecordSql('recipes', 'pineapple', renamed));
+    await restartEntry(entry);
+
+    await nudge(b.page);
+    const look = await waitBar(b.page, '1 thing to look at', 30000);
+    check(look.ok, tag('the page of records reaches B and its bar says "1 thing to look at"'), JSON.stringify(look.value));
+    const got = await poll(() => readDb(b.page, ['recipes', 'versions', 'syncNotes']), (rows) => (rows.stores.recipes ?? []).some((recipe) => recipe.name === 'Pineapple, walk page'), 20000);
+    check(got.ok, tag('the rest of the page landed: the renamed recipe is on B'), '');
+    check(!(got.value?.stores?.versions ?? []).some((version) => version.id === SET_ASIDE_ID), tag('the refused record is not on B as a version'));
+    const notes = (got.value?.stores?.syncNotes ?? []).filter((note) => note.kind === 'setAside');
+    check(notes.length === 1 && notes[0].id === SET_ASIDE_ID, tag('B holds one set-aside note for it'), JSON.stringify(notes.map((note) => note.id)));
+    await goThisDevice(b.page);
+    const listed = await poll(() => bodyText(b.page), (text) => text.includes(SET_ASIDE_SENTENCE) && text.includes(SET_ASIDE_LABEL), 10000);
+    check(listed.ok, tag('B\'s This device lists the entry: its name and "Came from another device but could not be added here. Everything else came."'), JSON.stringify((listed.value ?? '').slice(-300)));
+    const links = await b.page.evaluate(() => [...document.querySelectorAll('.sc-entry')].map((row) => [...row.querySelectorAll('a')].map((link) => link.textContent.trim())));
+    check(links.length === 1 && links[0].length === 0, tag('the entry has no link'), JSON.stringify(links));
+
+    // The record is fixed in D1 (rev up by one, the maker's next seq): a later run lands it and the entry goes by itself.
+    await stopEntry(entry);
+    writeD1(entry, changedRecordSql('versions', SET_ASIDE_ID, refusedBody(false)));
+    console.log(`INFO ${engine} the local D1 after the fix: ${JSON.stringify(readD1(entry, "SELECT tbl, id, rev, seq FROM records ORDER BY seq DESC LIMIT 3"))}`);
+    await restartEntry(entry);
+    const askedFrom = b.control.seen.length;
+    await nudge(b.page);
+    const landed = await poll(() => readDb(b.page, ['versions', 'syncNotes']), (rows) => (rows.stores.versions ?? []).some((version) => version.id === SET_ASIDE_ID), 30000);
+    check(landed.ok, tag('once the record is fixed, a later run lands the version on B'), `B asked ${JSON.stringify(b.control.seen.slice(askedFrom).map((note) => `${note.method} ${note.path} ${note.how}`))}; the device row ${JSON.stringify((await readDb(b.page, ['syncState'])).stores.syncState?.[0])}; its note ${JSON.stringify(((await readDb(b.page, ['syncNotes'])).stores.syncNotes ?? []).map((note) => ({ kind: note.kind, problems: note.problems, rev: note.incoming?.rev })))}`);
+    check((landed.value?.stores?.syncNotes ?? []).filter((note) => note.kind === 'setAside').length === 0, tag('and the set-aside note went by itself'));
+    check((await waitBar(b.page, 'Up to date', 20000)).ok, tag('B reads "Up to date"'), JSON.stringify(await readBar(b.page)));
+    const gone = await poll(() => bodyText(b.page), (text) => !text.includes(SET_ASIDE_SENTENCE), 10000);
+    check(gone.ok, tag('and the entry is gone from This device'));
+    await a.context.close();
+    await b.context.close();
+  });
+}
+
+// ---- --import -----------------------------------------------------------------------------------------------------------
+
+const FROM_FILE = 'Pineapple, from file';
+const DOWNLOADS = path.join(SCRATCH17, 'downloads');
+
+// Export through the bar's own button, the file saved under the walk's scratch folder with a name of the walk's own.
+export async function exportFile(page, name) {
+  mkdirSync(DOWNLOADS, { recursive: true });
+  const [download] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.getByRole('button', { name: 'Export', exact: true }).click()]);
+  const file = path.join(DOWNLOADS, name);
+  await download.saveAs(file);
+  return file;
+}
+
+// Import through the bar's own file input.
+export async function importFile(page, file) {
+  await page.locator('input[type=file].shell__file-input').setInputFiles(file);
+}
+
+const recordIds = async (page) => {
+  const got = await readDb(page, ['recipes', 'versions', 'batches']);
+  return Object.fromEntries(['recipes', 'versions', 'batches'].map((store) => [store, (got.stores[store] ?? []).map((row) => row.id).sort()]));
+};
+
+async function importEngine(engine, launcher, launchOptions) {
+  await inEngine(engine, launcher, launchOptions, 'import', async ({ tag, browser, base }) => {
+    const { a, b } = await joinPair(browser, base);
+    await openRecipe(a.page, base, RECIPE, VERSION);
+    await openRecipe(b.page, base, RECIPE, VERSION);
+    const before = await recordIds(a.page);
+    check(before.recipes.length === 8 && before.versions.length === 19 && before.batches.length === 12, tag('each device holds the seed: 8 recipes, 19 versions, 12 batches'), JSON.stringify(Object.values(before).map((ids) => ids.length)));
+
+    // A file exported on A before A's last edit.
+    const oldFile = await exportFile(a.page, `walk-${engine}-old.json`);
+    await renameRecipe(a.page, NAME_ONE);
+    check((await waitBar(a.page, 'Up to date', 20000)).ok, tag('A\'s last edit is sent'), JSON.stringify(await readBar(a.page)));
+    await nudge(b.page);
+    check((await poll(() => recipeName(b.page), (name) => name === NAME_ONE, 20000)).ok, tag('and B has it'));
+
+    // A file with a changed recipe, imported on A: it reaches B and nothing on either is deleted.
+    const content = JSON.parse(readFileSync(oldFile, 'utf8'));
+    content.recipes = content.recipes.map((recipe) => (recipe.id === RECIPE ? { ...recipe, name: FROM_FILE } : recipe));
+    const newFile = path.join(DOWNLOADS, `walk-${engine}-new.json`);
+    writeFileSync(newFile, JSON.stringify(content));
+    await importFile(a.page, newFile);
+    // The reload line shows only when the file changes the library's catalog; these files carry the catalog as it was.
+    const onA = await poll(() => readDb(a.page, ['recipes']), (got) => (got.stores.recipes ?? []).some((recipe) => recipe.name === FROM_FILE), 15000);
+    check(onA.ok, tag('A holds the imported recipe'));
+    await a.page.reload({ waitUntil: 'load' });
+    await a.page.waitForSelector('.shell', { timeout: 20000 });
+    check((await waitBar(a.page, 'Up to date', 40000)).ok, tag('A sends the imported change, as a Save would be sent, and reads "Up to date"'), JSON.stringify(await readBar(a.page)));
+    await nudge(b.page);
+    const onB = await poll(() => readDb(b.page, ['recipes']), (got) => (got.stores.recipes ?? []).some((recipe) => recipe.name === FROM_FILE), 30000);
+    check(onB.ok, tag('the imported recipe reaches B'));
+    const afterNew = [await recordIds(a.page), await recordIds(b.page)];
+    check(afterNew.every((ids) => sameJson(ids, before)), tag('and nothing is deleted on either device: the same recipes, versions and batches'), JSON.stringify(afterNew.map((ids) => Object.values(ids).map((list) => list.length))));
+
+    // The file exported before A's last edit, imported on B: sent as a Save on B would be; its body stands on both.
+    await importFile(b.page, oldFile);
+    await sleep(1500);
+    await b.page.reload({ waitUntil: 'load' });
+    await b.page.waitForSelector('.shell', { timeout: 20000 });
+    check((await waitBar(b.page, 'Up to date', 40000)).ok, tag('B sends it and reads "Up to date"'), JSON.stringify(await readBar(b.page)));
+    await nudge(a.page);
+    const bodyAfter = async (page) => ((await readDb(page, ['recipes'])).stores.recipes ?? []).find((recipe) => recipe.id === RECIPE)?.name;
+    check((await poll(() => bodyAfter(a.page), (name) => name === 'Pineapple', 30000)).ok && (await bodyAfter(b.page)) === 'Pineapple', tag('the file\'s body stands on both devices ("Pineapple")'), JSON.stringify([await bodyAfter(a.page), await bodyAfter(b.page)]));
+    check((await waitBar(a.page, 'Up to date', 20000)).ok && (await waitBar(b.page, 'Up to date', 20000)).ok, tag('both bars read "Up to date": it was a Save, not a clash'), JSON.stringify([await readBar(a.page), await readBar(b.page)]));
+    const afterOld = [await recordIds(a.page), await recordIds(b.page)];
+    check(afterOld.every((ids) => sameJson(ids, before)), tag('and nothing is deleted on either device'), JSON.stringify(afterOld.map((ids) => Object.values(ids).map((list) => list.length))));
+    await a.context.close();
+    await b.context.close();
+  });
+}
+
+// ---- --print and --narrow ------------------------------------------------------------------------------------------------
+
+// The item and its header read from layout boxes (the rendered page), never from the markup (K75).
+async function headerBoxes(page) {
+  return page.evaluate(() => {
+    const box = (element) => {
+      if (!element) return null;
+      const r = element.getBoundingClientRect();
+      return { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height), right: Math.round(r.right) };
+    };
+    const head = document.querySelector('.shell__head');
+    const tools = document.querySelector('.shell__tools');
+    const item = document.querySelector('.shell .sc-status');
+    // The first phrase is the item's own text after its name: the last text node, read from the box of its range.
+    let wordsNode = null;
+    for (const node of item?.childNodes ?? []) if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) wordsNode = node;
+    const range = document.createRange();
+    if (wordsNode) range.selectNodeContents(wordsNode);
+    const wordsRect = wordsNode ? range.getBoundingClientRect() : null;
+    const itemRect = item?.getBoundingClientRect();
+    const tabs = document.querySelector('.shell__tabs');
+    return {
+      head: box(head),
+      headDisplay: head ? getComputedStyle(head).display : null,
+      item: box(item),
+      itemDisplay: item ? getComputedStyle(item).display : null,
+      firstInTools: !!tools && tools.firstElementChild === item,
+      wordsShown: !!wordsRect && wordsRect.width > 0 && wordsRect.height > 0 && wordsRect.left >= itemRect.left - 1 && wordsRect.right <= itemRect.right + 1,
+      wordsText: wordsNode?.textContent.trim() ?? null,
+      wordsClipped: !!item && item.scrollWidth > item.clientWidth,
+      name: item?.getAttribute('aria-label') ?? item?.textContent.trim() ?? null,
+      tabsBox: box(tabs),
+    };
+  });
+}
+
+// Tab from the top of the page: which region each stop stands in, in order, first sight of each.
+async function tabRegions(page) {
+  // A reload puts the sequential focus start back at the top (Chrome keeps it where the last walk ended).
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('.shell', { timeout: 20000 });
+  await sleep(300);
+  const seen = [];
+  for (let step = 0; step < 60; step++) {
+    await page.keyboard.press('Tab');
+    const region = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body) return 'none';
+      if (el.closest('.shell__brand') || (el.tagName === 'A' && el.textContent.trim() === 'Sprinkles')) return 'Sprinkles';
+      if (el.closest('.sc-status')) return 'item';
+      if (el.closest('.shell__tabs')) return 'tab row';
+      if (el.closest('main')) return 'page';
+      if (el.closest('.shell__head')) return 'head other';
+      return 'other';
+    });
+    if (seen[seen.length - 1] !== region) seen.push(region);
+    if (region === 'tab row') break;
+  }
+  return seen;
+}
+
+async function printEngine(engine, launcher, launchOptions) {
+  await inEngine(engine, launcher, launchOptions, 'print', async ({ tag, browser, base }) => {
+    const { a } = await joinPair(browser, base);
+    // The shell's chrome goes under the print medium on the print route only (print.css), so that is the page printed.
+    await a.page.goto(`${base}/notebook/${RECIPE}/${VERSION}/print`, { waitUntil: 'load', timeout: 20000 });
+    await a.page.waitForSelector('.print-route', { timeout: 20000 });
+    const screen = await headerBoxes(a.page);
+    check(screen.item && screen.item.width > 0 && screen.item.height > 0 && screen.headDisplay !== 'none', tag('on screen the item has a box and the header shows (the check below has something to differ from)'), JSON.stringify(screen));
+    await a.page.emulateMedia({ media: 'print' });
+    await sleep(300);
+    const printed = await headerBoxes(a.page);
+    check(printed.headDisplay === 'none', tag('under the print medium the header is not displayed'), JSON.stringify(printed));
+    check(!printed.item || (printed.item.width === 0 && printed.item.height === 0), tag('and the status item has no box'), JSON.stringify(printed.item));
+    await a.context.close();
+  });
+}
+
+const NARROW_WIDTHS = [678, 600, 393];
+const NARROW_FIRST_PHRASE = 'Up to date';
+
+async function narrowEngine(engine, launcher, launchOptions) {
+  await inEngine(engine, launcher, launchOptions, 'narrow', async ({ tag, entry, browser, base }) => {
+    const { a, b } = await joinPair(browser, base);
+    await openRecipe(a.page, base, RECIPE, VERSION);
+    for (const width of NARROW_WIDTHS) {
+      const say = (line) => tag(`at ${width}: ${line}`);
+      await a.page.setViewportSize({ width, height: 900 });
+      await sleep(500);
+      const got = await headerBoxes(a.page);
+      check(got.firstInTools, say('the item stands first in the header\'s tools'), JSON.stringify(got));
+      check(got.wordsShown && got.wordsText === NARROW_FIRST_PHRASE && !got.wordsClipped, say(`its first phrase "${NARROW_FIRST_PHRASE}" is shown whole`), JSON.stringify([got.wordsShown, got.wordsText, got.wordsClipped]));
+      check(got.name === 'This device, Up to date', say('and its whole name is "This device, Up to date"'), JSON.stringify(got.name));
+      check(got.head?.height === 68, say('the header is 68 tall'), JSON.stringify(got.head));
+      check(got.item && got.item.right <= width && got.item.x >= 0, say('the item ends inside the window'), JSON.stringify(got.item));
+      const order = await tabRegions(a.page);
+      check(sameJson(order, ['Sprinkles', 'item', 'page', 'tab row']), say('the Tab order is Sprinkles, the item, the page, the tab row'), JSON.stringify(order));
+    }
+
+    // To look at: a clash entry on the batch of the recipe with the longest name, and a set-aside entry.
+    const target = { recipe: 'olive-oil-ice-cream', version: 'olive-oil-ice-cream-v1', batch: 'b8cc3566-48a4-4b23-b6e5-749a332afe89' };
+    const offA = await offlineApi(a.context);
+    const offB = await offlineApi(b.context);
+    await a.page.setViewportSize({ width: VIEWPORT.width, height: VIEWPORT.height });
+    await offA.on();
+    await offB.on();
+    await amendBatch(a.page, base, TASTING, 'Soft, tart, walk narrow A.', target);
+    await amendBatch(b.page, base, TASTING, 'Soft, sweet, walk narrow B.', target);
+    await sleep(RUN_ENDS_MS);
+    await offA.off();
+    await waitBar(a.page, 'Up to date', 30000);
+    await offB.off();
+    check((await waitBar(b.page, '1 thing to look at', 30000)).ok, tag('the clash entry stands on B before the set-aside is added'), JSON.stringify(await readBar(b.page)));
+    await stopEntry(entry);
+    writeD1(entry, newRecordSql('versions', SET_ASIDE_ID, refusedBody(true)));
+    await restartEntry(entry);
+    await nudge(b.page);
+    check((await waitBar(b.page, '2 things to look at', 40000)).ok, tag('and the set-aside entry makes it "2 things to look at"'), JSON.stringify(await readBar(b.page)));
+    await goThisDevice(b.page);
+    for (const width of [393, 375]) {
+      await b.page.setViewportSize({ width, height: 900 });
+      await sleep(600);
+      const rows = await b.page.evaluate(() => {
+        const column = document.querySelector('.sc-entries')?.parentElement;
+        const columnBox = column?.getBoundingClientRect();
+        return {
+          pageScrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+          columnRight: columnBox ? Math.round(columnBox.right) : null,
+          rows: [...document.querySelectorAll('.sc-entry')].map((row) => {
+            const r = row.getBoundingClientRect();
+            return { what: row.querySelector('.sc-entry__what')?.textContent.trim().slice(0, 60) ?? row.textContent.trim().slice(0, 60), right: Math.round(r.right), scrollWidth: row.scrollWidth, clientWidth: row.clientWidth, wordsPast: [...row.querySelectorAll('.sc-entry__what, .sc-body')].filter((part) => part.scrollWidth > part.clientWidth || part.getBoundingClientRect().right > r.right + 0.5).length, controls: [...row.querySelectorAll('button, a')].map((control) => { const c = control.getBoundingClientRect(); return { text: control.textContent.trim(), right: Math.round(c.right), past: Math.round(c.right - r.right) }; }) };
+          }),
+        };
+      });
+      const say = (line) => tag(`at ${width}: ${line}`);
+      check(rows.pageScrollWidth <= rows.innerWidth, say('the page has no sideways scroll'), `scrollWidth ${rows.pageScrollWidth} over innerWidth ${rows.innerWidth}`);
+      check(rows.rows.length === 2, say('the list holds the clash entry and the set-aside entry'), JSON.stringify(rows.rows.map((row) => row.what)));
+      await shot(b.page, `${engine}-narrow-${width}`);
+      for (const row of rows.rows) {
+        check(row.right <= rows.innerWidth && row.right <= rows.columnRight, say(`the entry "${row.what}" ends inside the window and the page column`), `row right ${row.right}, window ${rows.innerWidth}, column ${rows.columnRight}`);
+        check(row.wordsPast === 0, say(`its words stay inside it ("${row.what}")`), `${row.wordsPast} of its paragraphs run past the row`);
+        check(row.controls.every((control) => control.right <= rows.innerWidth), say(`and its controls end inside the window ("${row.what}")`), JSON.stringify(row.controls));
+        check(row.scrollWidth <= row.clientWidth, say(`nothing in the row runs past its box, controls included ("${row.what}")`), `scrollWidth ${row.scrollWidth} over clientWidth ${row.clientWidth}; controls past the row's right edge by ${JSON.stringify(row.controls.map((control) => `${control.text} ${control.past}`))}`);
+      }
+    }
+    await a.context.close();
+    await b.context.close();
+  });
+}
+
+// ---- --recount -------------------------------------------------------------------------------------------------------------
+
+const RECOUNT_RECORDS = 500;
+const RECOUNT_LIMIT_MS = 25;
+const RECOUNT_RECIPES = [['pineapple', 'pineapple-v1'], ['coconut', 'coconut-v1'], ['olive-oil-ice-cream', 'olive-oil-ice-cream-v1']];
+
+// Time from a click that saves to the bar's words moving, read in the page with its own clock (performance.now), so the
+// figure holds the store write, the recount and the draw and nothing of the walk's polling.
+async function timedRename(page, name) {
+  await page.evaluate(() => {
+    window.__recount = { t0: null, t1: null };
+    document.addEventListener('click', () => { window.__recount.t0 = performance.now(); }, { capture: true, once: true });
+    const words = document.querySelector('.shell .sc-status__words');
+    const observer = new MutationObserver(() => {
+      if (window.__recount.t0 !== null && window.__recount.t1 === null) window.__recount.t1 = performance.now();
+    });
+    observer.observe(document.querySelector('.shell .sc-status'), { childList: true, subtree: true, characterData: true });
+    window.__recountObserver = observer;
+    void words;
+  });
+  await page.getByRole('button', { name: 'Rename', exact: true }).click();
+  const field = page.getByLabel('Recipe name', { exact: true });
+  await field.click();
+  await field.fill(name);
+  await page.evaluate(() => {
+    window.__recount.t0 = null;
+    document.addEventListener('click', () => { window.__recount.t0 = performance.now(); }, { capture: true, once: true });
+  });
+  await page.locator('.notebook-recipe__form').getByRole('button', { name: 'Save', exact: true }).click();
+  const done = await poll(() => page.evaluate(() => window.__recount.t1 !== null ? window.__recount.t1 - window.__recount.t0 : null), (value) => value !== null, 15000, 20);
+  await page.evaluate(() => window.__recountObserver?.disconnect());
+  return done.ok ? done.value : null;
+}
+
+async function recountEngine(engine, launcher, launchOptions) {
+  await inEngine(engine, launcher, launchOptions, 'recount', async ({ tag, browser, base }) => {
+    const a = await openDevice(browser, 'A', { acceptDownloads: true });
+    await joinDevice(a.page, `${base}/notebook`);
+    await openRecipe(a.page, base, RECIPE, VERSION);
+    await waitBar(a.page, 'Up to date', 20000);
+    const holder = await holderPage(a.context, base);
+    const release = await holdSyncLock(holder);
+    const median = (values) => [...values].sort((x, y) => x - y)[Math.floor(values.length / 2)];
+    const baseline = [];
+    // Three different recipes, so each rename moves the waiting count (1, 2, 3) and the bar's words change each time.
+    for (const [i, [recipeId, versionId]] of RECOUNT_RECIPES.entries()) {
+      await openRecipe(a.page, base, recipeId, versionId);
+      baseline.push(await timedRename(a.page, `Recount base ${i}`));
+    }
+    check(baseline.every((value) => value !== null), tag('the waiting count moves after a store change with the seed alone'), JSON.stringify(baseline));
+    await release();
+    await waitBar(a.page, 'Up to date', 30000);
+
+    // 500 records by the app's own Import, sent to the central store, so each has a base to compare with.
+    const file = await exportFile(a.page, `walk-${engine}-recount.json`);
+    const content = JSON.parse(readFileSync(file, 'utf8'));
+    const model = content.batches.find((batch) => batch.id === BATCH_ID);
+    for (let i = 0; i < RECOUNT_RECORDS; i++) content.batches.push({ ...model, id: `walk-recount-${String(i).padStart(3, '0')}` });
+    const big = path.join(DOWNLOADS, `walk-${engine}-recount-big.json`);
+    writeFileSync(big, JSON.stringify(content));
+    await importFile(a.page, big);
+    await sleep(1500);
+    await a.page.reload({ waitUntil: 'load' });
+    await a.page.waitForSelector('.shell', { timeout: 20000 });
+    const stored = await poll(() => batchRows(a.page), (rows) => rows.length >= 12 + RECOUNT_RECORDS, 20000);
+    check(stored.ok, tag(`the import put ${RECOUNT_RECORDS} more batches on the device`), String(stored.value?.length));
+    const sent = await waitBar(a.page, 'Up to date', 180000);
+    check(sent.ok, tag('and they are sent, so each has a base to compare with'), JSON.stringify(await readBar(a.page)));
+    await openRecipe(a.page, base, RECIPE, VERSION);
+    const holder2 = await holderPage(a.context, base);
+    const release2 = await holdSyncLock(holder2);
+    const big500 = [];
+    for (const [i, [recipeId, versionId]] of RECOUNT_RECIPES.entries()) {
+      await openRecipe(a.page, base, recipeId, versionId);
+      big500.push(await timedRename(a.page, `Recount big ${i}`));
+    }
+    check(big500.every((value) => value !== null), tag('the waiting count moves after a store change with 500 more records'), JSON.stringify(big500));
+    await release2();
+    if (big500.some((value) => value === null) || baseline.some((value) => value === null)) return;
+    const raw = median(big500);
+    const seedMs = median(baseline);
+    const figure = Math.max(0, raw - seedMs);
+    console.log(`INFO recount-ms ${engine} ${figure.toFixed(1)} (store change to the bar's count at ${12 + 8 + 19 + RECOUNT_RECORDS} records: ${raw.toFixed(1)} ms median of ${big500.map((v) => v.toFixed(1)).join(', ')}; at the seed's 39: ${seedMs.toFixed(1)} ms median of ${baseline.map((v) => v.toFixed(1)).join(', ')}; the figure is the difference)`);
+    if (engine === 'webkit' && figure > RECOUNT_LIMIT_MS) console.log(`RECOUNT OVER ${RECOUNT_LIMIT_MS}: webkit ${figure.toFixed(1)} ms for ${RECOUNT_RECORDS} records`);
+    await a.context.close();
+  });
+}
+
+// ---- --serve-lan ---------------------------------------------------------------------------------------------------------------
+
+function lanAddress(interfaces = os.networkInterfaces()) {
+  for (const [name, entries] of Object.entries(interfaces)) {
+    for (const entry of entries ?? []) {
+      if (entry.internal || (entry.family !== 'IPv4' && entry.family !== 4)) continue;
+      const [x, y] = entry.address.split('.').map(Number);
+      const range = x === 10 ? '10/8' : x === 172 && y >= 16 && y <= 31 ? '172.16/12' : x === 192 && y === 168 ? '192.168/16' : null;
+      if (range) return { name, address: entry.address, range };
+    }
+  }
+  return null;
+}
+
+const portInUse = (port) =>
+  new Promise((resolve) => {
+    const socket = net.connect({ host: '127.0.0.1', port });
+    socket.setTimeout(2000, () => {
+      socket.destroy();
+      resolve(false);
+    });
+    socket.once('connect', () => {
+      socket.destroy();
+      resolve(true);
+    });
+    socket.once('error', () => resolve(false));
+  });
+
+// No walk: the build served through the dev entry on the Mac's private LAN address at one fixed port, for the iPad rows,
+// until a signal. It reaches only the local dev entry and writes nothing under app/.
+async function serveLan() {
+  const found = lanAddress();
+  if (!found) {
+    console.log('FAIL --serve-lan: no private IPv4 address (10/8, 172.16/12 or 192.168/16) on any non-internal interface; nothing is served');
+    process.exit(1);
+  }
+  if (await portInUse(LAN_PORT)) {
+    console.log(`FAIL --serve-lan: port ${LAN_PORT} already answers; stop what holds it (by its process id) and run this again`);
+    process.exit(1);
+  }
+  let entry;
+  try {
+    entry = await startEntry('lan', DIST, LAN_PORT, { ip: '0.0.0.0' });
+  } catch (error) {
+    console.log(`FAIL --serve-lan: ${error.message.split('\n')[0]}`);
+    process.exit(1);
+  }
+  console.log(`LAN http://${found.address}:${LAN_PORT}/`);
+  console.log(`NOTE interface ${found.name}, range ${found.range}; stops on SIGINT or SIGTERM`);
+  await new Promise((resolve) => {
+    process.once('SIGINT', resolve);
+    process.once('SIGTERM', resolve);
+  });
+  await stopEntry(entry);
+  console.log('LAN stopped');
+  process.exit(0);
+}
+
 // ---- run -------------------------------------------------------------------------------------------------------
 
 const MODE_RUNNERS = {
   default: defaultEngine,
+  '--offline': offlineEngine,
+  '--couldnt-check': couldntCheckEngine,
+  '--two-tabs': twoTabsEngine,
+  '--signin': signinEngine,
+  '--pens': pensEngine,
+  '--clash': clashEngine,
+  '--late': lateEngine,
+  '--set-aside': setAsideEngine,
+  '--import': importEngine,
+  '--print': printEngine,
+  '--narrow': narrowEngine,
+  '--recount': recountEngine,
 };
 
 const isScript = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isScript && MODE === '--serve-lan') await serveLan();
 if (isScript) {
   try {
     for (const [engine, launcher, options] of ENGINES) {

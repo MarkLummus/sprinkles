@@ -16,6 +16,7 @@ import { getState } from '../central/client.js';
 import { runFirstCopy } from '../central/firstCopy.js';
 import { FirstCopyContext } from './firstCopyContext.js';
 import { useShellUpdate } from './shellUpdate.js';
+import { useBelow724 } from './useBelowDesktop.js';
 import { dropSignin, withoutSignin, withSignin } from './signinAddress.js';
 import { StatePanel } from './library/StatePanel.jsx';
 import { Button } from './library/Button.jsx';
@@ -36,6 +37,8 @@ const SIGNED_OUT_BODY = 'Your sign-in ran out. Nothing was changed on this devic
 const TOO_OLD_TITLE = 'Update needed';
 const TOO_OLD_BODY = 'This device has an older Sprinkles. Update it, then your copy comes.';
 const TOO_OLD_BODY_NOT_YET = 'This device has an older Sprinkles. Update shows in the bar when it is ready, then your copy comes.';
+// Below 724 the bar has no Update, so the panel says where it shows (D-16, this-device-under-724.html).
+const TOO_OLD_BODY_NOT_YET_NARROW = 'This device has an older Sprinkles. Update shows here when it is ready, then your copy comes.';
 const POLICY_LINK = 'Privacy and network policy';
 
 // What the Shell's polite region says (the board's Notes: "Said aloud"). FirstCopyProvider derives the line
@@ -211,6 +214,7 @@ export function FirstCopyPanel() {
   const location = useLocation();
   const routerNavigate = useNavigate();
   const update = useShellUpdate();
+  const below724 = useBelow724();
   const search = dropSignin(location.search);
   const address = location.pathname + search + location.hash;
   const titleRef = useRef(null);
@@ -296,14 +300,16 @@ export function FirstCopyPanel() {
   }
   if (state === 'tooOld') {
     // Update is the bar's own, pressed through the Shell (K53): both read Updating together, a refusal is the
-    // page notice once. Before the new build has arrived there is no button and the title holds focus.
+    // page notice once. Before the new build has arrived there is no button and the title holds focus. Below 724
+    // the bar has no Update, so the panel's own stands from `offered` and the words say where it shows (D-16).
+    const offer = below724 ? update.offered : update.shown;
     return (
       <StatePanel
         titleRef={titleRef}
         title={TOO_OLD_TITLE}
-        body={update.shown ? TOO_OLD_BODY : TOO_OLD_BODY_NOT_YET}
+        body={offer ? TOO_OLD_BODY : below724 ? TOO_OLD_BODY_NOT_YET_NARROW : TOO_OLD_BODY_NOT_YET}
         actions={
-          update.shown ? (
+          offer ? (
             <Button busy={update.busy} onClick={update.press}>
               {update.busy ? 'Updating' : 'Update'}
             </Button>

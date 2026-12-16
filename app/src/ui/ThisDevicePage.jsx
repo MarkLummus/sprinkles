@@ -52,6 +52,9 @@ const DETAIL_WITH_BUILD_NARROW =
 const DETAIL_WITHOUT_BUILD_NARROW =
   'This device has an older Sprinkles. Update shows here when it is ready. You can still read.';
 const POLICY_LINK = 'Privacy and network policy';
+// What a Sign in again press says when a kept draft could not be written, so the page did not leave (K57). The
+// sentence of the Update press's refusal (UPDATE_REFUSED_STATUS in Shell.jsx) with "signing in" for "updating".
+export const SIGNIN_REFUSED_STATUS = 'This version is open in another tab. Save or cancel it there before signing in.';
 
 // The route of the record an entry names: the batch, else the version, else the recipe; none when this device
 // does not hold the record. Ids are stored text, so each is encoded as one path segment.
@@ -68,7 +71,7 @@ const rowId = (entry) => `${entry.source}:${entry.key}`;
 export function ThisDevicePage() {
   const titleRef = useRef(null);
   const leadRef = useRef(null);
-  const { behind, known, sync, run } = useDeviceState();
+  const { behind, known, sync, run, signIn } = useDeviceState();
   const update = useShellUpdate();
   const below724 = useBelow724();
   const [notice, announce] = usePageNotice();
@@ -124,16 +127,26 @@ export function ThisDevicePage() {
     repository.clearEntry(entry).catch(loadEntries);
   }
 
-  // Send now and Check now are one press. A second press while one is in hand does nothing.
-  async function press() {
+  // Send now and Check now are one press, run('send-now'), whatever the button reads. Sign in again is its own:
+  // the provider asks /api/state, then runs or leaves for the sign-in page. A second press while one is in hand
+  // does nothing. A press that ended in a run answers like any other (Result line, the Lead's focus); one that left
+  // the page, or was refused because a kept draft could not be written, says nothing of the kind.
+  async function press(signingIn) {
     if (pressingRef.current || !run) return;
     pressingRef.current = true;
     setResult(null);
+    let ran = true;
     try {
-      await run('send-now');
+      if (signingIn) {
+        const answer = await signIn();
+        if (answer === 'flush-failed') announce(SIGNIN_REFUSED_STATUS);
+        ran = answer === 'ran' || answer === 'offline';
+      } else {
+        await run('send-now');
+      }
     } finally {
       pressingRef.current = false;
-      setEnded((count) => count + 1);
+      if (ran) setEnded((count) => count + 1);
     }
   }
 
@@ -184,7 +197,7 @@ export function ThisDevicePage() {
         detail={words.detail}
         result={result}
         action={
-          <Button variant={words.variant} busy={words.busy} onClick={press}>
+          <Button variant={words.variant} busy={words.busy} onClick={() => press(sync.signedOut && !sync.offline)}>
             {words.label}
           </Button>
         }

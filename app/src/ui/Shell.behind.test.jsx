@@ -223,14 +223,16 @@ describe('the status item in the bar while the device is behind (STORE-04, D-08)
     expect(sent.every((request) => request.method === 'GET' && request.path === '/api/state')).toBe(true);
   });
 
-  it('at 723 wide neither the item nor the behind line stands; at 724 both do (review K55)', async () => {
+  // Plan 17-10 moved this test: at 723 nothing used to stand and nothing was said (review K55); the item now stands first
+  // in the header's tools and the line is said at every width, as sync-state-under-724.html draws it.
+  it('at 723 wide the item stands first in the header\'s tools and the behind line is said; at 724 the same (plan 17-10)', async () => {
     const repository = await joinedDevice();
-    const { transport, sent } = spyTransport();
+    const { transport } = spyTransport();
     const container = await mountShell({ repository, transport, initialWidth: 723 });
-    await settled(() => sent.length >= 1);
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
-    expect(item(container)).toBeNull();
-    expect(region(container).textContent).toBe('');
+    await settled(() => item(container));
+    expect(tools(container).firstElementChild).toBe(item(container));
+    expect(item(container).textContent).toBe('This device, Update needed');
+    expect(spansOf(container)).toEqual(['Update needed.']);
     await act(async () => current.root.unmount());
     current.container.remove();
     current = null;

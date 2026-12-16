@@ -221,16 +221,25 @@ const spansOf = (container) => [...region(container).querySelectorAll(':scope > 
 // What the eye reads in the item: the hidden lead name left out, the second phrase kept (the library hides it by CSS below 984).
 const words = (link) => [...link.childNodes].filter((node) => !node.classList?.contains('sc-status__name') && node.nodeName !== 'svg').map((node) => node.textContent).join('');
 
-// Watches the region for the spans added to it, as a screen reader hears them.
+// Watches the region for what a screen reader hears: a span added to it, or the words of a span that stands
+// changed. Text swapped in place is heard as an addition to a polite region, as a new span is.
 function watchRegion(container) {
-  const added = [];
-  const collect = (records) => added.push(...records.flatMap((record) => [...record.addedNodes]));
+  const heard = [];
+  const collect = (records) => {
+    for (const record of records) {
+      if (record.type === 'characterData') {
+        if (record.target.textContent !== '') heard.push(record.target.textContent);
+      } else {
+        for (const node of record.addedNodes) if (node.textContent !== '') heard.push(node.textContent);
+      }
+    }
+  };
   const observer = new MutationObserver(collect);
-  observer.observe(region(container), { childList: true, subtree: true });
+  observer.observe(region(container), { childList: true, subtree: true, characterData: true });
   return {
     heard() {
       collect(observer.takeRecords());
-      return added.filter((node) => node.nodeName === 'SPAN').map((node) => node.textContent);
+      return [...heard];
     },
     stop() {
       observer.disconnect();
@@ -307,5 +316,352 @@ describe('the Shell hands pages whether a build is offered (plan 17-11 reads it 
     });
     expect(seen.update.offered).toBe(true);
     expect(seen.update.shown).toBe(true);
+  });
+});
+
+// The nine lines of the bar, one per state barLine answers, put on the bar through a built engine state.
+describe('each of the nine lines renders with its state and phrases, as barLine orders them', () => {
+  const LINES = [
+    ['offline', { offline: true, waiting: 3 }, 'offline', 'Offline · 3 waiting'],
+    ['signedOut', { signedOut: true, waiting: 3 }, 'attention', 'Sign in again · 3 waiting'],
+    ['failed with changes waiting', { failed: true, waiting: 3 }, 'attention', "Couldn't send · 3 waiting"],
+    ['failed with nothing waiting', { failed: true, waiting: 0 }, 'attention', "Couldn't check"],
+    ['lookAt', { lookAt: 3, waiting: 12 }, 'attention', '3 things to look at · 12 waiting'],
+    ['sending', { sending: true, waiting: 3 }, 'sending', 'Sending'],
+    ['waiting', { waiting: 3 }, 'waiting', '3 changes waiting'],
+    ['up to date', {}, 'up-to-date', 'Up to date'],
+    ['behind', { behind: true, waiting: 1 }, 'attention', 'Update needed · 1 waiting'],
+  ];
+
+  for (const [label, over, state, text] of LINES) {
+    it(`${label}: "${text}", state ${state}, first in the tools, leading to /this-device`, async () => {
+      const container = await mountWithContext(contextValue({ sync: engineState(over) }));
+      expect(item(container).getAttribute('data-status')).toBe(state);
+      expect(item(container).textContent).toBe(`This device, ${text}`);
+      expect(item(container).getAttribute('href')).toBe('/this-device');
+      expect(tools(container).firstElementChild).toBe(item(container));
+    });
+  }
+
+  it('the second phrase rides in the name at every width, so the name stays whole', async () => {
+    const container = await mountWithContext(contextValue({ sync: engineState({ behind: true, waiting: 1 }) }));
+    expect(item(container).querySelector('.sc-status__second').textContent).toBe(' · 1 waiting');
+    expect(item(container).textContent).toBe('This device, Update needed · 1 waiting');
+  });
+
+  it('the count is given in full, never with a cap, and no phrase barLine does not answer ever stands (T-17-31 neighbour)', async () => {
+    const container = await mountWithContext(contextValue({ sync: engineState({ waiting: 1234 }) }));
+    expect(item(container).textContent).toBe('This device, 1234 changes waiting');
+    expect(item(container).textContent).not.toMatch(/99\+/);
+  });
+});
+
+describe("Couldn't check in the bar (sketch 021 decisions 15 and 17, couldnt-check.html)", () => {
+  it("failed with nothing waiting reads Couldn't check, attention, no second phrase, its name 'This device, Couldn't check', and the region says \"Couldn't check.\" once; a second run that fails says nothing more", async () => {
+    const container = await mountWithContext(contextValue({ sync: engineState({ failed: true }) }));
+    expect(item(container).getAttribute('data-status')).toBe('attention');
+    expect(item(container).querySelector('.sc-status__second')).toBeNull();
+    expect(item(container).textContent).toBe("This device, Couldn't check");
+    expect(spansOf(container)).toEqual(["Couldn't check."]);
+    const heardFrom = watchRegion(container);
+    // A run starts, runs past 500 ms, and fails again: the item and the region do not move.
+    await show(contextValue({ sync: engineState({ failed: true, running: true }) }));
+    await show(contextValue({ sync: engineState({ failed: true, running: true, sending: true }) }));
+    expect(words(item(container))).toBe("Couldn't check");
+    expect(item(container).getAttribute('data-status')).toBe('attention');
+    await show(contextValue({ sync: engineState({ failed: true, running: false }) }));
+    expect(heardFrom.heard()).toEqual([]);
+    expect(spansOf(container)).toEqual(["Couldn't check."]);
+    heardFrom.stop();
+  });
+
+  it('a device whose stored failed state is true renders no status item until the device state is known, then Couldn\'t check, and never Up to date on the way', async () => {
+    const repository = await joinedDevice();
+    await repository.recordSyncOutcome({ failed: true });
+    let answer;
+    const central = fakeCentral();
+    const hold = new Promise((resolve) => (answer = resolve));
+    const transport = async (path, init) => {
+      await hold;
+      return central(path, init);
+    };
+    const container = await mountWithProvider({ repository, transport });
+    const seenTexts = [];
+    const observer = new MutationObserver(() => seenTexts.push(tools(container).textContent));
+    observer.observe(tools(container), { childList: true, subtree: true, characterData: true });
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 30)));
+    expect(item(container)).toBeNull();
+    await act(async () => answer());
+    await settled(() => item(container));
+    expect(item(container).textContent).toBe("This device, Couldn't check");
+    expect(seenTexts.some((text) => text.includes('Up to date'))).toBe(false);
+    expect(spansOf(container)).toEqual(["Couldn't check."]);
+    observer.disconnect();
+  });
+
+  it("sending true while failed with nothing waiting still reads Couldn't check, not Sending; with 2 things to look at as well it reads Couldn't check with no second phrase", async () => {
+    const container = await mountWithContext(contextValue({ sync: engineState({ failed: true, sending: true, running: true }) }));
+    expect(words(item(container))).toBe("Couldn't check");
+    await show(contextValue({ sync: engineState({ failed: true, sending: true, running: true, lookAt: 2 }) }));
+    expect(item(container).textContent).toBe("This device, Couldn't check");
+    expect(item(container).querySelector('.sc-status__second')).toBeNull();
+  });
+
+  it("failed true with no connection reads Offline; online again with failed still true reads Couldn't check, and Up to date is never rendered between the two", async () => {
+    onlineSpy = vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
+    const container = await mountWithContext(contextValue({ sync: engineState({ failed: true }) }));
+    const texts = [];
+    const observer = new MutationObserver(() => texts.push(item(container)?.textContent));
+    observer.observe(tools(container), { childList: true, subtree: true, characterData: true });
+    expect(item(container).textContent).toBe('This device, Offline');
+    onlineSpy.mockReturnValue(true);
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+    });
+    expect(item(container).textContent).toBe("This device, Couldn't check");
+    expect(texts.filter(Boolean).some((text) => text.includes('Up to date'))).toBe(false);
+    expect(spansOf(container)).toEqual(["Couldn't check."]);
+    observer.disconnect();
+  });
+
+  it("Couldn't check and then a run that ends ok reads Up to date, and the region says 'Up to date.'", async () => {
+    const container = await mountWithContext(contextValue({ sync: engineState({ failed: true }) }));
+    expect(spansOf(container)).toEqual(["Couldn't check."]);
+    await show(contextValue({ sync: engineState({ failed: false, lastCheckedAt: 10 }) }));
+    expect(item(container).textContent).toBe('This device, Up to date');
+    expect(spansOf(container)).toEqual(['Up to date.']);
+  });
+
+  it("a Save while Couldn't check stands turns the item to Couldn't send with 1 waiting", async () => {
+    const container = await mountWithContext(contextValue({ sync: engineState({ failed: true }) }));
+    await show(contextValue({ sync: engineState({ failed: true, waiting: 1 }) }));
+    expect(words(item(container))).toBe("Couldn't send · 1 waiting");
+    expect(item(container).textContent).toBe("This device, Couldn't send · 1 waiting");
+    expect(spansOf(container)).toEqual(["Couldn't send · 1 waiting."]);
+  });
+});
+
+describe('Offline and Sign in again (SIGN-04, T-17-31, T-17-59)', () => {
+  it('offline with navigator.onLine false and no run reads Offline', async () => {
+    onlineSpy = vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
+    const container = await mountWithContext(contextValue({ sync: engineState() }));
+    expect(item(container).getAttribute('data-status')).toBe('offline');
+    expect(item(container).textContent).toBe('This device, Offline');
+  });
+
+  it('signedOut reads Sign in again and offline reads Offline: different words and different states', async () => {
+    const signedOut = await mountWithContext(contextValue({ sync: engineState({ signedOut: true }) }));
+    const signedOutWords = words(item(signedOut));
+    const signedOutState = item(signedOut).getAttribute('data-status');
+    await show(contextValue({ sync: engineState({ offline: true }) }));
+    expect(words(item(signedOut))).not.toBe(signedOutWords);
+    expect(item(signedOut).getAttribute('data-status')).not.toBe(signedOutState);
+    expect(signedOutWords).toBe('Sign in again');
+    expect(signedOutState).toBe('attention');
+    expect(words(item(signedOut))).toBe('Offline');
+  });
+
+  it("the window's offline event with no run turns the item to Offline, and online back turns it to its state again; the event starts no run (K55)", async () => {
+    const run = vi.fn(async () => {});
+    onlineSpy = vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(true);
+    const container = await mountWithContext({ ...contextValue({ sync: engineState({ waiting: 2 }) }), run });
+    expect(item(container).textContent).toBe('This device, 2 changes waiting');
+    onlineSpy.mockReturnValue(false);
+    await act(async () => {
+      window.dispatchEvent(new Event('offline'));
+    });
+    expect(item(container).textContent).toBe('This device, Offline · 2 waiting');
+    expect(spansOf(container)).toEqual(['Offline · 2 waiting.']);
+    onlineSpy.mockReturnValue(true);
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+    });
+    expect(item(container).textContent).toBe('This device, 2 changes waiting');
+    expect(run).not.toHaveBeenCalled();
+  });
+});
+
+describe('what is said aloud (spokenLine, K11, C46)', () => {
+  it("a save that goes straight through (waiting 1, a run, waiting 0) says '1 change waiting.' and then nothing", async () => {
+    const container = await mountWithContext(contextValue({ sync: engineState() }));
+    const heardFrom = watchRegion(container);
+    await show(contextValue({ sync: engineState({ waiting: 1 }) }));
+    await show(contextValue({ sync: engineState({ waiting: 1, running: true }) }));
+    await show(contextValue({ sync: engineState({ waiting: 0, running: true }) }));
+    await show(contextValue({ sync: engineState({ waiting: 0, running: false, lastSentAt: 5 }) }));
+    expect(item(container).textContent).toBe('This device, Up to date');
+    expect(heardFrom.heard()).toEqual(['1 change waiting.']);
+    expect(region(container).textContent).toBe('');
+    heardFrom.stop();
+  });
+
+  it("a waiting line through an offline run's end and then a sent run says 'Up to date.'", async () => {
+    const container = await mountWithContext(contextValue({ sync: engineState({ waiting: 1 }) }));
+    const heardFrom = watchRegion(container);
+    await show(contextValue({ sync: engineState({ waiting: 1, running: true }) }));
+    await show(contextValue({ sync: engineState({ waiting: 1, running: false, offline: true }) }));
+    await show(contextValue({ sync: engineState({ waiting: 1, running: true, offline: true }) }));
+    await show(contextValue({ sync: engineState({ waiting: 0, running: false, offline: false, lastSentAt: 7 }) }));
+    expect(heardFrom.heard()).toEqual(['Offline · 1 waiting.', 'Up to date.']);
+    expect(region(container).textContent).toBe('Up to date.');
+    heardFrom.stop();
+  });
+
+  it("a wait the maker could see (the waiting line stood through the end of a run that did not send it) is answered 'Up to date.' after the run that does", async () => {
+    const container = await mountWithContext(contextValue({ sync: engineState({ waiting: 2 }) }));
+    const heardFrom = watchRegion(container);
+    await show(contextValue({ sync: engineState({ waiting: 2, running: true }) }));
+    await show(contextValue({ sync: engineState({ waiting: 2, running: false }) }));
+    await show(contextValue({ sync: engineState({ waiting: 2, running: true }) }));
+    await show(contextValue({ sync: engineState({ waiting: 0, running: false, lastSentAt: 9 }) }));
+    expect(heardFrom.heard()).toEqual(['Up to date.']);
+    // And the flag is spent: a later save that goes straight through is not answered.
+    await show(contextValue({ sync: engineState({ waiting: 1, lastSentAt: 9 }) }));
+    await show(contextValue({ sync: engineState({ waiting: 0, running: false, lastSentAt: 11 }) }));
+    expect(heardFrom.heard()).toEqual(['Up to date.', '1 change waiting.']);
+    heardFrom.stop();
+  });
+
+  it('Sending is never said, and a null answer clears the region, so the same words said again later are heard again (C46)', async () => {
+    const container = await mountWithContext(contextValue({ sync: engineState({ waiting: 2 }) }));
+    const heardFrom = watchRegion(container);
+    await show(contextValue({ sync: engineState({ waiting: 2, running: true, sending: true }) }));
+    expect(words(item(container))).toBe('Sending');
+    expect(region(container).textContent).toBe('');
+    await show(contextValue({ sync: engineState({ waiting: 2, running: false }) }));
+    expect(heardFrom.heard()).toEqual(['2 changes waiting.']);
+    expect(region(container).textContent).toBe('2 changes waiting.');
+    heardFrom.stop();
+  });
+
+  it('with a build waiting the region reads the status line, then Update ready., in that order', async () => {
+    const container = await mountWithContext(contextValue({ sync: engineState({ waiting: 2 }) }));
+    await act(async () => {
+      fakeSW.calls[0].onNeedRefresh();
+    });
+    expect(spansOf(container)).toEqual(['2 changes waiting.', 'Update ready.']);
+  });
+});
+
+describe('below 724 the item stands in the header (sync-state-under-724.html, place A; K52, K53)', () => {
+  it("first in .shell__tools, with its second phrase rendered so its name is 'This device, Update needed · 1 waiting', and no Update, Search, Import or Export shows there", async () => {
+    const container = await mountWithContext(contextValue({ sync: engineState({ behind: true, waiting: 1 }) }), { initialWidth: 723 });
+    await act(async () => {
+      fakeSW.calls[0].onNeedRefresh();
+    });
+    expect(tools(container).firstElementChild).toBe(item(container));
+    expect(item(container).querySelector('.sc-status__second').textContent).toBe(' · 1 waiting');
+    expect(item(container).textContent).toBe('This device, Update needed · 1 waiting');
+    // Nothing else of the tools is in the header: no Update (the bar shows none below 724), Search, Import or Export;
+    // the hidden file input stays.
+    expect([...tools(container).querySelectorAll('a, button')].map((node) => node.textContent)).toEqual(['This device, Update needed · 1 waiting']);
+    expect(tools(container).querySelector('input.shell__file-input')).not.toBeNull();
+    expect(seen.update.offered).toBe(true);
+    expect(seen.update.shown).toBe(false);
+  });
+
+  it('every state stands at 723, 507 and 375 alike, and is said aloud there', async () => {
+    for (const initialWidth of [723, 507, 375]) {
+      // eslint-disable-next-line no-await-in-loop
+      const container = await mountWithContext(contextValue({ sync: engineState({ lookAt: 3, waiting: 12 }) }), { initialWidth });
+      expect(item(container).textContent).toBe('This device, 3 things to look at · 12 waiting');
+      expect(spansOf(container)).toEqual(['3 things to look at · 12 waiting.']);
+      // eslint-disable-next-line no-await-in-loop
+      await act(async () => current.root.unmount());
+      current.container.remove();
+      current = null;
+    }
+  });
+
+  it('the Tab order is Sprinkles, the status item, the page, then the tab row; This device is reached only by the item', async () => {
+    const container = await mountWithContext(contextValue({ sync: engineState({ waiting: 2 }) }), { initialWidth: 723 });
+    const stops = [...container.querySelectorAll('a[href], button')];
+    const at = (node) => stops.indexOf(node);
+    const sprinkles = container.querySelector('.shell__brand a');
+    const page = container.querySelector('.shell__main a[href="/this-device"]');
+    const tabRow = container.querySelector('.shell__tabs a');
+    expect(at(sprinkles)).toBeGreaterThanOrEqual(0);
+    expect(at(item(container))).toBe(at(sprinkles) + 1);
+    expect(at(page)).toBeGreaterThan(at(item(container)));
+    expect(at(tabRow)).toBeGreaterThan(at(page));
+    // The item is the one link to This device in the chrome: not in the tab row, not in More.
+    expect(container.querySelectorAll('.shell__tabs a[href="/this-device"]')).toHaveLength(0);
+    expect(container.querySelectorAll('header a[href="/this-device"]')).toHaveLength(1);
+  });
+
+  it('it is current on This device', async () => {
+    installMatchMedia(723);
+    box.repo = createRepository();
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    current = { container, root };
+    await act(async () => {
+      root.render(
+        <DeviceStateContext value={contextValue({ sync: engineState({ waiting: 2 }) })}>
+          <CatalogFixture>
+            <MemoryRouter initialEntries={['/this-device']}>
+              <Routes>
+                <Route element={<Shell />}>
+                  <Route path="/this-device" element={<p>This device page</p>} />
+                </Route>
+              </Routes>
+            </MemoryRouter>
+          </CatalogFixture>
+        </DeviceStateContext>,
+      );
+    });
+    expect(item(container).getAttribute('aria-current')).toBe('page');
+  });
+
+  it('at 724 the item stands in the bar with the same words, as at 723', async () => {
+    const at724 = await mountWithContext(contextValue({ sync: engineState({ waiting: 2 }) }), { initialWidth: 724 });
+    expect(item(at724).textContent).toBe('This device, 2 changes waiting');
+    expect(tools(at724).firstElementChild).toBe(item(at724));
+  });
+
+  it('with no provider there is no item below 724 either, and the Phase 16 rule stands: behind with no engine state shows from 724 up only', async () => {
+    const behindNoSync = { behind: true, waiting: 1, known: true, sync: null, run: null };
+    const narrow = await mountWithContext(behindNoSync, { initialWidth: 723 });
+    expect(item(narrow)).toBeNull();
+    expect(region(narrow).textContent).toBe('');
+    await show(behindNoSync);
+    await act(async () => current.root.unmount());
+    current.container.remove();
+    current = null;
+    const wide = await mountWithContext(behindNoSync, { initialWidth: 724 });
+    expect(item(wide).textContent).toBe('This device, Update needed · 1 waiting');
+    // With a count the words are barLine's: the second phrase is said too.
+    expect(spansOf(wide)).toEqual(['Update needed · 1 waiting.']);
+  });
+});
+
+describe('a joined device waits for the device state before it shows the item', () => {
+  it('known false: no item and nothing said, even with a state that would read Up to date', async () => {
+    const container = await mountWithContext(contextValue({ sync: engineState(), known: false }));
+    expect(item(container)).toBeNull();
+    expect(region(container).textContent).toBe('');
+    await show(contextValue({ sync: engineState({ waiting: 2 }), known: true }));
+    expect(item(container).textContent).toBe('This device, 2 changes waiting');
+  });
+});
+
+describe('a pull that landed (K48)', () => {
+  it('sync.applied.revision rising re-renders a routed page through the outlet context, with no notice', async () => {
+    const container = await mountWithContext(contextValue({ sync: engineState() }));
+    expect(seen.revisions).toEqual([0]);
+    const applied = { revision: 1, recipeIds: ['r1'], keptRecipeIds: [], heldRecipeIds: [] };
+    await show(contextValue({ sync: engineState({ applied }) }));
+    expect(seen.revisions).toEqual([0, 1]);
+    expect(container.querySelector('.page-status')?.textContent ?? '').toBe('');
+    await show(contextValue({ sync: engineState({ applied, lastCheckedAt: 3 }) }));
+    expect(seen.revisions).toEqual([0, 1]);
+    await show(contextValue({ sync: engineState({ applied: { ...applied, revision: 2 } }) }));
+    expect(seen.revisions).toEqual([0, 1, 2]);
+  });
+
+  it('a revision already standing at mount raises nothing', async () => {
+    await mountWithContext(contextValue({ sync: engineState({ applied: { revision: 4, recipeIds: [], keptRecipeIds: [], heldRecipeIds: [] } }) }));
+    expect(seen.revisions).toEqual([0]);
   });
 });

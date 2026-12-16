@@ -1181,6 +1181,15 @@ button.shell__place {
     scroll-padding-top: 0;
   }
 
+  /* Phase 17 (sketch 021 sync-state-under-724.html, place A; the board's one rule): the wordmark group takes the
+     height of a control, as the seat rule gives it from 724 up, so the header stands 68 tall (12 + 44 + 12) with
+     the status item or without it and nothing moves when the item arrives or its words change. It is 62 without
+     the rule. At 320 the longest phrases do not fit beside the wordmark and the item stands under it, as the
+     header wraps today: 112. */
+  .shell__lead {
+    min-height: var(--touch-min);
+  }
+
   .shell__tabs {
     display: flex;
     align-items: stretch;

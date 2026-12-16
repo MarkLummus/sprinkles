@@ -200,12 +200,25 @@ describe('the bottom tab row (D-16, 03.4-03 Task 3)', () => {
             selector.startsWith('.shell__tools') ||
             selector === '.shell__main' ||
             selector === '.shell__head' ||
+            // Plan 17-10 added .shell__lead: the board's one rule under 724 (sync-state-under-724.html, place A), the
+            // header's 68.
+            selector === '.shell__lead' ||
             selector === '.shell__import-errors' ||
             selector === 'html',
-          `expected "${selector}" to be the rail's hiding rule, the folded tools row, the Import error panel's phone place, the scrolling header, the root's scroll padding or a tab-row rule`,
+          `expected "${selector}" to be the rail's hiding rule, the folded tools row, the Import error panel's phone place, the scrolling header, the wordmark group's control height, the root's scroll padding or a tab-row rule`,
         ).toBe(true);
       }
     }
+  });
+
+  // Plan 17-10 (sketch 021 sync-state-under-724.html, place A): the header is 68 tall below 724 with the status item
+  // or without it, so the wordmark group takes the height of a control. jsdom has no layout, so the number is
+  // plan 17-15's; the rule is read here.
+  test('below 724 .shell__lead takes the touch minimum as its minimum height, so the header stands 68 with the status item or without it', () => {
+    const rule = rules.find((r) => r.selector === '.shell__lead' && r.media === PHONE_MEDIA);
+    expect(rule, 'expected a media-scoped .shell__lead rule').toBeTruthy();
+    expect(rule.declarations).toMatch(/min-height:\s*var\(--touch-min\)/);
+    expect(rule.declarations.match(/;/g)).toHaveLength(1);
   });
 
   test('three states: the tab row is hidden by default, the fly-out block hides the rail, the phone block hides the rail and shows the tab row fixed to the bottom edge', () => {

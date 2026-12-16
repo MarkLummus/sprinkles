@@ -353,7 +353,11 @@ export function Shell() {
   } else if (behind) {
     status = barLine({ behind: true, signedOut: false, failed: false, lookAt: 0, offline: false, sending: false, waiting });
   }
-  const showStatus = status !== null && !below724;
+  // A joined device's item stands at every width: from 724 up first in the bar's tools, below 724 first in the
+  // header's tools, where nothing else of the tools shows (sketch 021 sync-state-under-724.html, place A; the
+  // library hides the second phrase from the eye from 983.98 down and keeps it in the name). With no sync the
+  // Phase 16 rule holds: the item stands from 724 up only.
+  const showStatus = status !== null && (sync ? true : !below724);
   // The status line's spoken sentence (spokenLine, plan 17-02): said once per change of the item's words. A null
   // answer clears the region, so the same words said again later are heard again (C46). visibleWait is true
   // only when a run ended while a waiting line stood, so a save that went straight through is not answered
@@ -385,6 +389,15 @@ export function Shell() {
     if (lineState === 'up-to-date') visibleWaitRef.current = false;
     setStatusSpoken(said ?? '');
   }, [lineState, lineFirst, lineSecond, running]);
+  // A pull that wrote records raises the engine's applied revision. The Shell raises storeRevision, which every
+  // routed page reads through the Outlet context, so Home, the lists and the print sheet re-read with no notice and
+  // no reload (notices.html: nothing open, the list is current). The revision at mount is not a change.
+  const appliedRevision = sync?.applied?.revision ?? 0;
+  const appliedSeenRef = useRef(appliedRevision);
+  useEffect(() => {
+    if (appliedRevision > appliedSeenRef.current) setStoreRevision((revision) => revision + 1);
+    appliedSeenRef.current = appliedRevision;
+  }, [appliedRevision]);
   // The region's lines, in their fixed order; a line with no text is left out.
   const regionLines = [
     ['first', firstCopy.spoken ?? ''],

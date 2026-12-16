@@ -1,0 +1,220 @@
+// The sync state's words and their order (Phase 17, SYNC-05, SIGN-04, SYNC-04, SYNC-08, CLASH-02, CLASH-03): what
+// the Bar status item says (barLine), what the This device page's State block says (pageBlock), the Result line
+// after a press (resultLine), the To look at entries (entryWords) and what the polite region says aloud
+// (spokenLine). It is pure: no store, no DOM, no framework, so the Shell (plan 17-10) and the page (plan 17-11)
+// only render what these functions answer, and the table under Node proves every word. The words are sketch
+// 021's boards', character for character (five-states.html, this-device-page.html, notices.html, approved by
+// Mark 2026-12-13; D-05, D-16): an ASCII apostrophe in Couldn't, and a middle dot (U+00B7) with a space each
+// side between phrases.
+//
+// Counts are given in full, never capped or rounded; 1 reads change and thing, every other number changes and
+// things. Every function returns plain strings; the page renders them as text (T-17-05).
+//
+// A caller bug (a kind this module does not know) throws, as the domain constructors do.
+import { dayMonthWords } from './batch.js';
+
+// Sending is shown only for a run, a send or a check, that has lasted this long, so a save does not flicker the
+// bar (five-states.html's Notes). The run's timer is the engine's (plan 17-08).
+export const SENDING_DELAY_MS = 500;
+
+const noun = (n, one, many) => (n === 1 ? one : many);
+const changes = (n) => `${n} ${noun(n, 'change', 'changes')}`;
+const things = (n) => `${n} ${noun(n, 'thing', 'things')}`;
+
+/**
+ * clockTime(ms) -> 'HH:MM', 24-hour local time with the minutes as they stand (never rounded up).
+ */
+export function clockTime(ms) {
+  const at = new Date(ms);
+  const two = (n) => String(n).padStart(2, '0');
+  return `${two(at.getHours())}:${two(at.getMinutes())}`;
+}
+
+// The order the boards give, first true wins (decide-p17-bar-attention-or-offline, recommended A): the state
+// that needs the maker comes before Offline. With no connection Sign in again and Couldn't send cannot be
+// known, so offline hides both. Couldn't send is said only with something waiting: a run that failed with
+// nothing waiting (a stopped pull) falls through to the next phrase that holds.
+function whichState({ behind, signedOut, failed, lookAt, offline, sending, waiting }) {
+  if (signedOut && !offline) return 'signin';
+  if (behind) return 'behind';
+  if (failed && waiting > 0 && !offline) return 'failed';
+  if (lookAt > 0) return 'look';
+  if (offline) return 'offline';
+  if (sending) return 'sending';
+  if (waiting > 0) return 'waiting';
+  return 'up';
+}
+
+/**
+ * barLine({ behind, signedOut, failed, lookAt, offline, sending, waiting }) -> { state, first, second }
+ * `state` is one of the BarStatusItem's states, `first` its words, `second` the optional second phrase. The
+ * second phrase, 'N waiting', rides only after Sign in again, Update needed, Couldn't send, N things to look
+ * at and Offline, and only when something waits.
+ */
+export function barLine(input) {
+  const { lookAt, waiting } = input;
+  const second = waiting > 0 ? `${waiting} waiting` : null;
+  switch (whichState(input)) {
+    case 'signin':
+      return { state: 'attention', first: 'Sign in again', second };
+    case 'behind':
+      return { state: 'attention', first: 'Update needed', second };
+    case 'failed':
+      return { state: 'attention', first: "Couldn't send", second };
+    case 'look':
+      return { state: 'attention', first: `${things(lookAt)} to look at`, second };
+    case 'offline':
+      return { state: 'offline', first: 'Offline', second };
+    case 'sending':
+      return { state: 'sending', first: 'Sending', second: null };
+    case 'waiting':
+      return { state: 'waiting', first: `${changes(waiting)} waiting`, second: null };
+    default:
+      return { state: 'up-to-date', first: 'Up to date', second: null };
+  }
+}
+
+/**
+ * pageBlock({ signedOut, failed, lookAt, offline, sending, waiting, sendingCount, lastSentAt })
+ *   -> { mark, lead, detail, label, variant, busy }
+ * The This device page's State block (this-device-page.html's Notes table). `mark` is the StatusMark kind of
+ * the same phrase, `variant` the button's look by state (never read from waiting), `busy` true only while
+ * Sending. `sendingCount` is the changes the run is sending (plan 17-08's getState); with 0, a check, the block
+ * keeps the up line under Sending and never says 'Sending 0 changes.' (K91). Behind is the page's own block
+ * (plan 16-11) and is not handled here.
+ */
+export function pageBlock({ signedOut, failed, lookAt, offline, sending, waiting, sendingCount, lastSentAt }) {
+  const upLine = lastSentAt == null ? 'Nothing to send.' : `Last sent ${clockTime(lastSentAt)}.`;
+  const state = whichState({ behind: false, signedOut, failed, lookAt, offline, sending, waiting });
+  switch (state) {
+    case 'signin':
+      return {
+        mark: 'attention',
+        lead: 'Sign in again',
+        detail: 'Your sign-in ran out. Your changes are safe on this device and send once you sign in.',
+        label: 'Sign in again',
+        variant: 'filled',
+        busy: false,
+      };
+    case 'failed':
+      return {
+        mark: 'attention',
+        lead: `Couldn't send ${changes(waiting)}`,
+        detail: 'Sprinkles will try again. Your changes are safe on this device.',
+        label: 'Send now',
+        variant: 'filled',
+        busy: false,
+      };
+    case 'look':
+      return {
+        mark: 'attention',
+        lead: `${things(lookAt)} to look at`,
+        detail: 'Nothing is lost. Each is listed below.',
+        label: 'Send now',
+        variant: 'outline',
+        busy: false,
+      };
+    case 'offline':
+      return {
+        mark: 'offline',
+        lead: 'Offline',
+        detail: 'Changes are kept on this device and send when the connection returns.',
+        label: 'Send now',
+        variant: 'outline',
+        busy: false,
+      };
+    case 'sending':
+      return {
+        mark: 'sending',
+        lead: 'Sending',
+        detail: sendingCount > 0 ? `Sending ${changes(sendingCount)}.` : upLine,
+        label: 'Sending',
+        variant: 'outline',
+        busy: true,
+      };
+    case 'waiting':
+      return {
+        mark: 'waiting',
+        lead: `${changes(waiting)} waiting`,
+        detail: 'Saved on this device, not yet sent.',
+        label: 'Send now',
+        variant: 'filled',
+        busy: false,
+      };
+    default:
+      return { mark: 'up-to-date', lead: 'Up to date', detail: upLine, label: 'Send now', variant: 'outline', busy: false };
+  }
+}
+
+/**
+ * resultLine({ kind, count, at }) -> the line that answers a press of Send now: kind 'sent' with count,
+ * 'nothing' with the time of the check, or 'offline'.
+ */
+export function resultLine({ kind, count, at }) {
+  if (kind === 'sent') return `Sent ${changes(count)}.`;
+  if (kind === 'nothing') return `Nothing to send. Checked ${clockTime(at)}.`;
+  if (kind === 'offline') return 'No connection. Changes stay on this device.';
+  throw new Error(`resultLine: unknown kind "${kind}"; use sent, nothing or offline`);
+}
+
+const OPEN = { recipes: 'Open recipe', versions: 'Open version', batches: 'Open batch' };
+
+/**
+ * entryWords({ kind, tbl, lock, recipeName, versionLabel, ordinal, churnDate }) -> { what, happened, open }
+ * One To look at entry. `kind` is clash, late, unsent or setAside; `tbl` the record's table (recipes, versions
+ * or batches); `lock` batch or child for a late edit. `ordinal` is the version's number among its recipe's
+ * versions as versionIdentity counts it (plan 17-06's lookAtEntries supplies it), or null when the recipe is not
+ * on this device, and the version's own label then stands in both places (K13). A record whose recipe is not on
+ * this device is named without the recipe. `open` is the link's words, null for a set-aside record (it is not
+ * on this device).
+ */
+export function entryWords({ kind, tbl, lock, recipeName, versionLabel, ordinal, churnDate }) {
+  const versionName = ordinal ? `Version ${ordinal}` : versionLabel;
+  let what;
+  if (tbl === 'batches') {
+    const day = `Batch ${dayMonthWords(churnDate)}`;
+    what = recipeName ? `${day}, ${recipeName}` : day;
+  } else if (tbl === 'versions') {
+    what = recipeName && ordinal ? `${recipeName}, version ${ordinal}` : versionLabel;
+  } else {
+    what = recipeName;
+  }
+
+  let happened;
+  if (kind === 'clash') {
+    happened = 'Changed on two devices. The last change was kept; the other is saved as a copy.';
+  } else if (kind === 'late') {
+    const holds = lock === 'child' ? 'has a next version' : 'has a batch';
+    happened = `Edit arrived late. ${versionName} ${holds}, so it stays as it was. The edit is saved as a copy.`;
+  } else if (kind === 'unsent') {
+    happened = 'Could not be sent. Everything else went. It is still on this device.';
+  } else if (kind === 'setAside') {
+    happened = 'Came from another device but could not be added here. Everything else came.';
+  } else {
+    throw new Error(`entryWords: unknown kind "${kind}"; use clash, late, unsent or setAside`);
+  }
+
+  return { what, happened, open: kind === 'setAside' ? null : (OPEN[tbl] ?? null) };
+}
+
+const spoken = (line) => (line.second ? `${line.first} · ${line.second}.` : `${line.first}.`);
+
+/**
+ * spokenLine(previous, next, { visibleWait }) -> the polite line, or null. `previous` and `next` are barLine
+ * answers (previous null on the first render). The bar's words and a full stop, once per change of words;
+ * never for Sending; 'Up to date.' only after Offline, a line that needs attention or a wait the maker could
+ * see (visibleWait, which plan 17-10 computes: a waiting line that stood through the end of a run that did not
+ * send it), so an ordinary save that went straight through is not answered 'Up to date.' (five-states.html,
+ * 'Not said'). A first render never says Up to date.
+ */
+export function spokenLine(previous, next, { visibleWait }) {
+  if (next.state === 'sending') return null;
+  const words = spoken(next);
+  if (previous && words === spoken(previous)) return null;
+  if (next.state === 'up-to-date') {
+    if (!previous) return null;
+    const mattered = previous.state === 'offline' || previous.state === 'attention' || visibleWait;
+    return mattered ? words : null;
+  }
+  return words;
+}

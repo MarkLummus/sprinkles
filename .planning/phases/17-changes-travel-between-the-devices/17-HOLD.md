@@ -1,0 +1,78 @@
+# Phase 17: execution on hold (2026-12-16)
+
+**Hold lifted the same day.** Wave 1 was merged at `631aea09` (build passes; 199 test files, 6623 tests, all
+passing) and the route under "Decided by Mark after the clear" is in force. The sections below "Where the run
+stands" describe the state before that merge and are kept as the record.
+
+Mark paused `/gsd-execute-phase 17` after wave 1 to have Astra 6.3 review the plans as revised in rounds 4
+and 5, then asked for a stop so he could clear and restart. Nothing below is decided; the next step is his.
+
+## Where the run stands
+
+- `main` is at `185b1558` (plans after rounds 4 and 5), pushed. No phase 17 code is on `main`.
+- Wave 1 (17-01, 17-02, 17-03, 17-04, 17-17) is built, each plan in its own worktree, SUMMARY committed
+  there. **Not merged.** Each executor's own full-suite run passed; no post-merge build or test run exists.
+- Waves 2 to 11 (17-05 to 17-16) have not started.
+- `STATE.md` and `state.json` are modified and uncommitted (`state.begin-phase` ran). This file, the Astra
+  review and Bishop's verdict are uncommitted too, on purpose: a commit moves `main` off the worktrees' base.
+
+| Plan | Worktree branch | Head |
+|---|---|---|
+| 17-01 | worktree-agent-a54d9e9cd77fa862a | d4d8618f |
+| 17-02 | worktree-agent-a8319612d94e2912f | 7835d518 |
+| 17-03 | worktree-agent-ad8b8bea3161ee9cb | 30e60903 |
+| 17-04 | worktree-agent-a30da09b9c41ba248 | 35ece6f8 |
+| 17-17 | worktree-agent-a62d12ac0a6c77d23 | 6c83f979 |
+
+Worktrees are under `.claude/worktrees/agent-<id>`. The wave manifest that `worktree.cleanup-wave` needs,
+with all five entries recorded, is `.gsd-returns/wave1-run/wave1-manifest.json` (ignored by git), beside the
+plan index, the executor brief and the record script used for the dispatches. Baseline before wave 1: 194
+test files, 6434 tests, all passing.
+
+To merge wave 1 later: `gsd-tools query worktree.cleanup-wave --manifest <that manifest>` from the main
+checkout, then the build and full suite, then the tracking update for the five plans, then push.
+
+## The Astra review
+
+- Review: `.review-diagnostics/20261216T113600Z-astra-after-round-5/gsd-review-opencode-astra.md`
+  (22 HIGH, 31 MEDIUM, 7 LOW by its own rating; "Revise before execution").
+- Bishop's verdict, same folder, `verdict-astra.md`: 48 rows after merging repeats; 23 confirmed, 25 partial,
+  0 refuted; by the rubric 3 HIGH, 22 MEDIUM, 23 LOW. Astra's own probes were not re-run. Nothing is a
+  device reading.
+
+Confirmed HIGH (all narrow sequences or races; the rubric has no likelihood term):
+
+1. A2, plans 17-01 and 17-08 (17-06 carries the rule): after a lost reply the device adopts only an exact
+   echo of what it sent. A revert, then another device's write or a merged answer, is overwritten with no
+   copy and no word. 17-01 is built.
+2. A8, plan 17-05: a D-11 restore's read-back checks only the version's rev and seq, so it can land over a
+   version another request locked in between (breaks D-17). Nothing is lost.
+3. A25, plan 17-09 (with 17-06): the pen guard reads `navigator.locks.query()` once; a pen opened between
+   that and the page's write is not guarded, and a batch amend then writes its old parts back.
+
+MEDIUM rows that touch built wave 1 plans: A1 (17-01, restore does not check the body's own id), A5 (17-03,
+`kept_at` stored but never returned, 17-06 sorts by it), A7 (17-04, walk controls: the executor already
+filled the Version name), A47 (17-17, test file: the executor already moved it).
+
+Astra's closing question for Mark: may a sync run report success when the device cannot establish that its
+copy is current? Related plan rows: `decide-sync-unreadable-pull-item`, `decide-sync-failed-nothing-waiting`.
+
+## Decided by Mark after the clear (2026-12-16)
+
+- Astra's closing question: **no.** A sync run that cannot establish that the device's copy is current never
+  reports success, so the bar and This device never read "Up to date" after a failed check. This overturns the
+  as-built fall-through in 17-02 (lines 22, 74, 117) and 17-08 line 100, and answers
+  `decide-sync-failed-nothing-waiting` ahead of 17-14 and 17-16. `decide-sync-unreadable-pull-item` stays open,
+  narrowed to whether the device may step past the bad item.
+- Route approved: (1) merge wave 1 as built; (2) Sid draws the failed-check state ("Couldn't check" proposed)
+  for Mark's look; (3) after his approval, one targeted plan revision (17-02 follow-up, 17-08, 17-10, 17-11,
+  17-14, 17-16) with one Bishop recheck; (4) waves 2 and 3 run meanwhile, A8 as an executor note on 17-05 and
+  A5 on 17-06. A25 goes as a note on 17-09; A2 needs a follow-up to the built 17-01 rule before wave 4.
+- Paths in this file under `.gsd-returns/` and `.review-diagnostics/` are relative to this phase folder; both
+  are ignored by git.
+
+## Standing agreements from this session
+
+- No more planner/Bishop revision rounds on these plans without Mark's say (five rounds was a failure mode).
+- Round 5's open MEDIUM is carried as an executor note at the end of `17-06-PLAN.md`.
+- `todo-p17-plans-round-4` on Mark's List is closed.

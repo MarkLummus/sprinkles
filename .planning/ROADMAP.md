@@ -351,14 +351,14 @@ Plans:
   4. The central store decides the order, never a device's clock, and two devices saving the same content is not a clash; when two devices change different parts of one batch offline both changes land, and when they change the same part the save that reaches the store last wins, the other copy is kept and the app tells the maker, with no new screen; a version that has a batch or a child stays unchanged on every device, and a late edit to it is kept as a copy, not applied over it
   5. Export works from the device's own copy at any time; imported records are sent on as changes, and an import never deletes anything
 
-**Plans:** 0/17 plans complete in 11 waves (revised 2026-12-15 against the cross-AI review, 17-REVIEWS.md; 17-17 added for the has-child guard)
+**Plans:** 5/17 plans executed in 11 waves (revised 2026-12-15 against the cross-AI review, 17-REVIEWS.md; 17-17 added for the has-child guard)
 Plans:
 **Wave 1**
-- [ ] 17-01-PLAN.md — the merge rule as pure functions: canonical moved out, decideChange (every row of the decision table, D-01, D-02, D-09, D-11, D-17), sendOrder, decidePulled
-- [ ] 17-02-PLAN.md — the sync state's words: barLine in the board's order, the State block, the Result lines, the To look at entries, what is said aloud
-- [ ] 17-03-PLAN.md — migration 0002 (op log, kept copies), GET /api/changes in one cursor space, methods per route, the one-batch preamble, the old-shape D1 trial
-- [ ] 17-04-PLAN.md — device database version 12 (kept, syncNotes), tried in fake-indexeddb and through the old build's Update in WebKit and Chrome
-- [ ] 17-17-PLAN.md — no Save over on a version with a next version: the store refuses it with has-child, the page offers Next version only
+- [x] 17-01-PLAN.md — the merge rule as pure functions: canonical moved out, decideChange (every row of the decision table, D-01, D-02, D-09, D-11, D-17), sendOrder, decidePulled
+- [x] 17-02-PLAN.md — the sync state's words: barLine in the board's order, the State block, the Result lines, the To look at entries, what is said aloud
+- [x] 17-03-PLAN.md — migration 0002 (op log, kept copies), GET /api/changes in one cursor space, methods per route, the one-batch preamble, the old-shape D1 trial
+- [x] 17-04-PLAN.md — device database version 12 (kept, syncNotes), tried in fake-indexeddb and through the old build's Update in WebKit and Chrome
+- [x] 17-17-PLAN.md — no Save over on a version with a next version: the store refuses it with has-child, the page offers Next version only
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 17-05-PLAN.md — POST /api/changes: the Worker's copy of the rule, the op log, kept copies, D-11 and D-17 restores, clears, the race retry, the CPU harness
@@ -424,7 +424,7 @@ Phases execute in numeric order: 13 → 14 → 15 → 16 → 17 → 18. Phase 14
 | 14. The hosted address behind the login | v2.1 | 8/8 | Complete    | 2026-12-03 |
 | 15. Sprinkles opens with no connection | v2.1 | 13/13 | Complete    | 2026-12-07 |
 | 16. The central store and each device's first copy | v2.1 | 20/20 | Complete    | 2026-12-13 |
-| 17. Changes travel between the devices | v2.1 | 0/16 | Not started | - |
+| 17. Changes travel between the devices | v2.1 | 5/17 | In Progress | - |
 | 18. Leaving a device, and the proof on Mark's devices | v2.1 | 0/TBD | Not started | - |
 
 ## Later

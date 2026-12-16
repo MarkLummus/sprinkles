@@ -82,8 +82,8 @@ copy is current? Related plan rows: `decide-sync-unreadable-pull-item`, `decide-
 
 ## Resume here (updated 2026-12-16, after Mark's two answers, the narrow second pass and Bishop's recheck)
 
-State: waves 1 to 5 are built (12 of 19 plans; 17-09 merged at 22ae4420, build passes, 209 test files and 7017
-tests passing). Nothing is deployed.
+State: waves 1 to 5 and 17-10 of wave 6 are built (13 of 19 plans; 17-10 merged at 7bbded2b, build passes, 210
+test files and 7057 tests passing). Nothing is deployed.
 
 In 17-08 Hicks changed a built 17-06 rule in `applySent` (commit ee14762e, three lines: a late answer at the base
 rev is no longer taken for the same answer met twice while the stored record is still the sent body). Bishop
@@ -134,8 +134,8 @@ recheck. No further round.
 Next steps, in order:
 
 1. Done: 17-18 is built and merged.
-2. Done: 17-19, wave 4 (17-08) and wave 5 (17-09) are built and merged. Next: wave 6 (17-10 and 17-12) and on to
-   wave 11. 17-16 is not autonomous.
+2. Done: 17-19, wave 4 (17-08) and wave 5 (17-09) are built and merged. 17-10 is built too. Next: 17-12 (the
+   rest of wave 6, run after 17-10 so two full test runs never overlap) and on to wave 11. 17-16 is not autonomous.
 3. The deploy is held: it applies migration 0002 to the central store and moves devices to database version 12.
    Ask Mark before running it.
 

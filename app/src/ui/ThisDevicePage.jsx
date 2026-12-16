@@ -1,61 +1,255 @@
-// /this-device (Phase 16, STORE-04, D-08): the page the bar's status item leads to, as sketch 021's
-// update-needed.html draws it (R4_Behind, decision 44's Reading layout with no date line). Part B of the
-// round draws the other states; Phase 16 builds only this one. A page new in v2.1, so every heading,
-// block and button is a library piece (COMP-01).
+// /this-device (Phase 16, STORE-04, D-08; Phase 17, SYNC-05): the page the bar's status item leads to, as sketch
+// 021's R4_Page draws it (this-device-page.html, couldnt-check.html). A Reading layout with no date line: the
+// Page title, then the State block. A page new in v2.1, so every heading, block and button is a library piece
+// (COMP-01).
 //
-// While the device is behind, the Page title is followed by a State block: the attention mark, the lead
-// "Update needed", one line of detail, and Update when a new build is waiting. The detail differs by that
-// one fact. Update is the Shell's one Update (useShellUpdate, review K53), so it reads Updating together
-// with the bar's and a refusal is said once, in the page notice. On a device that is not behind the page
-// shows the State block of sketch 021 decision 9 in its two cases, with no button: the tick, "Up to date"
-// and "Nothing to send." when nothing waits, or the ring, "N changes waiting" and "Saved on this device,
-// not yet sent." when changes were saved since the copy. Send now, the Result line, "Last sent", Sign in
-// and the policy link wait for Phase 17, which replaces the block with R4_Page. That block stands only once
-// the device state is known (the open-time check has answered and the count is read); before that, and in
+// While the device is behind, the State block is Phase 16's: the attention mark, the lead "Update needed", one
+// line of detail, and Update when a new build is waiting. Update is the Shell's one Update (useShellUpdate,
+// review K53), so it reads Updating together with the bar's and a refusal is said once, in the page notice.
+//
+// On a joined device that is not behind the block is what pageBlock (src/domain/syncState.js) answers for the
+// state the bar shows, and its button is the one the board draws for that state: Send now in every state but
+// Couldn't check, where it reads Check now, filled (sketch 021 decisions 15 to 17). The page writes none of
+// these words itself. The button is the same press whatever it reads: run('send-now'). While the run lasts past
+// SENDING_DELAY_MS the block reads Sending. When the run ends the Result line answers (resultLine of the
+// engine's lastResult, none for a run that did not go through), the State block's Lead takes focus and the
+// page's own notice says the Result line's words once, as the board's Notes say (K59). That block stands only
+// once the device state is known (the open-time check has answered and the counts are read); before that, and in
 // a build without the central store, the page shows the Page title only. The title takes focus on arrival
 // (sketch 018 decision 30).
-import { useEffect, useRef } from 'react';
+//
+// Under the block, To look at lists what sync set aside for the maker, one entry per lookAtEntries row as
+// the store answers them (newest first): entryWords' two lines, Open to the record that won (none for a record
+// that is not on this device) and Clear, which puts the entry away and deletes nothing (D-05, D-07, D-08). A
+// Clear moves focus to the next row's first link, the previous row's when the row was the last of several, and
+// to the State block's Lead when the last entry goes and the section with it (the library's rule,
+// ComponentsPieces.jsx). The foot is the link to the policy page. The board's Sign-in section with Sign out is
+// not built: Sign out is Phase 18's. Below 724 a device that is behind says where Update shows and offers the
+// page's own Update once a build waits (D-16, this-device-under-724.html).
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { repository } from '../store/repository.js';
 import { ReadingLayout } from './library/ReadingLayout.jsx';
 import { StateBlock } from './library/StateBlock.jsx';
 import { Button } from './library/Button.jsx';
+import { Body } from './library/Body.jsx';
+import { Section } from './library/Heading.jsx';
+import { EntryList, EntryRow } from './library/EntryRow.jsx';
+import { TextLink } from './library/TextLink.jsx';
+import { PageNotice, usePageNotice } from './PageNotice.jsx';
 import { useDeviceState } from './deviceStateContext.js';
 import { useShellUpdate } from './shellUpdate.js';
+import { useBelow724 } from './useBelowDesktop.js';
+import { entryWords, pageBlock, resultLine } from '../domain/syncState.js';
 
 // The board's words, character for character.
 const DETAIL_WITH_BUILD =
   'This device has an older Sprinkles. Changes are saved here and send after you update. You can still read and export.';
 const DETAIL_WITHOUT_BUILD =
   'This device has an older Sprinkles. Update shows in the bar when it is ready. You can still read and export.';
-const NOTHING_WAITING = 'Nothing to send.';
-const SAVED_NOT_SENT = 'Saved on this device, not yet sent.';
+// Below 724 the bar has no Update and there is no Export (D-16, Mark's pick of 2026-12-15).
+const DETAIL_WITH_BUILD_NARROW =
+  'This device has an older Sprinkles. Changes are saved here and send after you update. You can still read.';
+const DETAIL_WITHOUT_BUILD_NARROW =
+  'This device has an older Sprinkles. Update shows here when it is ready. You can still read.';
+const POLICY_LINK = 'Privacy and network policy';
+// What a Sign in again press says when a kept draft could not be written, so the page did not leave (K57). The
+// sentence of the Update press's refusal (UPDATE_REFUSED_STATUS in Shell.jsx) with "signing in" for "updating".
+export const SIGNIN_REFUSED_STATUS = 'This version is open in another tab. Save or cancel it there before signing in.';
+
+// The route of the record an entry names: the batch, else the version, else the recipe; none when this device
+// does not hold the record. Ids are stored text, so each is encoded as one path segment.
+function openPath(route) {
+  if (!route?.recipeId) return null;
+  const base = `/notebook/${encodeURIComponent(route.recipeId)}`;
+  if (!route.versionId) return base;
+  const version = `${base}/${encodeURIComponent(route.versionId)}`;
+  return route.batchId ? `${version}/batch/${encodeURIComponent(route.batchId)}` : version;
+}
+
+const rowId = (entry) => `${entry.source}:${entry.key}`;
 
 export function ThisDevicePage() {
   const titleRef = useRef(null);
-  const { behind, waiting, known } = useDeviceState();
+  const leadRef = useRef(null);
+  const { behind, known, sync, run, signIn } = useDeviceState();
   const update = useShellUpdate();
+  const below724 = useBelow724();
+  const [notice, announce] = usePageNotice();
+  const [result, setResult] = useState(null);
+  const [ended, setEnded] = useState(0);
+  const pressingRef = useRef(false);
+  const [entries, setEntries] = useState([]);
+  const rowFocusRef = useRef({});
+  const nextFocusRef = useRef(null);
+  const syncShown = !behind && known && Boolean(sync);
+
   useEffect(() => {
     titleRef.current?.focus();
   }, []);
+
+  // A press's run has ended. This render holds the engine's snapshot as the run left it, so lastResult is the
+  // press's own answer (null for a run that did not go through: the State block says the state, DS28).
+  useEffect(() => {
+    if (ended === 0) return;
+    const line = sync?.lastResult ? resultLine(sync.lastResult) : null;
+    setResult(line);
+    if (line) announce(line);
+    leadRef.current?.focus();
+    // Once per end; the snapshot read is this render's.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ended]);
+
+  // The To look at entries, read again on every change to the store (a pull, a send, a Save, a Clear in another
+  // tab), only while the sync block stands.
+  const loadEntries = useCallback(() => {
+    repository.lookAtEntries().then(setEntries, () => {});
+  }, []);
+  useEffect(() => {
+    if (!syncShown) return undefined;
+    loadEntries();
+    return repository.subscribeStoreChange(loadEntries);
+  }, [syncShown, loadEntries]);
+
+  // After a Clear: focus goes where the Clear decided, once the list has been redrawn.
+  useEffect(() => {
+    const target = nextFocusRef.current;
+    if (target === null) return;
+    nextFocusRef.current = null;
+    (target === 'lead' ? leadRef.current : rowFocusRef.current[target])?.focus();
+  }, [entries]);
+
+  // Clear puts an entry away and deletes nothing; the entry leaves the list at once.
+  function clear(entry) {
+    const at = entries.findIndex((candidate) => rowId(candidate) === rowId(entry));
+    const after = entries[at + 1] ?? entries[at - 1];
+    nextFocusRef.current = after ? rowId(after) : 'lead';
+    setEntries(entries.filter((candidate) => rowId(candidate) !== rowId(entry)));
+    repository.clearEntry(entry).catch(loadEntries);
+  }
+
+  // Send now and Check now are one press, run('send-now'), whatever the button reads. Sign in again is its own:
+  // the provider asks /api/state, then runs or leaves for the sign-in page. A second press while one is in hand
+  // does nothing. A press that ended in a run answers like any other (Result line, the Lead's focus); one that left
+  // the page, or was refused because a kept draft could not be written, says nothing of the kind.
+  async function press(signingIn) {
+    if (pressingRef.current || !run) return;
+    pressingRef.current = true;
+    setResult(null);
+    let ran = true;
+    try {
+      if (signingIn) {
+        const answer = await signIn();
+        if (answer === 'flush-failed') announce(SIGNIN_REFUSED_STATUS);
+        ran = answer === 'ran' || answer === 'offline';
+      } else {
+        await run('send-now');
+      }
+    } finally {
+      pressingRef.current = false;
+      if (ran) setEnded((count) => count + 1);
+    }
+  }
+
+  let block = null;
+  if (behind) {
+    // From 724 up the bar's Update is the offer; below it the bar has none, so the page's own stands once a build waits.
+    const offer = below724 ? update.offered : update.shown;
+    const words = below724
+      ? offer
+        ? DETAIL_WITH_BUILD_NARROW
+        : DETAIL_WITHOUT_BUILD_NARROW
+      : offer
+        ? DETAIL_WITH_BUILD
+        : DETAIL_WITHOUT_BUILD;
+    block = (
+      <StateBlock
+        mark="attention"
+        lead="Update needed"
+        leadRef={leadRef}
+        detail={words}
+        action={
+          offer ? (
+            <Button busy={update.busy} onClick={update.press}>
+              {update.busy ? 'Updating' : 'Update'}
+            </Button>
+          ) : undefined
+        }
+      />
+    );
+  } else if (known && sync) {
+    const words = pageBlock({
+      signedOut: sync.signedOut,
+      failed: sync.failed,
+      lookAt: sync.lookAt,
+      offline: sync.offline,
+      sending: sync.sending,
+      waiting: sync.waiting,
+      sendingCount: sync.sendingCount,
+      lastSentAt: sync.lastSentAt,
+      lastCheckedAt: sync.lastCheckedAt,
+      now: Date.now(),
+    });
+    block = (
+      <StateBlock
+        mark={words.mark}
+        lead={words.lead}
+        leadRef={leadRef}
+        detail={words.detail}
+        result={result}
+        action={
+          <Button variant={words.variant} busy={words.busy} onClick={() => press(sync.signedOut && !sync.offline)}>
+            {words.label}
+          </Button>
+        }
+      />
+    );
+  }
+
   return (
-    <ReadingLayout title="This device" titleRef={titleRef}>
-      {behind ? (
-        <StateBlock
-          mark="attention"
-          lead="Update needed"
-          detail={update.shown ? DETAIL_WITH_BUILD : DETAIL_WITHOUT_BUILD}
-          action={
-            update.shown ? (
-              <Button busy={update.busy} onClick={update.press}>
-                {update.busy ? 'Updating' : 'Update'}
-              </Button>
-            ) : undefined
-          }
-        />
-      ) : known && waiting === 0 ? (
-        <StateBlock mark="up-to-date" lead="Up to date" detail={NOTHING_WAITING} />
-      ) : known ? (
-        <StateBlock mark="waiting" lead={`${waiting} ${waiting === 1 ? 'change' : 'changes'} waiting`} detail={SAVED_NOT_SENT} />
-      ) : null}
-    </ReadingLayout>
+    <>
+      <PageNotice message={notice} />
+      <ReadingLayout title="This device" titleRef={titleRef}>
+        {block}
+        {syncShown && entries.length > 0 ? (
+          <Section title="To look at">
+            <EntryList>
+              {entries.map((entry) => {
+                const words = entryWords(entry);
+                const to = words.open ? openPath(entry.route) : null;
+                const id = rowId(entry);
+                const remember = (element) => {
+                  if (element) rowFocusRef.current[id] = element;
+                  else delete rowFocusRef.current[id];
+                };
+                return (
+                  <EntryRow
+                    key={id}
+                    what={words.what}
+                    happened={words.happened}
+                    actions={
+                      <>
+                        {to ? (
+                          <TextLink to={to} ref={remember}>
+                            {words.open}
+                          </TextLink>
+                        ) : null}
+                        <Button variant="word" ref={to ? undefined : remember} onClick={() => clear(entry)}>
+                          Clear
+                        </Button>
+                      </>
+                    }
+                  />
+                );
+              })}
+            </EntryList>
+          </Section>
+        ) : null}
+        {syncShown ? (
+          <Body>
+            <TextLink to="/privacy">{POLICY_LINK}</TextLink>
+          </Body>
+        ) : null}
+      </ReadingLayout>
+    </>
   );
 }

@@ -11,16 +11,29 @@
 // nothing of the central code. The module does nothing at import beyond declaring. The value also says
 // whether both answers are in (`known`), so the This device page never says "Up to date" before the check
 // has answered (sketch 021 decision 9).
+//
+// `signIn` is the press of Sign in again (SIGN-04, plan 17-11), kept here so the page imports no central code. It
+// asks /api/state first, so a press never leaves the page for nothing: no connection runs the engine once (its
+// own end sets Offline, N29); a sign-in still out writes every kept draft and, only when that answers true, leaves
+// for the sign-in page with the signin parameter, so the maker comes back to /this-device (K57); any other answer
+// is a run. It answers 'left', 'flush-failed', 'offline', 'ran', or 'busy' for a press while one is in hand, and it
+// never discards a waiting change or a draft. `navigate` is injectable for tests.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { getState } from '../central/client.js';
 import { checkOnOpen } from '../central/deviceState.js';
 import { createSync } from '../central/sync.js';
 import { repository as appRepository } from '../store/repository.js';
 import { DeviceStateContext } from './deviceStateContext.js';
 import { devicePenVersionIds, openPenVersionIds, subscribeOpenPens } from './openPens.js';
+import { withSignin } from './signinAddress.js';
+import { flushAllKeptDrafts } from './useKeptDraft.js';
+
+// Where the sign-in brings the maker back to: the page the button is on.
+const SIGNIN_RETURN_ADDRESS = '/this-device';
 
 // `repository` is the app's own unless a test hands in one over its own database; `client` likewise
 // (checkOnOpen's and the engine's default is the app's own client).
-export function DeviceStateProvider({ repository = appRepository, client, children }) {
+export function DeviceStateProvider({ repository = appRepository, client, navigate = (url) => window.location.assign(url), children }) {
   const [openBehind, setOpenBehind] = useState(false);
   const [checked, setChecked] = useState(false);
   const [counted, setCounted] = useState(false);
@@ -103,9 +116,37 @@ export function DeviceStateProvider({ repository = appRepository, client, childr
   }, [engine]);
 
   const run = useCallback((reason) => engine.run(reason), [engine]);
+
+  const signingInRef = useRef(false);
+  const signIn = useCallback(async () => {
+    if (signingInRef.current) return 'busy';
+    signingInRef.current = true;
+    try {
+      const answer = await (client?.getState ?? getState)();
+      if (!answer.ok && answer.kind === 'offline') {
+        await engine.run('sign-in');
+        return 'offline';
+      }
+      if (!answer.ok && answer.kind === 'signedOut') {
+        let written = false;
+        try {
+          written = (await flushAllKeptDrafts()) === true;
+        } catch {
+          written = false;
+        }
+        if (!written) return 'flush-failed';
+        navigate(withSignin(SIGNIN_RETURN_ADDRESS));
+        return 'left';
+      }
+      await engine.run('sign-in');
+      return 'ran';
+    } finally {
+      signingInRef.current = false;
+    }
+  }, [client, engine, navigate]);
   const behind = openBehind || sync.behind;
   const waiting = sync.waiting;
   const known = checked && counted;
-  const value = useMemo(() => ({ behind, waiting, known, sync, run }), [behind, waiting, known, sync, run]);
+  const value = useMemo(() => ({ behind, waiting, known, sync, run, signIn }), [behind, waiting, known, sync, run, signIn]);
   return <DeviceStateContext value={value}>{children}</DeviceStateContext>;
 }

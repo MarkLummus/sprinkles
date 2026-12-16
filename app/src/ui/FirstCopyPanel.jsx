@@ -16,6 +16,8 @@ import { getState } from '../central/client.js';
 import { runFirstCopy } from '../central/firstCopy.js';
 import { FirstCopyContext } from './firstCopyContext.js';
 import { useShellUpdate } from './shellUpdate.js';
+import { useBelow724 } from './useBelowDesktop.js';
+import { dropSignin, withoutSignin, withSignin } from './signinAddress.js';
 import { StatePanel } from './library/StatePanel.jsx';
 import { Button } from './library/Button.jsx';
 import { TextLink } from './library/TextLink.jsx';
@@ -35,6 +37,8 @@ const SIGNED_OUT_BODY = 'Your sign-in ran out. Nothing was changed on this devic
 const TOO_OLD_TITLE = 'Update needed';
 const TOO_OLD_BODY = 'This device has an older Sprinkles. Update it, then your copy comes.';
 const TOO_OLD_BODY_NOT_YET = 'This device has an older Sprinkles. Update shows in the bar when it is ready, then your copy comes.';
+// Below 724 the bar has no Update, so the panel says where it shows (D-16, this-device-under-724.html).
+const TOO_OLD_BODY_NOT_YET_NARROW = 'This device has an older Sprinkles. Update shows here when it is ready, then your copy comes.';
 const POLICY_LINK = 'Privacy and network policy';
 
 // What the Shell's polite region says (the board's Notes: "Said aloud"). FirstCopyProvider derives the line
@@ -49,44 +53,6 @@ const SPOKEN_SIGNED_OUT = 'Sign in again.';
 
 // The ends a maker can run again: Try again (and, later, Sign in) begin a new run only from one of these.
 const RETRYABLE = ['stopped', 'noConnection', 'signedOut'];
-
-// D-13: the address a device comes back to after signing in again carries a signin parameter, so the service
-// worker (sw/routes.js, isSignInReturn) leaves that one navigation to the network, where Access answers it.
-// The app takes the parameter off as soon as it starts: the provider leaves it out of openedAt, and the panel
-// takes it off the router's own location (review round 2 A47, A48); on a device that has its copy, where no
-// panel stands, SigninOff does (audit claim 5).
-function dropSignin(search) {
-  const kept = search
-    .replace(/^\?/, '')
-    .split('&')
-    .filter((part) => part !== '' && part !== 'signin' && !part.startsWith('signin='));
-  return kept.length > 0 ? `?${kept.join('&')}` : '';
-}
-
-// Splits an address into its path, search and hash, so a parameter is added or taken off the search alone.
-function partsOf(address) {
-  const hashAt = address.indexOf('#');
-  const hash = hashAt === -1 ? '' : address.slice(hashAt);
-  const beforeHash = hashAt === -1 ? address : address.slice(0, hashAt);
-  const searchAt = beforeHash.indexOf('?');
-  return {
-    path: searchAt === -1 ? beforeHash : beforeHash.slice(0, searchAt),
-    search: searchAt === -1 ? '' : beforeHash.slice(searchAt),
-    hash,
-  };
-}
-
-function withoutSignin(address) {
-  if (typeof address !== 'string') return address;
-  const { path, search, hash } = partsOf(address);
-  return path + dropSignin(search) + hash;
-}
-
-function withSignin(address) {
-  const { path, search, hash } = partsOf(address);
-  const kept = dropSignin(search);
-  return `${path}${kept === '' ? '?signin' : `${kept}&signin`}${hash}`;
-}
 
 // A device that has its copy shows no panel, so the panel's effect never runs there. This takes the signin
 // parameter off the router's own location on that device, by replace, keeping the path, the rest of the
@@ -248,6 +214,7 @@ export function FirstCopyPanel() {
   const location = useLocation();
   const routerNavigate = useNavigate();
   const update = useShellUpdate();
+  const below724 = useBelow724();
   const search = dropSignin(location.search);
   const address = location.pathname + search + location.hash;
   const titleRef = useRef(null);
@@ -333,14 +300,16 @@ export function FirstCopyPanel() {
   }
   if (state === 'tooOld') {
     // Update is the bar's own, pressed through the Shell (K53): both read Updating together, a refusal is the
-    // page notice once. Before the new build has arrived there is no button and the title holds focus.
+    // page notice once. Before the new build has arrived there is no button and the title holds focus. Below 724
+    // the bar has no Update, so the panel's own stands from `offered` and the words say where it shows (D-16).
+    const offer = below724 ? update.offered : update.shown;
     return (
       <StatePanel
         titleRef={titleRef}
         title={TOO_OLD_TITLE}
-        body={update.shown ? TOO_OLD_BODY : TOO_OLD_BODY_NOT_YET}
+        body={offer ? TOO_OLD_BODY : below724 ? TOO_OLD_BODY_NOT_YET_NARROW : TOO_OLD_BODY_NOT_YET}
         actions={
-          update.shown ? (
+          offer ? (
             <Button busy={update.busy} onClick={update.press}>
               {update.busy ? 'Updating' : 'Update'}
             </Button>

@@ -1,21 +1,66 @@
 // @vitest-environment jsdom
 //
-// 16-11 (STORE-04, D-08): the This device page as sketch 021's update-needed.html draws it (R4_Behind). The
-// page reads the two contexts the Shell fills, so these tests give it their values directly: the Shell's own
-// behaviour (the status item, the region, the count) is in Shell.behind.test.jsx. Decision 9 of sketch 021
-// adds the block on a device that is not behind (the tick or the ring, no button), shown only once the device
-// state is known (`known`): before that, and with no provider, the Page title only.
+// 16-11 (STORE-04, D-08) and 17-11 (SYNC-05, SIGN-04, CLASH-02, CLASH-03, SYNC-08): the This device page as sketch
+// 021's R4_Page draws it (this-device-page.html, couldnt-check.html, this-device-under-724.html). The behind block
+// reads the two contexts the Shell fills, so those tests give it their values directly: the Shell's own behaviour
+// (the status item, the region, the count) is in Shell.behind.test.jsx. The rest runs over the real provider: a
+// joined device on a real IndexedDB (fake-indexeddb) and one fake central store (tests/fake-central.js), so the
+// engine's own states and answers are what the page shows.
+import 'fake-indexeddb/auto';
+import { IDBFactory } from 'fake-indexeddb';
 import { act } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 import { MemoryRouter } from 'react-router';
+
+// The page and the provider read the repository through its module; the test points that at the one repository
+// over its own database.
+const box = vi.hoisted(() => ({ repo: null }));
+vi.mock('../store/repository.js', async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, repository: new Proxy({}, { get: (_, key) => box.repo[key] }) };
+});
+
+// Sign in again writes every kept draft before it leaves: the flush answers as the test says.
+const flushControl = vi.hoisted(() => ({ impl: async () => true }));
+vi.mock('./useKeptDraft.js', async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, flushAllKeptDrafts: (...args) => flushControl.impl(...args) };
+});
+
+// The engine waits 1 s and 3 s between a request's tries; the tests pass them at once, and give the engine no Web
+// Lock and no channel (the provider's own defaults are the browser's).
+vi.mock('../central/sync.js', async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, createSync: (config) => actual.createSync({ sleep: async () => {}, locks: null, channel: null, ...config }) };
+});
+
+import { createRepository } from '../store/repository.js';
+import { seedIfEmpty } from '../store/seed.js';
+import { seedRecipeGroups } from '../data/seed-recipes.js';
+import { createClient } from '../central/client.js';
+import { runFirstCopy } from '../central/firstCopy.js';
+import { fakeCentral } from '../../tests/fake-central.js';
 import { ThisDevicePage } from './ThisDevicePage.jsx';
 import { DeviceStateContext } from './deviceStateContext.js';
+import { DeviceStateProvider } from './DeviceState.jsx';
 import { ShellUpdateContext } from './shellUpdate.js';
+import { FirstCopyContext } from './firstCopyContext.js';
+import { FirstCopyPanel } from './FirstCopyPanel.jsx';
+import { SENDING_DELAY_MS } from '../domain/syncState.js';
+import { dayMonthWords } from '../domain/batch.js';
+import { readAllRules } from '../styles/css-source.js';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let current = null;
+beforeEach(() => {
+  globalThis.indexedDB = new IDBFactory();
+  flushControl.impl = async () => true;
+});
 afterEach(async () => {
   if (current) {
     await act(async () => current.root.unmount());
@@ -27,6 +72,7 @@ afterEach(async () => {
 async function mount({
   behind = true,
   shown = false,
+  offered = shown,
   busy = false,
   press = async () => {},
   known = true,
@@ -39,7 +85,7 @@ async function mount({
   current = { container, root };
   await act(async () => {
     const page = (
-      <ShellUpdateContext value={{ shown, busy, refused: false, press }}>
+      <ShellUpdateContext value={{ shown, offered, busy, refused: false, press }}>
         <ThisDevicePage />
       </ShellUpdateContext>
     );
@@ -56,9 +102,6 @@ const WITH_BUILD =
   'This device has an older Sprinkles. Changes are saved here and send after you update. You can still read and export.';
 const WITHOUT_BUILD =
   'This device has an older Sprinkles. Update shows in the bar when it is ready. You can still read and export.';
-const UP_TO_DATE = 'Up to date';
-const NOTHING_TO_SEND = 'Nothing to send.';
-const SAVED_NOT_SENT = 'Saved on this device, not yet sent.';
 
 describe('the This device page (decision 44, R4_Behind)', () => {
   it('is a Reading layout with no date line: the title, then the State block', async () => {
@@ -104,40 +147,6 @@ describe('the This device page (decision 44, R4_Behind)', () => {
     expect(document.activeElement).toBe(container.querySelector('h1.sc-h1'));
   });
 
-  it('not behind, known, nothing waiting: the tick, "Up to date", "Nothing to send." and no button (sketch 021 decision 9)', async () => {
-    const container = await mount({ behind: false, shown: true, known: true, waiting: 0 });
-    const title = container.querySelector('h1.sc-h1');
-    const block = container.querySelector('.sc-state');
-    expect(title.nextElementSibling).toBe(block);
-    expect(block.children.length).toBe(2);
-    const mark = block.querySelector('svg.sc-state__mark');
-    expect(mark.querySelectorAll('path').length).toBe(1);
-    expect(mark.querySelector('path').getAttribute('d')).toBe('M5 12.5l4.5 4.5L19 7.5');
-    expect(mark.querySelectorAll('circle').length).toBe(0);
-    expect(block.querySelector('.sc-lead').textContent).toBe(UP_TO_DATE);
-    expect(block.querySelector('.sc-body').textContent).toBe(NOTHING_TO_SEND);
-    expect(container.querySelector('.sc-result')).toBeNull();
-    expect(container.querySelectorAll('button').length).toBe(0);
-    expect(document.activeElement).toBe(title);
-  });
-
-  it.each([
-    [1, '1 change waiting'],
-    [3, '3 changes waiting'],
-    [12, '12 changes waiting'],
-    [120, '120 changes waiting'],
-  ])('not behind, known, %i waiting: the ring, "%s", the saved line and no button', async (waiting, lead) => {
-    const container = await mount({ behind: false, shown: true, known: true, waiting });
-    const mark = container.querySelector('.sc-state svg.sc-state__mark');
-    expect(mark.querySelectorAll('circle').length).toBe(1);
-    const circle = mark.querySelector('circle');
-    expect([circle.getAttribute('cx'), circle.getAttribute('cy'), circle.getAttribute('r')]).toEqual(['12', '12', '7']);
-    expect(mark.querySelectorAll('path').length).toBe(0);
-    expect(container.querySelector('.sc-lead').textContent).toBe(lead);
-    expect(container.querySelector('.sc-body').textContent).toBe(SAVED_NOT_SENT);
-    expect(container.querySelectorAll('button').length).toBe(0);
-  });
-
   it('not behind and not known yet, shows the Page title only', async () => {
     const container = await mount({ behind: false, shown: true, known: false, waiting: 3 });
     expect(container.querySelector('h1.sc-h1').textContent).toBe('This device');
@@ -155,5 +164,799 @@ describe('the This device page (decision 44, R4_Behind)', () => {
   it('behind with changes waiting still reads "Update needed", not a waiting lead', async () => {
     const container = await mount({ behind: true, waiting: 3 });
     expect(container.querySelector('.sc-lead').textContent).toBe('Update needed');
+  });
+});
+
+// ---- Plan 17-11: the page over the real provider ------------------------------------------------------------
+
+const standard = structuredClone(seedRecipeGroups.find((entry) => entry.recipe.id === 'standard-base'));
+// standard-base-v2 has no batch and no child, so an edit to it is never late.
+const VERSION = standard.versions[1];
+
+// A joined device over its own database: seeded, then the whole first copy taken from the central store.
+async function joinedDevice(central) {
+  globalThis.indexedDB = new IDBFactory();
+  const repository = createRepository();
+  await seedIfEmpty(repository);
+  const client = createClient({ transport: central, timeoutMs: 1000 });
+  expect(await runFirstCopy({ repository, client, secureContext: false })).toEqual({ end: 'ready', offline: false });
+  return repository;
+}
+
+// A transport over one fake central store that the test can hold open or make fail on a pull: every GET of
+// /api/changes answers a 503 HTML page, which the client calls failed, on every try.
+function controlled(central) {
+  const control = { hold: null, failPull: false, redirect: false, offline: false, requests: [] };
+  const transport = async (path, init) => {
+    control.requests.push(path.split('?')[0]);
+    if (control.hold) await control.hold;
+    // A lost connection throws, as fetch does; a sign-in that ran out answers an opaque redirect.
+    if (control.offline) throw new TypeError('Failed to fetch');
+    if (control.redirect) return { type: 'opaqueredirect', status: 0, ok: false, headers: new Headers() };
+    if (control.failPull && path.startsWith('/api/changes') && (init?.method ?? 'GET') === 'GET') {
+      return new Response('<html><body>Service unavailable</body></html>', { status: 503, headers: { 'Content-Type': 'text/html' } });
+    }
+    return central(path, init);
+  };
+  return { control, transport };
+}
+
+async function mountOnDevice({ repository, transport, navigate }) {
+  box.repo = repository;
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  current = { container, root };
+  const client = createClient({ transport, timeoutMs: 1000 });
+  await act(async () => {
+    root.render(
+      <MemoryRouter initialEntries={['/this-device']}>
+        <DeviceStateProvider repository={repository} client={client} navigate={navigate}>
+          <ShellUpdateContext value={{ shown: false, offered: false, busy: false, refused: false, press: async () => {} }}>
+            <ThisDevicePage />
+          </ShellUpdateContext>
+        </DeviceStateProvider>
+      </MemoryRouter>,
+    );
+  });
+  return container;
+}
+
+async function settled(until, { turns = 400 } = {}) {
+  for (let turn = 0; turn < turns; turn += 1) {
+    if (until()) return;
+    // eslint-disable-next-line no-await-in-loop
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    });
+  }
+  throw new Error('the page did not reach the expected state');
+}
+
+const lead = (container) => container.querySelector('.sc-state .sc-lead');
+const detail = (container) => container.querySelector('.sc-state .sc-body')?.textContent;
+const resultText = (container) => container.querySelector('.sc-state .sc-result')?.textContent ?? null;
+const notice = (container) => container.querySelector('.page-status')?.textContent;
+const stateButton = (container) => container.querySelector('.sc-state button');
+
+// Three changes waiting that no send can call late: two renames and an edit of a version with no batch.
+async function saveThree(repository) {
+  const [first, second] = await repository.listRecipes();
+  await repository.saveRecipe({ ...first, name: 'A recipe renamed on this device' });
+  await repository.saveRecipe({ ...second, name: 'Another recipe renamed on this device' });
+  await repository.saveVersion({ ...structuredClone(VERSION), sheetTitle: 'Saved on this device' });
+}
+
+describe('Send now on a joined device that is not behind (SYNC-04, SYNC-05; sketch 021 R4_Page)', () => {
+  it('nothing waiting: the tick, "Up to date", "Nothing to send." and Send now, outline', async () => {
+    const repository = await joinedDevice(fakeCentral());
+    const { transport } = controlled(fakeCentral());
+    const container = await mountOnDevice({ repository, transport });
+    await settled(() => lead(container));
+    const block = container.querySelector('.sc-state');
+    expect(container.querySelector('h1.sc-h1').nextElementSibling).toBe(block);
+    expect(block.querySelector('svg.sc-state__mark path').getAttribute('d')).toBe('M5 12.5l4.5 4.5L19 7.5');
+    expect(lead(container).textContent).toBe('Up to date');
+    expect(detail(container)).toBe('Nothing to send.');
+    expect(block.querySelectorAll('button').length).toBe(1);
+    expect(stateButton(container).textContent).toBe('Send now');
+    expect(stateButton(container).className).toBe('sc-ring sc-btn sc-btn--outline');
+    expect(resultText(container)).toBeNull();
+  });
+
+  it('3 changes waiting: the ring, "3 changes waiting", the saved line and Send now, filled', async () => {
+    const central = fakeCentral();
+    const repository = await joinedDevice(central);
+    await saveThree(repository);
+    const { transport } = controlled(central);
+    const container = await mountOnDevice({ repository, transport });
+    await settled(() => lead(container));
+    expect(lead(container).textContent).toBe('3 changes waiting');
+    expect(detail(container)).toBe('Saved on this device, not yet sent.');
+    expect(container.querySelector('.sc-state svg.sc-state__mark circle')).not.toBeNull();
+    expect(stateButton(container).textContent).toBe('Send now');
+    expect(stateButton(container).className).toBe('sc-ring sc-btn');
+  });
+
+  it('a press sends what waits: "Sent 3 changes.", the block Up to date with "Last sent HH:MM.", the Lead has focus and the notice says it once', async () => {
+    const central = fakeCentral();
+    const repository = await joinedDevice(central);
+    await saveThree(repository);
+    const { transport } = controlled(central);
+    const container = await mountOnDevice({ repository, transport });
+    await settled(() => lead(container));
+    expect(document.activeElement).toBe(container.querySelector('h1.sc-h1'));
+
+    await act(async () => stateButton(container).click());
+    await settled(() => resultText(container) !== null);
+    expect(resultText(container)).toBe('Sent 3 changes.');
+    expect(lead(container).textContent).toBe('Up to date');
+    expect(detail(container)).toMatch(/^Last sent \d\d:\d\d\.$/);
+    expect(stateButton(container).textContent).toBe('Send now');
+    expect(stateButton(container).className).toBe('sc-ring sc-btn sc-btn--outline');
+    expect(document.activeElement).toBe(lead(container));
+    expect(notice(container)).toBe('Sent 3 changes.');
+  });
+
+  it('a press with 1 change waiting says "Sent 1 change." (singular)', async () => {
+    const central = fakeCentral();
+    const repository = await joinedDevice(central);
+    const [recipe] = await repository.listRecipes();
+    await repository.saveRecipe({ ...recipe, name: 'One recipe renamed on this device' });
+    const { transport } = controlled(central);
+    const container = await mountOnDevice({ repository, transport });
+    await settled(() => lead(container)?.textContent === '1 change waiting');
+    await act(async () => stateButton(container).click());
+    await settled(() => resultText(container) !== null);
+    expect(resultText(container)).toBe('Sent 1 change.');
+  });
+
+  it('a press with nothing waiting says "Nothing to send. Checked HH:MM." and the block keeps "Nothing to send."', async () => {
+    const repository = await joinedDevice(fakeCentral());
+    const { transport } = controlled(fakeCentral());
+    const container = await mountOnDevice({ repository, transport });
+    await settled(() => lead(container));
+    await act(async () => stateButton(container).click());
+    await settled(() => resultText(container) !== null);
+    expect(resultText(container)).toMatch(/^Nothing to send\. Checked \d\d:\d\d\.$/);
+    expect(lead(container).textContent).toBe('Up to date');
+    expect(detail(container)).toBe('Nothing to send.');
+    expect(document.activeElement).toBe(lead(container));
+    expect(notice(container)).toMatch(/^Nothing to send\. Checked \d\d:\d\d\.$/);
+  });
+
+  it('a run held open past the delay reads "Sending" over "Sending 3 changes." until it is released (sendingCount is passed)', async () => {
+    const central = fakeCentral();
+    const repository = await joinedDevice(central);
+    await saveThree(repository);
+    const { control, transport } = controlled(central);
+    const container = await mountOnDevice({ repository, transport });
+    await settled(() => lead(container));
+    let release;
+    control.hold = new Promise((resolve) => (release = resolve));
+    await act(async () => stateButton(container).click());
+    await act(async () => new Promise((resolve) => setTimeout(resolve, SENDING_DELAY_MS + 100)));
+    await settled(() => lead(container).textContent === 'Sending');
+    expect(detail(container)).toBe('Sending 3 changes.');
+    expect(stateButton(container).textContent).toBe('Sending');
+    expect(stateButton(container).getAttribute('aria-busy')).toBe('true');
+    control.hold = null;
+    await act(async () => release());
+    await settled(() => resultText(container) !== null);
+    expect(resultText(container)).toBe('Sent 3 changes.');
+  });
+
+  it('a second press while one run is in hand starts nothing more', async () => {
+    const central = fakeCentral();
+    const repository = await joinedDevice(central);
+    await saveThree(repository);
+    const requests = [];
+    const { control, transport: inner } = controlled(central);
+    const transport = async (path, init) => {
+      requests.push(`${init?.method ?? 'GET'} ${path.split('?')[0]}`);
+      return inner(path, init);
+    };
+    const container = await mountOnDevice({ repository, transport });
+    await settled(() => lead(container));
+    requests.length = 0;
+    let release;
+    control.hold = new Promise((resolve) => (release = resolve));
+    await act(async () => stateButton(container).click());
+    await act(async () => stateButton(container).click());
+    control.hold = null;
+    await act(async () => release());
+    await settled(() => resultText(container) !== null);
+    expect(requests.filter((request) => request.startsWith('POST'))).toHaveLength(1);
+  });
+});
+
+describe("Couldn't check on This device (Mark's decision of 2026-12-16; couldnt-check.html)", () => {
+  const TRIES = 'Sprinkles will try again. Changes from other devices may not be here yet.';
+
+  async function failedDevice({ checkedAt }) {
+    const central = fakeCentral();
+    const repository = await joinedDevice(central);
+    await repository.recordSyncOutcome({ failed: true, ...(checkedAt === undefined ? {} : { lastCheckedAt: checkedAt }) });
+    return { central, repository };
+  }
+
+  it('the stored failed state, the last check earlier the same day: the lead, "Last checked HH:MM." and Check now, filled, on the first render', async () => {
+    const at = new Date();
+    at.setHours(12, 5, 0, 0);
+    const { central, repository } = await failedDevice({ checkedAt: at.getTime() });
+    const { transport } = controlled(central);
+    const container = await mountOnDevice({ repository, transport });
+    await settled(() => lead(container));
+    expect(lead(container).textContent).toBe("Couldn't check for changes");
+    expect(detail(container)).toBe(`${TRIES} Last checked 12:05.`);
+    expect(stateButton(container).textContent).toBe('Check now');
+    expect(stateButton(container).className).toBe('sc-ring sc-btn');
+    // The attention mark: the exclamation (one stroke and one dot).
+    const mark = container.querySelector('.sc-state svg.sc-state__mark');
+    expect(mark.querySelectorAll('path').length).toBe(1);
+    expect(mark.querySelectorAll('circle').length).toBe(1);
+    expect(resultText(container)).toBeNull();
+  });
+
+  it('with the last check on an earlier day the line ends "Last checked D Mon."', async () => {
+    const at = new Date();
+    at.setDate(at.getDate() - 3);
+    at.setHours(13, 40, 0, 0);
+    const { central, repository } = await failedDevice({ checkedAt: at.getTime() });
+    const { transport } = controlled(central);
+    const container = await mountOnDevice({ repository, transport });
+    await settled(() => lead(container));
+    const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][at.getMonth()];
+    expect(detail(container)).toBe(`${TRIES} Last checked ${at.getDate()} ${month}.`);
+  });
+
+  it('with no check on record the line has its two sentences only', async () => {
+    const { central, repository } = await failedDevice({ checkedAt: undefined });
+    await repository.recordSyncOutcome({ lastCheckedAt: null });
+    const { transport } = controlled(central);
+    const container = await mountOnDevice({ repository, transport });
+    await settled(() => lead(container));
+    expect(detail(container)).toBe(TRIES);
+    expect(stateButton(container).textContent).toBe('Check now');
+  });
+
+  it('a press whose run fails again gives no Result line, leaves the block as it is and puts focus on the Lead', async () => {
+    const at = new Date();
+    at.setHours(13, 40, 0, 0);
+    const { central, repository } = await failedDevice({ checkedAt: at.getTime() });
+    const { control, transport } = controlled(central);
+    const container = await mountOnDevice({ repository, transport });
+    await settled(() => lead(container));
+    control.failPull = true;
+    await act(async () => stateButton(container).click());
+    await settled(() => document.activeElement === lead(container));
+    expect(resultText(container)).toBeNull();
+    expect(notice(container)).toBe('');
+    expect(lead(container).textContent).toBe("Couldn't check for changes");
+    expect(detail(container)).toBe(`${TRIES} Last checked 13:40.`);
+    expect(stateButton(container).textContent).toBe('Check now');
+    expect(stateButton(container).getAttribute('aria-busy')).toBeNull();
+  });
+
+  it('a press whose run goes through gives "Nothing to send. Checked HH:MM." and the block reads Up to date with Send now, outline', async () => {
+    const { central, repository } = await failedDevice({ checkedAt: Date.now() - 3600000 });
+    const { transport } = controlled(central);
+    const container = await mountOnDevice({ repository, transport });
+    await settled(() => lead(container));
+    await act(async () => stateButton(container).click());
+    await settled(() => lead(container).textContent === 'Up to date');
+    expect(resultText(container)).toMatch(/^Nothing to send\. Checked \d\d:\d\d\.$/);
+    expect(detail(container)).toBe('Nothing to send.');
+    expect(stateButton(container).textContent).toBe('Send now');
+    expect(stateButton(container).className).toBe('sc-ring sc-btn sc-btn--outline');
+    expect(document.activeElement).toBe(lead(container));
+  });
+
+  it('a Save while the check is failing turns the block to "Couldn\'t send 1 change" with Send now', async () => {
+    const { central, repository } = await failedDevice({ checkedAt: Date.now() - 3600000 });
+    const { transport } = controlled(central);
+    const container = await mountOnDevice({ repository, transport });
+    await settled(() => lead(container)?.textContent === "Couldn't check for changes");
+    const [recipe] = await repository.listRecipes();
+    await act(async () => {
+      await repository.saveRecipe({ ...recipe, name: 'A recipe renamed while the check fails' });
+    });
+    await settled(() => lead(container).textContent === "Couldn't send 1 change");
+    expect(detail(container)).toBe('Sprinkles will try again. Your changes are safe on this device.');
+    expect(stateButton(container).textContent).toBe('Send now');
+    expect(stateButton(container).className).toBe('sc-ring sc-btn');
+  });
+});
+
+// ---- Plan 17-11 task 2: To look at, the policy link, the words and Update below 724 ----------------------------
+
+const coconut = structuredClone(seedRecipeGroups.find((entry) => entry.recipe.id === 'coconut'));
+const keptItem = (keptId, tbl, id, why, seq) => ({ kind: 'kept', keptId, tbl, id, why, seq, body: '{}', clearedAt: null });
+const withClock = async (ms, work) => {
+  const spy = vi.spyOn(Date, 'now').mockReturnValue(ms);
+  try {
+    return await work();
+  } finally {
+    spy.mockRestore();
+  }
+};
+
+// The To look at entries a pull and a refused send leave, each at a time of its own, so the list's order is the
+// store's: unsent 4000, late 3000, setAside 2000, clash 1000 (newest first). `kinds` picks which are made.
+async function makeEntries(repository, kinds) {
+  const { versions, batches } = coconut;
+  box.repo = repository;
+  if (kinds.includes('clash')) {
+    await withClock(1000, () => repository.applyPulled({ items: [keptItem('k-clash', 'batches', batches[0].id, 'clash', 20)], cursor: 20, next: false }));
+  }
+  if (kinds.includes('late')) {
+    await withClock(3000, () => repository.applyPulled({ items: [keptItem('k-late', 'versions', versions[0].id, 'late-batch', 21)], cursor: 21, next: false }));
+  }
+  if (kinds.includes('unsent')) {
+    const edited = { ...structuredClone(versions[1]), sheetTitle: 'Refused words' };
+    await repository.saveVersion(edited);
+    await withClock(4000, () =>
+      repository.applySent([{ tbl: 'versions', id: edited.id, opKey: 'op', body: JSON.stringify(edited) }], [{ opKey: 'op', outcome: 'refused', reason: 'sheetcode' }]),
+    );
+  }
+  if (kinds.includes('setAside')) {
+    await withClock(2000, () =>
+      repository.applyPulled({ items: [{ kind: 'record', tbl: 'recipes', id: 'r-bad', rev: 1, seq: 22, body: JSON.stringify({ id: 'r-bad', name: 'Bad one' }) }], cursor: 22, next: false }),
+    );
+  }
+}
+
+async function deviceWithEntries(kinds) {
+  const central = fakeCentral();
+  const repository = await joinedDevice(central);
+  await makeEntries(repository, kinds);
+  const { transport } = controlled(central);
+  return mountOnDevice({ repository, transport });
+}
+
+const rows = (container) => [...container.querySelectorAll('.sc-entries > li.sc-entry')];
+const whatOf = (row) => row.querySelector('.sc-entry__what').textContent;
+const linkOf = (row) => row.querySelector('a');
+const clearOf = (row) => [...row.querySelectorAll('button')].find((button) => button.textContent === 'Clear');
+
+const CLASH_LINE = 'Changed on two devices. The last change was kept; the other is saved as a copy.';
+const LATE_LINE = 'Edit arrived late. Version 1 has a batch, so it stays as it was. The edit is saved as a copy.';
+const UNSENT_LINE = 'Could not be sent. Everything else went. It is still on this device.';
+const SET_ASIDE_LINE = 'Came from another device but could not be added here. Everything else came.';
+
+describe('To look at on This device (CLASH-02, CLASH-03, SYNC-08; this-device-page.html)', () => {
+  it("a clash, a late-batch, an unsent and a set-aside entry each render the board's two lines; the first three have Open to the record's route, the set-aside none; every entry has Clear", async () => {
+    const container = await deviceWithEntries(['clash', 'late', 'unsent', 'setAside']);
+    await settled(() => rows(container).length === 4);
+    const [unsent, late, setAside, clash] = rows(container);
+    const route = `/notebook/${coconut.recipe.id}`;
+
+    expect(whatOf(clash)).toBe(`Batch ${dayMonthWords(coconut.batches[0].churn.churnDate)}, ${coconut.recipe.name}`);
+    expect(clash.querySelector('.sc-body').textContent).toBe(CLASH_LINE);
+    expect(linkOf(clash).textContent).toBe('Open batch');
+    expect(linkOf(clash).getAttribute('href')).toBe(`${route}/${coconut.versions[0].id}/batch/${coconut.batches[0].id}`);
+
+    expect(whatOf(late)).toBe(`${coconut.recipe.name}, version 1`);
+    expect(late.querySelector('.sc-body').textContent).toBe(LATE_LINE);
+    expect(linkOf(late).textContent).toBe('Open version');
+    expect(linkOf(late).getAttribute('href')).toBe(`${route}/${coconut.versions[0].id}`);
+
+    expect(whatOf(unsent)).toBe(`${coconut.recipe.name}, version 2`);
+    expect(unsent.querySelector('.sc-body').textContent).toBe(UNSENT_LINE);
+    expect(linkOf(unsent).textContent).toBe('Open version');
+    expect(linkOf(unsent).getAttribute('href')).toBe(`${route}/${coconut.versions[1].id}`);
+
+    expect(whatOf(setAside)).toBe('Bad one');
+    expect(setAside.querySelector('.sc-body').textContent).toBe(SET_ASIDE_LINE);
+    expect(linkOf(setAside)).toBeNull();
+
+    for (const row of rows(container)) expect(clearOf(row)).toBeDefined();
+    expect(container.querySelector('.sc-section > .sc-h2').textContent).toBe('To look at');
+    expect(container.querySelector('.sc-state .sc-lead').textContent).toBe('4 things to look at');
+    expect(container.querySelector('.sc-state .sc-body').textContent).toBe('Nothing is lost. Each is listed below.');
+  });
+
+  it('every link carries tabindex 0 and the entries render as text, never markup (T-17-33)', async () => {
+    const container = await deviceWithEntries(['clash', 'setAside']);
+    await settled(() => rows(container).length === 2);
+    for (const link of container.querySelectorAll('.sc-entries a')) expect(link.getAttribute('tabindex')).toBe('0');
+    for (const row of rows(container)) expect(row.querySelector('script, img, b, i')).toBeNull();
+  });
+
+  it('entries are listed newest first, as the store answers them', async () => {
+    const container = await deviceWithEntries(['clash', 'late', 'unsent', 'setAside']);
+    await settled(() => rows(container).length === 4);
+    expect(rows(container).map((row) => row.querySelector('.sc-body').textContent)).toEqual([UNSENT_LINE, LATE_LINE, SET_ASIDE_LINE, CLASH_LINE]);
+  });
+
+  it('with nothing to look at the section is left out of the markup', async () => {
+    const container = await deviceWithEntries([]);
+    await settled(() => lead(container));
+    expect(container.querySelector('.sc-section')).toBeNull();
+    expect(container.querySelector('.sc-entries')).toBeNull();
+  });
+
+  it("Clear removes the entry at once and the bar's count drops", async () => {
+    const container = await deviceWithEntries(['clash', 'late', 'unsent']);
+    await settled(() => rows(container).length === 3 && lead(container).textContent === '3 things to look at');
+    const before = rows(container).map(whatOf);
+    await act(async () => clearOf(rows(container)[1]).click());
+    expect(rows(container).map(whatOf)).toEqual([before[0], before[2]]);
+    await settled(() => lead(container).textContent === '2 things to look at');
+    // Nothing is deleted: a cleared entry is a note put away, and it does not come back on a read.
+    box.repo = box.repo;
+    expect((await box.repo.lookAtEntries()).length).toBe(2);
+  });
+
+  it("Clear on the first of three moves focus to the next row's first link", async () => {
+    const container = await deviceWithEntries(['clash', 'late', 'unsent']);
+    await settled(() => rows(container).length === 3);
+    const [first, second, third] = rows(container);
+    await act(async () => clearOf(first).click());
+    await settled(() => rows(container).length === 2);
+    expect(document.activeElement).toBe(linkOf(second));
+    expect(rows(container)[1]).toBe(third);
+  });
+
+  it("Clear on the middle of three moves focus to the next row's first link, not the previous row's", async () => {
+    const container = await deviceWithEntries(['clash', 'late', 'unsent']);
+    await settled(() => rows(container).length === 3);
+    const [, second, third] = rows(container);
+    await act(async () => clearOf(second).click());
+    await settled(() => rows(container).length === 2);
+    expect(document.activeElement).toBe(linkOf(third));
+  });
+
+  it("Clear on the last of three moves focus to the previous row's first link", async () => {
+    const container = await deviceWithEntries(['clash', 'late', 'unsent']);
+    await settled(() => rows(container).length === 3);
+    const [, second, third] = rows(container);
+    await act(async () => clearOf(third).click());
+    await settled(() => rows(container).length === 2);
+    expect(document.activeElement).toBe(linkOf(second));
+  });
+
+  it("a next row with no link (a set-aside record) takes focus on its Clear", async () => {
+    const container = await deviceWithEntries(['late', 'setAside', 'clash']);
+    await settled(() => rows(container).length === 3);
+    const [first, second] = rows(container);
+    expect(linkOf(second)).toBeNull();
+    await act(async () => clearOf(first).click());
+    await settled(() => rows(container).length === 2);
+    expect(document.activeElement).toBe(clearOf(second));
+  });
+
+  it("Clear on the last entry left removes the section and moves focus to the State block's Lead", async () => {
+    const container = await deviceWithEntries(['setAside']);
+    await settled(() => rows(container).length === 1);
+    await act(async () => clearOf(rows(container)[0]).click());
+    await settled(() => container.querySelector('.sc-section') === null);
+    expect(document.activeElement).toBe(lead(container));
+    await settled(() => lead(container).textContent === 'Up to date');
+  });
+
+  it('the foot holds the link "Privacy and network policy" to /privacy, a library link', async () => {
+    const container = await deviceWithEntries(['setAside']);
+    await settled(() => rows(container).length === 1);
+    const link = container.querySelector('.sc-read > p.sc-body > a.sc-link');
+    expect(link.textContent).toBe('Privacy and network policy');
+    expect(link.getAttribute('href')).toBe('/privacy');
+    expect(link.getAttribute('tabindex')).toBe('0');
+    expect(link.getAttribute('data-look')).toBe('app');
+    expect(link.parentElement.previousElementSibling.classList.contains('sc-section')).toBe(true);
+  });
+
+  it('with nothing to look at the foot link follows the State block', async () => {
+    const container = await deviceWithEntries([]);
+    await settled(() => lead(container));
+    const link = container.querySelector('.sc-read > p.sc-body > a.sc-link');
+    expect(link.getAttribute('href')).toBe('/privacy');
+    expect(link.parentElement.previousElementSibling.classList.contains('sc-state')).toBe(true);
+  });
+
+  it('a device that is behind has no policy link (Phase 16 keeps its block and Update)', async () => {
+    const container = await mount({ behind: true, shown: true });
+    expect(container.querySelector('a')).toBeNull();
+  });
+});
+
+describe('the library rules this page needs (K60, K62, sketch 018 decision 47)', () => {
+  const LIBRARY = path.join(path.dirname(fileURLToPath(import.meta.url)), 'library');
+  const rulesOf = (file) => readAllRules(readFileSync(path.join(LIBRARY, file), 'utf8'));
+  const declarations = (rule) =>
+    Object.fromEntries(
+      rule.declarations
+        .split(';')
+        .map((entry) => entry.trim())
+        .filter(Boolean)
+        .map((entry) => [entry.slice(0, entry.indexOf(':')).trim(), entry.slice(entry.indexOf(':') + 1).trim()]),
+    );
+
+  it('ReadingLayout.css: a Body after a State block or a section stands var(--gap-l) below it (the board\'s 32)', () => {
+    const rule = rulesOf('ReadingLayout.css').find(
+      (candidate) => !candidate.media && candidate.selector.includes('.sc-read .sc-state + .sc-body') && candidate.selector.includes('.sc-read .sc-section + .sc-body'),
+    );
+    expect(rule, 'no foot rule').toBeDefined();
+    expect(declarations(rule)).toEqual({ 'margin-top': 'var(--gap-l)' });
+  });
+
+  it('EntryRow.css: under 723.98px the list is no wider than the page column', () => {
+    const rule = rulesOf('EntryRow.css').find((candidate) => candidate.media?.includes('723.98px') && candidate.selector === '.sc-entries');
+    expect(rule, 'no narrow rule').toBeDefined();
+    expect(declarations(rule)).toEqual({ 'max-width': '100%' });
+  });
+
+  it('StateBlock.css: under 723.98px the block is as wide as its column, never wider than --app-col-page, with the action under the words (decision 47)', () => {
+    const narrow = rulesOf('StateBlock.css').filter((candidate) => candidate.media?.includes('723.98px'));
+    const block = narrow.find((candidate) => candidate.selector === '.sc-state');
+    const action = narrow.find((candidate) => candidate.selector === '.sc-state > .sc-btn');
+    expect(declarations(block)).toEqual({
+      width: 'auto',
+      'max-width': 'var(--app-col-page)',
+      display: 'grid',
+      'grid-template-columns': 'auto minmax(0, 1fr)',
+      'row-gap': 'var(--gap-s)',
+    });
+    expect(declarations(action)).toEqual({ 'grid-column': '2', 'justify-self': 'start' });
+  });
+});
+
+describe('This device below 724 (D-16; this-device-under-724.html)', () => {
+  let originalMatchMedia;
+  function installMatchMedia(width) {
+    originalMatchMedia = window.matchMedia;
+    window.matchMedia = (query) => ({
+      media: query,
+      get matches() {
+        const max = query.match(/max-width:\s*([\d.]+)px/);
+        return max ? width <= Number(max[1]) : false;
+      },
+      addEventListener() {},
+      removeEventListener() {},
+    });
+  }
+  afterEach(() => {
+    if (originalMatchMedia === undefined) delete window.matchMedia;
+    else window.matchMedia = originalMatchMedia;
+    originalMatchMedia = undefined;
+  });
+
+  const BEFORE_BUILD = 'This device has an older Sprinkles. Update shows here when it is ready. You can still read.';
+  const WITH_BUILD_NARROW = 'This device has an older Sprinkles. Changes are saved here and send after you update. You can still read.';
+
+  it('behind with no build: the first under-724 sentence and no button', async () => {
+    installMatchMedia(600);
+    const container = await mount({ shown: false, offered: false });
+    expect(container.querySelector('.sc-body').textContent).toBe(BEFORE_BUILD);
+    expect(container.querySelectorAll('button').length).toBe(0);
+  });
+
+  it('behind with a build waiting (offered, though the bar shows no Update): the second sentence and the page\'s own Update, which calls the Shell\'s press', async () => {
+    installMatchMedia(600);
+    const press = vi.fn(async () => {});
+    const container = await mount({ shown: false, offered: true, press });
+    expect(container.querySelector('.sc-body').textContent).toBe(WITH_BUILD_NARROW);
+    const buttons = [...container.querySelectorAll('button')];
+    expect(buttons.map((button) => button.textContent)).toEqual(['Update']);
+    await act(async () => buttons[0].click());
+    expect(press).toHaveBeenCalledTimes(1);
+  });
+
+  it('at 723.98 the cut is the same; at 724 the approved sentences with "and export" stand', async () => {
+    installMatchMedia(724);
+    const container = await mount({ shown: false, offered: false });
+    expect(container.querySelector('.sc-body').textContent).toBe(WITHOUT_BUILD);
+  });
+});
+
+// ---- Plan 17-11 task 3: Sign in again, and the Too old panel below 724 -----------------------------------------
+
+describe('Sign in again on This device (SIGN-04; this-device-page.html, K57, N29)', () => {
+  const SIGNED_OUT_LINE = 'Your sign-in ran out. Your changes are safe on this device and send once you sign in.';
+  const REFUSED = 'This version is open in another tab. Save or cancel it there before signing in.';
+
+  // A device with 3 changes waiting whose sign-in has run out: a press of Send now met the redirect.
+  async function signedOutDevice() {
+    const central = fakeCentral();
+    const repository = await joinedDevice(central);
+    await saveThree(repository);
+    const { control, transport } = controlled(central);
+    const navigate = vi.fn();
+    const container = await mountOnDevice({ repository, transport, navigate });
+    await settled(() => lead(container));
+    control.redirect = true;
+    await act(async () => stateButton(container).click());
+    await settled(() => lead(container).textContent === 'Sign in again');
+    return { central, repository, control, container, navigate };
+  }
+
+  it('signed out: the block says Sign in again with the board\'s line and the button Sign in again, filled', async () => {
+    const { container } = await signedOutDevice();
+    expect(detail(container)).toBe(SIGNED_OUT_LINE);
+    expect(stateButton(container).textContent).toBe('Sign in again');
+    expect(stateButton(container).className).toBe('sc-ring sc-btn');
+    // Nothing waiting is lost by it, and the page does not call it Offline.
+    expect(resultText(container)).toBeNull();
+  });
+
+  it('the press, with the sign-in out, writes every kept draft and then leaves for the sign-in page with the signin parameter; nothing waiting is lost', async () => {
+    const { repository, control, container, navigate } = await signedOutDevice();
+    const order = [];
+    flushControl.impl = async () => {
+      order.push('flush');
+      return true;
+    };
+    navigate.mockImplementation(() => order.push('navigate'));
+    const waitingBefore = await repository.waitingCount();
+    await act(async () => stateButton(container).click());
+    await settled(() => navigate.mock.calls.length === 1);
+    expect(navigate).toHaveBeenCalledWith('/this-device?signin');
+    expect(order).toEqual(['flush', 'navigate']);
+    expect(await repository.waitingCount()).toBe(waitingBefore);
+    expect(waitingBefore).toBe(3);
+    expect(control.requests.at(-1)).toBe('/api/state');
+  });
+
+  it('the press with a kept draft that cannot be written does not leave: the refusal is said through the notice and nothing is lost (K57)', async () => {
+    const { repository, container, navigate } = await signedOutDevice();
+    flushControl.impl = async () => false;
+    await act(async () => stateButton(container).click());
+    await settled(() => notice(container) === REFUSED);
+    expect(navigate).not.toHaveBeenCalled();
+    expect(lead(container).textContent).toBe('Sign in again');
+    expect(await repository.waitingCount()).toBe(3);
+  });
+
+  it('a flush that throws is the same refusal', async () => {
+    const { container, navigate } = await signedOutDevice();
+    flushControl.impl = async () => {
+      throw new Error('the store refused');
+    };
+    await act(async () => stateButton(container).click());
+    await settled(() => notice(container) === REFUSED);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('a second press while the first is in hand asks nothing more', async () => {
+    const { control, container, navigate } = await signedOutDevice();
+    let release;
+    control.hold = new Promise((resolve) => (release = resolve));
+    control.requests.length = 0;
+    await act(async () => stateButton(container).click());
+    await act(async () => stateButton(container).click());
+    control.hold = null;
+    await act(async () => release());
+    await settled(() => navigate.mock.calls.length === 1);
+    expect(control.requests.filter((request) => request === '/api/state')).toHaveLength(1);
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('the press offline leaves the page where it is, runs once, and the block reads Offline (N29)', async () => {
+    const { repository, control, container, navigate } = await signedOutDevice();
+    control.redirect = false;
+    control.offline = true;
+    control.requests.length = 0;
+    await act(async () => stateButton(container).click());
+    await settled(() => lead(container).textContent === 'Offline');
+    expect(navigate).not.toHaveBeenCalled();
+    expect(await repository.waitingCount()).toBe(3);
+    // The first answer was a lost connection, so the run was the one try of its own: GET /api/state, then the run's
+    // pull with its three tries (the waits are passed).
+    expect(control.requests.filter((request) => request === '/api/state')).toHaveLength(1);
+    expect(control.requests.filter((request) => request === '/api/changes')).toHaveLength(3);
+    expect(resultText(container)).toBe('No connection. Changes stay on this device.');
+  });
+
+  it('the press with the sign-in back runs and sends what waits', async () => {
+    const { repository, control, container, navigate } = await signedOutDevice();
+    control.redirect = false;
+    await act(async () => stateButton(container).click());
+    await settled(() => lead(container).textContent === 'Up to date');
+    expect(navigate).not.toHaveBeenCalled();
+    expect(await repository.waitingCount()).toBe(0);
+    expect(resultText(container)).toBe('Sent 3 changes.');
+    expect(stateButton(container).textContent).toBe('Send now');
+  });
+
+  it('Sign in again never discards a waiting change or a kept draft: no repository write of its own runs before the flush', async () => {
+    const { repository, container } = await signedOutDevice();
+    const writes = ['saveRecipe', 'saveVersion', 'saveBatch', 'deleteDraft', 'clearEntry'].map((name) => vi.spyOn(repository, name));
+    flushControl.impl = async () => false;
+    await act(async () => stateButton(container).click());
+    await settled(() => notice(container) !== '');
+    for (const write of writes) expect(write).not.toHaveBeenCalled();
+  });
+});
+
+describe('the Too old panel below 724 (D-16; this-device-under-724.html)', () => {
+  let originalMatchMedia;
+  function installMatchMedia(width) {
+    originalMatchMedia = window.matchMedia;
+    window.matchMedia = (query) => ({
+      media: query,
+      get matches() {
+        const max = query.match(/max-width:\s*([\d.]+)px/);
+        return max ? width <= Number(max[1]) : false;
+      },
+      addEventListener() {},
+      removeEventListener() {},
+    });
+  }
+  afterEach(() => {
+    if (originalMatchMedia === undefined) delete window.matchMedia;
+    else window.matchMedia = originalMatchMedia;
+    originalMatchMedia = undefined;
+  });
+
+  async function mountPanel({ width, shown = false, offered = shown, press = async () => {} }) {
+    installMatchMedia(width);
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    current = { container, root };
+    const context = {
+      run: { phase: 'ended', received: null, total: null, end: { end: 'tooOld' } },
+      start: () => {},
+      retry: () => {},
+      signIn: () => {},
+      signingIn: false,
+      openedAt: '/',
+      markJoined: () => {},
+      reload: () => {},
+      setPanelAddress: () => {},
+    };
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={['/']}>
+          <FirstCopyContext value={context}>
+            <ShellUpdateContext value={{ shown, offered, busy: false, refused: false, press }}>
+              <FirstCopyPanel />
+            </ShellUpdateContext>
+          </FirstCopyContext>
+        </MemoryRouter>,
+      );
+    });
+    return container;
+  }
+
+  it('below 724 with no build: "Update shows here when it is ready, then your copy comes." and no button', async () => {
+    const container = await mountPanel({ width: 600 });
+    expect(container.querySelector('.sc-body').textContent).toBe(
+      'This device has an older Sprinkles. Update shows here when it is ready, then your copy comes.',
+    );
+    expect(container.querySelectorAll('button').length).toBe(0);
+  });
+
+  it('below 724 with a build waiting (offered): "Update it, then your copy comes." and its own Update, which calls the Shell\'s press', async () => {
+    const press = vi.fn(async () => {});
+    const container = await mountPanel({ width: 600, offered: true, press });
+    expect(container.querySelector('.sc-body').textContent).toBe('This device has an older Sprinkles. Update it, then your copy comes.');
+    const buttons = [...container.querySelectorAll('button')];
+    expect(buttons.map((button) => button.textContent)).toEqual(['Update']);
+    await act(async () => buttons[0].click());
+    expect(press).toHaveBeenCalledTimes(1);
+  });
+
+  it('from 724 up the Phase 16 sentence stands, and with a build the same Update and sentence', async () => {
+    const container = await mountPanel({ width: 1024 });
+    expect(container.querySelector('.sc-body').textContent).toBe(
+      'This device has an older Sprinkles. Update shows in the bar when it is ready, then your copy comes.',
+    );
+    expect(container.querySelectorAll('button').length).toBe(0);
+    await act(async () => current.root.unmount());
+    current.container.remove();
+    current = null;
+    const withBuild = await mountPanel({ width: 1024, shown: true });
+    expect(withBuild.querySelector('.sc-body').textContent).toBe('This device has an older Sprinkles. Update it, then your copy comes.');
+    expect([...withBuild.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['Update']);
+  });
+});
+
+describe('the signin address helpers moved out of the first copy panel (K58)', () => {
+  it('FirstCopyPanel.jsx holds neither function and imports them from signinAddress.js', () => {
+    const source = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'FirstCopyPanel.jsx'), 'utf8');
+    expect(source).not.toContain('function withSignin');
+    expect(source).not.toContain('function partsOf');
+    expect(source).toContain("from './signinAddress.js'");
   });
 });

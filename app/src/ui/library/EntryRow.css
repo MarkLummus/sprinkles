@@ -33,3 +33,12 @@
   align-items: center;
   gap: var(--gap-m);
 }
+
+/* Under 724 (Phase 17, plan 17-11, K62): the list is no wider than the page column, so no entry runs off a narrow
+   window (the board draws no entry below 1366; this is the column's width and no more). At 723.98, the cut the
+   build already has. */
+@media (max-width: 723.98px) {
+  .sc-entries {
+    max-width: 100%;
+  }
+}

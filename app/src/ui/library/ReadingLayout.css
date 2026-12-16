@@ -53,3 +53,12 @@
 .sc-read--undated .sc-h1 + * {
   margin-top: var(--gap-m);
 }
+
+/* The foot of the This device page (Phase 17, plan 17-11; this-device-page.html, whose last paragraph carries
+   margin-top 32): a Body that follows a State block or a section stands --gap-l below it. A caller writes no
+   style (D-07), so the board's inline 32 is this one rule; the Page title, a block and a section keep their own
+   spacing. Existing tokens only. */
+.sc-read .sc-state + .sc-body,
+.sc-read .sc-section + .sc-body {
+  margin-top: var(--gap-l);
+}

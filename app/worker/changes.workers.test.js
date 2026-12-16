@@ -70,3 +70,166 @@ describe('a signed-in maker pulls its records', () => {
     expect(response.headers.get('set-cookie')).toBeNull();
   });
 });
+
+describe('kept copies share the cursor with records', () => {
+  it('answers a kept copy after record 39 with the kept shape and clearedAt null', async () => {
+    const email = 'kept-after@sprinkles.test';
+    await pull(email);
+    await addKept(await makerId(email), 'k-1', 40, { why: 'late-batch', body: '{"x":1}' });
+    const body = await pull(email);
+    expect(body.items).toHaveLength(40);
+    expect(body.items[39]).toEqual({ kind: 'kept', keptId: 'k-1', tbl: 'recipes', id: 'r-1', why: 'late-batch', seq: 40, body: '{"x":1}', clearedAt: null });
+    expect(body.cursor).toBe(40);
+  });
+
+  it('answers clearedAt as stored for a cleared kept copy', async () => {
+    const email = 'kept-cleared@sprinkles.test';
+    await pull(email);
+    await addKept(await makerId(email), 'k-1', 40, { clearedAt: '2026-12-16T01:00:00.000Z' });
+    const body = await pull(email, 'after=39&limit=10');
+    expect(body.items).toEqual([expect.objectContaining({ kind: 'kept', keptId: 'k-1', clearedAt: '2026-12-16T01:00:00.000Z' })]);
+  });
+
+  it('after 39 answers the kept row only, and after 40 answers nothing and writes nothing', async () => {
+    const email = 'kept-edges@sprinkles.test';
+    await pull(email);
+    const id = await makerId(email);
+    await addKept(id, 'k-1', 40);
+    await env.DB.prepare('UPDATE makers SET seq = 40 WHERE maker_id = ?1').bind(id).run();
+    const tail = await pull(email, 'after=39&limit=10');
+    expect(tail.items.map((entry) => [entry.kind, entry.seq])).toEqual([['kept', 40]]);
+    const counts = async () => ({
+      makers: (await env.DB.prepare('SELECT seq FROM makers WHERE maker_id = ?1').bind(id).first()).seq,
+      records: (await env.DB.prepare('SELECT COUNT(*) AS n FROM records WHERE maker_id = ?1').bind(id).first()).n,
+      kept: (await env.DB.prepare('SELECT COUNT(*) AS n FROM kept_copies WHERE maker_id = ?1').bind(id).first()).n,
+    });
+    const before = await counts();
+    const end = await pull(email, 'after=40&limit=10');
+    expect(end).toEqual({ dataVersion: DATA_VERSION, items: [], cursor: 40, next: false });
+    expect(await counts()).toEqual(before);
+  });
+});
+
+describe('paging', () => {
+  it('pages 39 records with a limit of 10 in four pages, cursors 10, 20, 30, 39', async () => {
+    const email = 'paging-pull@sprinkles.test';
+    const seen = [];
+    const cursors = [];
+    const nexts = [];
+    let after = 0;
+    for (;;) {
+      const body = await pull(email, `after=${after}&limit=10`);
+      seen.push(...body.items.map((entry) => entry.seq));
+      cursors.push(body.cursor);
+      nexts.push(body.next);
+      after = body.cursor;
+      if (!body.next) break;
+    }
+    expect(cursors).toEqual([10, 20, 30, 39]);
+    expect(nexts).toEqual([true, true, true, false]);
+    expect(seen).toEqual(Array.from({ length: 39 }, (_, index) => index + 1));
+  });
+
+  it('defaults the limit to 25', async () => {
+    const body = await pull('default-limit@sprinkles.test', 'after=0');
+    expect(body.items).toHaveLength(25);
+    expect(body.next).toBe(true);
+    expect(body.cursor).toBe(25);
+  });
+
+  it('clamps a limit of 500 to 100', async () => {
+    const email = 'clamp-pull@sprinkles.test';
+    await pull(email);
+    const id = await makerId(email);
+    await env.DB.batch(
+      Array.from({ length: 150 }, (_, index) =>
+        env.DB.prepare("INSERT INTO records (maker_id, tbl, id, rev, seq, body, updated_at) VALUES (?1, 'recipes', ?2, 1, ?3, '{}', '2026-12-16T00:00:00.000Z')").bind(id, `bulk-${index}`, 100 + index),
+      ),
+    );
+    const body = await pull(email, 'after=0&limit=500');
+    expect(body.items).toHaveLength(100);
+    expect(body.next).toBe(true);
+  });
+
+  it.each([
+    ['a negative after', 'after=-1'],
+    ['a decimal after', 'after=1.5'],
+    ['limit 0', 'limit=0'],
+    ['a word as limit', 'limit=abc'],
+    ['only=records', 'only=records'],
+    ['an empty only', 'only='],
+  ])('answers 400 paging for %s and writes nothing', async (_name, query) => {
+    const email = `refused-${query.replace(/\W/g, '')}@sprinkles.test`;
+    const response = await call(`/api/changes?${query}`, { email });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: 'paging' });
+    expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM makers WHERE email = ?1').bind(email).first()).n).toBe(0);
+  });
+});
+
+describe('two makers', () => {
+  it('each see only their own records and kept copies', async () => {
+    await pull('mine-pull@sprinkles.test');
+    await pull('theirs-pull@sprinkles.test');
+    await addKept(await makerId('mine-pull@sprinkles.test'), 'mine-k', 40, { body: '{"mine":1}' });
+    await addKept(await makerId('theirs-pull@sprinkles.test'), 'theirs-k', 40, { body: '{"theirs":1}' });
+    const mine = await pull('mine-pull@sprinkles.test');
+    const theirs = await pull('theirs-pull@sprinkles.test');
+    expect(mine.items.filter((entry) => entry.kind === 'kept').map((entry) => entry.keptId)).toEqual(['mine-k']);
+    expect(theirs.items.filter((entry) => entry.kind === 'kept').map((entry) => entry.keptId)).toEqual(['theirs-k']);
+  });
+
+  it('each see only their own kept copies on the kept-only page', async () => {
+    await pull('mine-only@sprinkles.test');
+    await pull('theirs-only@sprinkles.test');
+    await addKept(await makerId('mine-only@sprinkles.test'), 'mine-k', 40);
+    await addKept(await makerId('theirs-only@sprinkles.test'), 'theirs-k', 41);
+    expect((await pull('mine-only@sprinkles.test', 'after=0&only=kept')).items.map((entry) => entry.keptId)).toEqual(['mine-k']);
+    expect((await pull('theirs-only@sprinkles.test', 'after=0&only=kept')).items.map((entry) => entry.keptId)).toEqual(['theirs-k']);
+  });
+});
+
+describe('only=kept', () => {
+  it('answers the kept copies only, in seq order, with the cursor at the last', async () => {
+    const email = 'only-kept@sprinkles.test';
+    await pull(email);
+    const id = await makerId(email);
+    await addKept(id, 'late', 40);
+    await addKept(id, 'early', 12);
+    const body = await pull(email, 'after=0&limit=100&only=kept');
+    expect(body.items.map((entry) => [entry.kind, entry.keptId, entry.seq])).toEqual([
+      ['kept', 'early', 12],
+      ['kept', 'late', 40],
+    ]);
+    expect(body.cursor).toBe(40);
+    expect(body.next).toBe(false);
+  });
+
+  it('pages with a limit of 1 in two pages', async () => {
+    const email = 'only-kept-paged@sprinkles.test';
+    await pull(email);
+    const id = await makerId(email);
+    await addKept(id, 'a', 12);
+    await addKept(id, 'b', 40);
+    const first = await pull(email, 'after=0&limit=1&only=kept');
+    expect(first.items.map((entry) => entry.keptId)).toEqual(['a']);
+    expect(first).toMatchObject({ cursor: 12, next: true });
+    const second = await pull(email, `after=${first.cursor}&limit=1&only=kept`);
+    expect(second.items.map((entry) => entry.keptId)).toEqual(['b']);
+    expect(second).toMatchObject({ cursor: 40, next: false });
+  });
+});
+
+describe('the method of a route', () => {
+  it('answers PUT /api/changes with 405 and Allow GET', async () => {
+    const response = await call('/api/changes', { email: 'put-changes@sprinkles.test', method: 'PUT' });
+    expect(response.status).toBe(405);
+    expect(response.headers.get('allow')).toBe('GET');
+  });
+
+  it('still answers POST /api/state with 405 and Allow GET', async () => {
+    const response = await call('/api/state', { email: 'post-state@sprinkles.test', method: 'POST' });
+    expect(response.status).toBe(405);
+    expect(response.headers.get('allow')).toBe('GET');
+  });
+});

@@ -56,12 +56,14 @@ function removalProblems(file, source) {
   return REMOVALS.filter(([pattern]) => pattern.test(code)).map(([, word]) => `${file}: ${word}`);
 }
 
-// SIGN-03: every SQL string literal that names the records table also names maker_id. A .sql file is read
-// one statement at a time; a .js file one string or template literal at a time.
+// SIGN-03: every SQL string literal that names the records, applied_ops or kept_copies table also names
+// maker_id. A .sql file is read one statement at a time; a .js file one string or template literal at a time.
+const OWNED = 'records|applied_ops|kept_copies';
 function ownerProblems(file, source) {
   const code = stripComments(source, { sql: file.endsWith('.sql') });
   const pieces = file.endsWith('.sql') ? code.split(';') : [...code.matchAll(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`/g)].map((match) => match[0]);
-  return pieces.filter((piece) => /\brecords\b/i.test(piece) && /\b(FROM|INTO|UPDATE|JOIN|ON|TABLE)\s+records\b/i.test(piece) && !/\bmaker_id\b/.test(piece)).map((piece) => `${file}: ${piece.trim().slice(0, 60)}`);
+  const names = new RegExp(`\\b(FROM|INTO|UPDATE|JOIN|ON|TABLE)\\s+(${OWNED})\\b`, 'i');
+  return pieces.filter((piece) => names.test(piece) && !/\bmaker_id\b/.test(piece)).map((piece) => `${file}: ${piece.trim().slice(0, 60)}`);
 }
 
 // A source file under app/src that is not a test and reaches into the Worker or imports jose.
@@ -130,6 +132,13 @@ describe('every statement on records names maker_id (SIGN-03)', () => {
   it('passes a literal that names maker_id, and a literal that only says the word records', () => {
     expect(ownerProblems('api.js', "db.prepare('SELECT id FROM records WHERE maker_id = ?1')")).toEqual([]);
     expect(ownerProblems('api.js', "const note = 'a maker owns the records it holds';")).toEqual([]);
+  });
+
+  it('reports a planted statement on kept_copies or applied_ops without maker_id, and passes the same with it', () => {
+    expect(ownerProblems('changes.js', "db.prepare('SELECT body FROM kept_copies WHERE kept_id = ?1')")).toHaveLength(1);
+    expect(ownerProblems('changes.js', "db.prepare('INSERT INTO applied_ops (op_key) VALUES (?1)')")).toHaveLength(1);
+    expect(ownerProblems('changes.js', "db.prepare('SELECT body FROM kept_copies WHERE maker_id = ?1 AND kept_id = ?2')")).toEqual([]);
+    expect(ownerProblems('changes.js', "db.prepare('INSERT INTO applied_ops (maker_id, op_key) VALUES (?1, ?2)')")).toEqual([]);
   });
 
   it('reports a planted statement without maker_id in a migration', () => {

@@ -6,10 +6,10 @@ current_phase: 17
 current_phase_name: Changes travel between the devices
 status: executing
 stopped_at: Phase 17 context gathered
-last_updated: "2026-12-16T12:30:06.132Z"
+last_updated: "2026-12-16T13:46:31.568Z"
 last_activity: 2026-12-16
 last_activity_desc: Phase 17 execution resumed (wave continue)
-state_head: 6ff6d4dfdac529bbe58ecdf91fee5502d0cd3d21
+state_head: dc6de41ff7061e5410244ea3c9458551efe1d6e1
 progress:
   total_phases: 7
   completed_phases: 4
@@ -32,7 +32,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 Phase: 17 (Changes travel between the devices) — EXECUTING
 Plan: 1 of 17
 Status: Executing Phase 17
-Last activity: 2026-12-16 — Phase 17 execution resumed (wave continue)
+Last activity: 2026-12-16 - Completed quick task 261216-bwm: Fix the intermittent first-copy test: wait for the copy to end instead of sleeping 60 ms
 
 Progress: [██████░░░░] 57% (3 of 7 v2.1 phases)
 
@@ -329,6 +329,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 261214-rnx | This device when the device is not behind (decide-this-device-now-line, sketch 021 decision 9): /this-device on a device that is not behind shows only its Page title today. Build the State block as drawn in .planning/sketches/021-sync-in-the-bar/update-needed.html, frames now1, now2, nowA, nowW. Nothing waiting: tick, "Up to date", "Nothing to send.", no button. Changes saved and not sent: ring, "N changes waiting" ("1 change waiting"), "Saved on this device, not yet sent.", no Send now. Block 640 by 98.7, 20 under the Page title. Library pieces only; the behind state stays as built. | 2026-12-14 | 5426bda0 | /Users/mark/Documents/projects/sprinkles/.planning/quick/261214-rnx-this-device-when-the-device-is-not-behind-decide-this-devic |
 | 261214-rny | Not-found page (look-unknown-address-page approved; bug-unknown-address-shows-router-error; sketch 021 decision 10, sketch 018 decision 46): an address the router does not know shows the bare router error with no bar. Build the page drawn in .planning/sketches/021-sync-in-the-bar/address-not-found.html (frames nf1, nf2, nf3) with the State panel variant in .planning/sketches/018-control-library/round-4-no-page-panel.html. Words: title "Page not found", line "Sprinkles has no page at this address.", link "Home" to /, browser tab "Page not found · Sprinkles". The title takes focus on arrival, the address is not written on the page, no place is current, a recipe address that names no recipe keeps its own built page. The page must sit inside the Shell, so a device with no copy opened at such an address shows Getting your copy and Start lands on the page. | 2026-12-14 | 3501a5cc | /Users/mark/Documents/projects/sprinkles/.planning/quick/261214-rny-not-found-page-look-unknown-address-page-approved-bug-unkn |
 | 261214-rnz | Policy page words (decide-privacy-tools-words-go, sketch 020 entry of 2026-12-15): in app/src/ui/PrivacyPage.jsx (about lines 58 and 60) the Home Screen steps become, verbatim, "In this Safari tab, tap Export in the bar, or in Tools when the window is narrower." and "Open Sprinkles from the Home Screen, tap Import in the bar, or in Tools when the window is narrower, and choose the file you exported." Update its test, and the words-that-ship record in the phase 15 15-SPIKE.md so 15-policy-conform.mjs compares against the new sentences; rerun 15-policy-conform.mjs and 16-copy-conform.mjs. Board: .planning/sketches/020-offline-shell/policy-storage-and-advice.html. Change no other sentence. | 2026-12-14 | 6745944e | /Users/mark/Documents/projects/sprinkles/.planning/quick/261214-rnz-policy-page-words-decide-privacy-tools-words-go-sketch-020 |
+| 261216-bwm | Fix the intermittent first-copy test: wait for the copy to end instead of sleeping 60 ms | 2026-12-16 | dc6de41f | [261216-bwm-fix-the-intermittent-first-copy-test-wai](./quick/261216-bwm-fix-the-intermittent-first-copy-test-wai/) |
 
 ### Roadmap Evolution
 

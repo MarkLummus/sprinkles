@@ -18,6 +18,9 @@ import { ComponentsPage } from './ui/ComponentsPage.jsx';
 import { PrivacyPage } from './ui/PrivacyPage.jsx';
 import { ThisDevicePage } from './ui/ThisDevicePage.jsx';
 import { NotFoundPage } from './ui/NotFoundPage.jsx';
+import { registerOpenPen } from './ui/openPens.js';
+import { flushAllKeptDrafts } from './ui/useKeptDraft.js';
+import { useSyncNotice } from './ui/useSyncNotice.js';
 
 // A different version, or a different batch of the same version, must be a
 // different page instance (one-pen-rule-leaks.md Evidence 8-9). React
@@ -48,6 +51,8 @@ export function RecipePageForRoute() {
   const [pageStatus, setPageStatus] = useState('');
   const pageStatusTimerRef = useRef(null);
   const [penOpen, setPenOpen] = useState(false);
+  // A Rename is no pen (the Import guard stays on penOpen), but a pulled change must not land over what is typed in it.
+  const [renaming, setRenaming] = useState(false);
   const guardImport = useContext(ImportGuardContext);
   const registerPageNotice = useContext(PageNoticeContext);
 
@@ -79,6 +84,22 @@ export function RecipePageForRoute() {
     if (!penOpen) return undefined;
     return guardImport(announcePageStatus);
   }, [penOpen, guardImport, announcePageStatus]);
+
+  // An open pen or Rename holds this version, its recipe and its batches against a pulled change (SYNC-06, K64). The
+  // registration is let go only after the close has finished writing (a Cancel's draft delete included), so the
+  // held change never meets the deleted draft still there (Q5).
+  const holding = penOpen || renaming;
+  useEffect(() => {
+    if (!holding) return undefined;
+    const unregister = registerOpenPen(versionId);
+    return () => {
+      flushAllKeptDrafts().then(unregister, unregister);
+    };
+  }, [holding, versionId]);
+
+  // A change pulled from another device is told on the page it concerns, and the page is read again with the
+  // revision this raises, only with no pen and no Rename open (SYNC-06, CLASH-02).
+  const pageRevision = useSyncNotice({ recipeId, penOpen: holding, announce: announcePageStatus });
 
   // The route's own notice receives a creation's import refusal (D-10a), so the
   // Shell's fallback notice is never drawn on a recipe route.
@@ -112,7 +133,12 @@ export function RecipePageForRoute() {
       <div className="page-status-anchor">
         <PageStatus message={pageStatus} />
       </div>
-      <RecipePage key={`${recipeId}::${versionId}::${batchId ?? ''}`} onPageStatus={announcePageStatus} onPenOpenChange={setPenOpen} />
+      <RecipePage
+        key={`${recipeId}::${versionId}::${batchId ?? ''}::${pageRevision}`}
+        onPageStatus={announcePageStatus}
+        onPenOpenChange={setPenOpen}
+        onRenamingChange={setRenaming}
+      />
     </>
   );
 }

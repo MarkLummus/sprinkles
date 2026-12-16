@@ -984,8 +984,9 @@ describe('router.jsx routes the Notebook form, keeps the legacy /recipe/ redirec
     );
   });
 
-  it('keys RecipePage on recipeId, versionId and batchId joined by ::, batchId falling back to empty', () => {
-    expect(routerSourceForNotebook).toMatch(/key=\{`\$\{recipeId\}::\$\{versionId\}::\$\{batchId \?\? ''\}`\}/);
+  it('keys RecipePage on recipeId, versionId and batchId joined by ::, batchId falling back to empty, and the page revision', () => {
+    // Plan 17-12 moved this pin: the key gains the page revision (::${pageRevision}) after the batchId.
+    expect(routerSourceForNotebook).toMatch(/key=\{`\$\{recipeId\}::\$\{versionId\}::\$\{batchId \?\? ''\}::\$\{pageRevision\}`\}/);
   });
 });
 

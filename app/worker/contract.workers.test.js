@@ -5,7 +5,7 @@
 import { env } from 'cloudflare:workers';
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { describe, expect, it } from 'vitest';
-import { API_CONTRACT } from '../tests/api-contract.js';
+import { API_CONTRACT, API_SEQUENCES } from '../tests/api-contract.js';
 import { handleApi } from './api.js';
 import { DATA_VERSION } from './dataVersion.js';
 
@@ -38,19 +38,32 @@ const THROWING_DB = {
   },
 };
 
-async function answerCase(name, { request, given }) {
+// What a POST case sends: a string as it is, any other value as JSON text (so the raw 'nope' is not
+// stringified twice).
+const bodyText = (body) => (typeof body === 'string' ? body : JSON.stringify(body));
+
+// One request of a case as a signed request for the maker of `email`. A body is sent with its Content-Type
+// (the case's contentType, else application/json).
+async function ask(email, { request, given = {} }) {
   // 'differs': central_meta holds a number unlike the Worker's, so the Worker answers 503. The local D1
   // holds the real data version, so the Worker is told it is one ahead.
   const held = given.centralDataVersion === 'differs' ? DATA_VERSION + 1 : DATA_VERSION;
   const headers = {};
-  if (request.signedIn) headers['cf-access-jwt-assertion'] = await sign(`contract-${name}@sprinkles.test`);
+  if (request.signedIn) headers['cf-access-jwt-assertion'] = await sign(email);
   const version = versionHeader(request.dataVersion, held);
   if (version !== null) headers['x-sprinkles-data-version'] = version;
+  const init = { method: request.method, headers };
+  if (request.body !== undefined) {
+    headers['content-type'] = request.contentType ?? 'application/json';
+    init.body = bodyText(request.body);
+  }
 
   const options = { keys: KEYS, issuer: ISSUER, audience: AUDIENCE, dataVersion: held };
   const db = given.database === 'throws' ? THROWING_DB : env.DB;
-  return handleApi(new Request(`https://x.test${request.path}`, { method: request.method, headers }), { DB: db }, options);
+  return handleApi(new Request(`https://x.test${request.path}`, init), { DB: db }, options);
 }
+
+const answerCase = (name, contract) => ask(`contract-${name}@sprinkles.test`, contract);
 
 describe('the Worker answers the written /api contract', () => {
   it('has the contract cases this test was written for', () => {
@@ -74,6 +87,52 @@ describe('the Worker answers the written /api contract', () => {
       if (contract.recordKeys !== undefined) {
         expect(body.records.length).toBeGreaterThan(0);
         for (const record of body.records) expect(Object.keys(record).sort()).toEqual(contract.recordKeys);
+      }
+      if (contract.itemKeys !== undefined) {
+        expect(body.items.length).toBeGreaterThan(0);
+        for (const item of body.items) expect(Object.keys(item).sort()).toEqual(contract.itemKeys);
+      }
+      if (contract.outcomes !== undefined) expect(body.results.map((result) => result.outcome)).toEqual(contract.outcomes);
+      if (contract.resultKeys !== undefined) for (const result of body.results) expect(Object.keys(result).sort()).toEqual(contract.resultKeys);
+      if (contract.results !== undefined) expect(body.results).toEqual(contract.results);
+      if (contract.clears !== undefined) expect(body.clears).toEqual(contract.clears);
+    });
+  });
+});
+
+describe('the Worker answers the written sequence cases (K39)', () => {
+  it('has the five sequence cases', () => {
+    expect(API_SEQUENCES.map((one) => one.name)).toEqual(['changesClash', 'changesLateBatch', 'changesLateChild', 'changesRestore', 'changesMerged']);
+  });
+
+  describe.each(API_SEQUENCES.map((one) => [one.name, one]))('%s', (name, sequence) => {
+    it('gives every step the written outcomes, kept ids and bodies, for one fresh maker', async () => {
+      const email = `contract-sequence-${name}@sprinkles.test`;
+      for (const [index, step] of sequence.steps.entries()) {
+        const response = await ask(email, { request: step.request });
+        const body = await response.json();
+        const at = `step ${index + 1}`;
+        expect(response.status, at).toBe(step.status);
+        if (step.results !== undefined) {
+          expect(body.results.map((result) => result.outcome), at).toEqual(step.results.map((want) => want.outcome));
+          step.results.forEach((want, place) => {
+            const got = body.results[place];
+            expect(got.keptIds?.length ?? 0, `${at} result ${place + 1} keptIds`).toBe(want.keptIds);
+            if (want.body !== undefined) expect(JSON.parse(got.body), `${at} result ${place + 1} body`).toEqual(want.body);
+          });
+        }
+        if (step.count !== undefined) expect(body.items.length, `${at} count`).toBe(step.count);
+        for (const want of step.items ?? []) {
+          const found = body.items.some((item) => {
+            try {
+              expect({ ...item, body: JSON.parse(item.body) }).toMatchObject(want);
+              return true;
+            } catch {
+              return false;
+            }
+          });
+          expect(found, `${at} holds ${JSON.stringify(want)}`).toBe(true);
+        }
       }
     });
   });

@@ -111,14 +111,15 @@ async function snapshot(repository) {
 }
 
 describe('a version-10 profile takes a first copy (SYNC-02, STORE-03)', () => {
-  it('opens at 11, replaces the three record stores with the copy and leaves the reference tables alone', async () => {
+  it('opens at 12, replaces the three record stores with the copy and leaves the reference tables alone', async () => {
     await storeVersion10Profile(oldProfile());
     const repository = createRepository();
     expect(await repository.deviceSyncState()).toBeNull();
 
     expect(await repository.applyFirstCopy(theCopy())).toEqual({ applied: true });
 
-    expect(DB_VERSION).toBe(11);
+    // Plan 17-04 moved this pin on purpose: DB_VERSION is 12 since Phase 17.
+    expect(DB_VERSION).toBe(12);
     expect(await repository.listRecipes()).toEqual(copy.recipes);
     expect(await repository.listVersions()).toEqual(copy.versions);
     expect(await repository.getAllBatches()).toEqual(copy.batches);

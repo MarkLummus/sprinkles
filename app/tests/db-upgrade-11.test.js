@@ -19,6 +19,9 @@ beforeEach(() => {
 // read from db.js, so this fixture does not move when db.js does.
 const VERSION_10_STORES = ['versions', 'batches', 'recipes', 'drafts', 'library', 'machines', 'styles', 'scales', 'problems'];
 const NEW_STORES = ['syncMeta', 'syncState'];
+// Plan 17-04 moved the profile's store list on purpose: since DB_VERSION 12 a
+// profile holds these two as well, empty until the repository writes them.
+const STORES_AT_12 = ['kept', 'syncNotes'];
 const EXPORT_STORES = ['recipes', 'versions', 'batches', 'library', 'machines', 'styles', 'scales', 'problems'];
 
 const penDraft = { shapeVersion: 1, versionId: 'v-made', kind: 'plan', payload: { note: 'half a plan' }, updatedAt: '2026-12-01T09:00:00.000Z' };
@@ -124,7 +127,8 @@ describe('a stored version-10 profile opens at 11 (STORE-06, D-03)', () => {
     const before = await inspect(everything);
 
     const db = await openStore();
-    expect(DB_VERSION).toBe(11);
+    // Plan 17-04 moved this pin on purpose: DB_VERSION is 12 since Phase 17.
+    expect(DB_VERSION).toBe(12);
     expect(db.version).toBe(DB_VERSION);
     for (const name of [...VERSION_10_STORES, ...NEW_STORES]) expect(db.objectStoreNames.contains(name), name).toBe(true);
     db.close();
@@ -175,17 +179,18 @@ describe('a stored version-10 profile opens at 11 (STORE-06, D-03)', () => {
     expect(rest).toEqual(expected);
   });
 
-  it('a fresh install opens at 11 with all eleven stores, syncMeta and syncState empty', async () => {
+  it('a fresh install opens at 12 with all thirteen stores, syncMeta and syncState empty', async () => {
     const db = await openStore();
-    expect(db.version).toBe(11);
-    expect([...db.objectStoreNames].sort()).toEqual([...VERSION_10_STORES, ...NEW_STORES].sort());
-    expect(db.objectStoreNames).toHaveLength(11);
+    // Plan 17-04 moved the version, the store list and the count on purpose.
+    expect(db.version).toBe(12);
+    expect([...db.objectStoreNames].sort()).toEqual([...VERSION_10_STORES, ...NEW_STORES, ...STORES_AT_12].sort());
+    expect(db.objectStoreNames).toHaveLength(13);
     expect(await db.getAll('syncMeta')).toEqual([]);
     expect(await db.getAll('syncState')).toEqual([]);
     db.close();
   });
 
-  it('a profile at 9 still takes the reset path and ends at 11 with the two new stores', async () => {
+  it('a profile at 9 still takes the reset path and ends at 12 with the new stores', async () => {
     const raw = await new Promise((resolve, reject) => {
       const request = indexedDB.open(DB_NAME, 9);
       request.onupgradeneeded = () => {
@@ -204,13 +209,14 @@ describe('a stored version-10 profile opens at 11 (STORE-06, D-03)', () => {
     raw.close();
 
     const db = await openStore();
-    expect(db.version).toBe(11);
-    for (const name of [...VERSION_10_STORES, ...NEW_STORES]) expect(db.objectStoreNames.contains(name), name).toBe(true);
-    for (const name of [...VERSION_10_STORES, ...NEW_STORES]) expect(await db.getAll(name), name).toEqual([]);
+    // Plan 17-04 moved this pin on purpose: a profile opens at 12 since Phase 17.
+    expect(db.version).toBe(12);
+    for (const name of [...VERSION_10_STORES, ...NEW_STORES, ...STORES_AT_12]) expect(db.objectStoreNames.contains(name), name).toBe(true);
+    for (const name of [...VERSION_10_STORES, ...NEW_STORES, ...STORES_AT_12]) expect(await db.getAll(name), name).toEqual([]);
     db.close();
   });
 
-  it('an upgrade whose versionchange transaction is aborted leaves the profile at 10 with every record, and the next open upgrades it', async () => {
+  it('an upgrade whose versionchange transaction is aborted leaves the profile at 10 with every record, and the next open upgrades it (to 12 since plan 17-04)', async () => {
     await storeVersion10Profile();
     const before = await inspect(everything);
 
@@ -234,14 +240,15 @@ describe('a stored version-10 profile opens at 11 (STORE-06, D-03)', () => {
     expect(survived.rows).toEqual(before);
 
     const db = await openStore();
-    expect(db.version).toBe(11);
+    // Plan 17-04 moved this pin on purpose: the next open lands on 12.
+    expect(db.version).toBe(12);
     for (const name of NEW_STORES) expect(db.objectStoreNames.contains(name), name).toBe(true);
     db.close();
     const after = await inspect(everything);
     for (const name of VERSION_10_STORES) expect(after[name], name).toEqual(before[name]);
   });
 
-  it('reopening a profile already at 11 changes no store and no record', async () => {
+  it('reopening a profile already upgraded (at 12 since plan 17-04) changes no store and no record', async () => {
     await storeVersion10Profile();
     const first = await openStore();
     first.close();
@@ -253,7 +260,8 @@ describe('a stored version-10 profile opens at 11 (STORE-06, D-03)', () => {
     const before = await inspect(async (db) => ({ stores: [...db.objectStoreNames].sort(), rows: await everything(db) }));
 
     const second = await openStore();
-    expect(second.version).toBe(11);
+    // Plan 17-04 moved this pin on purpose: a profile opens at 12 since Phase 17.
+    expect(second.version).toBe(12);
     second.close();
 
     const after = await inspect(async (db) => ({ stores: [...db.objectStoreNames].sort(), rows: await everything(db) }));
@@ -281,12 +289,13 @@ describe('a stored version-10 profile opens at 11 (STORE-06, D-03)', () => {
     await until(() => onBlocked.mock.calls.length > 0);
     expect(onVersionChange).toHaveBeenCalledTimes(1);
     expect(onVersionChange.mock.calls[0][0].oldVersion).toBe(10);
-    expect(onVersionChange.mock.calls[0][0].newVersion).toBe(11);
+    // Plan 17-04 moved this pin on purpose: the newer build asks for 12.
+    expect(onVersionChange.mock.calls[0][0].newVersion).toBe(12);
     expect(opened).toBeNull();
 
     held.close();
     const db = await opening;
-    expect(db.version).toBe(11);
+    expect(db.version).toBe(12);
     for (const name of NEW_STORES) expect(db.objectStoreNames.contains(name), name).toBe(true);
     db.close();
   });

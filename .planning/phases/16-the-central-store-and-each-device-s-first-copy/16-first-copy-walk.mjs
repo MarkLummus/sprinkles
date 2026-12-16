@@ -227,7 +227,8 @@ async function defaultEngine(engine, launcher, launchOptions) {
     const stored = await readDb(page, [...RECORD_STORES, 'syncMeta', 'syncState']);
     const counts = Object.fromEntries(RECORD_STORES.map((name) => [name, stored.stores[name]?.length]));
     check(isDeepStrictEqual(counts, SEED_COUNTS) && stored.stores.syncState?.length === 1 && stored.stores.syncMeta?.length === 39, tag('the stores hold the 39 records, their 39 bases and one syncState row'), `${JSON.stringify(counts)} syncMeta ${stored.stores.syncMeta?.length} syncState ${stored.stores.syncState?.length}`);
-    check(stored.version === 11, tag('the database is at version 11'), String(stored.version));
+    // Plan 17-04 moved this pin on purpose: the new build's database is at 12 since Phase 17.
+    check(stored.version === 12, tag('the database is at version 12'), String(stored.version));
 
     // The worker controls the page before the server stops (one reload is allowed to take control).
     if (!(await page.evaluate(() => Boolean(navigator.serviceWorker.controller)))) {
@@ -481,7 +482,8 @@ async function oldProfileEngine(engine, launcher, launchOptions, oldDist) {
     check((await entryScriptOf(page)) === entryScriptIn(DIST), tag('Update loaded the new build from its precache, with no server'), await entryScriptOf(page));
     const after = await readDb(page, [...PROFILE_STORES, 'syncMeta', 'syncState']);
     console.log(`INFO ${engine} database version after Update: ${after.version}`);
-    check(after.version === 11, tag('Update upgraded the database to 11'), String(after.version));
+    // Plan 17-04 moved this pin on purpose: Update brings the profile to 12 since Phase 17.
+    check(after.version === 12, tag('Update upgraded the database to 12'), String(after.version));
     const moved = differing(PROFILE_STORES, before, after);
     check(moved.length === 0, tag('No connection: the recipes, versions, batches, drafts and reference tables deep-equal their snapshot from before Update'), moved.join('; '));
     check((after.stores.syncState?.length ?? 0) === 0 && (after.stores.syncMeta?.length ?? 0) === 0, tag('and the new stores are empty (nothing joined yet)'));
@@ -498,7 +500,8 @@ async function oldProfileEngine(engine, launcher, launchOptions, oldDist) {
 
     const done = await readDb(page, [...PROFILE_STORES, 'syncMeta', 'syncState']);
     const counts = Object.fromEntries(RECORD_STORES.map((name) => [name, done.stores[name]?.length]));
-    check(done.version === 11, tag('the database is at version 11 after the copy'), String(done.version));
+    // Plan 17-04 moved this pin on purpose: the new build's database is at 12 since Phase 17.
+    check(done.version === 12, tag('the database is at version 12 after the copy'), String(done.version));
     check(isDeepStrictEqual(counts, SEED_COUNTS) && done.stores.syncState?.length === 1 && done.stores.syncMeta?.length === 39, tag('the copy replaced the device\'s records: 39 records, 39 bases, one syncState row'), `${JSON.stringify(counts)} syncMeta ${done.stores.syncMeta?.length}`);
     check(!done.stores.recipes.some((r) => r.id === deviceOnly.id), tag('the device-only recipe is gone'));
     const refMoved = differing(REFERENCE_STORES, before, done);
@@ -560,7 +563,8 @@ async function failedUpgradeEngine(engine, launcher, launchOptions, oldDist) {
     check(titles.includes('Getting your copy'), tag('with the script removed the app upgrades and shows Getting your copy'), JSON.stringify(titles));
     const upgraded = await readDb(fresh, [...PROFILE_STORES, 'syncMeta', 'syncState']);
     console.log(`INFO ${engine} database version on the new page: ${upgraded.version}`);
-    check(upgraded.version === 11, tag('the database is at 11 on the new page'), String(upgraded.version));
+    // Plan 17-04 moved this pin on purpose: the new build's database is at 12 since Phase 17.
+    check(upgraded.version === 12, tag('the database is at 12 on the new page'), String(upgraded.version));
     await context.close();
   } catch (error) {
     fail(tag(`walk threw: ${error.stack ?? error.message}`));

@@ -9,7 +9,9 @@ export const DB_NAME = 'sprinkles';
 // else: the data version is its own number (D-03), and a profile at 10 keeps
 // every record. The first copy replaces records from repository.js, never
 // from this file.
-export const DB_VERSION = 11;
+// DB_VERSION 12 (Phase 17, CLASH-02 and SYNC-08) adds kept and syncNotes and
+// nothing else: no record changes shape, so the data version stays too.
+export const DB_VERSION = 12;
 
 // The upgrade, exported so a test can call it directly over a hand-built
 // profile (the behavioural ratchet in db.test.js, the interrupted-upgrade case
@@ -87,6 +89,16 @@ export function upgradeStores(db, oldVersion, newVersion, transaction) {
   }
   if (!db.objectStoreNames.contains('syncState')) {
     db.createObjectStore('syncState', { keyPath: 'key' });
+  }
+  // Phase 17: the store's kept copies, one row per kept copy (kept, key
+  // keptId), and what could not be sent or added, one row per record and kind
+  // (syncNotes, key '<kind>:<tbl>:<id>'). The repository reads each whole, so
+  // no index.
+  if (!db.objectStoreNames.contains('kept')) {
+    db.createObjectStore('kept', { keyPath: 'keptId' });
+  }
+  if (!db.objectStoreNames.contains('syncNotes')) {
+    db.createObjectStore('syncNotes', { keyPath: 'key' });
   }
 }
 

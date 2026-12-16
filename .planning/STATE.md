@@ -6,15 +6,15 @@ current_phase: 17
 current_phase_name: Changes travel between the devices
 status: executing
 stopped_at: Phase 17 context gathered
-last_updated: "2026-12-16T16:41:27.996Z"
+last_updated: "2026-12-16T16:49:36.975Z"
 last_activity: 2026-12-16
 last_activity_desc: Phase 17 execution resumed (wave continue)
-state_head: f9246d8ca0e13c6746ab7c3be19adceb65a2b701
+state_head: 309bdcede9d3f5143ecd8e6b7aecbece38511c10
 progress:
   total_phases: 7
   completed_phases: 4
-  total_plans: 75
-  completed_plans: 63
+  total_plans: 77
+  completed_plans: 66
   percent: 57
 ---
 
@@ -32,7 +32,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 Phase: 17 (Changes travel between the devices) — EXECUTING
 Plan: 1 of 17
 Status: Executing Phase 17
-Last activity: 2026-12-16 - Completed quick task 261216-fwl: Fix the intermittent Shell catalog test: wait for the import to settle instead of sleeping 20 ms
+Last activity: 2026-12-16 — Phase 17 execution resumed (wave continue)
 
 Progress: [██████░░░░] 57% (3 of 7 v2.1 phases)
 

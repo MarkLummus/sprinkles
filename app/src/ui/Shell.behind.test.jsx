@@ -264,7 +264,7 @@ describe('the status item in the bar while the device is behind (STORE-04, D-08)
     const repository = await joinedDevice();
     const { transport, sent } = spyTransport();
     const container = await mountShell({ repository, transport, strict: true });
-    await settled(() => item(container));
+    await settled(() => item(container) && sent.length >= 2);
     // Plan 17-13 moved this line: one /api/state (the open check) and one /api/changes (the open run, which ends
     // tooOld at once on the 426), compared as a sorted list since the two go out side by side.
     expect(sent.map((request) => request.path).sort()).toEqual(['/api/changes?after=0&limit=25&only=kept', '/api/state']);

@@ -79,26 +79,26 @@ export function DeviceStateProvider({ repository = appRepository, client, sleep,
 
   // The engine's first read of the counts, the device row's stored failed state and its times: the one that makes
   // the value known. The engine makes its own read when it is made; this one lands over it.
+  // The app opening is the first event that starts a run (SYNC-03, D-13): one run per mount, shared under
+  // StrictMode's second effect by a ref, so what waits on a joined device is sent with no press (plan 17-13). It
+  // starts once that first read has landed: a run's end re-counts what waits, and a re-read it overtook would
+  // leave the value known with the engine's first, empty counts.
+  const openRunRef = useRef(false);
   useEffect(() => {
     let live = true;
     engine.reread().then(
       () => {
-        if (live) setCounted(true);
+        if (!live) return;
+        setCounted(true);
+        if (openRunRef.current) return;
+        openRunRef.current = true;
+        engine.run('open').catch(() => {});
       },
       () => {},
     );
     return () => {
       live = false;
     };
-  }, [engine]);
-
-  // The app opening is the first event that starts a run (SYNC-03, D-13): one run per mount, shared under
-  // StrictMode's second effect by a ref, so what waits on a joined device is sent with no press (plan 17-13).
-  const openRunRef = useRef(false);
-  useEffect(() => {
-    if (openRunRef.current) return;
-    openRunRef.current = true;
-    engine.run('open').catch(() => {});
   }, [engine]);
 
   // The engine is given back when the provider goes. StrictMode's simulated unmount and mount run in one

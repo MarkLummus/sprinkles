@@ -93,6 +93,15 @@ async function joinedDevice() {
   return repository;
 }
 
+// Plan 17-13 moved the provider-backed tests here: the provider's open run would send what waits and clear a stored
+// failed state, so a test that reads the words a device opens with takes the sync lease for another owner first.
+// jsdom has no navigator.locks, so the engine takes the lease row, finds it held and ends the open run busy at once:
+// no request, no flag set, no further run (a busy end sets none, plan 17-08), so the words stand for as long as the
+// test takes to read them.
+async function holdSyncLease(repository) {
+  expect(await repository.takeSyncLease('another tab', Date.now(), 60000)).toBe(true);
+}
+
 // A central store that is not ahead of this build, and a spy on what is asked of it.
 function spyTransport({ ahead = false } = {}) {
   const central = fakeCentral(ahead ? { dataVersion: DATA_VERSION + 1 } : {});
@@ -251,6 +260,7 @@ describe('a joined device with changes waiting (SYNC-05)', () => {
   it('two changes waiting: the item reads "2 changes waiting" first in the tools, and the region says "2 changes waiting." once', async () => {
     const repository = await joinedDevice();
     const { transport } = spyTransport();
+    await holdSyncLease(repository); // plan 17-13 moved this test: the open run ends busy and sends nothing
     const container = await mountWithProvider({ repository, transport });
     await settled(() => item(container));
     expect(item(container).textContent).toBe('This device, Up to date');
@@ -378,6 +388,7 @@ describe("Couldn't check in the bar (sketch 021 decisions 15 and 17, couldnt-che
   it('a device whose stored failed state is true renders no status item until the device state is known, then Couldn\'t check, and never Up to date on the way', async () => {
     const repository = await joinedDevice();
     await repository.recordSyncOutcome({ failed: true });
+    await holdSyncLease(repository); // plan 17-13 moved this test: an open run that goes through would clear the stored failed state
     let answer;
     const central = fakeCentral();
     const hold = new Promise((resolve) => (answer = resolve));

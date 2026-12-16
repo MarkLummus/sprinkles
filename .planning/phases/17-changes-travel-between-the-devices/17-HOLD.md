@@ -68,6 +68,9 @@ copy is current? Related plan rows: `decide-sync-unreadable-pull-item`, `decide-
   for Mark's look; (3) after his approval, one targeted plan revision (17-02 follow-up, 17-08, 17-10, 17-11,
   17-14, 17-16) with one Bishop recheck; (4) waves 2 and 3 run meanwhile, A8 as an executor note on 17-05 and
   A5 on 17-06. A25 goes as a note on 17-09; A2 needs a follow-up to the built 17-01 rule before wave 4.
+- Later the same day Mark approved the Couldn't check board (sketch 021 decisions 15 to 17) and widened step (3):
+  the one revision pass also covers A2 (a follow-up plan to the built 17-01 rule, and 17-08) and A25 (17-09, in
+  the plan text and not as a note). Still one planner pass and one Bishop recheck.
 - Paths in this file under `.gsd-returns/` and `.review-diagnostics/` are relative to this phase folder; both
   are ignored by git.
 
@@ -76,3 +79,34 @@ copy is current? Related plan rows: `decide-sync-unreadable-pull-item`, `decide-
 - No more planner/Bishop revision rounds on these plans without Mark's say (five rounds was a failure mode).
 - Round 5's open MEDIUM is carried as an executor note at the end of `17-06-PLAN.md`.
 - `todo-p17-plans-round-4` on Mark's List is closed.
+
+## Resume here (stopped 2026-12-16, session out of usage)
+
+State: `main` is clean and pushed. Waves 1 to 3 are built (8 of 17 plans). Nothing is deployed. Quick task
+261216-bwm (the intermittent first-copy test) is merged and its bug row closed.
+
+The one plan revision has NOT happened. The planner was started and stopped while still reading; it edited
+nothing. Next steps, in order:
+
+1. One planner pass (gsd-planner, revision mode), then one Bishop recheck, then commit. No further round.
+   - Item 1, Couldn't check: sketch 021 README decisions 15 to 17 and `couldnt-check.html` are the only source
+     of words. A follow-up plan to built 17-02 (`app/src/domain/syncState.js`), and revisions to 17-08 (line 100,
+     what is stored so the state stands across a reload, the last-checked time), 17-10, 17-11, 17-14 and 17-16.
+     Drop `decide-sync-failed-nothing-waiting`; narrow `decide-sync-unreadable-pull-item` to whether the device
+     may step past the bad item.
+   - Item 2, A2 (HIGH): a follow-up plan to the built 17-01 rule plus 17-08's ladder. After a lost reply a
+     change made on this device, a revert included, is either sent or kept as a copy with an entry; never
+     dropped silently. Tests: the three-step case and the merged-answer variant.
+   - Item 3, A25 (HIGH): revise 17-09. A batch save never writes a stale read over a changed part silently, and
+     the guard has no gap between its read and the write. Test: a pen opened after the guard's read.
+   - Rules: built plans are not rewritten, so changes to built code are new plans (17-18 and 17-19 are free) that
+     run before 17-08; no invented wording, an undrawn word goes to Mark; plans 17-12, 17-13 and 17-15 are not
+     edited, contradictions there are reported; the findings are in
+     `.review-diagnostics/20261216T113600Z-astra-after-round-5/verdict-astra.md` rows A2 and A25.
+   - Not in scope: `pageBlock` busy only while sending; "Last sent" on an earlier day; "Check now" under 724.
+2. Run the follow-up plans, then wave 4 (17-08) and on to wave 11.
+3. The deploy is held: it applies migration 0002 to the central store and moves devices to database version 12.
+   Ask Mark before running it.
+
+Open on Mark's List: `look-p17-couldnt-check-redrawn`, `bug-first-copy-start-teardown-timeout` (do not fix
+before he answers), `decide-review-default-lanes`.

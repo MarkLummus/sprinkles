@@ -82,8 +82,8 @@ copy is current? Related plan rows: `decide-sync-unreadable-pull-item`, `decide-
 
 ## Resume here (updated 2026-12-16, after Mark's two answers, the narrow second pass and Bishop's recheck)
 
-State: waves 1 to 8 are built (16 of 19 plans; 17-13 merged at a3ff0a2f, build passes, 213 test files and 7163
-tests passing). With 17-13 a joined device syncs on its own (on open, online, return to the page, a second after a
+State: waves 1 to 9 are built (17 of 19 plans; 17-14 merged at e077b867, build passes, 213 test files and 7163
+tests passing; 17-14 added no file under `app/`). With 17-13 a joined device syncs on its own (on open, online, return to the page, a second after a
 Save). In 17-13 Hicks changed a built 17-08 rule in `sync.js` in its own commit (d6d5a249: the counts and the
 device row each have their own read sequence, so a run's end no longer drops an in-flight re-read's answer about
 the stored failed state); only Hicks has looked at it, and the phase's code review should. From 17-11 on, main is NOT safe to deploy until 17-16 (the first build with a button that sends). Nothing is deployed.
@@ -138,9 +138,26 @@ Next steps, in order:
 
 1. Done: 17-18 is built and merged.
 2. Done: 17-19, wave 4 (17-08) and wave 5 (17-09) are built and merged. Waves 6 to 8 (17-10, 17-12,
-   17-11, 17-13) are built too. Next: wave 9 (17-14, the walk), wave 10 (17-15, conformance), wave 11 (17-16). 17-16 is not autonomous.
+   17-11, 17-13) and wave 9 (17-14, the walk) are built too. Next: wave 10 (17-15, conformance), wave 11
+   (17-16). 17-16 is not autonomous, and its `17-check.sh` cannot end PHASE17 PASS while a walk mode fails (see
+   "The walk's failing lines" below).
 3. The deploy is held: it applies migration 0002 to the central store and moves devices to database version 12.
    Ask Mark before running it.
+
+The walk's failing lines (17-14, WebKit and Chrome alike; nine modes pass, four fail, each on a line that
+reports what the app does; `--serve-lan` was written and not started). Each is a bug row for Mark; nothing is
+fixed before he answers. 17-16 needs every mode to pass, so each row must end in a fix or a changed walk line:
+
+- `--pens`, `--two-tabs`: Cancel on a pen leaves the held change held until the next run
+  (`bug-sync-pen-cancel-keeps-held-change-back`, major, cause not traced).
+- `--two-tabs`: a Save in tab 1 does not show in tab 2's list (`bug-sync-save-missing-from-other-tab`).
+- `--offline`: "Up to date." is not said after Offline, Sending, Up to date for three changes
+  (`bug-sync-up-to-date-not-said-after-slow-send`).
+- `--narrow`: Clear's tap area reaches 4 px past its row at 393 and 375
+  (`bug-sync-clear-tap-area-past-row-narrow`; may be the wanted 44 px tap area).
+
+`--recount` read 28.0 ms in WebKit for 500 records (RECOUNT OVER 25), so 17-16 writes the dirty-marker todo (K77).
+The walk's pictures are in the session scratchpad only (`shots/`), not in the repo.
 
 Known and not built: Couldn't check is not drawn below 1366 (the plans reuse the same library pieces and flag
 it); Couldn't check has no iPad check, since neither the hosted address nor the LAN entry can be made to fail a
@@ -148,6 +165,6 @@ check on demand (17-14 walks it in WebKit and Chrome on the Mac; named in 17-16'
 
 Open on Mark's List for this phase: `bug-p17-stale-rename-over-own-unsent-save`,
 `bug-p17-second-tab-keeps-old-offline-or-signin`, `bug-p17-this-device-block-lags-bar-offline`,
-`bug-first-copy-start-error-page-assertion-once`, and `decide-review-default-lanes`
+`bug-first-copy-start-error-page-assertion-once`, the four `bug-sync-` rows above, and `decide-review-default-lanes`
 (after phase 17). The `updating` route to Couldn't check shows at once, not after the quick tries the board's
 note names, and no browser walk covers it (17-08's unit tests and ladder do).

@@ -179,9 +179,10 @@ function refusedForItsBody(ctx, tbl, body) {
   const note = ctx.notes.get(`unsent:${tbl}:${body.id}`);
   return Boolean(note) && !DEPENDENCY_REASONS.has(note.reason) && sameRecord(note.body, body);
 }
+// A record waits when it differs from its base, has none, or has a send nobody has answered yet (a sent mark, A2).
 function isWaiting(ctx, tbl, body) {
   const row = ctx.meta.get(metaKey(tbl, body.id));
-  return (!hasBase(row) || !sameRecord(body, row.base)) && !refusedForItsBody(ctx, tbl, body);
+  return (!hasBase(row) || !sameRecord(body, row.base) || Boolean(row.sent)) && !refusedForItsBody(ctx, tbl, body);
 }
 // A batch made from this version waits to be sent, so the version must stay the body the batch was made from.
 function waitingBatchOnVersion(ctx, versionId) {
@@ -989,7 +990,8 @@ export function createRepository() {
         ...versions.map((body) => ({ tbl: 'versions', id: body.id, body })),
         ...batches.map((body) => ({ tbl: 'batches', id: body.id, body })),
       ].filter(({ tbl, body }) => !refusedForItsBody(noteCtx, tbl, body));
-      return countWaiting(records, new Map(meta.map((row) => [row.key, row.base])));
+      // A row with a sent mark is left out of the bases, so its record counts even when its body equals its base (A2).
+      return countWaiting(records, new Map(meta.filter((row) => !row.sent).map((row) => [row.key, row.base])));
     },
     // Phase 17 (SYNC-03): what waits to be sent, in one readonly transaction. Every recipe, version and batch whose
     // body differs from its syncMeta base, or has none, as { tbl, id, baseRev, base, body, madeFrom }: baseRev 0 with
@@ -1019,13 +1021,17 @@ export function createRepository() {
         for (const body of rows) {
           if (!isWaiting(ctx, tbl, body)) continue;
           const row = ctx.meta.get(metaKey(tbl, body.id));
+          // With an unanswered send the change is listed as it was sent: the sent body, and the row's rev and base,
+          // which are as markSent found them while the mark is on (A2). The record's newer body goes out after the
+          // answer, against the sent body.
+          const listed = row?.sent && isObject(row.sent.body) ? row.sent.body : body;
           const change = { tbl, id: body.id, baseRev: hasBase(row) ? row.rev : 0 };
           if (tbl === 'batches') {
             change.base = hasBase(row) ? row.base : null;
-            change.body = body;
-            change.madeFrom = { versionId: body.versionId, body: versionById.get(body.versionId) ?? null };
+            change.body = listed;
+            change.madeFrom = { versionId: listed.versionId, body: versionById.get(listed.versionId) ?? null };
           } else {
-            change.body = body;
+            change.body = listed;
           }
           changes.push(change);
         }

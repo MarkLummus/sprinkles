@@ -27,8 +27,9 @@ import { sameRecord } from './canonical.js';
  *             base back; a held answer at the base rev goes on to the rows below, since a
  *             late answer carries the rev the device already has with a body it does not hold
  *   setAside  the incoming record fails this device's checks (D-08)
- *   hold      the record is guarded, or has a waiting local change, or is the version of a
- *             waiting local batch; heldFor says which: 'guard', 'waiting' or 'batch'
+ *   hold      the record is guarded, or has a waiting local change (a body that differs from its
+ *             base, or an unanswered send even when the body equals the base), or is the version of
+ *             a waiting local batch; heldFor says which: 'guard', 'waiting' or 'batch'
  *   apply     write the body, base, rev and seq
  *   adopt     take the store's rev, seq and body as the base with no record write: the
  *             incoming body equals the local body, or equals what this device last sent
@@ -44,7 +45,10 @@ export function decidePulled({ local, base, incoming, guarded, waitingBatchOnVer
   if (sameRecord(incoming.body, local) || (sent !== null && sent !== undefined && sameRecord(incoming.body, sent))) {
     return { action: 'adopt', heldFor: null };
   }
-  const waiting = !hasBase || !sameRecord(local, base);
+  // A record with an unanswered send counts as waiting even when its body equals its base: the send is settled
+  // first, and the store's answer to it (or the next send) decides what another device wrote meanwhile (A2).
+  const unanswered = sent !== null && sent !== undefined;
+  const waiting = !hasBase || !sameRecord(local, base) || unanswered;
   if (waiting) return { action: 'hold', heldFor: 'waiting' };
   if (waitingBatchOnVersion) return { action: 'hold', heldFor: 'batch' };
   return { action: 'apply', heldFor: null };

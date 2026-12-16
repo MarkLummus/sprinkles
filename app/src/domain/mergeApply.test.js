@@ -111,6 +111,32 @@ describe('decidePulled: adopt', () => {
   });
 });
 
+describe('decidePulled: a record with an unanswered send counts as waiting (plan 17-19, A2)', () => {
+  const SENT_BODY = { id: 'v1', versionLabel: 'sent and never answered' };
+  const THIRD_BODY = { id: 'v1', versionLabel: 'another device after the send' };
+
+  it('holds a third body at a newer rev while the local body equals its base and a send is unanswered, naming waiting', () => {
+    expect(decided({ local: BASE_BODY, sent: SENT_BODY, incoming: { rev: 3, seq: 9, body: THIRD_BODY } })).toEqual({ action: 'hold', heldFor: 'waiting' });
+  });
+
+  it('still adopts the echo of the sent body (K35) and a body equal to the record, before the waiting row', () => {
+    expect(decided({ local: BASE_BODY, sent: SENT_BODY, incoming: { rev: 3, seq: 9, body: SENT_BODY } }).action).toBe('adopt');
+    expect(decided({ local: BASE_BODY, sent: SENT_BODY, incoming: { rev: 3, seq: 9, body: BASE_BODY } }).action).toBe('adopt');
+  });
+
+  it('still names the guard when the record is guarded', () => {
+    expect(decided({ local: BASE_BODY, sent: SENT_BODY, guarded: true, incoming: { rev: 3, seq: 9, body: THIRD_BODY } })).toEqual({
+      action: 'hold',
+      heldFor: 'guard',
+    });
+  });
+
+  it('still skips an incoming rev at or below the base rev, and applies with no send on the record', () => {
+    expect(decided({ local: BASE_BODY, sent: SENT_BODY, incoming: { rev: 2, seq: 9, body: THIRD_BODY } }).action).toBe('skip');
+    expect(decided({ local: BASE_BODY, sent: null, incoming: { rev: 3, seq: 9, body: THIRD_BODY } }).action).toBe('apply');
+  });
+});
+
 describe('decidePulled: holds that are not a guard', () => {
   it('holds a waiting local change, naming it', () => {
     expect(decided({ local: LOCAL_EDIT })).toEqual({ action: 'hold', heldFor: 'waiting' });

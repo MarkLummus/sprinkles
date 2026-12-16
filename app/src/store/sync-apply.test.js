@@ -800,3 +800,33 @@ describe('retrySetAside and applyHeld', () => {
     expect((await metaRow('recipes', R1.id)).incoming).toMatchObject({ rev: 3 });
   });
 });
+
+// ------------------------------------------------------------------------------------------------------------
+// Plan 17-19, A2: a send whose answer never came back is settled before anything newer is decided or sent
+// ------------------------------------------------------------------------------------------------------------
+describe('an unanswered send is settled first (plan 17-19, A2)', () => {
+  it('the three-step case: send X, lose the reply, revert to the base, another device saves Y, pull', async () => {
+    const repository = await joinedDevice();
+    const x = titled(V1, 'Sent, reply lost');
+    const y = titled(V1, 'Another device after the send');
+    await repository.saveVersion(x);
+    await repository.markSent([change('versions', x, 'op-x')]);
+    await repository.saveVersion(structuredClone(V1));
+    const before = await metaRow('versions', V1.id);
+
+    const out = await repository.applyPulled(page([record('versions', y, 3, 70)]));
+
+    expect(out).toEqual({ applied: [], held: [], kept: [], setAside: [] });
+    expect(await repository.getVersion(V1.id)).toEqual(V1);
+    const after = await metaRow('versions', V1.id);
+    expect(after.incoming).toEqual({ rev: 3, seq: 70, body: y });
+    expect({ rev: after.rev, seq: after.seq, base: after.base, sent: after.sent }).toEqual({
+      rev: before.rev,
+      seq: before.seq,
+      base: before.base,
+      sent: { opKey: 'op-x', body: x },
+    });
+    expect(await repository.waitingCount()).toBe(1);
+    expect(await repository.waitingChanges()).toEqual([{ tbl: 'versions', id: V1.id, baseRev: 1, body: x }]);
+  });
+});

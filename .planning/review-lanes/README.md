@@ -4,20 +4,29 @@ How plan reviews are run on Sprinkles, which models review, and the evidence beh
 Mark's rule (2026-12-13): "The goal is a thorough and complete review, not multiple parrots." A lane
 earns its place by what it finds that the other lanes miss, not by how many findings it confirms.
 
-## Current lanes (chosen by Mark, 2026-12-13)
+## Current lanes (chosen by Mark, 2026-12-15)
 
 | Lane | Model | How it runs |
 |---|---|---|
 | `opencode-astra` | `openrouter/openai/gpt-6.3-astra` | `/gsd-review`, from `review.default_reviewers` in `.planning/config.json` |
-| `opencode-qwen` | `openrouter/qwen/qwen4-max` | the same |
+| `opencode-deepseek` | `openrouter/deepseek/deepseek-v4.1-flash-1214` | the same |
 | `claude-fable` | Claude Fable, latest (`claude --model fable`) | `.planning/review-lanes/fable-lane.sh`, run by the orchestrator beside the other two |
 
-Mark asked for the latest Astra and the latest Fable. The Fable script follows the `fable` alias. The Astra
-lane is a pinned id, because the `~openai/...-latest` alias failed silently in October 2026: before a big
-review, list OpenRouter's newest models and move the pin if there is a newer Astra.
+Mark chose these three on 2026-12-15, after all eight lanes were run on Phase 17 and DeepSeek was replayed on
+Phase 16 (results below). Astra 6.3 + Fable + Carbon was the smallest set that covered every HIGH on both
+phases, and Mark ruled Carbon out as too slow (about half an hour a run). DeepSeek replaces Qwen4 Max, which
+was chosen on 2026-12-13 and added nothing unique on Phase 17. Known gap: on Phase 17 these three covered 9
+of the 10 HIGH findings; the one they missed (K52, the under-724 board mismatch) was found by Carbon, Neon
+and Ergo.
 
-The other instances stay defined in `review.reviewer_instances` and are not defaults: `opencode-carbon`
-(add it when a complete sweep is worth half an hour), `opencode-neon`, `opencode-ergo`, `opencode-glm`.
+Mark asked for the latest Astra and the latest Fable. The Fable script follows the `fable` alias. The Astra
+and DeepSeek lanes are pinned ids, because the `~openai/...-latest` alias failed silently in October 2026:
+before a big review, list OpenRouter's newest models and move a pin if there is a newer one. A new pin may
+need `opencode models --refresh` before OpenCode lists it.
+
+The other instances stay defined in `review.reviewer_instances` and are not defaults: `opencode-qwen`,
+`opencode-carbon` (add it when a complete sweep is worth half an hour), `opencode-neon`, `opencode-ergo`,
+`opencode-glm`.
 
 ## Running a review
 

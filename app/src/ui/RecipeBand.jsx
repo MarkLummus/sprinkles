@@ -15,7 +15,7 @@ import { holdReturn, stripNewlines } from './oneLineField.js';
 // initiallyRenaming/initialError are test-only seams (RecipeBand.test.jsx)
 // for driving the open/blocked states through renderToStaticMarkup, which
 // runs no effects and no interaction.
-export function RecipeBand({ recipe, onSave, initiallyRenaming = false, initialError = null }) {
+export function RecipeBand({ recipe, onSave, onRenamingChange = () => {}, initiallyRenaming = false, initialError = null }) {
   const [renaming, setRenaming] = useState(initiallyRenaming);
   const [fields, setFields] = useState({ name: recipe.name, description: recipe.description });
   const [error, setError] = useState(initialError);
@@ -27,6 +27,13 @@ export function RecipeBand({ recipe, onSave, initiallyRenaming = false, initialE
   // read again while Rename is open (the page re-reads when its version changes), so the save is built on this
   // one and handed over as the recipe the form read, for the store to check against (plan 17-09, F1).
   const filledFromRef = useRef(recipe);
+
+  // Tells the page while the Rename form is open, so a change pulled from another device waits for it (plan 17-12,
+  // K64). The cleanup says it is closed when the form closes or the band goes.
+  useEffect(() => {
+    onRenamingChange(renaming);
+    return () => onRenamingChange(false);
+  }, [renaming, onRenamingChange]);
 
   // A blocked Save (a blank name) refocuses the name field — mirrors the
   // versionLineBlockedAttempt precedent (Headnote.jsx/VersionRow.jsx),

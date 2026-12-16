@@ -4,21 +4,40 @@
 // a change that concerns it, and when the page is read again. The engine's applied state is a hand-made context
 // value here (the engine itself is plan 17-08's); the page, the repository and the open-pen registry are real.
 //
-// repository.js opens its connection when its module loads, so the fake must exist before any module that imports
-// the repository: this import stays first.
+// The page reads the app's repository, which here is a proxy to a fresh one over its own database for each case, so
+// a case can also hand the same repository to a real engine (the last describe).
 import 'fake-indexeddb/auto';
+import { IDBFactory } from 'fake-indexeddb';
 import { act, useMemo, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router';
 
-import { repository } from '../store/repository.js';
+const box = vi.hoisted(() => ({ repo: null }));
+vi.mock('../store/repository.js', async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, repository: new Proxy({}, { get: (_, key) => box.repo[key] }) };
+});
+const flushControl = vi.hoisted(() => ({ impl: null, real: null }));
+vi.mock('./useKeptDraft.js', async (importOriginal) => {
+  const actual = await importOriginal();
+  flushControl.real = actual.flushAllKeptDrafts;
+  return { ...actual, flushAllKeptDrafts: (...args) => flushControl.impl(...args) };
+});
+
+import { createRepository } from '../store/repository.js';
 import { seedIfEmpty } from '../store/seed.js';
 import { loadCatalog } from '../store/catalog.js';
 import { RecipePageForRoute } from '../router.jsx';
 import { CatalogProvider } from './CatalogContext.jsx';
 import { DeviceStateContext } from './deviceStateContext.js';
 import { openPenVersionIds } from './openPens.js';
+import { createClient } from '../central/client.js';
+import { runFirstCopy } from '../central/firstCopy.js';
+import { createSync } from '../central/sync.js';
+import { fakeCentral } from '../../tests/fake-central.js';
+import { DeviceStateProvider } from './DeviceState.jsx';
+import { useDeviceState } from './deviceStateContext.js';
 import { CLASH_NOTICE, PEN_NOTICE, UPDATED_NOTICE, useSyncNotice } from './useSyncNotice.js';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -88,9 +107,13 @@ function installMatchMedia() {
 
 let catalog = null;
 beforeEach(async () => {
+  flushControl.impl = flushControl.real;
   installMatchMedia();
-  await seedIfEmpty(repository);
-  catalog = await loadCatalog(repository);
+  // Every case has a store of its own: the seeded recipes and no kept draft.
+  globalThis.indexedDB = new IDBFactory();
+  box.repo = createRepository();
+  await seedIfEmpty(box.repo);
+  catalog = await loadCatalog(box.repo);
 });
 
 afterEach(async () => {
@@ -169,6 +192,144 @@ describe('useSyncNotice, nothing open', () => {
   });
 });
 
+describe('useSyncNotice, a pen or a kept draft open', () => {
+  it('a pen open and the recipe in heldRecipeIds: the pen sentence once and the page is not re-mounted', async () => {
+    const entry = await mountHarness({ startOpen: true });
+    await rise({ heldRecipeIds: [RECIPE_ID] });
+    expect(said).toEqual([PEN_NOTICE]);
+    expect(revisionOf(entry)).toBe(0);
+  });
+
+  it('an amend pen open and a store answer held under it: the pen sentence once, no re-mount; when the pen closes and the held answer lands, "Updated from another device." once (K28)', async () => {
+    const entry = await mountHarness({ startOpen: true });
+    await rise({ heldRecipeIds: [RECIPE_ID] });
+    expect(said).toEqual([PEN_NOTICE]);
+    await setPen(false);
+    expect(revisionOf(entry)).toBe(0);
+    expect(said).toEqual([PEN_NOTICE]);
+    await rise({ recipeIds: [RECIPE_ID] });
+    expect(said).toEqual([PEN_NOTICE, UPDATED_NOTICE]);
+    expect(revisionOf(entry)).toBe(1);
+  });
+
+  it('the pen closed by Cancel and a revision with the recipe in recipeIds: the page re-mounts and says "Updated from another device."', async () => {
+    const entry = await mountHarness({ startOpen: true });
+    await setPen(false);
+    await rise({ recipeIds: [RECIPE_ID] });
+    expect(said).toEqual([UPDATED_NOTICE]);
+    expect(revisionOf(entry)).toBe(1);
+  });
+
+  it('Rename open and the recipe in recipeIds: nothing said and no re-mount; Rename closed: one re-mount and one sentence (K64)', async () => {
+    const entry = await mountHarness({ startOpen: true });
+    await rise({ recipeIds: [RECIPE_ID] });
+    expect(said).toEqual([]);
+    expect(revisionOf(entry)).toBe(0);
+    await setPen(false);
+    expect(said).toEqual([UPDATED_NOTICE]);
+    expect(revisionOf(entry)).toBe(1);
+    await setPen(true);
+    await setPen(false);
+    expect(said).toEqual([UPDATED_NOTICE]);
+    expect(revisionOf(entry)).toBe(1);
+  });
+
+  it('a sibling version applied under the pen (the recipe in recipeIds): nothing said; the pen closed: one re-mount and "Updated from another device." once (K65)', async () => {
+    const entry = await mountHarness({ startOpen: true });
+    await rise({ recipeIds: [RECIPE_ID] });
+    await rise({ recipeIds: [RECIPE_ID] });
+    expect(said).toEqual([]);
+    await setPen(false);
+    expect(said).toEqual([UPDATED_NOTICE]);
+    expect(revisionOf(entry)).toBe(1);
+  });
+
+  it('the recipe in heldRecipeIds with a kept draft and no pen open: the pen sentence (K68)', async () => {
+    const entry = await mountHarness();
+    await rise({ heldRecipeIds: [RECIPE_ID] });
+    expect(said).toEqual([PEN_NOTICE]);
+    expect(revisionOf(entry)).toBe(0);
+  });
+
+  it('a mark made for one recipe is not spent on another when the page moves on', async () => {
+    const entry = await mountHarness({ startOpen: true });
+    await rise({ recipeIds: [RECIPE_ID] });
+    await act(async () => {
+      entry.root.render(
+        <FakeDevice>
+          <Harness recipeId="another-recipe" startOpen />
+        </FakeDevice>,
+      );
+    });
+    await setPen(false);
+    expect(said).toEqual([]);
+  });
+});
+
+describe('useSyncNotice, the clash and the lists together', () => {
+  it('the recipe in keptRecipeIds with no pen open: the clash sentence once and a re-mount showing the store\'s body (C19)', async () => {
+    const entry = await mountHarness();
+    await rise({ keptRecipeIds: [RECIPE_ID] });
+    expect(said).toEqual([CLASH_NOTICE]);
+    expect(revisionOf(entry)).toBe(1);
+  });
+
+  it('the recipe in keptRecipeIds with a pen open: the clash sentence, and the pen is not rewritten', async () => {
+    const entry = await mountHarness({ startOpen: true });
+    await rise({ keptRecipeIds: [RECIPE_ID] });
+    expect(said).toEqual([CLASH_NOTICE]);
+    expect(revisionOf(entry)).toBe(0);
+    await setPen(false);
+    expect(revisionOf(entry)).toBe(0);
+    expect(said).toEqual([CLASH_NOTICE]);
+  });
+
+  it('the recipe in recipeIds only, no pen and no kept draft (a merged batch): "Updated from another device." once, one re-mount, and the pen sentence is not said', async () => {
+    const entry = await mountHarness();
+    await rise({ recipeIds: [RECIPE_ID] });
+    expect(said).toEqual([UPDATED_NOTICE]);
+    expect(revisionOf(entry)).toBe(1);
+  });
+
+  it('heldRecipeIds and recipeIds with a pen open: the pen sentence once and no re-mount, then one re-mount and "Updated from another device." when the pen closes', async () => {
+    const entry = await mountHarness({ startOpen: true });
+    await rise({ heldRecipeIds: [RECIPE_ID], recipeIds: [RECIPE_ID] });
+    expect(said).toEqual([PEN_NOTICE]);
+    expect(revisionOf(entry)).toBe(0);
+    await setPen(false);
+    expect(said).toEqual([PEN_NOTICE, UPDATED_NOTICE]);
+    expect(revisionOf(entry)).toBe(1);
+  });
+
+  it('heldRecipeIds and recipeIds with a kept draft and no pen open: the pen sentence once and one re-mount', async () => {
+    const entry = await mountHarness();
+    await rise({ heldRecipeIds: [RECIPE_ID], recipeIds: [RECIPE_ID] });
+    expect(said).toEqual([PEN_NOTICE]);
+    expect(revisionOf(entry)).toBe(1);
+  });
+
+  it('keptRecipeIds and recipeIds with no pen open: the clash sentence once and one re-mount', async () => {
+    const entry = await mountHarness();
+    await rise({ keptRecipeIds: [RECIPE_ID], recipeIds: [RECIPE_ID] });
+    expect(said).toEqual([CLASH_NOTICE]);
+    expect(revisionOf(entry)).toBe(1);
+  });
+
+  it('keptRecipeIds and heldRecipeIds: the clash sentence only, and no re-mount', async () => {
+    const entry = await mountHarness({ startOpen: true });
+    await rise({ keptRecipeIds: [RECIPE_ID], heldRecipeIds: [RECIPE_ID] });
+    expect(said).toEqual([CLASH_NOTICE]);
+    expect(revisionOf(entry)).toBe(0);
+  });
+
+  it('with no device state (a default build) nothing is said and nothing is raised', async () => {
+    said.length = 0;
+    const entry = await mountInto(<Harness />);
+    expect(said).toEqual([]);
+    expect(revisionOf(entry)).toBe(0);
+  });
+});
+
 // ---- the recipe page --------------------------------------------------------------------------------------------
 
 async function mountPage() {
@@ -194,8 +355,8 @@ const noticeOf = (entry) => entry.container.querySelector('.page-status')?.textC
 
 // What another device's change comes as in the store: the recipe renamed.
 async function renamedElsewhere(name) {
-  const recipe = await repository.getRecipe(RECIPE_ID);
-  await repository.saveRecipe({ ...recipe, name });
+  const recipe = await box.repo.getRecipe(RECIPE_ID);
+  await box.repo.saveRecipe({ ...recipe, name });
 }
 
 describe('the recipe page, nothing open (tracer)', () => {
@@ -219,5 +380,252 @@ describe('the recipe page, nothing open (tracer)', () => {
     const entry = await mountPage();
     await rise({ recipeIds: ['some-other-recipe'] });
     expect(noticeOf(entry)).toBe('');
+  });
+});
+
+const buttonByText = (scope, text) => [...scope.querySelectorAll('button')].find((button) => button.textContent.trim() === text) ?? null;
+const penOf = (entry) => entry.container.querySelector('form[aria-label="Next version"]');
+const field = (scope, label) => scope.querySelector(`[aria-label="${label}"]`);
+
+async function type(element, value) {
+  const prototype = element instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  const setter = Object.getOwnPropertyDescriptor(prototype, 'value').set;
+  await act(async () => {
+    setter.call(element, value);
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
+async function openPen(entry) {
+  await settle(() => buttonByText(entry.container, 'Next version') !== null);
+  await click(buttonByText(entry.container, 'Next version'));
+  await settle(() => penOf(entry) !== null);
+  expect(penOf(entry)).not.toBeNull();
+}
+
+describe('the recipe page, a pen open', () => {
+  it('registers its version while the pen is open; a change to the recipe leaves what was typed, says nothing, and shows after Cancel', async () => {
+    const entry = await mountPage();
+    expect(openPenVersionIds().has(VERSION_ID)).toBe(false);
+    await openPen(entry);
+    expect(openPenVersionIds().has(VERSION_ID)).toBe(true);
+    await type(field(entry.container, 'Version name'), 'less milk');
+
+    const before = nameOf(entry);
+    await renamedElsewhere('Standard base, changed under the pen');
+    await rise({ recipeIds: [RECIPE_ID] });
+    await settle();
+    expect(penOf(entry)).not.toBeNull();
+    expect(field(entry.container, 'Version name').value).toBe('less milk');
+    expect(nameOf(entry)).toBe(before);
+    expect(noticeOf(entry)).toBe('');
+
+    await click(buttonByText(penOf(entry), 'Cancel'));
+    await settle(() => nameOf(entry) === 'Standard base, changed under the pen');
+    expect(penOf(entry)).toBeNull();
+    expect(nameOf(entry)).toBe('Standard base, changed under the pen');
+    expect(noticeOf(entry)).toBe(UPDATED_NOTICE);
+    await settle(() => !openPenVersionIds().has(VERSION_ID));
+    expect(openPenVersionIds().has(VERSION_ID)).toBe(false);
+  });
+
+  it('a change held for the pen says the pen sentence in the page\'s one notice and the page is not re-mounted', async () => {
+    const entry = await mountPage();
+    await openPen(entry);
+    await type(field(entry.container, 'Version name'), 'less milk');
+    await rise({ heldRecipeIds: [RECIPE_ID] });
+    expect(noticeOf(entry)).toBe(PEN_NOTICE);
+    expect(entry.container.querySelectorAll('.page-status')).toHaveLength(1);
+    expect(field(entry.container, 'Version name').value).toBe('less milk');
+  });
+
+  it('the pen closed by Cancel while its close is still writing: the registration is released after the write settles, not before (Q5)', async () => {
+    const entry = await mountPage();
+    await openPen(entry);
+    expect(openPenVersionIds().has(VERSION_ID)).toBe(true);
+
+    let finish = null;
+    flushControl.impl = () =>
+      new Promise((resolve) => {
+        finish = () => resolve(true);
+      });
+    await click(buttonByText(penOf(entry), 'Cancel'));
+    await settle(() => penOf(entry) === null);
+    expect(penOf(entry)).toBeNull();
+    // The close has not settled: the version is still held.
+    await settle(() => false, 5);
+    expect(finish).not.toBeNull();
+    expect(openPenVersionIds().has(VERSION_ID)).toBe(true);
+
+    await act(async () => finish());
+    await settle(() => !openPenVersionIds().has(VERSION_ID));
+    expect(openPenVersionIds().has(VERSION_ID)).toBe(false);
+  });
+});
+
+describe('the recipe page, Rename open', () => {
+  const renameOf = (entry) => entry.container.querySelector('.notebook-recipe');
+  const nameField = (entry) => renameOf(entry).querySelector('textarea[aria-label="Recipe name"]');
+
+  it('a change to the recipe leaves the half-typed name, registers the version, and shows once Rename closes (K64, T-17-61)', async () => {
+    const entry = await mountPage();
+    await click(buttonByText(renameOf(entry), 'Rename'));
+    await settle(() => nameField(entry) !== null);
+    expect(openPenVersionIds().has(VERSION_ID)).toBe(true);
+    await type(nameField(entry), 'Half typed na');
+
+    await renamedElsewhere('Standard base, changed under Rename');
+    await rise({ recipeIds: [RECIPE_ID] });
+    await settle();
+    expect(nameField(entry).value).toBe('Half typed na');
+    expect(noticeOf(entry)).toBe('');
+
+    await click(buttonByText(renameOf(entry), 'Cancel'));
+    await settle(() => nameOf(entry) === 'Standard base, changed under Rename');
+    expect(nameField(entry)).toBeNull();
+    expect(nameOf(entry)).toBe('Standard base, changed under Rename');
+    expect(noticeOf(entry)).toBe(UPDATED_NOTICE);
+    await settle(() => !openPenVersionIds().has(VERSION_ID));
+    expect(openPenVersionIds().has(VERSION_ID)).toBe(false);
+  });
+
+  it('Rename closed with nothing pulled: the page is not re-mounted and nothing is said', async () => {
+    const entry = await mountPage();
+    await click(buttonByText(renameOf(entry), 'Rename'));
+    await settle(() => nameField(entry) !== null);
+    await click(buttonByText(renameOf(entry), 'Cancel'));
+    await settle(() => nameField(entry) === null);
+    expect(noticeOf(entry)).toBe('');
+  });
+});
+
+// ---- the real engine --------------------------------------------------------------------------------------------
+
+describe('the recipe page over a real engine and a second device', () => {
+  const seen = { value: null };
+  function Probe() {
+    const value = useDeviceState();
+    seen.value = value;
+    return null;
+  }
+
+  async function joinedDevice(central) {
+    globalThis.indexedDB = new IDBFactory();
+    const device = createRepository();
+    await seedIfEmpty(device);
+    const client = createClient({ transport: central, timeoutMs: 1000 });
+    expect(await runFirstCopy({ repository: device, client, secureContext: false })).toEqual({ end: 'ready', offline: false });
+    return { repository: device, client };
+  }
+
+  // A second device (joined after the page's, before anything changes) that renames the recipe and sends it.
+  async function otherDeviceRenames(other, name) {
+    const engine = createSync({ repository: other.repository, client: other.client, sleep: async () => {}, locks: null, channel: null });
+    const recipe = await other.repository.getRecipe(RECIPE_ID);
+    await other.repository.saveRecipe({ ...recipe, name }, { expected: recipe });
+    expect((await engine.run('other')).end).toBe('ok');
+    engine.dispose();
+  }
+
+  async function mountJoinedPage(device) {
+    box.repo = device.repository;
+    const entry = await mountInto(
+      <DeviceStateProvider repository={device.repository} client={device.client}>
+        <Probe />
+        <CatalogProvider initialCatalog={catalog}>
+          <MemoryRouter initialEntries={[PAGE_PATH]}>
+            <Routes>
+              <Route element={<Outlet context={0} />}>
+                <Route path="/notebook/:recipeId/:versionId" element={<RecipePageForRoute />} />
+              </Route>
+            </Routes>
+          </MemoryRouter>
+        </CatalogProvider>
+      </DeviceStateProvider>,
+    );
+    await settle(() => entry.container.querySelector('.notebook-recipe__name') !== null && seen.value?.known === true);
+    return entry;
+  }
+
+  it('nothing open: a pulled rename shows on the page and says "Updated from another device."', async () => {
+    const central = fakeCentral();
+    const device = await joinedDevice(central);
+    const other = await joinedDevice(central);
+    const entry = await mountJoinedPage(device);
+    await otherDeviceRenames(other, 'Renamed on the other device');
+    expect(nameOf(entry)).not.toBe('Renamed on the other device');
+    await act(async () => {
+      await seen.value.run('test');
+    });
+    await settle(() => nameOf(entry) === 'Renamed on the other device');
+    expect(nameOf(entry)).toBe('Renamed on the other device');
+    expect(noticeOf(entry)).toBe(UPDATED_NOTICE);
+  });
+
+  it('Rename open: the pulled rename is held, the typed name stays and the pen sentence is said; once Rename closes the page shows it (K64, T-17-61)', async () => {
+    const central = fakeCentral();
+    const device = await joinedDevice(central);
+    const other = await joinedDevice(central);
+    const entry = await mountJoinedPage(device);
+    await otherDeviceRenames(other, 'Renamed on the other device');
+    const band = () => entry.container.querySelector('.notebook-recipe');
+    const nameField = () => band().querySelector('textarea[aria-label="Recipe name"]');
+    const before = nameOf(entry);
+    await click(buttonByText(band(), 'Rename'));
+    await settle(() => nameField() !== null);
+    await type(nameField(), 'Half typed na');
+
+    await act(async () => {
+      await seen.value.run('test');
+    });
+    await settle(() => noticeOf(entry) === PEN_NOTICE);
+    expect(noticeOf(entry)).toBe(PEN_NOTICE);
+    expect(nameField().value).toBe('Half typed na');
+    expect((await box.repo.getRecipe(RECIPE_ID)).name).toBe(before);
+
+    await click(buttonByText(band(), 'Cancel'));
+    await settle(() => nameOf(entry) === 'Renamed on the other device');
+    expect(nameOf(entry)).toBe('Renamed on the other device');
+    expect(noticeOf(entry)).toBe(UPDATED_NOTICE);
+  });
+
+  it('a pen closed by Cancel while its draft delete is still out: the held rename lands only after the delete has landed (Q5)', async () => {
+    const central = fakeCentral();
+    const device = await joinedDevice(central);
+    const other = await joinedDevice(central);
+    const entry = await mountJoinedPage(device);
+    await otherDeviceRenames(other, 'Renamed on the other device');
+    await openPen(entry);
+    await type(field(entry.container, 'Version name'), 'less milk');
+    // The pen's draft is written after its debounce.
+    await settle(() => false, 40);
+    expect(await box.repo.getDraft(VERSION_ID)).not.toBeNull();
+
+    await act(async () => {
+      await seen.value.run('test');
+    });
+    await settle(() => noticeOf(entry) === PEN_NOTICE);
+    expect(noticeOf(entry)).toBe(PEN_NOTICE);
+
+    // The draft delete takes a while; the held rename must not be applied before it has landed.
+    const order = [];
+    const realDelete = box.repo.deleteDraft.bind(box.repo);
+    const realApplyHeld = box.repo.applyHeld.bind(box.repo);
+    box.repo.deleteDraft = async (...args) => {
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      const result = await realDelete(...args);
+      order.push('draft deleted');
+      return result;
+    };
+    box.repo.applyHeld = async (...args) => {
+      order.push('held applied');
+      return realApplyHeld(...args);
+    };
+    await click(buttonByText(penOf(entry), 'Cancel'));
+    await settle(() => nameOf(entry) === 'Renamed on the other device', 120);
+    expect(nameOf(entry)).toBe('Renamed on the other device');
+    expect(order.filter((step) => step === 'draft deleted')).toHaveLength(1);
+    expect(order.indexOf('draft deleted')).toBeLessThan(order.indexOf('held applied'));
+    expect(noticeOf(entry)).toBe(UPDATED_NOTICE);
   });
 });

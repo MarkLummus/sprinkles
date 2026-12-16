@@ -71,7 +71,7 @@ function PageLoadFailed() {
 // The brief's book spread, in semantic regions, each wearing its
 // plain-language name. The margin's derived-advisories block (FORM2-02)
 // renders nothing visible when the version has none — no placeholder text.
-export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {} }) {
+export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}, onRenamingChange = () => {} }) {
   const { recipeId, versionId, batchId } = useParams();
   const navigate = useNavigate();
   // The catalog (the core scales and problems the tables hold) is read here,
@@ -112,8 +112,17 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
   // must not be offered (T-11-56), and a failed delete trims nothing. An edit,
   // a create or an unknown kind stays in the list, as the store leaves it.
   const draftWriter = useDraftWriter(versionId);
+  // flushAllKeptDrafts waits for the writer's newest write and for a final discard's delete, not for a pen's plain
+  // discard, so the delete is put where the flush looks (inflightRef): a pen's open-pen registration (router.jsx)
+  // is let go only once the Cancel's delete has landed, and the change held for the pen is then applied over no
+  // draft (plan 17-12, Q5).
   const discardDraft = () => {
     const deleted = draftWriter.discardDraft();
+    const landed = Promise.all([draftWriter.inflightRef.current ?? true, deleted.then(() => true, () => false)]).then((answers) => answers.every(Boolean));
+    draftWriter.inflightRef.current = landed;
+    landed.then(() => {
+      if (draftWriter.inflightRef.current === landed) draftWriter.inflightRef.current = null;
+    });
     deleted.then(
       () =>
         setDrafts((kept) =>
@@ -447,7 +456,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
     <div className="notebook">
       <header className="notebook-band">
         <div className="notebook-band__grid">
-          <RecipeBand recipe={recipe} onSave={handleSaveRecipe} />
+          <RecipeBand recipe={recipe} onSave={handleSaveRecipe} onRenamingChange={onRenamingChange} />
 
           <VersionRow
             version={version}

@@ -3,17 +3,17 @@ gsd_state_version: "1.0"
 milestone: v2.1
 milestone_name: Central storage and hosting on Cloudflare
 current_phase: 17
-current_phase_name: Changes travel between the devices
+current_phase_name: changes-travel-between-the-devices
 status: executing
 stopped_at: Phase 17 context gathered
-last_updated: "2026-12-15T22:59:52.301Z"
+last_updated: "2026-12-16T04:01:50.150Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 16 complete, transitioned to Phase 17
-state_head: 6f987ae78244bae402ffd881d58ed776c1a41058
+state_head: bba8b10b2edd4b58842d99ce608d8f634fe95f79
 progress:
   total_phases: 7
   completed_phases: 4
-  total_plans: 74
+  total_plans: 75
   completed_plans: 58
   percent: 57
 ---
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 
 ## Current Position
 
-Phase: 17 (Changes travel between the devices) — READY TO EXECUTE
+Phase: 17 (changes-travel-between-the-devices) — READY TO EXECUTE
 Plan: Not started
 Status: Ready to execute
 Last activity: 2026-12-14 - Completed quick task 261214-cnh: Turn on Workers Logs for the data service

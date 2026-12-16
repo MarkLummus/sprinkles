@@ -80,33 +80,45 @@ copy is current? Related plan rows: `decide-sync-unreadable-pull-item`, `decide-
 - Round 5's open MEDIUM is carried as an executor note at the end of `17-06-PLAN.md`.
 - `todo-p17-plans-round-4` on Mark's List is closed.
 
-## Resume here (stopped 2026-12-16, session out of usage)
+## Resume here (updated 2026-12-16, after the one revision pass and Bishop's one recheck)
 
-State: `main` is clean and pushed. Waves 1 to 3 are built (8 of 17 plans). Nothing is deployed. Quick task
-261216-bwm (the intermittent first-copy test) is merged and its bug row closed.
+State: waves 1 to 3 as first planned are built (8 of 19 plans). Nothing is deployed. Quick tasks 261216-bwm,
+261216-f5r and 261216-fwl (three intermittent tests) are merged and their bug rows closed.
 
-The one plan revision has NOT happened. The planner was started and stopped while still reading; it edited
-nothing. Next steps, in order:
+The one plan revision is done and committed, with Bishop's recheck. No further round has run.
 
-1. One planner pass (gsd-planner, revision mode), then one Bishop recheck, then commit. No further round.
-   - Item 1, Couldn't check: sketch 021 README decisions 15 to 17 and `couldnt-check.html` are the only source
-     of words. A follow-up plan to built 17-02 (`app/src/domain/syncState.js`), and revisions to 17-08 (line 100,
-     what is stored so the state stands across a reload, the last-checked time), 17-10, 17-11, 17-14 and 17-16.
-     Drop `decide-sync-failed-nothing-waiting`; narrow `decide-sync-unreadable-pull-item` to whether the device
-     may step past the bad item.
-   - Item 2, A2 (HIGH): a follow-up plan to the built 17-01 rule plus 17-08's ladder. After a lost reply a
-     change made on this device, a revert included, is either sent or kept as a copy with an entry; never
-     dropped silently. Tests: the three-step case and the merged-answer variant.
-   - Item 3, A25 (HIGH): revise 17-09. A batch save never writes a stale read over a changed part silently, and
-     the guard has no gap between its read and the write. Test: a pen opened after the guard's read.
-   - Rules: built plans are not rewritten, so changes to built code are new plans (17-18 and 17-19 are free) that
-     run before 17-08; no invented wording, an undrawn word goes to Mark; plans 17-12, 17-13 and 17-15 are not
-     edited, contradictions there are reported; the findings are in
-     `.review-diagnostics/20261216T113600Z-astra-after-round-5/verdict-astra.md` rows A2 and A25.
-   - Not in scope: `pageBlock` busy only while sending; "Last sent" on an earlier day; "Check now" under 724.
-2. Run the follow-up plans, then wave 4 (17-08) and on to wave 11.
+- New plans, both wave 3 and sharing no file: 17-18 (Couldn't check in `app/src/domain/syncState.js`, follows
+  built 17-02) and 17-19 (the lost-reply rule, A2, and the repository half of the pen guard, A25; follows built
+  17-01 and 17-06). Both are in 17-08's `depends_on`. Waves 4 to 11 keep their numbers.
+- Revised: 17-08, 17-09, 17-10, 17-11, 17-14, 17-16. Not edited by the planner: every built plan, 17-12, 17-13,
+  17-15.
+- Bishop's verdict: A2 closed as written. Item 1 delivered for a run that ends failed, every word from the board.
+  A25 partly: the batch save and the guard in the engine's tab are closed; the other-tab gap stays, covered by
+  the checked saves, except one save (F1 below).
+- Bishop's lower findings are executor notes at the end of 17-08 (F5, F6, F8, F10), 17-13 (F3, F9), 17-15 (F4)
+  and 17-19 (F7). The notes on 17-13 and 17-15 are appended sections; their plan text is unchanged.
+
+Waiting on Mark, both on Mark's List:
+
+- `decide-p17-rename-over-changed-recipe` (Bishop F1, HIGH, older than this revision): a Rename saved from a
+  form opened before a pull landed writes its old description back over another device's change, with no kept
+  copy (breaks D-09). `saveRecipe` is a bare put. Fixing it is a narrow second planner pass on 17-19 Task 3 and
+  the Rename caller, with one Bishop recheck; that pass needs Mark's say. **17-19 is not run until he answers.**
+- `decide-p17-updating-reads-couldnt-check` (Bishop F2): a run the store answers with `updating`, with nothing
+  waiting and no earlier failed check, keeps Up to date. Bishop reads that as inside Mark's decision of
+  2026-12-16. If Mark says it reads Couldn't check, 17-08 changes (one rule) and the waiting cells in 17-13 line
+  124 and 17-15 line 26 are made with a held sync lock. **17-08 is not run until he answers.**
+
+Next steps, in order:
+
+1. Run 17-18 (it depends on neither answer).
+2. On Mark's answers: the narrow second pass if he asks for it (one planner pass, one Bishop recheck), then
+   17-19, then wave 4 (17-08) and on to wave 11.
 3. The deploy is held: it applies migration 0002 to the central store and moves devices to database version 12.
    Ask Mark before running it.
 
-Open on Mark's List: `look-p17-couldnt-check-redrawn`, `bug-first-copy-start-teardown-timeout` (do not fix
-before he answers), `decide-review-default-lanes`.
+Known and not built: Couldn't check is not drawn below 1366 (the plans reuse the same library pieces and flag
+it); Couldn't check has no iPad check, since neither the hosted address nor the LAN entry can be made to fail a
+check on demand (17-14 walks it in WebKit and Chrome on the Mac; named in 17-16's "Open at UAT").
+
+Open on Mark's List for this phase: the two rows above, and `decide-review-default-lanes` (after phase 17).

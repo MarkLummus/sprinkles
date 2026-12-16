@@ -49,6 +49,30 @@ function fakeLocks() {
   };
 }
 
+// Two channels as the browser links them: what one posts, the other's onmessage gets, as another tab's would (a channel
+// never hears itself). `posted` keeps what each one posted.
+function linkedChannels() {
+  const make = () => ({
+    posted: [],
+    closed: false,
+    onmessage: null,
+    peer: null,
+    postMessage(message) {
+      this.posted.push(message);
+      const peer = this.peer;
+      queueMicrotask(() => peer?.onmessage?.({ data: structuredClone(message) }));
+    },
+    close() {
+      this.closed = true;
+    },
+  });
+  const first = make();
+  const second = make();
+  first.peer = second;
+  second.peer = first;
+  return [first, second];
+}
+
 function fakeChannel() {
   const channel = {
     posted: [],
@@ -586,7 +610,8 @@ describe('the failed state, the stuck page and the updating answer', () => {
     await b.repository.saveVersion(titled(V1, 'From B'));
     await b.engine.run('b');
     await a.engine.run('quiet-first'); // pulls B's edit: applied
-    expect(a.channel.posted).toEqual([{ type: 'ran' }]);
+    // Plan 17-13 moved this line: the message carries the applied lists (never a record body).
+    expect(a.channel.posted).toEqual([{ type: 'ran', applied: { recipeIds: [standard.recipe.id], keptRecipeIds: [], heldRecipeIds: [] } }]);
     a.channel.posted.length = 0;
     await a.engine.run('quiet');
     expect(a.channel.posted).toEqual([]);
@@ -1196,5 +1221,108 @@ describe('the engine as a module', () => {
     await second.reread();
     expect(second.getState().signedOut).toBe(false);
     expect(second.getState().offline).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Plan 17-13: another tab's run is taken in (E27, E28, F3)
+// ---------------------------------------------------------------------------------------------------------------
+describe("another tab's run: the ran message and its receipt (plan 17-13)", () => {
+  // Two tabs of one device: one database, a repository each (the store's change signal reaches its own tab only), and
+  // a channel each linked to the other. The second tab's client answers every request as failed and keeps a list, so a
+  // request it made shows.
+  async function twoTabs(options = {}) {
+    const central = fakeCentral();
+    const [channelA, channelB] = linkedChannels();
+    const a = await device(central, { channel: channelA, locks: fakeLocks(), ...options });
+    const requests = [];
+    const client = {
+      getChanges: async (...args) => (requests.push(['getChanges', args]), { ok: false, kind: 'failed' }),
+      postChanges: async (...args) => (requests.push(['postChanges', args]), { ok: false, kind: 'failed' }),
+    };
+    globalThis.indexedDB = a.factory;
+    const repositoryB = createRepository();
+    const tabB = createSync({ repository: repositoryB, client, now: () => 1_000_000, sleep: async () => {}, locks: fakeLocks(), channel: channelB });
+    await tabB.reread();
+    return { a, tabB, requests, channelA, channelB };
+  }
+
+  it('a run that only sent posts ran, and the other tab re-reads: its waiting count drops with no request (E27)', async () => {
+    const { a, tabB, requests, channelA } = await twoTabs();
+    await a.repository.saveVersion(titled(V1, 'Sent from tab A'));
+    await tabB.reread();
+    expect(tabB.getState().waiting).toBe(1);
+
+    expect(await a.engine.run('test')).toEqual({ end: 'ok', newWork: false });
+
+    expect(channelA.posted).toEqual([{ type: 'ran' }]);
+    await vi.waitFor(() => expect(tabB.getState().waiting).toBe(0));
+    expect(tabB.getState().lastSentAt).toBe(1_000_000);
+    expect(requests).toEqual([]);
+  });
+
+  it('a pull posts ran with the applied lists; the other tab raises applied with them and re-reads the counts, with no request', async () => {
+    const { a, tabB, requests, channelA } = await twoTabs();
+    const writer = await device(a.central);
+    await writer.repository.saveVersion(titled(V1, 'From another device'));
+    await writer.engine.run('writer');
+    globalThis.indexedDB = a.factory;
+
+    await a.engine.run('test');
+
+    expect(channelA.posted).toEqual([{ type: 'ran', applied: { recipeIds: [standard.recipe.id], keptRecipeIds: [], heldRecipeIds: [] } }]);
+    await vi.waitFor(() => expect(tabB.getState().applied.revision).toBe(1));
+    expect(tabB.getState().applied).toEqual({ revision: 1, recipeIds: [standard.recipe.id], keptRecipeIds: [], heldRecipeIds: [] });
+    expect(requests).toEqual([]);
+  });
+
+  it('a ran message with no lists re-reads and raises no applied revision', async () => {
+    const { tabB, channelA, a } = await twoTabs();
+    const before = tabB.getState().applied;
+    await a.repository.saveVersion(titled(V1, 'Saved in tab A'));
+    expect(tabB.getState().waiting).toBe(0); // tab B's own repository was not told
+    channelA.postMessage({ type: 'ran' });
+
+    await vi.waitFor(() => expect(tabB.getState().waiting).toBe(1));
+    expect(tabB.getState().applied).toBe(before);
+  });
+
+  it("a ran message turns a second engine's failed true, and a later one turns it false (F3)", async () => {
+    const { a, tabB } = await twoTabs();
+    a.gate.fail('stopped', 3);
+    expect((await a.engine.run('fail')).end).toBe('failed');
+    expect(a.channel.posted).toEqual([{ type: 'ran' }]);
+    await vi.waitFor(() => expect(tabB.getState().failed).toBe(true));
+
+    expect((await a.engine.run('ok')).end).toBe('ok');
+    await vi.waitFor(() => expect(tabB.getState().failed).toBe(false));
+    expect(tabB.getState().lastCheckedAt).toBe(1_000_000);
+  });
+
+  it('the listeners of subscribeRan are called after the re-read, with the counts as they then stand; a stopped listener is not called', async () => {
+    const { a, tabB } = await twoTabs();
+    const heard = [];
+    const stop = tabB.subscribeRan(() => heard.push(tabB.getState().waiting));
+    const stopped = tabB.subscribeRan(() => heard.push('stopped'));
+    stopped();
+    await a.repository.saveVersion(titled(V1, 'Waiting in tab A'));
+    a.channel.postMessage({ type: 'ran' });
+
+    await vi.waitFor(() => expect(heard).toEqual([1]));
+    stop();
+  });
+
+  it('a message that is not ran, or no message at all, is ignored; a disposed engine ignores ran', async () => {
+    const { a, tabB, channelB } = await twoTabs();
+    const before = tabB.getState();
+    await a.repository.saveVersion(titled(V1, 'Not read'));
+    channelB.onmessage({ data: { type: 'other' } });
+    channelB.onmessage({ data: null });
+    channelB.onmessage({});
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(tabB.getState()).toBe(before);
+
+    tabB.dispose();
+    expect(channelB.onmessage).toBeNull();
   });
 });

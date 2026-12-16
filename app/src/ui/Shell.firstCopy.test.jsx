@@ -462,7 +462,7 @@ describe('the region says how the copy ended while the policy page is open (bug-
 
     gate.held = false;
     await settled(() => copyRequests(central) === requests);
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 60)));
+    await copyEnded(container);
     return { container, spanBefore };
   }
 

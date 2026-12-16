@@ -200,6 +200,10 @@ const press = (container, name) => act(async () => buttonNamed(container, name).
 // The panel's own button: the bar's Update comes first in the document, so a name alone would find it.
 const pressPanel = (container) => act(async () => container.querySelector('.sc-panel button').click());
 const reached = (container, name) => settled(() => title(container) === name);
+// Waits until the copy has ended, whichever way. The region's working line goes when the provider's run
+// ends, and that run is what the panel's title reads when Back mounts the panel again. A copy that does
+// not end fails at the test's own checks, not at a timeout, as markerGone does.
+const copyEnded = (container) => settled(() => !spokenOf(container).includes('Getting your copy.')).catch(() => {});
 const snapshot = async (repository) => ({ all: await repository.exportAll(), sync: await repository.deviceSyncState() });
 
 const COULDNT_FINISH = 'Nothing was changed on this device. Check the connection, then try again.';
@@ -321,7 +325,7 @@ describe('Back from the policy page never starts a copy (review round 2 A49, T-1
     expect(container.textContent).toContain('Privacy page');
     gate.held = false;
     await settled(() => copyRequests(central) === 4);
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 60)));
+    await copyEnded(container);
 
     await act(async () => [...container.querySelectorAll('a')].find((link) => link.textContent === 'Back').click());
     expect(title(container)).toBe('Ready');

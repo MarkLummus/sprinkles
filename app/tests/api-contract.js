@@ -25,12 +25,66 @@
 //   extra     values the body must hold besides the error word: a 403's reason, and for a 426 the
 //             word 'central', meaning the body's dataVersion is the number the central store holds
 //
+// Plan 17-07 adds, for /api/changes:
+//   request.body         what a POST sends: a string is sent as it is (so 'nope' is not stringified twice),
+//                        any other value as JSON text
+//   request.contentType  the Content-Type a POST sends (default application/json when it has a body)
+//   itemKeys             for a pull page: the keys of each item, sorted (the items are all records)
+//   outcomes             for a send: the outcome word of each result, in the order sent
+//   resultKeys           for a send: the keys of each result, sorted
+//   results, clears      for a send: the answer's results and clears, compared whole
+// and API_SEQUENCES below: cases that need the store to hold what an earlier request left, each a list of
+// steps run in order against one fresh maker (the Worker) or one fresh fake. A step holds
+//   request   as above, for a POST with a body { changes, clears }
+//   status    the HTTP status
+//   results   for a send, one { outcome, keptIds, body?, reason? } per change sent, in order: keptIds the
+//             number of kept ids the result holds, body (an object) compared with the result's body parsed,
+//             and left out of the comparison when absent here
+//   clears    for a send, the answer's clears, compared whole
+//   items     for a pull, partial objects { kind, tbl, id, why?, body? } each of which some returned item
+//             must match (body an object, compared with the item's body parsed)
+//   count     for a pull, the exact number of items returned
+// A Sequence is where the fake's links, op log and kept rows are held to the Worker's outcomes (K39).
+//
 // The header and error word names are in 16-RECORD.md "Data version protocol". SIGNIN_REASONS is the
 // set of words a 403's reason may take (plan 16-07).
 
 const COMMON_HEADERS = { 'Cache-Control': 'no-store', 'Content-Type': 'application/json' };
 
 export const SIGNIN_REASONS = ['missing', 'config', 'keys', 'signature', 'issuer', 'audience', 'expired', 'claims', 'email'];
+
+// Bodies as small as the merge rule needs, and one sent change as the device sends it: body and base as JSON
+// text. The file stays import-free, so these are written here.
+const recipe = (id) => ({ id, name: `Recipe ${id}` });
+const version = (id, recipeId, sheetCode, extra = {}) => ({
+  id,
+  recipeId,
+  sheetCode,
+  parentVersionId: null,
+  parentVersionLabel: null,
+  createdAt: '2026-12-01',
+  notes: 'first',
+  ...extra,
+});
+const batch = (id, versionId) => ({
+  id,
+  versionId,
+  recordedAt: '2026-12-02',
+  snapshot: { s: 1 },
+  schemaVersion: 1,
+  churn: { minutes: 20 },
+  tasting: { note: 'fine' },
+  changed: '2026-12-02',
+});
+const change = (opKey, tbl, body, { baseRev = 0, base = null, madeFrom } = {}) => ({
+  opKey,
+  tbl,
+  id: body.id,
+  baseRev,
+  base: base === null ? null : JSON.stringify(base),
+  body: JSON.stringify(body),
+  ...(madeFrom ? { madeFrom: { versionId: madeFrom.versionId, body: JSON.stringify(madeFrom.body) } } : {}),
+});
 
 export const API_CONTRACT = {
   state: {
@@ -142,4 +196,210 @@ export const API_CONTRACT = {
     headers: { ...COMMON_HEADERS },
     bodyKeys: ['error'],
   },
+  // ---- /api/changes (phase 17) ----
+  changesFirstPage: {
+    request: { method: 'GET', path: '/api/changes?after=0&limit=25', signedIn: true, dataVersion: 'current' },
+    given: {},
+    status: 200,
+    error: null,
+    headers: { ...COMMON_HEADERS },
+    bodyKeys: ['cursor', 'dataVersion', 'items', 'next'],
+    itemKeys: ['body', 'id', 'kind', 'rev', 'seq', 'tbl'],
+  },
+  changesLaterPage: {
+    request: { method: 'GET', path: '/api/changes?after=25&limit=25', signedIn: true, dataVersion: 'current' },
+    given: {},
+    status: 200,
+    error: null,
+    headers: { ...COMMON_HEADERS },
+    bodyKeys: ['cursor', 'dataVersion', 'items', 'next'],
+    itemKeys: ['body', 'id', 'kind', 'rev', 'seq', 'tbl'],
+  },
+  changesBadPaging: {
+    request: { method: 'GET', path: '/api/changes?after=-1&limit=25', signedIn: true, dataVersion: 'current' },
+    given: {},
+    status: 400,
+    error: 'paging',
+    headers: { ...COMMON_HEADERS },
+    bodyKeys: ['error'],
+  },
+  changesWrongMethod: {
+    request: { method: 'PUT', path: '/api/changes', signedIn: true, dataVersion: 'current' },
+    given: {},
+    status: 405,
+    error: null,
+    headers: { ...COMMON_HEADERS, Allow: 'GET, POST' },
+    bodyKeys: null,
+  },
+  changesEmptySend: {
+    request: { method: 'POST', path: '/api/changes', signedIn: true, dataVersion: 'current', body: { changes: [], clears: [] } },
+    given: {},
+    status: 200,
+    error: null,
+    headers: { ...COMMON_HEADERS },
+    bodyKeys: ['clears', 'dataVersion', 'results'],
+    results: [],
+    clears: [],
+  },
+  changesOneCreate: {
+    request: {
+      method: 'POST',
+      path: '/api/changes',
+      signedIn: true,
+      dataVersion: 'current',
+      body: { changes: [change('op-create-1', 'recipes', recipe('r-contract-create'))], clears: [] },
+    },
+    given: {},
+    status: 200,
+    error: null,
+    headers: { ...COMMON_HEADERS },
+    bodyKeys: ['clears', 'dataVersion', 'results'],
+    outcomes: ['applied'],
+    resultKeys: ['opKey', 'outcome', 'rev', 'seq'],
+    clears: [],
+  },
+  changesWrongType: {
+    request: {
+      method: 'POST',
+      path: '/api/changes',
+      signedIn: true,
+      dataVersion: 'current',
+      contentType: 'text/plain',
+      body: { changes: [], clears: [] },
+    },
+    given: {},
+    status: 415,
+    error: 'type',
+    headers: { ...COMMON_HEADERS },
+    bodyKeys: ['error'],
+  },
+  changesNotJson: {
+    request: { method: 'POST', path: '/api/changes', signedIn: true, dataVersion: 'current', body: 'nope' },
+    given: {},
+    status: 400,
+    error: 'body',
+    headers: { ...COMMON_HEADERS },
+    bodyKeys: ['error'],
+  },
 };
+
+// ---- sequence cases (K39): what an earlier request left decides the answer to a later one ----
+
+const post = (changes, clears = []) => ({ method: 'POST', path: '/api/changes', signedIn: true, dataVersion: 'current', body: { changes, clears } });
+const pull = (query) => ({ method: 'GET', path: `/api/changes?${query}`, signedIn: true, dataVersion: 'current' });
+const KEPT_ONLY = 'after=0&limit=100&only=kept';
+const ALL = 'after=0&limit=100';
+
+const R = recipe('r-seq');
+const V1 = version('v-seq-1', 'r-seq', 'seq-code-1');
+const sentOk = (outcomes) => ({ status: 200, results: outcomes.map((outcome) => ({ outcome, keptIds: 0 })) });
+
+export const API_SEQUENCES = [
+  {
+    name: 'changesClash',
+    // Two edits of one record from one base: the second finds the record moved and keeps the body it wrote over.
+    steps: [
+      { request: post([change('op-clash-r', 'recipes', R), change('op-clash-v', 'versions', V1)]), ...sentOk(['applied', 'applied']) },
+      { request: post([change('op-clash-e1', 'versions', { ...V1, notes: 'second' }, { baseRev: 1, base: V1 })]), ...sentOk(['applied']) },
+      {
+        request: post([change('op-clash-e2', 'versions', { ...V1, notes: 'third' }, { baseRev: 1, base: V1 })]),
+        status: 200,
+        results: [{ outcome: 'clash', keptIds: 1 }],
+      },
+      {
+        request: pull(KEPT_ONLY),
+        status: 200,
+        count: 1,
+        items: [{ kind: 'kept', tbl: 'versions', id: 'v-seq-1', why: 'clash', body: { ...V1, notes: 'second' } }],
+      },
+    ],
+  },
+  {
+    name: 'changesLateBatch',
+    // An edit to a version that has a batch is late: the store keeps the version, and the edit is kept.
+    steps: [
+      { request: post([change('op-lb-r', 'recipes', R), change('op-lb-v', 'versions', V1)]), ...sentOk(['applied', 'applied']) },
+      { request: post([change('op-lb-b', 'batches', batch('b-seq-1', 'v-seq-1'), { madeFrom: { versionId: 'v-seq-1', body: V1 } })]), ...sentOk(['applied']) },
+      {
+        request: post([change('op-lb-e', 'versions', { ...V1, notes: 'late edit' }, { baseRev: 1, base: V1 })]),
+        status: 200,
+        results: [{ outcome: 'late', keptIds: 1, body: V1 }],
+      },
+      {
+        request: pull(KEPT_ONLY),
+        status: 200,
+        count: 1,
+        items: [{ kind: 'kept', tbl: 'versions', id: 'v-seq-1', why: 'late-batch', body: { ...V1, notes: 'late edit' } }],
+      },
+    ],
+  },
+  {
+    name: 'changesLateChild',
+    // An edit to a version that has a child is late for the same reason.
+    steps: [
+      { request: post([change('op-lc-r', 'recipes', R), change('op-lc-v', 'versions', V1)]), ...sentOk(['applied', 'applied']) },
+      {
+        request: post([change('op-lc-c', 'versions', version('v-seq-2', 'r-seq', 'seq-code-2', { parentVersionId: 'v-seq-1', parentVersionLabel: 'v1' }))]),
+        ...sentOk(['applied']),
+      },
+      {
+        request: post([change('op-lc-e', 'versions', { ...V1, notes: 'late edit' }, { baseRev: 1, base: V1 })]),
+        status: 200,
+        results: [{ outcome: 'late', keptIds: 1, body: V1 }],
+      },
+      {
+        request: pull(KEPT_ONLY),
+        status: 200,
+        count: 1,
+        items: [{ kind: 'kept', tbl: 'versions', id: 'v-seq-1', why: 'late-child', body: { ...V1, notes: 'late edit' } }],
+      },
+    ],
+  },
+  {
+    name: 'changesRestore',
+    // A new batch made from an older body of a version nothing has locked (D-11): the batch stands, the
+    // version goes back to the body the batch was made from, and the body it held is kept.
+    steps: [
+      { request: post([change('op-rs-r', 'recipes', R), change('op-rs-v', 'versions', V1)]), ...sentOk(['applied', 'applied']) },
+      { request: post([change('op-rs-e', 'versions', { ...V1, notes: 'second' }, { baseRev: 1, base: V1 })]), ...sentOk(['applied']) },
+      {
+        request: post([change('op-rs-b', 'batches', batch('b-seq-1', 'v-seq-1'), { madeFrom: { versionId: 'v-seq-1', body: V1 } })]),
+        status: 200,
+        results: [{ outcome: 'applied', keptIds: 1 }],
+      },
+      {
+        request: pull(ALL),
+        status: 200,
+        items: [
+          { kind: 'record', tbl: 'versions', id: 'v-seq-1', rev: 3, body: V1 },
+          { kind: 'record', tbl: 'batches', id: 'b-seq-1', rev: 1 },
+          { kind: 'kept', tbl: 'versions', id: 'v-seq-1', why: 'late-batch', body: { ...V1, notes: 'second' } },
+        ],
+      },
+    ],
+  },
+  {
+    name: 'changesMerged',
+    // Two edits of different parts of one batch, both from the first body: the second is merged, and the
+    // answer's body holds both.
+    steps: [
+      { request: post([change('op-mg-r', 'recipes', R), change('op-mg-v', 'versions', V1)]), ...sentOk(['applied', 'applied']) },
+      { request: post([change('op-mg-b', 'batches', batch('b-seq-1', 'v-seq-1'))]), ...sentOk(['applied']) },
+      {
+        request: post([change('op-mg-e1', 'batches', { ...batch('b-seq-1', 'v-seq-1'), churn: { minutes: 30 }, changed: '2026-12-03' }, { baseRev: 1, base: batch('b-seq-1', 'v-seq-1') })]),
+        ...sentOk(['applied']),
+      },
+      {
+        request: post([change('op-mg-e2', 'batches', { ...batch('b-seq-1', 'v-seq-1'), tasting: { note: 'sweet' }, changed: '2026-12-04' }, { baseRev: 1, base: batch('b-seq-1', 'v-seq-1') })]),
+        status: 200,
+        results: [
+          {
+            outcome: 'merged',
+            keptIds: 0,
+            body: { ...batch('b-seq-1', 'v-seq-1'), churn: { minutes: 30 }, tasting: { note: 'sweet' }, changed: '2026-12-04' },
+          },
+        ],
+      },
+    ],
+  },
+];

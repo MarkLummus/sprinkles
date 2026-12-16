@@ -247,15 +247,25 @@ describe('the status item in the bar while the device is behind (STORE-04, D-08)
     expect(sent.map((request) => request.path)).toEqual(['/api/state']);
   });
 
-  it('a device that is not behind has no status item, and the bar is as before Phase 16', async () => {
+  // Plan 17-10 moved this test: a joined device that is not behind used to have no item and exactly Search, Import
+  // and Export in its tools; it now shows the Up to date item first in the tools, and nothing is said aloud for
+  // an Up to date that no run has followed.
+  it('a joined device that is not behind shows the Up to date item first in the tools, before Search, Import and Export, and says nothing', async () => {
     const repository = await joinedDevice();
     const { transport, sent } = spyTransport({ ahead: false });
     const container = await mountShell({ repository, transport });
     await settled(() => sent.length >= 1);
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
-    expect(item(container)).toBeNull();
+    await settled(() => item(container));
+    expect(item(container).textContent).toBe('This device, Up to date');
+    expect(item(container).getAttribute('data-status')).toBe('up-to-date');
+    expect(tools(container).firstElementChild).toBe(item(container));
+    expect([...tools(container).querySelectorAll('a, button')].map((node) => node.textContent)).toEqual([
+      'This device, Up to date',
+      'Search',
+      'Import',
+      'Export',
+    ]);
     expect(region(container).textContent).toBe('');
-    expect([...tools(container).querySelectorAll('a, button')].map((node) => node.textContent)).toEqual(['Search', 'Import', 'Export']);
   });
 
   it('with no DeviceStateProvider (the Shell as the other Shell tests render it) there is no item, no behind line and no request', async () => {
@@ -398,8 +408,16 @@ describe('This device on a device that is not behind (sketch 021 decision 9)', (
     expect(lead(container)).toBe('Up to date');
     expect(block(container).querySelector('.sc-body').textContent).toBe('Nothing to send.');
     expect(block(container).querySelector('button')).toBeNull();
-    expect(item(container)).toBeNull();
-    expect([...tools(container).querySelectorAll('a, button')].map((node) => node.textContent)).toEqual(['Search', 'Import', 'Export']);
+    // Plan 17-10 moved these two lines: a joined device that is not behind now has the Up to date item, current here,
+    // first in its tools.
+    expect(item(container).textContent).toBe('This device, Up to date');
+    expect(item(container).getAttribute('aria-current')).toBe('page');
+    expect([...tools(container).querySelectorAll('a, button')].map((node) => node.textContent)).toEqual([
+      'This device, Up to date',
+      'Search',
+      'Import',
+      'Export',
+    ]);
     expect(region(container).textContent).toBe('');
     expect(document.activeElement).toBe(container.querySelector('h1.sc-h1'));
   });
@@ -427,7 +445,8 @@ describe('This device on a device that is not behind (sketch 021 decision 9)', (
       await repository.saveRecipe({ ...recipe, name: 'A recipe renamed on a device that is not behind' });
     });
     await settled(() => lead(container) === '3 changes waiting');
-    expect(item(container)).toBeNull();
+    // Plan 17-10 moved this line: the item stands, and reads the count in the board's words.
+    await settled(() => item(container)?.textContent === 'This device, 3 changes waiting');
     expect(block(container).querySelector('button')).toBeNull();
   });
 

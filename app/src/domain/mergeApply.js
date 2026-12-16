@@ -1,0 +1,51 @@
+// Pure. No framework, no DOM, no store. What a device does with one pulled record
+// (Phase 17, SYNC-06, SYNC-08, CLASH-01). The device never merges: the central store is
+// the only merger, so there is no merged action here. Plan 17-06's pull and its
+// applyHeld both call this one function.
+
+import { sameRecord } from './canonical.js';
+
+/**
+ * decidePulled({ local, base, incoming, guarded, waitingBatchOnVersion, problems, sent,
+ * answer, baseRev }) -> { action, heldFor }
+ *
+ *   local                  the device's body for the record, or null when it holds none
+ *   base                   the body the device last had from the store, or null
+ *   baseRev                the rev of that base (the seq is not read: the rev alone orders pages)
+ *   incoming               { rev, seq, body } as the store holds it now
+ *   guarded                an open pen or a kept draft is on the record's version
+ *   waitingBatchOnVersion  a waiting local batch was made from this version, so the
+ *                          batch's madeFrom must stay the body it was made from
+ *   problems               this device's check messages for the incoming record
+ *   sent                   the body this device last sent for the record and has had no
+ *                          answer for, or null
+ *   answer                 true only for a store answer plan 17-06's applySent held; false
+ *                          for every pulled item
+ *
+ * action is one of:
+ *   skip      the incoming rev is at or below the base rev, so a stale page never moves the
+ *             base back; a held answer at the base rev goes on to the rows below, since a
+ *             late answer carries the rev the device already has with a body it does not hold
+ *   setAside  the incoming record fails this device's checks (D-08)
+ *   hold      the record is guarded, or has a waiting local change, or is the version of a
+ *             waiting local batch; heldFor says which: 'guard', 'waiting' or 'batch'
+ *   apply     write the body, base, rev and seq
+ *   adopt     take the store's rev, seq and body as the base with no record write: the
+ *             incoming body equals the local body, or equals what this device last sent
+ *             (its own save landing after a lost reply, K34, K35)
+ * heldFor is null on every other action. The rows run in the order they are written.
+ */
+export function decidePulled({ local, base, incoming, guarded, waitingBatchOnVersion, problems, sent, answer, baseRev }) {
+  const hasBase = base !== null && base !== undefined;
+  if (hasBase && (incoming.rev < baseRev || (incoming.rev === baseRev && !answer))) return { action: 'skip', heldFor: null };
+  if (problems && problems.length > 0) return { action: 'setAside', heldFor: null };
+  if (guarded) return { action: 'hold', heldFor: 'guard' };
+  if (local === null || local === undefined) return { action: 'apply', heldFor: null };
+  if (sameRecord(incoming.body, local) || (sent !== null && sent !== undefined && sameRecord(incoming.body, sent))) {
+    return { action: 'adopt', heldFor: null };
+  }
+  const waiting = !hasBase || !sameRecord(local, base);
+  if (waiting) return { action: 'hold', heldFor: 'waiting' };
+  if (waitingBatchOnVersion) return { action: 'hold', heldFor: 'batch' };
+  return { action: 'apply', heldFor: null };
+}

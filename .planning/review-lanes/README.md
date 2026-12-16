@@ -322,3 +322,82 @@ writes in WebKit and in Chromium). LOW concerns were counted and not checked. No
 that commit, so most findings were read from the plans and the installed packages; a few were measured in
 Playwright WebKit and Chromium, and nothing was run on a device. The default lanes are unchanged. Kimi and
 MiniMax are in `review.reviewer_instances` as `opencode-kimi` and `opencode-minimax` for further trials.
+
+## Results: Kimi and MiniMax replayed on Phases 16 and 17, all ten lanes on three phases, 2026-12-16
+
+Mark asked for the two new lanes on the other two phases, so every lane has a row on all three. Both ran on
+the kept prompts (397,784 bytes for Phase 16 round one, 373,101 for Phase 17), each in a checkout at the
+commit before that phase's review (`2558297c`, `fd079163`), at high effort. The five lane runs cost about
+$22; Kimi's first try on Phase 16 was refused by OpenRouter for four requests in flight at once and was run
+again alone. Bishop scored each with `briefs/score-lane.md` as it stood before the severity rubric, then
+matched the confirmed rows into each phase's existing cluster list. The ten-lane lists are
+`2026-12-16-phase-16-clusters-ten-lanes.md` and `2026-12-16-phase-17-clusters-ten-lanes.md`.
+
+| Lane, phase | Time | Confirmed | Partial | Refuted | Wrong citations | Unique HIGH | Unique MEDIUM | Unique LOW |
+|---|---|---|---|---|---|---|---|---|
+| Kimi K3.1 Pro, 15 | 8 min | 23 | 20 | 2 | 0 | 0 | 2 | 6 |
+| Kimi K3.1 Pro, 16 | 14 min | 23 | 19 | 1 | 0 | 0 | 1 | 2 |
+| Kimi K3.1 Pro, 17 | 6 min | 33 | 31 | 3 | 0 | 0 | 2 | 6 |
+| MiniMax M4, 15 | 10 min | 4 | 17 | 6 | 8 | 0 | 0 | 0 |
+| MiniMax M4, 16 | 14 min | 4 | 23 | 8 | 4 | 0 | 0 | 2 |
+| MiniMax M4, 17 | 14 min | 9 | 16 | 5 | 6 | 0 | 0 | 1 |
+
+With ten lanes the phases hold 84 findings on Phase 16 (11 HIGH, 35 MEDIUM, 38 LOW), 98 on Phase 17 (10, 49,
+39) and 69 on Phase 15 (7, 35, 27): 28 HIGH and 119 MEDIUM in all. Unique HIGH and MEDIUM per lane, by phase
+(15 / 16 / 17):
+
+| Lane | Unique HIGH | Unique MEDIUM | HIGH it found, of 28 | MEDIUM it found, of 119 |
+|---|---|---|---|---|
+| Astra 6.3 | 1 / 0 / 1 | 7 / 5 / 4 | 22 | 71 |
+| Carbon | 0 / 0 / 0 | 1 / 1 / 3 | 17 | 38 |
+| Neon | 0 / 0 / 0 | 0 / 0 / 1 | 15 | 37 |
+| Kimi K3.1 Pro | 0 / 0 / 0 | 2 / 1 / 2 | 13 | 47 |
+| Fable | 0 / 0 / 0 | 3 / 1 / 1 | 13 | 30 |
+| Ergo 1.0 | 0 / 0 / 0 | 1 / 0 / 2 | 6 | 29 |
+| DeepSeek V4.1 Flash | 0 / 0 / 0 | 0 / 1 / 0 | 8 | 14 |
+| Qwen4 Max | 0 / 0 / 0 | 0 / 1 / 0 | 2 | 8 |
+| GLM 5.4 | 0 / 0 / 0 | 0 / 0 / 0 | 3 | 7 |
+| MiniMax M4 | 0 / 0 / 0 | 0 / 0 / 0 | 3 | 8 |
+
+Astra 6.3's unique HIGH on Phase 16 (the hosted device rows skip the Update step) is gone with ten lanes:
+Kimi confirmed it too. Fable's went when DeepSeek was added on 2026-12-15, and MiniMax confirmed that one as
+well. No lane has a unique HIGH on Phase 16 now.
+
+Coverage over the three phases together, by script from the three cluster lists:
+
+| Lanes | HIGH (15 / 16 / 17) | HIGH of 28 | MEDIUM of 119 |
+|---|---|---|---|
+| Astra 6.3 | 5/7, 9/11, 8/10 | 22 | 71 |
+| Astra 6.3 + Kimi | 5/7, 9/11, 9/10 | 23 | 89 |
+| Astra 6.3 + Fable | 5/7, 11/11, 9/10 | 25 | 83 |
+| Astra 6.3 + Carbon | 6/7, 10/11, 10/10 | 26 | 90 |
+| Astra 6.3 + DeepSeek + Fable (the default lanes) | 6/7, 11/11, 9/10 | 26 | 86 |
+| Astra 6.3 + DeepSeek + Fable + MiniMax | 6/7, 11/11, 9/10 | 26 | 89 |
+| Astra 6.3 + DeepSeek + Fable + Kimi | 6/7, 11/11, 10/10 | 27 | 101 |
+| Astra 6.3 + DeepSeek + Fable + Neon | 7/7, 11/11, 10/10 | 28 | 97 |
+| Astra 6.3 + Carbon + DeepSeek | 7/7, 11/11, 10/10 | 28 | 93 |
+| Astra 6.3 + DeepSeek + Fable + Carbon | 7/7, 11/11, 10/10 | 28 | 103 |
+| Astra 6.3 + DeepSeek + Fable + Kimi + Neon | 7/7, 11/11, 10/10 | 28 | 107 |
+| Astra 6.3 + Carbon + Ergo + Fable + Kimi | 7/7, 11/11, 10/10 | 28 | 114 |
+
+What three phases show:
+
+- The default lanes cover 26 of 28 HIGH. The two they miss (Phase 15 K06, Phase 17 K52) were both found by
+  Carbon and by Neon; Kimi found the second.
+- Kimi K3.1 Pro is the best single addition for MEDIUM (86 to 101 of 119) and adds one HIGH. It was steady on
+  all three phases: about half its concerns confirmed, six refuted in all, no wrong citation. It rates about
+  ten times as many concerns HIGH as hold. On Phase 17 it found two MEDIUM defects that eight lanes missed and
+  that were still open in the twice-revised plans (the walk commands never set WRANGLER; Sending not said
+  for a check).
+- Neon is the smallest addition that covers every HIGH (26 to 28) and adds 11 MEDIUM. Carbon does the same
+  with more MEDIUM and takes about 30 minutes a run against Neon's 10.
+- MiniMax M4 is a parrot on all three phases: 17 confirmed rows in three reviews, no unique HIGH or MEDIUM,
+  19 refuted, 18 wrong citations, and twice it reported the replay checkout's own node_modules link as a
+  finding.
+
+Limits: three phases, one run per lane on each. The Kimi and MiniMax rows on Phases 16 and 17 were matched
+into lists built earlier for eight lanes, so the earlier judgment calls stand as they were; the new matches
+added three doubtful calls on Phase 16 (one would take Kimi's unique MEDIUM there to none) and nine on Phase 17
+(three would move a MEDIUM count by one, none moves a HIGH). Each lane had its own Bishop, scoring without
+the rubric. LOW concerns were counted and not checked. Nothing was run on a device. The default lanes are
+unchanged.

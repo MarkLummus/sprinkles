@@ -15,6 +15,9 @@ import { createRecipe } from '../domain/newRecipe.js';
 import { rowFromLibraryRecord } from '../domain/versionRow.js';
 import { VersionChangedError } from '../domain/firstVersion.js';
 import { saveOverVersion } from '../domain/lineage.js';
+import { seedRecipeGroups } from '../data/seed-recipes.js';
+import { importStore } from './transfer.js';
+import { storeFileOf } from './storeFile.fixtures.js';
 
 beforeEach(() => {
   // A fresh database per test — the repository opens its connection when
@@ -219,7 +222,8 @@ describe('exportAll, through the repository seam (D-07a)', () => {
     try {
       const exported = await repository.exportAll();
       expect(spy).toHaveBeenCalledTimes(1);
-      expect(spy).toHaveBeenCalledWith(['recipes', 'versions', 'batches', 'library', 'machines', 'styles', 'scales', 'problems'], 'readonly');
+      // Plan 17-06 moved this pin on purpose: the same transaction also reads the kept copies (D-06).
+      expect(spy).toHaveBeenCalledWith(['recipes', 'versions', 'batches', 'library', 'machines', 'styles', 'scales', 'problems', 'kept'], 'readonly');
       const byId = (rows) => [...rows].sort((a, b) => (a.id < b.id ? -1 : 1));
       expect(exported.recipes).toEqual([recipe]);
       expect(exported.versions).toEqual([version]);
@@ -229,7 +233,8 @@ describe('exportAll, through the repository seam (D-07a)', () => {
       expect(byId(exported.styles)).toEqual(byId(catalog.styles));
       expect(byId(exported.scales)).toEqual(byId(catalog.scales));
       expect(byId(exported.problems)).toEqual(byId(catalog.problems));
-      expect(Object.keys(exported).sort()).toEqual(['batches', 'library', 'machines', 'problems', 'recipes', 'scales', 'styles', 'versions']);
+      expect(exported.keptCopies).toEqual([]);
+      expect(Object.keys(exported).sort()).toEqual(['batches', 'keptCopies', 'library', 'machines', 'problems', 'recipes', 'scales', 'styles', 'versions']);
     } finally {
       spy.mockRestore();
     }
@@ -1051,5 +1056,129 @@ describe('stepping aside for a newer database version, through the repository se
     expect(await readDraft(newer, 'stepping-aside')).toEqual(makeDraft('stepping-aside'));
     expect(reload).toHaveBeenCalledTimes(1);
     newer.close();
+  });
+});
+
+// ------------------------------------------------------------------------------------------------------------
+// Phase 17, plan 17-06 task 3: To look at, Clear, and an import sent on as changes
+// ------------------------------------------------------------------------------------------------------------
+describe('To look at, Clear and an import as waiting changes (plan 17-06)', () => {
+  const coconut = () => structuredClone(seedRecipeGroups.find((entry) => entry.recipe.id === 'coconut'));
+  const baseRow = (tbl, record, seq) => ({ key: `${tbl}:${record.id}`, tbl, id: record.id, rev: 1, seq, base: structuredClone(record) });
+
+  async function joinedCoconut() {
+    const { recipe, versions, batches } = coconut();
+    const repository = createRepository();
+    await repository.applyFirstCopy({
+      recipes: [recipe],
+      versions,
+      batches,
+      bases: [baseRow('recipes', recipe, 1), ...versions.map((v, i) => baseRow('versions', v, 2 + i)), ...batches.map((b, i) => baseRow('batches', b, 4 + i))],
+      state: { key: 'device', dataVersion: 1, cursor: 10, copiedAt: '2026-12-16T09:00:00.000Z' },
+    });
+    return { repository, recipe, versions, batches };
+  }
+  const keptItem = (keptId, tbl, id, why, seq, clearedAt = null) => ({ kind: 'kept', keptId, tbl, id, why, seq, body: '{}', clearedAt });
+  const withClock = async (ms, work) => {
+    const spy = vi.spyOn(Date, 'now').mockReturnValue(ms);
+    try {
+      return await work();
+    } finally {
+      spy.mockRestore();
+    }
+  };
+
+  it('lists a clash kept row, a late-batch kept row, an unsent note and a set-aside note with their words fields, newest first by keptAt and createdAt (K47)', async () => {
+    const { repository, recipe, versions, batches } = await joinedCoconut();
+    await withClock(1000, () => repository.applyPulled({ items: [keptItem('k-clash', 'batches', batches[0].id, 'clash', 20)], cursor: 20, next: false }));
+    await withClock(3000, () => repository.applyPulled({ items: [keptItem('k-late', 'versions', versions[0].id, 'late-batch', 21)], cursor: 21, next: false }));
+    const edited = { ...versions[1], sheetTitle: 'Refused words' };
+    await repository.saveVersion(edited);
+    await withClock(4000, () =>
+      repository.applySent([{ tbl: 'versions', id: edited.id, opKey: 'op', body: JSON.stringify(edited) }], [{ opKey: 'op', outcome: 'refused', reason: 'sheetcode' }]),
+    );
+    await withClock(2000, () =>
+      repository.applyPulled({ items: [{ kind: 'record', tbl: 'recipes', id: 'r-bad', rev: 1, seq: 22, body: JSON.stringify({ id: 'r-bad', name: 'Bad one' }) }], cursor: 22, next: false }),
+    );
+
+    const entries = await repository.lookAtEntries();
+    expect(entries.map((entry) => entry.kind)).toEqual(['unsent', 'late', 'setAside', 'clash']);
+    const [unsent, late, setAside, clash] = entries;
+    expect(unsent).toMatchObject({ tbl: 'versions', id: edited.id, recipeName: recipe.name, versionLabel: versions[1].versionLabel, ordinal: 2, lock: null });
+    expect(unsent.route).toEqual({ recipeId: recipe.id, versionId: edited.id, batchId: null });
+    expect(late).toMatchObject({ tbl: 'versions', id: versions[0].id, lock: 'batch', ordinal: 1 });
+    expect(setAside).toMatchObject({ tbl: 'recipes', id: 'r-bad', recipeName: 'Bad one', route: null });
+    expect(clash).toMatchObject({ tbl: 'batches', id: batches[0].id, recipeName: recipe.name, churnDate: batches[0].churn.churnDate, route: { recipeId: recipe.id, versionId: versions[0].id, batchId: batches[0].id } });
+  });
+
+  it('a cleared kept row, a clearPending row and a cleared note are not listed', async () => {
+    const { repository, versions } = await joinedCoconut();
+    await repository.applyPulled({
+      items: [
+        keptItem('k-cleared', 'versions', versions[0].id, 'clash', 20, '2026-12-16T10:00:00.000Z'),
+        keptItem('k-pending', 'versions', versions[0].id, 'clash', 21),
+        keptItem('k-listed', 'versions', versions[0].id, 'late-child', 22),
+      ],
+      cursor: 22,
+      next: false,
+    });
+    const pending = (await repository.lookAtEntries()).find((entry) => entry.key === 'k-pending');
+    await repository.clearEntry(pending);
+    expect((await repository.lookAtEntries()).map((entry) => entry.key)).toEqual(['k-listed']);
+    expect((await repository.lookAtEntries())[0]).toMatchObject({ kind: 'late', lock: 'child' });
+  });
+
+  it('gives ordinal null for a version whose recipe is not on the device, and a set-aside body with a numeric name lists with recipeName null and no throw (K13, C38)', async () => {
+    const { repository, recipe, versions } = await joinedCoconut();
+    await repository.applyPulled({ items: [keptItem('k-gone', 'versions', 'v-elsewhere', 'clash', 20)], cursor: 20, next: false });
+    await repository.applyPulled({
+      items: [{ kind: 'record', tbl: 'recipes', id: 'r-num', rev: 1, seq: 21, body: JSON.stringify({ id: 'r-num', name: 12, description: '' }) }],
+      cursor: 21,
+      next: false,
+    });
+    const entries = await repository.lookAtEntries();
+    expect(entries.find((entry) => entry.key === 'k-gone')).toMatchObject({ ordinal: null, recipeName: null, versionLabel: null });
+    expect(entries.find((entry) => entry.key === 'setAside:recipes:r-num')).toMatchObject({ kind: 'setAside', recipeName: null });
+    expect(recipe && versions).toBeTruthy();
+  });
+
+  it('a set-aside note whose incoming body is not an object still lists', async () => {
+    const { repository } = await joinedCoconut();
+    await repository.applyPulled({ items: [{ kind: 'record', tbl: 'versions', id: 'v-text', rev: 1, seq: 20, body: '"just text"' }], cursor: 20, next: false });
+    const [entry] = await repository.lookAtEntries();
+    expect(entry).toMatchObject({ kind: 'setAside', tbl: 'versions', id: 'v-text', recipeName: null, versionLabel: null, churnDate: null });
+  });
+
+  it('clearEntry sets clearPending on a kept row and pendingClears lists its id; on a note it sets cleared; neither is counted as waiting', async () => {
+    const { repository, versions } = await joinedCoconut();
+    await repository.applyPulled({ items: [keptItem('k1', 'versions', versions[0].id, 'clash', 20)], cursor: 20, next: false });
+    const edited = { ...versions[1], sheetTitle: 'Refused words' };
+    await repository.saveVersion(edited);
+    await repository.applySent([{ tbl: 'versions', id: edited.id, opKey: 'op', body: JSON.stringify(edited) }], [{ opKey: 'op', outcome: 'refused', reason: 'sheetcode' }]);
+    const entries = await repository.lookAtEntries();
+    const kept = entries.find((entry) => entry.source === 'kept');
+    const note = entries.find((entry) => entry.source === 'note');
+    await repository.clearEntry(kept);
+    await repository.clearEntry(note);
+    expect(await repository.pendingClears()).toEqual(['k1']);
+    expect(await repository.lookAtEntries()).toEqual([]);
+    expect(await repository.waitingChanges()).toEqual([]);
+    expect(await repository.waitingCount()).toBe(0);
+    // Nothing was deleted: the kept row and the note are still stored, and the record is still on the device.
+    expect(await repository.getVersion(edited.id)).toEqual(edited);
+  });
+
+  it('an import of a file whose version differs from this device base is one waiting change with that base; an equal record is none (SYNC-07, D-15)', async () => {
+    const { repository, recipe, versions, batches } = await joinedCoconut();
+    const equal = storeFileOf({ recipes: [recipe], versions: structuredClone(versions), batches: structuredClone(batches) });
+    expect((await importStore(repository, equal)).ok).toBe(true);
+    expect(await repository.waitingChanges()).toEqual([]);
+
+    const changedVersion = { ...structuredClone(versions[1]), sheetTitle: 'From a file' };
+    const file = storeFileOf({ recipes: [recipe], versions: [structuredClone(versions[0]), changedVersion], batches: structuredClone(batches) });
+    expect((await importStore(repository, file)).ok).toBe(true);
+    expect(await repository.waitingChanges()).toEqual([{ tbl: 'versions', id: changedVersion.id, baseRev: 1, body: changedVersion }]);
+    // The import deleted nothing.
+    expect(await repository.getAllBatches()).toHaveLength(batches.length);
   });
 });

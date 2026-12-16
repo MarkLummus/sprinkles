@@ -174,8 +174,10 @@ describe('a stored version-10 profile opens at 11 (STORE-06, D-03)', () => {
 
     const file = await exportStore(createRepository());
     expect(STORE_SCHEMA_VERSION).toBe(9);
-    const { exportedAt, ...rest } = file;
+    const { exportedAt, keptCopies, ...rest } = file;
     expect(typeof exportedAt).toBe('string');
+    // Plan 17-06 moved this pin on purpose: the export gains the kept copies (D-06), empty on a profile that was at 10.
+    expect(keptCopies).toEqual([]);
     expect(rest).toEqual(expected);
   });
 

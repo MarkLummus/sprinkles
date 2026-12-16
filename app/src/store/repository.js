@@ -4,7 +4,10 @@ import { firstVersionRefusal, sameRecord, VersionChangedError } from '../domain/
 import { draftFamily } from '../domain/draft.js';
 import { draftsKeptAtFirstCopy } from '../domain/firstCopyDrafts.js';
 import { countWaiting } from '../domain/waiting.js';
+import { decidePulled } from '../domain/mergeApply.js';
+import { sortedVersions, versionsForRecipe } from '../domain/lineage.js';
 import { catalogConflicts, mergeById, CatalogConflictError } from './seedTables.js';
+import { recordProblems } from './transfer.js';
 
 // The one write both createVersion and saveVersion make: the read of every stored
 // version, the pure check and the put share one readwrite transaction. A problem
@@ -56,6 +59,329 @@ function familyOrNull(kind) {
   } catch {
     return null;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Phase 17: the device side of sync. Every write below is ONE readwrite
+// transaction over the stores it reads, so a failure part-way leaves the device
+// as it was, and none of it goes through importAll (D-15).
+// ---------------------------------------------------------------------------
+
+const SYNC_TABLES = ['recipes', 'versions', 'batches'];
+const SYNC_STORES = [...SYNC_TABLES, 'drafts', 'syncMeta', 'kept', 'syncNotes', 'syncState', 'scales'];
+// A refusal for one of these depends on a record the store may not hold yet, so
+// the record is sent again at each run; any other reason depends on the record's
+// own body (K37).
+const DEPENDENCY_REASONS = new Set(['version', 'recipe', 'parent', 'noversion']);
+
+const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+const isString = (value) => typeof value === 'string';
+const metaKey = (tbl, id) => `${tbl}:${id}`;
+
+// A body arrives as the store's JSON text or as an object; ok false means text that is not JSON.
+function parseBody(body) {
+  if (typeof body !== 'string') return { ok: true, value: body };
+  try {
+    return { ok: true, value: JSON.parse(body) };
+  } catch {
+    return { ok: false, value: body };
+  }
+}
+
+// One transaction, the abort-by-hand pattern of applyFirstCopy: a put the store
+// cannot clone throws before it queues and leaves the transaction open, so the
+// catch aborts it or the puts already queued would commit.
+async function inTransaction(db, storeNames, work) {
+  const tx = db.transaction(storeNames, 'readwrite');
+  const done = tx.done;
+  const queued = [];
+  try {
+    const result = await work(tx, queued);
+    await Promise.all([...queued, done]);
+    return { result, wrote: queued.length > 0 };
+  } catch (error) {
+    try {
+      tx.abort();
+    } catch {
+      // The transaction already finished or aborted itself.
+    }
+    for (const request of [...queued, done]) request.catch(() => {});
+    throw error;
+  }
+}
+
+// What one sync transaction reads: the three record stores, the bases, the notes, the kept copies and the
+// drafts, held in maps that the writes below keep current, so a later record of the same call sees an earlier one.
+async function readSyncContext(tx, queued, openPens) {
+  const [recipes, versions, batches, meta, drafts, notes, kept, scales] = await Promise.all(
+    ['recipes', 'versions', 'batches', 'syncMeta', 'drafts', 'syncNotes', 'kept', 'scales'].map((name) => tx.objectStore(name).getAll()),
+  );
+  return {
+    tx,
+    queued,
+    records: {
+      recipes: new Map(recipes.map((record) => [record.id, record])),
+      versions: new Map(versions.map((record) => [record.id, record])),
+      batches: new Map(batches.map((record) => [record.id, record])),
+    },
+    meta: new Map(meta.map((row) => [row.key, row])),
+    notes: new Map(notes.map((note) => [note.key, note])),
+    kept: new Map(kept.map((row) => [row.keptId, row])),
+    scales,
+    // An open pen (the caller's set, device-wide) or a kept draft guards the version it is on.
+    guard: new Set([...(openPens ?? []), ...drafts.map((draft) => draft.versionId)]),
+  };
+}
+
+function writeRecord(ctx, tbl, body) {
+  ctx.records[tbl].set(body.id, body);
+  ctx.queued.push(ctx.tx.objectStore(tbl).put(body));
+}
+function writeMeta(ctx, row) {
+  ctx.meta.set(row.key, row);
+  ctx.queued.push(ctx.tx.objectStore('syncMeta').put(row));
+}
+function writeNote(ctx, note) {
+  ctx.notes.set(note.key, note);
+  ctx.queued.push(ctx.tx.objectStore('syncNotes').put(note));
+}
+function deleteNote(ctx, key) {
+  if (!ctx.notes.has(key)) return;
+  ctx.notes.delete(key);
+  ctx.queued.push(ctx.tx.objectStore('syncNotes').delete(key));
+}
+function writeKept(ctx, row) {
+  ctx.kept.set(row.keptId, row);
+  ctx.queued.push(ctx.tx.objectStore('kept').put(row));
+}
+
+const blankMeta = (tbl, id) => ({ key: metaKey(tbl, id), tbl, id, rev: 0, seq: 0, base: null });
+const hasBase = (row) => Boolean(row) && row.base !== null && row.base !== undefined;
+function withoutField(row, field) {
+  const { [field]: _dropped, ...rest } = row;
+  return rest;
+}
+
+// A record is guarded when an open pen or a kept draft is on its version: a version by its id, a batch by its
+// versionId, a recipe when any of its versions is (SYNC-06).
+function isGuarded(ctx, tbl, body) {
+  if (!isObject(body)) return false;
+  if (tbl === 'versions') return ctx.guard.has(body.id);
+  if (tbl === 'batches') return ctx.guard.has(body.versionId);
+  if (tbl === 'recipes') {
+    for (const version of ctx.records.versions.values()) if (version.recipeId === body.id && ctx.guard.has(version.id)) return true;
+  }
+  return false;
+}
+
+// The refused record's body is the body its unsent note holds, and the refusal depends on the body alone (K37).
+function refusedForItsBody(ctx, tbl, body) {
+  const note = ctx.notes.get(`unsent:${tbl}:${body.id}`);
+  return Boolean(note) && !DEPENDENCY_REASONS.has(note.reason) && sameRecord(note.body, body);
+}
+function isWaiting(ctx, tbl, body) {
+  const row = ctx.meta.get(metaKey(tbl, body.id));
+  return (!hasBase(row) || !sameRecord(body, row.base)) && !refusedForItsBody(ctx, tbl, body);
+}
+// A batch made from this version waits to be sent, so the version must stay the body the batch was made from.
+function waitingBatchOnVersion(ctx, versionId) {
+  for (const batch of ctx.records.batches.values()) if (batch.versionId === versionId && isWaiting(ctx, 'batches', batch)) return true;
+  return false;
+}
+
+// The recipe a record belongs to when that recipe is on this device, else null.
+function recipeIdOf(ctx, tbl, id, body) {
+  let recipeId = null;
+  if (tbl === 'recipes') recipeId = id;
+  else if (tbl === 'versions') recipeId = ctx.records.versions.get(id)?.recipeId ?? (isObject(body) ? body.recipeId : null);
+  else if (tbl === 'batches') {
+    const versionId = ctx.records.batches.get(id)?.versionId ?? (isObject(body) ? body.versionId : null);
+    recipeId = ctx.records.versions.get(versionId)?.recipeId ?? null;
+  }
+  return ctx.records.recipes.has(recipeId) ? recipeId : null;
+}
+const reference = (ctx, tbl, id, body) => ({ tbl, id, recipeId: recipeIdOf(ctx, tbl, id, body) });
+
+// Every problem each incoming record has on this device, by item: the import's own validators and the shape-number
+// bound (recordProblems), the Sheet code rules over the stored versions, and the import's reference gates over the
+// stored records and the other items not set aside. A record set aside because what it names was set aside is found
+// by running the gates until nothing moves (K32, K02, D-08).
+function checkItems(ctx, items) {
+  const problems = new Map(items.map((item) => [item, []]));
+  for (const item of items) {
+    const list = problems.get(item);
+    if (!SYNC_TABLES.includes(item.tbl)) {
+      list.push(`$: ${JSON.stringify(item.tbl)} is not a table that sync carries`);
+    } else if (item.parseFailed) {
+      list.push('$: the body is not JSON');
+    } else {
+      list.push(...recordProblems(item.tbl, item.body, ctx.scales));
+      if (isObject(item.body) && item.body.id !== item.id) list.push('$.id: the body holds another id than the record it came as');
+    }
+  }
+
+  const versionItems = items.filter((item) => item.tbl === 'versions' && problems.get(item).length === 0);
+  const versionItemById = new Map(versionItems.map((item) => [item.body.id, item]));
+  for (const problem of sheetCodeProblems([...ctx.records.versions.values()], versionItems.map((item) => item.body))) {
+    const message =
+      problem.kind === 'changed'
+        ? `$.sheetCode: ${JSON.stringify(problem.incomingCode)} would replace the Sheet code ${JSON.stringify(problem.storedCode)} of the stored version, and a Sheet code never changes`
+        : `$.sheetCode: ${JSON.stringify(problem.code)} is the Sheet code of both ${JSON.stringify(problem.versionId)} and ${JSON.stringify(problem.otherVersionId)}`;
+    for (const id of [problem.versionId, problem.otherVersionId]) {
+      const item = versionItemById.get(id);
+      if (item) problems.get(item).push(message);
+    }
+  }
+
+  const aside = new Set(items.filter((item) => problems.get(item).length > 0));
+  const inPage = (tbl, id) => items.some((item) => item.tbl === tbl && item.id === id && !aside.has(item));
+  const missing = (item) => {
+    const body = item.body;
+    if (item.tbl === 'versions') {
+      const found = [];
+      if (!ctx.records.recipes.has(body.recipeId) && !inPage('recipes', body.recipeId)) {
+        found.push(`$.recipeId: refers to a recipe not on this device or in this page, ${JSON.stringify(body.recipeId)}`);
+      }
+      if (body.parentVersionId != null && !ctx.records.versions.has(body.parentVersionId) && !inPage('versions', body.parentVersionId)) {
+        found.push(`$.parentVersionId: refers to a version not on this device or in this page, ${JSON.stringify(body.parentVersionId)}`);
+      }
+      return found;
+    }
+    if (item.tbl === 'batches' && !ctx.records.versions.has(body.versionId) && !inPage('versions', body.versionId)) {
+      return [`$.versionId: refers to a version not on this device or in this page, ${JSON.stringify(body.versionId)}`];
+    }
+    return [];
+  };
+  for (let moved = true; moved; ) {
+    moved = false;
+    for (const item of items) {
+      if (aside.has(item)) continue;
+      const found = missing(item);
+      if (found.length > 0) {
+        problems.get(item).push(...found);
+        aside.add(item);
+        moved = true;
+      }
+    }
+  }
+  return problems;
+}
+
+// What one incoming record does on this device, by decidePulled (plan 17-01), and the writes of that action.
+// `source` is 'pull' (a page), 'retry' (a set-aside note's incoming) or 'held' (a syncMeta incoming):
+//   apply   write the record and its base; adopt writes the base only; both drop a held incoming at or below the new
+//           base rev (K29), the sent mark, and the record's set-aside and unsent notes
+//   hold    write the incoming to the syncMeta row (a newer one replaces an older one)
+//   setAside write the note with the incoming; skip writes nothing (a retry or a held one clears what it came from)
+function landItems(ctx, items, { source, now }) {
+  const problemsByItem = checkItems(ctx, items);
+  const out = { applied: [], held: [], setAside: [] };
+  for (const item of items) {
+    const { tbl, id } = item;
+    const key = metaKey(tbl, id);
+    const row = ctx.meta.get(key);
+    const local = ctx.records[tbl]?.get(id) ?? null;
+    const problems = problemsByItem.get(item);
+    const { action, heldFor } = decidePulled({
+      local,
+      base: hasBase(row) ? row.base : null,
+      baseRev: hasBase(row) ? row.rev : 0,
+      incoming: { rev: item.rev, seq: item.seq, body: item.body },
+      guarded: isGuarded(ctx, tbl, local ?? item.body),
+      waitingBatchOnVersion: tbl === 'versions' && waitingBatchOnVersion(ctx, id),
+      problems,
+      sent: row?.sent?.body ?? null,
+      answer: item.answer === true,
+    });
+    const noteKey = `setAside:${key}`;
+
+    if (action === 'apply' || action === 'adopt') {
+      const next = { key, tbl, id, rev: item.rev, seq: item.seq, base: item.body };
+      if (row?.incoming && row.incoming.rev > item.rev) next.incoming = row.incoming;
+      if (action === 'apply') {
+        writeRecord(ctx, tbl, item.body);
+        out.applied.push(reference(ctx, tbl, id, item.body));
+      }
+      writeMeta(ctx, next);
+      deleteNote(ctx, noteKey);
+      deleteNote(ctx, `unsent:${key}`);
+    } else if (action === 'hold') {
+      if (source !== 'held') {
+        const existing = row?.incoming;
+        if (!existing || existing.seq <= item.seq) {
+          writeMeta(ctx, { ...(row ?? blankMeta(tbl, id)), incoming: { rev: item.rev, seq: item.seq, body: item.body } });
+        }
+        deleteNote(ctx, noteKey);
+      }
+      if (heldFor === 'guard') out.held.push(reference(ctx, tbl, id, local ?? item.body));
+    } else if (action === 'setAside') {
+      const prior = ctx.notes.get(noteKey);
+      writeNote(ctx, {
+        key: noteKey,
+        kind: 'setAside',
+        tbl,
+        id,
+        problems,
+        incoming: { rev: item.rev, seq: item.seq, body: item.body },
+        cleared: prior?.cleared ?? false,
+        createdAt: prior?.createdAt ?? now,
+      });
+      if (source === 'pull') out.setAside.push({ tbl, id, recipeId: recipeIdOf(ctx, tbl, id, item.body) });
+      if (source === 'held' && row) writeMeta(ctx, withoutField(row, 'incoming'));
+    } else if (source === 'retry') {
+      deleteNote(ctx, noteKey);
+    } else if (source === 'held' && row) {
+      writeMeta(ctx, withoutField(row, 'incoming'));
+    }
+  }
+  return out;
+}
+
+// The items of a page, a note list or the held rows, in the order the tables depend on one another.
+const TABLE_ORDER = { recipes: 0, versions: 1, batches: 2 };
+const byTable = (a, b) => (TABLE_ORDER[a.tbl] ?? 3) - (TABLE_ORDER[b.tbl] ?? 3);
+
+function pulledItem(raw) {
+  const parsed = parseBody(raw.body);
+  return { tbl: raw.tbl, id: raw.id, rev: raw.rev, seq: raw.seq, body: parsed.value, parseFailed: !parsed.ok };
+}
+
+// The words a To look at entry needs about the record it names, read from this device's records (K13, C38).
+function entryFacts(records, tbl, id) {
+  const version = tbl === 'versions' ? records.versions.get(id) : tbl === 'batches' ? records.versions.get(records.batches.get(id)?.versionId) : undefined;
+  const batch = tbl === 'batches' ? records.batches.get(id) : undefined;
+  const recipeId = tbl === 'recipes' ? id : (version?.recipeId ?? null);
+  const recipe = records.recipes.get(recipeId);
+  let ordinal = null;
+  if (recipe && version) {
+    const ordered = sortedVersions(versionsForRecipe([...records.versions.values()], recipeId));
+    const index = ordered.findIndex((candidate) => candidate.id === version.id);
+    if (index >= 0) ordinal = ordered.length - index;
+  }
+  const churnDate = batch?.churn?.churnDate;
+  return {
+    recipeName: isString(recipe?.name) ? recipe.name : null,
+    versionLabel: isString(version?.versionLabel) ? version.versionLabel : null,
+    ordinal,
+    churnDate: isString(churnDate) ? churnDate : null,
+    route: { recipeId: recipe ? recipeId : null, versionId: version?.id ?? null, batchId: batch?.id ?? null },
+  };
+}
+
+// The same words for a set-aside record, which is not on this device: read from the note's incoming body, a field
+// that is not a string reading as null, so a malformed body still lists.
+function setAsideFacts(records, tbl, body) {
+  const fields = isObject(body) ? body : {};
+  const text = (value) => (isString(value) ? value : null);
+  const recipeId = tbl === 'recipes' ? null : tbl === 'versions' ? text(fields.recipeId) : (records.versions.get(text(fields.versionId))?.recipeId ?? null);
+  const recipeName = tbl === 'recipes' ? text(fields.name) : text(records.recipes.get(recipeId)?.name);
+  return {
+    recipeName,
+    versionLabel: tbl === 'versions' ? text(fields.versionLabel) : null,
+    ordinal: null,
+    churnDate: tbl === 'batches' && isObject(fields.churn) ? text(fields.churn.churnDate) : null,
+    route: null,
+  };
 }
 
 // The five tables the app seeds when they are empty (D-17, LIB-09).
@@ -463,22 +789,24 @@ export function createRepository() {
       }
       changed();
     },
-    // D-07a: an export reads the eight stores it carries in one readonly
-    // transaction, so a second tab writing mid-export cannot give a backup
-    // built from two moments. The drafts store is not read: drafts stay on
-    // the device.
+    // D-07a: an export reads the eight stores it carries, and the kept copies,
+    // in one readonly transaction, so a second tab writing mid-export cannot
+    // give a backup built from two moments. The drafts store is not read:
+    // drafts stay on the device.
     async exportAll() {
       const db = await dbPromise;
-      const tx = db.transaction(FILE_STORES, 'readonly');
+      const names = [...FILE_STORES, 'kept'];
+      const tx = db.transaction(names, 'readonly');
       const done = tx.done;
       // Every queued read is kept so a failure can quiet the ones the abort
       // rejects behind it.
       const queued = [];
       try {
-        for (const name of FILE_STORES) queued.push(tx.objectStore(name).getAll());
+        for (const name of names) queued.push(tx.objectStore(name).getAll());
         const rows = await Promise.all(queued);
         await done;
-        return Object.fromEntries(FILE_STORES.map((name, index) => [name, rows[index]]));
+        // The store's kept copies ride along as keptCopies (D-06); an import never reads them.
+        return { ...Object.fromEntries(FILE_STORES.map((name, index) => [name, rows[index]])), keptCopies: rows[FILE_STORES.length] };
       } catch (error) {
         try {
           tx.abort();
@@ -646,20 +974,337 @@ export function createRepository() {
     // the count is of one moment.
     async waitingCount() {
       const db = await dbPromise;
-      const tx = db.transaction(['recipes', 'versions', 'batches', 'syncMeta'], 'readonly');
-      const [recipes, versions, batches, meta] = await Promise.all([
+      const tx = db.transaction(['recipes', 'versions', 'batches', 'syncMeta', 'syncNotes'], 'readonly');
+      const [recipes, versions, batches, meta, notes] = await Promise.all([
         tx.objectStore('recipes').getAll(),
         tx.objectStore('versions').getAll(),
         tx.objectStore('batches').getAll(),
         tx.objectStore('syncMeta').getAll(),
+        tx.objectStore('syncNotes').getAll(),
         tx.done,
       ]);
+      const noteCtx = { notes: new Map(notes.map((note) => [note.key, note])) };
       const records = [
         ...recipes.map((body) => ({ tbl: 'recipes', id: body.id, body })),
         ...versions.map((body) => ({ tbl: 'versions', id: body.id, body })),
         ...batches.map((body) => ({ tbl: 'batches', id: body.id, body })),
-      ];
+      ].filter(({ tbl, body }) => !refusedForItsBody(noteCtx, tbl, body));
       return countWaiting(records, new Map(meta.map((row) => [row.key, row.base])));
+    },
+    // Phase 17 (SYNC-03): what waits to be sent, in one readonly transaction. Every recipe, version and batch whose
+    // body differs from its syncMeta base, or has none, as { tbl, id, baseRev, base, body, madeFrom }: baseRev 0 with
+    // no base; base only for a batch (D-02, its merge is by part); madeFrom for a batch, { versionId, body }, the
+    // device's stored body of its version, which is the body the batch was made from because a version under a waiting
+    // batch does not change (Save over is refused with a batch or a child, a pulled version is held while a waiting
+    // batch names it). Drafts are never listed. A record refused for a reason that depends on its body alone is left
+    // out while its body equals its unsent note's body (K37). The bodies are objects; the caller turns them to text.
+    async waitingChanges() {
+      const db = await dbPromise;
+      const tx = db.transaction(['recipes', 'versions', 'batches', 'syncMeta', 'syncNotes'], 'readonly');
+      const [recipes, versions, batches, meta, notes] = await Promise.all([
+        tx.objectStore('recipes').getAll(),
+        tx.objectStore('versions').getAll(),
+        tx.objectStore('batches').getAll(),
+        tx.objectStore('syncMeta').getAll(),
+        tx.objectStore('syncNotes').getAll(),
+        tx.done,
+      ]);
+      const ctx = {
+        meta: new Map(meta.map((row) => [row.key, row])),
+        notes: new Map(notes.map((note) => [note.key, note])),
+      };
+      const versionById = new Map(versions.map((version) => [version.id, version]));
+      const changes = [];
+      for (const [tbl, rows] of [['recipes', recipes], ['versions', versions], ['batches', batches]]) {
+        for (const body of rows) {
+          if (!isWaiting(ctx, tbl, body)) continue;
+          const row = ctx.meta.get(metaKey(tbl, body.id));
+          const change = { tbl, id: body.id, baseRev: hasBase(row) ? row.rev : 0 };
+          if (tbl === 'batches') {
+            change.base = hasBase(row) ? row.base : null;
+            change.body = body;
+            change.madeFrom = { versionId: body.versionId, body: versionById.get(body.versionId) ?? null };
+          } else {
+            change.body = body;
+          }
+          changes.push(change);
+        }
+      }
+      return changes;
+    },
+    // Before a run posts them, each change's opKey and body go on its syncMeta row's sent field, so the device's own
+    // body landing after a lost reply is adopted as the base and never read as another device's change (K34, K35).
+    // `changes` are { tbl, id, opKey, body } with body an object or its JSON text.
+    async markSent(changes) {
+      const db = await dbPromise;
+      const { wrote } = await inTransaction(db, ['syncMeta'], async (tx, queued) => {
+        for (const change of changes) {
+          const key = metaKey(change.tbl, change.id);
+          const row = (await tx.objectStore('syncMeta').get(key)) ?? blankMeta(change.tbl, change.id);
+          queued.push(tx.objectStore('syncMeta').put({ ...row, sent: { opKey: change.opKey, body: parseBody(change.body).value } }));
+        }
+      });
+      if (wrote) changed();
+    },
+    // The answer to a send (SYNC-03), per result and in one transaction. `sent` is the changes that were posted
+    // ({ tbl, id, opKey, body, ... }), `answer` the results or { results } as the store answered them, matched by
+    // opKey. When the record still equals the sent body and is not guarded, the record and the base take the answer's
+    // body when it carries one (merged, late, a clash in which the store kept its own other part) and the base takes
+    // the sent body otherwise, at the answer's rev and seq. When the record changed since the send, the base takes the
+    // sent body at the answer's rev and seq and the record is left, so the next send is merged by part against what was
+    // sent (K36). When the record is guarded (an open pen or a kept draft), an answer body that differs from the record
+    // is held on the syncMeta row's incoming, marked as an answer, with the base body the sent body and the base rev
+    // left (K28); an answer with nothing to hold moves the base as in the unguarded case and holds nothing. A late
+    // answer carries the store's current rev, in the usual case the base rev, so the mark lets applyHeld land it when
+    // the guard is released and not skip it as stale. refused writes an unsent note and leaves the record; any other
+    // outcome removes the record's unsent note (K31); a held incoming whose seq is at or below the answer's seq is
+    // dropped (D-10). Resolves { applied, held }, each { tbl, id, recipeId }: the records written, and the records
+    // whose answer was held under a guard.
+    async applySent(sent, answer, { openPens } = {}) {
+      const db = await dbPromise;
+      const changes = Array.isArray(sent) ? sent : [sent];
+      const results = Array.isArray(answer) ? answer : (answer?.results ?? [answer]);
+      const { result, wrote } = await inTransaction(db, SYNC_STORES, async (tx, queued) => {
+        const ctx = await readSyncContext(tx, queued, openPens);
+        const now = Date.now();
+        const out = { applied: [], held: [] };
+        const byOpKey = new Map(changes.map((change) => [change.opKey, change]));
+        for (const [index, r] of results.entries()) {
+          const change = (r?.opKey !== undefined ? byOpKey.get(r.opKey) : undefined) ?? changes[index];
+          if (!change || !r) continue;
+          const { tbl, id } = change;
+          const key = metaKey(tbl, id);
+          const row = ctx.meta.get(key);
+          const sentBody = parseBody(change.body).value;
+
+          if (r.outcome === 'refused') {
+            const noteKey = `unsent:${key}`;
+            const prior = ctx.notes.get(noteKey);
+            const same = prior && prior.reason === r.reason && sameRecord(prior.body, sentBody);
+            writeNote(ctx, {
+              key: noteKey,
+              kind: 'unsent',
+              tbl,
+              id,
+              reason: r.reason ?? 'unknown',
+              body: sentBody,
+              cleared: same ? prior.cleared : false,
+              createdAt: same ? prior.createdAt : now,
+            });
+            if (row?.sent) writeMeta(ctx, withoutField(row, 'sent'));
+            continue;
+          }
+          deleteNote(ctx, `unsent:${key}`);
+
+          const parsedAnswer = r.body === undefined || r.body === null ? { ok: false } : parseBody(r.body);
+          const answerBody = parsedAnswer.ok ? parsedAnswer.value : null;
+          // The same answer met twice: the base already holds it, so only the sent mark goes.
+          if (hasBase(row) && answerBody !== null && row.rev === r.rev && row.seq === r.seq && sameRecord(row.base, answerBody)) {
+            if (row.sent) writeMeta(ctx, withoutField(row, 'sent'));
+            continue;
+          }
+
+          const local = ctx.records[tbl]?.get(id);
+          const setBase = (body) => {
+            const next = { key, tbl, id, rev: r.rev, seq: r.seq, base: body };
+            if (row?.incoming && row.incoming.seq > r.seq) next.incoming = row.incoming;
+            writeMeta(ctx, next);
+          };
+          if (local === undefined) {
+            setBase(answerBody ?? sentBody);
+          } else if (!sameRecord(local, sentBody)) {
+            setBase(sentBody);
+          } else if (answerBody !== null && !sameRecord(answerBody, local)) {
+            if (isGuarded(ctx, tbl, local)) {
+              const existing = row?.incoming;
+              const incoming = existing && existing.seq > r.seq ? existing : { rev: r.rev, seq: r.seq, body: answerBody, answer: true };
+              writeMeta(ctx, { ...withoutField(row ?? blankMeta(tbl, id), 'sent'), base: sentBody, incoming });
+              out.held.push(reference(ctx, tbl, id, local));
+            } else {
+              writeRecord(ctx, tbl, answerBody);
+              setBase(answerBody);
+              out.applied.push(reference(ctx, tbl, id, answerBody));
+            }
+          } else {
+            setBase(sentBody);
+          }
+        }
+        return out;
+      });
+      if (wrote) changed();
+      return result;
+    },
+    // One page of the store's changes (SYNC-06, SYNC-08), decided per record by decidePulled, in seq order, in one
+    // transaction over the record stores, syncMeta, kept, syncNotes and syncState; never through importAll (D-15). A
+    // record that fails this device's checks (recordProblems, the reference gates, the Sheet code rules) is set aside
+    // with a note and the rest of the page applies. The cursor is set to the page's in the same transaction, except
+    // with moveCursor false, which an only=kept page needs: its cursor is a kept row's seq and may lie past records
+    // this device has not pulled yet (K14). A kept item lands once, as new to this device, with keptAt from this
+    // device's clock; a kept row met again only takes the store's clearedAt. Resolves { applied, held, kept, setAside },
+    // each a list of { tbl, id, recipeId }: held names guard holds only (a hold for the device's own waiting change or
+    // for a version a waiting batch names writes its incoming all the same and is in no list), and a kept entry also
+    // carries keptId, why and clearedAt.
+    async applyPulled(page, { openPens, moveCursor = true } = {}) {
+      const db = await dbPromise;
+      const { result, wrote } = await inTransaction(db, SYNC_STORES, async (tx, queued) => {
+        const ctx = await readSyncContext(tx, queued, openPens);
+        const now = Date.now();
+        const bySeq = [...page.items].sort((a, b) => a.seq - b.seq);
+        const items = bySeq.filter((item) => item.kind !== 'kept').map(pulledItem);
+        const out = landItems(ctx, items, { source: 'pull', now });
+        out.kept = [];
+        for (const item of bySeq.filter((entry) => entry.kind === 'kept')) {
+          if (!isString(item.keptId)) continue;
+          const existing = ctx.kept.get(item.keptId);
+          if (existing) {
+            if (item.clearedAt && existing.clearedAt !== item.clearedAt) {
+              writeKept(ctx, { ...withoutField(existing, 'clearPending'), clearedAt: item.clearedAt });
+            }
+            continue;
+          }
+          const body = parseBody(item.body).value;
+          writeKept(ctx, {
+            keptId: item.keptId,
+            tbl: item.tbl,
+            id: item.id,
+            why: item.why,
+            seq: item.seq,
+            body,
+            clearedAt: item.clearedAt ?? null,
+            keptAt: now,
+          });
+          out.kept.push({ ...reference(ctx, item.tbl, item.id, body), keptId: item.keptId, why: item.why, clearedAt: item.clearedAt ?? null });
+        }
+        if (moveCursor && Number.isSafeInteger(page.cursor)) {
+          const state = await tx.objectStore('syncState').get('device');
+          if (state && state.cursor !== page.cursor) queued.push(tx.objectStore('syncState').put({ ...state, cursor: page.cursor }));
+        }
+        return out;
+      });
+      if (wrote) changed();
+      return result;
+    },
+    // D-08: each set-aside note's incoming is checked again and, for each that now passes, goes through the full
+    // decidePulled (guard, waiting change, waiting batch, sent) and its answer is acted on; the note goes in every
+    // case but a record that still fails. Clear on an entry hides it only; the record is still tried here.
+    async retrySetAside({ openPens } = {}) {
+      const db = await dbPromise;
+      const { result, wrote } = await inTransaction(db, SYNC_STORES, async (tx, queued) => {
+        const ctx = await readSyncContext(tx, queued, openPens);
+        const items = [...ctx.notes.values()]
+          .filter((note) => note.kind === 'setAside' && isObject(note.incoming))
+          .map((note) => ({ tbl: note.tbl, id: note.id, rev: note.incoming.rev, seq: note.incoming.seq, body: note.incoming.body, parseFailed: false }))
+          .sort(byTable);
+        const out = landItems(ctx, items, { source: 'retry', now: Date.now() });
+        return { applied: out.applied, held: out.held };
+      });
+      if (wrote) changed();
+      return result;
+    },
+    // A held incoming is decided again with every input applyPulled gives decidePulled, and answer true for a store
+    // answer applySent held: apply writes the record and base and clears incoming, adopt writes the base and clears
+    // incoming, skip (the store has moved past it, a restore included) clears incoming, hold leaves it held. So a held
+    // version edit never lands under a batch still waiting to be sent, and a restore is never undone (K29).
+    async applyHeld({ openPens } = {}) {
+      const db = await dbPromise;
+      const { result, wrote } = await inTransaction(db, SYNC_STORES, async (tx, queued) => {
+        const ctx = await readSyncContext(tx, queued, openPens);
+        const items = [...ctx.meta.values()]
+          .filter((row) => isObject(row.incoming))
+          .map((row) => ({
+            tbl: row.tbl,
+            id: row.id,
+            rev: row.incoming.rev,
+            seq: row.incoming.seq,
+            body: row.incoming.body,
+            answer: row.incoming.answer === true,
+            parseFailed: false,
+          }))
+          .sort(byTable);
+        const out = landItems(ctx, items, { source: 'held', now: Date.now() });
+        return { applied: out.applied };
+      });
+      if (wrote) changed();
+      return result;
+    },
+    // The To look at entries, newest first as the board lists them (a kept row by its keptAt, a note by its createdAt,
+    // both from this device's clock; two kept rows with one time put the higher seq first): uncleared kept rows
+    // without clearPending and uncleared notes, each with what entryWords (plan 17-02) needs: kind (clash, late,
+    // unsent, setAside), tbl, id, lock (batch or child, for a late edit), recipeName, versionLabel, ordinal (null when
+    // the recipe is not on this device), churnDate, and route ({ recipeId, versionId, batchId }, null for a set-aside
+    // record, which is not on this device). `source` and `key` name the row for clearEntry (K47, K13, C38).
+    async lookAtEntries() {
+      const db = await dbPromise;
+      const tx = db.transaction(['recipes', 'versions', 'batches', 'kept', 'syncNotes'], 'readonly');
+      const [recipes, versions, batches, kept, notes] = await Promise.all([
+        tx.objectStore('recipes').getAll(),
+        tx.objectStore('versions').getAll(),
+        tx.objectStore('batches').getAll(),
+        tx.objectStore('kept').getAll(),
+        tx.objectStore('syncNotes').getAll(),
+        tx.done,
+      ]);
+      const records = {
+        recipes: new Map(recipes.map((record) => [record.id, record])),
+        versions: new Map(versions.map((record) => [record.id, record])),
+        batches: new Map(batches.map((record) => [record.id, record])),
+      };
+      const entries = [];
+      for (const row of kept) {
+        if (row.clearedAt || row.clearPending) continue;
+        const late = row.why === 'late-batch' || row.why === 'late-child';
+        entries.push({
+          source: 'kept',
+          key: row.keptId,
+          kind: late ? 'late' : 'clash',
+          lock: late ? (row.why === 'late-child' ? 'child' : 'batch') : null,
+          tbl: row.tbl,
+          id: row.id,
+          at: row.keptAt ?? 0,
+          seq: row.seq ?? 0,
+          ...entryFacts(records, row.tbl, row.id),
+        });
+      }
+      for (const note of notes) {
+        if (note.cleared) continue;
+        const facts =
+          note.kind === 'setAside' ? setAsideFacts(records, note.tbl, note.incoming?.body) : entryFacts(records, note.tbl, note.id);
+        entries.push({
+          source: 'note',
+          key: note.key,
+          kind: note.kind,
+          lock: null,
+          tbl: note.tbl,
+          id: note.id,
+          at: note.createdAt ?? 0,
+          seq: 0,
+          ...facts,
+        });
+      }
+      return entries.sort((a, b) => b.at - a.at || b.seq - a.seq).map(({ seq: _seq, ...entry }) => entry);
+    },
+    // Clear (D-07, D-08): a kept row gets clearPending, which the next run sends as a clear; a note gets cleared, on
+    // this device only. Nothing is deleted. A pending clear is not counted as waiting, and the entry leaves the list at
+    // once (Open Question 2). `entry` is one lookAtEntries answered.
+    async clearEntry(entry) {
+      const db = await dbPromise;
+      const store = entry.source === 'kept' ? 'kept' : 'syncNotes';
+      const { wrote } = await inTransaction(db, [store], async (tx, queued) => {
+        const row = await tx.objectStore(store).get(entry.key);
+        if (!row) return;
+        if (entry.source === 'kept') {
+          if (!row.clearedAt) queued.push(tx.objectStore(store).put({ ...row, clearPending: true }));
+        } else {
+          queued.push(tx.objectStore(store).put({ ...row, cleared: true }));
+        }
+      });
+      if (wrote) changed();
+    },
+    // The kept ids whose Clear waits to be sent (D-07).
+    async pendingClears() {
+      const db = await dbPromise;
+      const kept = await db.getAll('kept');
+      return kept.filter((row) => row.clearPending && !row.clearedAt).map((row) => row.keptId);
     },
     // The change signal in the shape React's useSyncExternalStore takes: the
     // subscription returns its own unsubscribe, and the revision is the

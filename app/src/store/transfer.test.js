@@ -4,7 +4,7 @@ import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createRepository } from './repository.js';
-import { exportStore, importStore, validateStoreFile, UNSAFE_KEYS, STORE_SCHEMA_VERSION, OLDER_EXPORT_MESSAGE, IMPORT_STORAGE_ERROR } from './transfer.js';
+import { exportStore, importStore, validateStoreFile, recordProblems, UNSAFE_KEYS, STORE_SCHEMA_VERSION, OLDER_EXPORT_MESSAGE, IMPORT_STORAGE_ERROR } from './transfer.js';
 import { seedIfEmpty } from './seed.js';
 import { oliveOilVersion, oliveOilRecipe } from '../data/olive-oil.js';
 import { augustSecondBatch } from '../data/batch-2026-08-02.js';
@@ -16,6 +16,7 @@ import { codeFromVersionId } from '../domain/sheetCode.js';
 import { SEED_CATALOG } from '../data/seed-catalog.js';
 import { coreScaleDefinitions, problemNames } from '../domain/catalog.js';
 import { storeFileOf, stampedSeedVersions } from './storeFile.fixtures.js';
+import { seedRecipeGroups } from '../data/seed-recipes.js';
 
 // Olive oil's two declared scale definitions (decision 3, TASTE-03), the shape a
 // version and a batch snapshot store.
@@ -268,6 +269,8 @@ describe('exportStore, drafts stay on the device (T-04-12)', () => {
       'app',
       'batches',
       'exportedAt',
+      // Plan 17-06 moved this pin on purpose: the file carries the kept copies (D-06).
+      'keptCopies',
       'library',
       'machines',
       'problems',
@@ -1979,5 +1982,65 @@ describe('a batch is judged by its own snapshot (D-03a)', () => {
     it('accepts fromFreezer alone', () => {
       expect(check(makeBatch({ tasting: makeTasting({ fromFreezer: 'Not evaluated' }) }))).toEqual({ ok: true, errors: [] });
     });
+  });
+});
+
+describe('recordProblems (plan 17-06)', () => {
+  it('returns [] for every seed record', () => {
+    for (const { recipe, versions, batches } of seedRecipeGroups) {
+      expect(recordProblems('recipes', recipe, SEED_CATALOG.scales)).toEqual([]);
+      for (const version of versions) expect(recordProblems('versions', version, SEED_CATALOG.scales)).toEqual([]);
+      for (const batch of batches) expect(recordProblems('batches', batch, SEED_CATALOG.scales)).toEqual([]);
+    }
+  });
+
+  it("returns the import's own messages for a bad one, and the shape-number bound", () => {
+    const { recipe, versions, batches } = seedRecipeGroups[0];
+    expect(recordProblems('recipes', { ...recipe, name: 7 }, [])).toEqual(['$.name: expected a string, got 7']);
+    expect(recordProblems('versions', { ...versions[0], sheetCode: 'nope' }, [])[0]).toMatch(/^\$\.sheetCode: expected a Sheet code/);
+    expect(recordProblems('batches', { ...batches[0], snapshot: { rows: [] } }, [])[0]).toMatch(/^\$\.snapshot\.rows/);
+    expect(recordProblems('versions', { ...versions[0], schemaVersion: 99 }, [])).toEqual([expect.stringMatching(/newer than this app reads/)]);
+    expect(recordProblems('batches', { ...batches[0], schemaVersion: 99 }, [])).toEqual([expect.stringMatching(/newer than this app reads/)]);
+  });
+
+  it('refuses an unsafe key and an unknown table', () => {
+    const { recipe } = seedRecipeGroups[0];
+    const unsafe = JSON.parse('{"id":"r","name":"x","description":"","__proto__":{"a":1}}');
+    expect(recordProblems('recipes', unsafe, []).join(' ')).toMatch(/prototype-mutating key/);
+    expect(recordProblems('library', recipe, [])).toHaveLength(1);
+  });
+});
+
+describe('keptCopies in the Export (plan 17-06, D-06)', () => {
+  const keptPage = (items) => ({ items, cursor: 9, next: false });
+  const keptItem = (keptId, clearedAt = null) => ({ kind: 'kept', keptId, tbl: 'versions', id: 'v1', why: 'clash', seq: 9, body: '{"id":"v1"}', clearedAt });
+
+  it('writes a keptCopies section holding every kept row, cleared or not', async () => {
+    const repository = createRepository();
+    await repository.applyPulled(keptPage([keptItem('k1'), keptItem('k2', '2026-12-16T10:00:00.000Z')]));
+    const file = await exportStore(repository);
+    expect(file.keptCopies.map((row) => row.keptId).sort()).toEqual(['k1', 'k2']);
+    expect(file.schemaVersion).toBe(9);
+    expect(STORE_SCHEMA_VERSION).toBe(9);
+  });
+
+  it('an export imports again with the kept store unchanged by the import', async () => {
+    const source = createRepository();
+    await seedIfEmpty(source);
+    await source.applyPulled(keptPage([keptItem('k1')]));
+    const file = JSON.parse(JSON.stringify(await exportStore(source)));
+    expect(file.keptCopies).toHaveLength(1);
+
+    globalThis.indexedDB = new IDBFactory();
+    const target = createRepository();
+    expect((await importStore(target, file)).ok).toBe(true);
+    expect((await exportStore(target)).keptCopies).toEqual([]);
+  });
+
+  it('a file with no keptCopies imports as before', async () => {
+    const repository = createRepository();
+    const file = storeFileOf();
+    expect('keptCopies' in file).toBe(false);
+    expect((await importStore(repository, file)).ok).toBe(true);
   });
 });

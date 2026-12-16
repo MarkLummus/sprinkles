@@ -402,14 +402,15 @@ describe('This device on a device that is not behind (sketch 021 decision 9)', (
   const block = (container) => container.querySelector('.sc-state');
   const lead = (container) => container.querySelector('.sc-state .sc-lead')?.textContent;
 
-  it('joined, central not ahead: "Up to date" over "Nothing to send.", no button, no status item', async () => {
+  it('joined, central not ahead: "Up to date" over "Nothing to send." and Send now, the Up to date status item', async () => {
     const repository = await joinedDevice();
     const { transport } = spyTransport({ ahead: false });
     const container = await mountShell({ repository, transport, entry: '/this-device' });
     await settled(() => block(container));
     expect(lead(container)).toBe('Up to date');
     expect(block(container).querySelector('.sc-body').textContent).toBe('Nothing to send.');
-    expect(block(container).querySelector('button')).toBeNull();
+    // Plan 17-11 moved this line: the State block holds Send now (outline, as nothing waits), the page's one button.
+    expect([...block(container).querySelectorAll('button')].map((node) => node.textContent)).toEqual(['Send now']);
     // Plan 17-10 moved these two lines: a joined device that is not behind now has the Up to date item, current here,
     // first in its tools.
     expect(item(container).textContent).toBe('This device, Up to date');
@@ -449,7 +450,8 @@ describe('This device on a device that is not behind (sketch 021 decision 9)', (
     await settled(() => lead(container) === '3 changes waiting');
     // Plan 17-10 moved this line: the item stands, and reads the count in the board's words.
     await settled(() => item(container)?.textContent === 'This device, 3 changes waiting');
-    expect(block(container).querySelector('button')).toBeNull();
+    // Plan 17-11 moved this line: the State block holds Send now (filled, as changes wait).
+    expect([...block(container).querySelectorAll('button')].map((node) => node.textContent)).toEqual(['Send now']);
   });
 
   it('with the open check held, no block stands until it has answered; then "Up to date"', async () => {

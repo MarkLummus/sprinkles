@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { repository } from '../store/repository.js';
 import { draftMatchesEdit } from '../domain/draft.js';
@@ -10,6 +10,10 @@ import { notebookPath } from './notebookPaths.js';
 import { useCatalog } from './CatalogContext.jsx';
 import { CreationPage } from './CreationPage.jsx';
 import { RecipeNotFound } from './RecipePage.jsx';
+import { registerOpenPen } from './openPens.js';
+import { flushAllKeptDrafts } from './useKeptDraft.js';
+import { PageNoticeContext } from './PageNotice.jsx';
+import { useSyncNotice } from './useSyncNotice.js';
 
 // The /notebook/:recipeId/:versionId/edit wrapper (Phase 11, STRUCT-04, D-01,
 // D-06): opens the creation editor over a saved first version that has no batch
@@ -38,6 +42,35 @@ export function EditRoute() {
   const navigate = useNavigate();
   const { catalog } = useCatalog();
   const [found, setFound] = useState(null);
+
+  // The edit is a pen for as long as the route is mounted: a change pulled from another device for this version, its
+  // recipe or its batches waits until the route closes (SYNC-06). The registration is let go after the close has
+  // finished writing, so the held change never meets the Cancel's draft delete still out (Q5).
+  useEffect(() => {
+    const unregister = registerOpenPen(versionId);
+    return () => {
+      flushAllKeptDrafts().then(unregister, unregister);
+    };
+  }, [versionId]);
+
+  // The route speaks through CreationPage's own notice, the one the edit route has, so no second notice is drawn:
+  // CreationPage registers its announce here, this keeps it in a ref and hands it on to the Shell's registrar (the
+  // Shell still owns the notice as before), and the sync notice announces through the ref (K67, E26).
+  const registerOuter = useContext(PageNoticeContext);
+  const announceRef = useRef(null);
+  const registerNotice = useCallback(
+    (announce) => {
+      announceRef.current = announce;
+      const release = registerOuter(announce);
+      return () => {
+        if (announceRef.current === announce) announceRef.current = null;
+        if (typeof release === 'function') release();
+      };
+    },
+    [registerOuter],
+  );
+  const say = useCallback((message) => announceRef.current?.(message), []);
+  useSyncNotice({ recipeId, penOpen: true, announce: say });
 
   useEffect(() => {
     let cancelled = false;
@@ -94,15 +127,17 @@ export function EditRoute() {
   if (found.notFound) return <RecipeNotFound />;
   const { version, recipe, seed, keptEdit, refusal, baseFingerprint } = found;
   return (
-    <CreationPage
-      key={versionId}
-      record={keptEdit ?? { versionId, kind: 'edit', payload: seed }}
-      mode="edit"
-      cleanPayload={seed}
-      stored={{ version, recipe }}
-      closedReason={refusal}
-      baseFingerprint={baseFingerprint}
-      justStarted={false}
-    />
+    <PageNoticeContext value={registerNotice}>
+      <CreationPage
+        key={versionId}
+        record={keptEdit ?? { versionId, kind: 'edit', payload: seed }}
+        mode="edit"
+        cleanPayload={seed}
+        stored={{ version, recipe }}
+        closedReason={refusal}
+        baseFingerprint={baseFingerprint}
+        justStarted={false}
+      />
+    </PageNoticeContext>
   );
 }

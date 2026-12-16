@@ -227,6 +227,26 @@ describe('a Next version pen left open in another tab (STRUCT-04, D-06)', () => 
     expect(unhandled).toEqual([]);
   });
 
+  it("cannot save over a version that gained a child since its page read it: it says the version changed, keeps the pen and its ink, and writes nothing (the store's 'has-child' refusal, CLASH-03)", async () => {
+    const { version } = await storeVanilla();
+    const tabB = await openStalePen(catalog);
+    expect(buttonByText(tabB, 'Save over this version')).not.toBeNull();
+
+    // Another tab saves a Next version of the root while tab B's pen is open.
+    await storeChildOf(version);
+
+    await typeIntoPen(tabB);
+    await click(buttonByText(tabB, 'Save over this version'));
+    await settle(() => formStatusOf(tabB) !== '');
+
+    expect(formStatusOf(tabB)).toBe(VERSION_CHANGED_STATUS);
+    const stored = await repository.getVersion(VERSION_ID);
+    expect(sameRecord(stored, version)).toBe(true);
+    expect(penOf(tabB)).not.toBeNull();
+    expect(field(tabB, 'Version name').value).toBe('less milk');
+    expect(unhandled).toEqual([]);
+  });
+
   it('cannot save over a version that gained a batch since its page read it: it says Save as new version instead and writes nothing', async () => {
     const { version } = await storeVanilla();
     const tabB = await openStalePen(catalog);

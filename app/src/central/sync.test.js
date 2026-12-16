@@ -239,6 +239,20 @@ describe('two runs at once, and the lock', () => {
     expect(a.channel.posted).toEqual([]);
   });
 
+  // Plan 17-13: the provider's open run can end busy while the engine's first read of the device is still in flight;
+  // the run's end re-counts what waits and must not drop that read's answer about the stored failed state.
+  it('a run that ends busy while the first re-read is in flight does not drop the stored failed state that read found (plan 17-13)', async () => {
+    const central = fakeCentral();
+    const first = await device(central);
+    await first.repository.recordSyncOutcome({ failed: true, lastCheckedAt: 77 });
+    const held = { request: async (name, options, callback) => callback(null) };
+    const engine = createSync({ repository: first.repository, client: first.client, now: () => 1_000_000, sleep: async () => {}, locks: held, channel: fakeChannel() });
+
+    expect(await engine.run('open')).toEqual({ end: 'busy', newWork: false });
+    await vi.waitFor(() => expect(engine.getState().failed).toBe(true));
+    expect(engine.getState().lastCheckedAt).toBe(77);
+  });
+
   it('asks the lock for the name sprinkles-sync with ifAvailable', async () => {
     const central = fakeCentral();
     const asked = [];

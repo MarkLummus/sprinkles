@@ -141,7 +141,11 @@ export function createSync({
   };
   const listeners = new Set();
   let disposed = false;
+  // Two sequences, so a newer read of one part does not drop an older read of the other: a run's end re-counts what
+  // waits (readSeq) and must not throw away a re-read's answer about the device row (deviceSeq), as it did once the
+  // provider's open run could end busy before the first re-read landed (plan 17-13).
   let readSeq = 0;
+  let deviceSeq = 0;
   // One run at a time in this tab: a run asked for while one is in progress is the one in progress, and asks for one
   // more run after it (coalesced).
   let current = null;
@@ -178,16 +182,20 @@ export function createSync({
   // createSync and when another tab's run is taken in (plan 17-13).
   async function reread() {
     const mine = (readSeq += 1);
+    const mineDevice = (deviceSeq += 1);
     try {
       const [waiting, entries, device] = await Promise.all([repository.waitingCount(), repository.lookAtEntries(), repository.deviceSyncState()]);
-      if (mine !== readSeq) return;
-      setState({
-        waiting,
-        lookAt: entries.length,
-        lastSentAt: device?.lastSentAt ?? null,
-        lastCheckedAt: device?.lastCheckedAt ?? null,
-        failed: device?.failed === true,
-      });
+      const patch = {};
+      if (mine === readSeq) {
+        patch.waiting = waiting;
+        patch.lookAt = entries.length;
+      }
+      if (mineDevice === deviceSeq) {
+        patch.lastSentAt = device?.lastSentAt ?? null;
+        patch.lastCheckedAt = device?.lastCheckedAt ?? null;
+        patch.failed = device?.failed === true;
+      }
+      setState(patch);
     } catch {
       // The device could not be read now; the snapshot stays as it was and the next read tries again.
     }
@@ -457,6 +465,7 @@ export function createSync({
     }
     if (end === 'tooOld') patch.behind = true;
     if (row !== null) {
+      deviceSeq += 1; // a re-read of the device row begun before this write is older than it
       patch.failed = row.failed === true;
       patch.lastSentAt = row.lastSentAt ?? null;
       patch.lastCheckedAt = row.lastCheckedAt ?? null;

@@ -233,3 +233,86 @@ describe('the method of a route', () => {
     expect(response.headers.get('allow')).toBe('GET');
   });
 });
+
+// env.DB wrapped so a test can count D1 calls: one per db.batch and one per statement run on its own
+// (first, all, run or raw). A statement that is only prepared or bound is not a call; the statements of a
+// batch are not counted apart from the batch.
+function counting(db) {
+  const log = { calls: 0, sql: [] };
+  const wrap = (statement, sql) => ({
+    real: statement,
+    bind: (...values) => wrap(statement.bind(...values), sql),
+    first: (...args) => (log.calls++, log.sql.push(sql), statement.first(...args)),
+    all: (...args) => (log.calls++, log.sql.push(sql), statement.all(...args)),
+    run: (...args) => (log.calls++, log.sql.push(sql), statement.run(...args)),
+    raw: (...args) => (log.calls++, log.sql.push(sql), statement.raw(...args)),
+  });
+  return {
+    log,
+    prepare: (sql) => wrap(db.prepare(sql), sql),
+    batch: (statements) => (log.calls++, log.sql.push('batch'), db.batch(statements.map((statement) => statement.real))),
+  };
+}
+
+describe('the preamble is one D1 call', () => {
+  it('makes exactly 2 calls for a seeded maker\'s GET /api/changes: the preamble batch and the page', async () => {
+    await pull('warm-changes@sprinkles.test');
+    const db = counting(env.DB);
+    const response = await call('/api/changes?after=0&limit=10', { email: 'warm-changes@sprinkles.test', db });
+    expect(response.status).toBe(200);
+    expect((await response.json()).items).toHaveLength(10);
+    expect(db.log.calls).toBe(2);
+    expect(db.log.sql[0]).toBe('batch');
+  });
+
+  it('makes exactly 3 calls for a seeded maker\'s GET /api/state: the preamble batch and its two reads', async () => {
+    await pull('warm-state@sprinkles.test');
+    const db = counting(env.DB);
+    const response = await call('/api/state', { email: 'warm-state@sprinkles.test', db });
+    expect(await response.json()).toEqual({ dataVersion: DATA_VERSION, seq: 39, total: 39 });
+    expect(db.log.calls).toBe(3);
+  });
+
+  it('still makes the maker row and writes the seed once for a new maker', async () => {
+    const email = 'new-maker-pull@sprinkles.test';
+    const db = counting(env.DB);
+    const response = await call('/api/changes?after=0&limit=100', { email, db });
+    expect((await response.json()).items).toHaveLength(39);
+    expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM makers WHERE email = ?1').bind(email).first()).n).toBe(1);
+    expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM records WHERE maker_id = ?1').bind(await makerId(email)).first()).n).toBe(39);
+    expect(db.log.sql.filter((sql) => /^\s*INSERT INTO makers/i.test(sql))).toHaveLength(1);
+    // The second request is a warm one: two calls, no write.
+    const warm = counting(env.DB);
+    await call('/api/changes?after=0&limit=100', { email, db: warm });
+    expect(warm.log.calls).toBe(2);
+  });
+});
+
+describe('every refusal keeps its status and its place in the order', () => {
+  const cases = [
+    ['no sign-in is 403 with no D1 call', '/api/changes', { version: null }, 403, 0],
+    ['a missing data version header is 400 with no D1 call', '/api/changes', { email: 'order-a@sprinkles.test', version: null }, 400, 0],
+    ['a data version behind is 426 with no D1 call', '/api/changes', { email: 'order-b@sprinkles.test', version: '2' }, 426, 0],
+    ['a wrong method is 405 with no D1 call', '/api/changes', { email: 'order-c@sprinkles.test', method: 'POST' }, 405, 0],
+    ['a wrong method on a path that is no route is 405 with no D1 call', '/api/nothing', { email: 'order-d@sprinkles.test', method: 'DELETE' }, 405, 0],
+    ['an unknown path is 404 after the one preamble batch', '/api/nothing', { email: 'order-e@sprinkles.test' }, 404, 1],
+    ['bad paging is 400 after the one preamble batch', '/api/changes?after=-1', { email: 'order-f@sprinkles.test' }, 400, 1],
+  ];
+  it.each(cases)('%s', async (_name, path, options, status, calls) => {
+    const db = counting(env.DB);
+    const response = await call(path, { ...options, db });
+    expect(response.status).toBe(status);
+    expect(db.log.calls).toBe(calls);
+  });
+
+  it('answers 503 updating from the preamble when the central version differs, before the route', async () => {
+    const db = counting(env.DB);
+    const response = await handleApi(
+      new Request('https://x.test/api/nothing', { headers: { 'cf-access-jwt-assertion': await sign('order-g@sprinkles.test'), 'x-sprinkles-data-version': '2' } }),
+      { DB: db },
+      { ...OPTIONS, dataVersion: 2 },
+    );
+    expect(response.status).toBe(503);
+    expect(db.log.calls).toBe(1);
+  });
+});

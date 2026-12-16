@@ -112,6 +112,9 @@ function cutSends(entries) {
   return sends;
 }
 
+// The applied lists of a ran message as they are kept: only text ids, whatever the message carries.
+const idsOf = (list) => (Array.isArray(list) ? list.filter((id) => typeof id === 'string') : []);
+
 const INITIAL_APPLIED = Object.freeze({ revision: 0, recipeIds: [], keptRecipeIds: [], heldRecipeIds: [] });
 
 export function createSync({
@@ -140,8 +143,13 @@ export function createSync({
     applied: INITIAL_APPLIED,
   };
   const listeners = new Set();
+  const ranListeners = new Set();
   let disposed = false;
+  // Two sequences, so a newer read of one part does not drop an older read of the other: a run's end re-counts what
+  // waits (readSeq) and must not throw away a re-read's answer about the device row (deviceSeq), as it did once the
+  // provider's open run could end busy before the first re-read landed (plan 17-13).
   let readSeq = 0;
+  let deviceSeq = 0;
   // One run at a time in this tab: a run asked for while one is in progress is the one in progress, and asks for one
   // more run after it (coalesced).
   let current = null;
@@ -175,19 +183,23 @@ export function createSync({
   }
 
   // The one re-read of the counts and the device row, in one snapshot change and one notify (F5): used at
-  // createSync and when another tab's run is taken in (plan 17-13).
+  // createSync and when another tab's run is taken in (plan 17-13, F3).
   async function reread() {
     const mine = (readSeq += 1);
+    const mineDevice = (deviceSeq += 1);
     try {
       const [waiting, entries, device] = await Promise.all([repository.waitingCount(), repository.lookAtEntries(), repository.deviceSyncState()]);
-      if (mine !== readSeq) return;
-      setState({
-        waiting,
-        lookAt: entries.length,
-        lastSentAt: device?.lastSentAt ?? null,
-        lastCheckedAt: device?.lastCheckedAt ?? null,
-        failed: device?.failed === true,
-      });
+      const patch = {};
+      if (mine === readSeq) {
+        patch.waiting = waiting;
+        patch.lookAt = entries.length;
+      }
+      if (mineDevice === deviceSeq) {
+        patch.lastSentAt = device?.lastSentAt ?? null;
+        patch.lastCheckedAt = device?.lastCheckedAt ?? null;
+        patch.failed = device?.failed === true;
+      }
+      setState(patch);
     } catch {
       // The device could not be read now; the snapshot stays as it was and the next read tries again.
     }
@@ -266,7 +278,7 @@ export function createSync({
   }
 
   async function execute() {
-    const acc = { wrote: false, recipeIds: new Set(), keptRecipeIds: new Set(), heldRecipeIds: new Set() };
+    const acc = { wrote: false, touched: false, recipeIds: new Set(), keptRecipeIds: new Set(), heldRecipeIds: new Set() };
     const sentKeys = new Set();
     const progress = { sentCount: 0, sentChanges: 0 };
     let displayTimer = null;
@@ -279,6 +291,7 @@ export function createSync({
       if (!result) return;
       if (result.applied?.length > 0) acc.wrote = true;
       if (result.held?.length > 0) acc.wrote = true;
+      if (result.setAside?.length > 0) acc.touched = true; // a pull that set a record aside moves To look at
       addRefs(acc.recipeIds, result.applied);
       addRefs(acc.heldRecipeIds, result.held);
       for (const kept of result.kept ?? []) {
@@ -457,6 +470,7 @@ export function createSync({
     }
     if (end === 'tooOld') patch.behind = true;
     if (row !== null) {
+      deviceSeq += 1; // a re-read of the device row begun before this write is older than it
       patch.failed = row.failed === true;
       patch.lastSentAt = row.lastSentAt ?? null;
       patch.lastCheckedAt = row.lastCheckedAt ?? null;
@@ -470,7 +484,17 @@ export function createSync({
       };
     }
     setState(patch);
-    if (acc.wrote || failedChanged) channel?.postMessage({ type: 'ran' });
+    // Another tab of this device reads the same database and does not hear this tab's store changes, so every run that
+    // wrote anything says so: an answer to a send (a send-only run too), a pull, a hold, a kept row, a record set aside,
+    // or a changed failed state (E27, F3). The lists are the ones this run raised applied with, ids only; a run that
+    // only sent or only changed the failed state carries none, and the other tab only re-reads.
+    if (acc.wrote || acc.touched || progress.sentChanges > 0 || failedChanged) {
+      channel?.postMessage(
+        acc.wrote
+          ? { type: 'ran', applied: { recipeIds: [...acc.recipeIds], keptRecipeIds: [...acc.keptRecipeIds], heldRecipeIds: [...acc.heldRecipeIds] } }
+          : { type: 'ran' },
+      );
+    }
     return { end, newWork };
   }
 
@@ -511,6 +535,29 @@ export function createSync({
     return current;
   }
 
+  // Another tab's run, taken in (plan 17-13): the one re-read of the counts and the device row (so the bar, This device
+  // and a failed state that changed follow it), then applied raised with the lists the message carries, and no request.
+  // The listeners of subscribeRan (the provider's busy-end rule) are called last, with the counts as they then stand.
+  async function takeRan(message) {
+    if (disposed || message?.type !== 'ran') return;
+    await reread();
+    if (disposed) return;
+    const lists = message.applied;
+    if (lists !== null && typeof lists === 'object') {
+      setState({
+        applied: {
+          revision: state.applied.revision + 1,
+          recipeIds: idsOf(lists.recipeIds),
+          keptRecipeIds: idsOf(lists.keptRecipeIds),
+          heldRecipeIds: idsOf(lists.heldRecipeIds),
+        },
+      });
+    }
+    for (const listener of [...ranListeners]) listener();
+  }
+
+  if (channel) channel.onmessage = (event) => void takeRan(event?.data).catch(() => {});
+
   // Held records whose pens have closed, outside a run: the provider calls the engine and never the repository for
   // a pen's close, so the revision rises (K48).
   async function applyHeld() {
@@ -525,6 +572,8 @@ export function createSync({
   function dispose() {
     disposed = true;
     listeners.clear();
+    ranListeners.clear();
+    if (channel) channel.onmessage = null;
     stopStoreChange?.();
     channel?.close?.();
   }
@@ -540,8 +589,16 @@ export function createSync({
         listeners.delete(listener);
       };
     },
-    // The one re-read of the counts and the device row (plan 17-13 calls it when another tab's ran message arrives).
+    // The one re-read of the counts and the device row (taken when another tab's ran message arrives, plan 17-13).
     reread,
+    // Called after another tab's ran message has been taken in; the provider starts one more run when its own last run
+    // ended busy and something still waits (E28). Returns its unsubscribe.
+    subscribeRan(listener) {
+      ranListeners.add(listener);
+      return () => {
+        ranListeners.delete(listener);
+      };
+    },
     dispose,
   };
 }

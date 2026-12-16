@@ -127,17 +127,26 @@ async function settled(until, { turns = 400 } = {}) {
   throw new Error('the state did not reach the expected value');
 }
 
+// Plan 17-13 moved the tests below that read what waits at open: the provider's open run sends what waits, so such a
+// test takes the sync lease for another owner first. jsdom has no navigator.locks, so the engine takes the lease
+// row, finds it held and ends the open run busy at once (no request, no flag set, no further run). A test that then
+// wants a run of its own releases the lease first.
+const OTHER_TAB = 'another tab';
+const holdSyncLease = async (repository) => expect(await repository.takeSyncLease(OTHER_TAB, Date.now(), 60000)).toBe(true);
+
 describe('a joined device\'s provider runs one sync through the engine and the hook reads its state', () => {
   it('a run asked through the device state sends the one saved edit: waiting goes 1 to 0 and lastSentAt is set', async () => {
     const central = fakeCentral();
     const { repository, client } = await joinedDevice(central);
     await repository.saveVersion(titled(VERSION, 'Saved while joined'));
+    await holdSyncLease(repository); // plan 17-13 moved this test: the open run ends busy, so the change still waits
     await mountProvider({ repository, client });
     await settled(() => seen.value?.known === true);
     expect(seen.value.waiting).toBe(1);
     expect(seen.value.sync.lastSentAt).toBeNull();
     expect(typeof seen.value.run).toBe('function');
 
+    await repository.releaseSyncLease(OTHER_TAB); // plan 17-13 moved this test: the run asked for below is meant to go through
     await act(async () => {
       await seen.value.run('test');
     });
@@ -160,6 +169,7 @@ describe('a joined device\'s provider runs one sync through the engine and the h
   it('known turns true once the engine has read the device, and the waiting count is the engine\'s', async () => {
     const central = fakeCentral();
     const { repository, client } = await joinedDevice(central);
+    await holdSyncLease(repository); // plan 17-13 moved this test: the open run would send the Save made below
     await mountProvider({ repository, client });
     await settled(() => seen.value?.known === true);
     expect(seen.value.waiting).toBe(seen.value.sync.waiting);
@@ -235,9 +245,11 @@ describe('a held change shown once its pen closes (SYNC-06, K48)', () => {
     await writer.repository.saveVersion(titled(VERSION, 'From the other device'));
     expect((await writer.engine.run('writer')).end).toBe('ok');
 
+    // Plan 17-13 moved this test: the pen is registered before the provider mounts, so the open run holds the newer
+    // version too; the run the test asks for after it pulls nothing more.
+    const close = pen(VERSION.id);
     await mountProvider({ repository, client: watched });
     await settled(() => seen.value?.known === true);
-    const close = pen(VERSION.id);
     await act(async () => {
       await seen.value.run('test');
     });
@@ -247,7 +259,7 @@ describe('a held change shown once its pen closes (SYNC-06, K48)', () => {
     const changeSignals = [];
     const stop = repository.subscribeStoreChange(() => changeSignals.push('change'));
 
-    requests.length = 0;
+    requests.length = 0; // plan 17-13 moved this line: the list is read after the test's own run, not the open run's
     await act(async () => close());
     await settled(() => seen.value.sync.applied.revision > revisionBefore);
     stop();

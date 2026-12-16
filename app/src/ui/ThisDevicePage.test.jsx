@@ -201,8 +201,17 @@ function controlled(central) {
   return { control, transport };
 }
 
-async function mountOnDevice({ repository, transport, navigate }) {
+// Plan 17-13 moved the provider-backed tests below. The provider's open run sends what waits and clears a stored
+// failed state, so a test that reads the words a device opens with mounts with the sync lease held for another owner
+// (`held`): jsdom has no navigator.locks, so the engine takes the lease row, finds it held and ends the open run busy
+// at once, with no request, no flag set and no further run. A test that then wants a run of its own calls
+// releaseSyncLease first. A test that makes its own states through a run waits for the open run's end instead
+// (openRunEnded), and only then saves and presses.
+const OTHER_TAB = 'another tab';
+
+async function mountOnDevice({ repository, transport, navigate, held = false }) {
   box.repo = repository;
+  if (held) expect(await repository.takeSyncLease(OTHER_TAB, Date.now(), 60000)).toBe(true);
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -231,6 +240,22 @@ async function settled(until, { turns = 400 } = {}) {
     });
   }
   throw new Error('the page did not reach the expected state');
+}
+
+// The open run on a device that is not held ends ok and records the time of its check; its GET /api/changes has been
+// answered by then and the engine's run is at its end.
+async function openRunEnded(repository) {
+  for (let turn = 0; turn < 400; turn += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    if ((await repository.deviceSyncState())?.lastCheckedAt) break;
+    // eslint-disable-next-line no-await-in-loop
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    });
+  }
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
 }
 
 const lead = (container) => container.querySelector('.sc-state .sc-lead');
@@ -269,7 +294,7 @@ describe('Send now on a joined device that is not behind (SYNC-04, SYNC-05; sket
     const repository = await joinedDevice(central);
     await saveThree(repository);
     const { transport } = controlled(central);
-    const container = await mountOnDevice({ repository, transport });
+    const container = await mountOnDevice({ repository, transport, held: true }); // plan 17-13 moved this test: the words a device opens with
     await settled(() => lead(container));
     expect(lead(container).textContent).toBe('3 changes waiting');
     expect(detail(container)).toBe('Saved on this device, not yet sent.');
@@ -281,11 +306,14 @@ describe('Send now on a joined device that is not behind (SYNC-04, SYNC-05; sket
   it('a press sends what waits: "Sent 3 changes.", the block Up to date with "Last sent HH:MM.", the Lead has focus and the notice says it once', async () => {
     const central = fakeCentral();
     const repository = await joinedDevice(central);
-    await saveThree(repository);
     const { transport } = controlled(central);
     const container = await mountOnDevice({ repository, transport });
     await settled(() => lead(container));
     expect(document.activeElement).toBe(container.querySelector('h1.sc-h1'));
+    // Plan 17-13 moved this test: the open run ends with nothing waiting, then the changes are saved and Send now is
+    // pressed with no wait between, so "Sent 3 changes." is the press's own run.
+    await openRunEnded(repository);
+    await saveThree(repository);
 
     await act(async () => stateButton(container).click());
     await settled(() => resultText(container) !== null);
@@ -301,11 +329,13 @@ describe('Send now on a joined device that is not behind (SYNC-04, SYNC-05; sket
   it('a press with 1 change waiting says "Sent 1 change." (singular)', async () => {
     const central = fakeCentral();
     const repository = await joinedDevice(central);
-    const [recipe] = await repository.listRecipes();
-    await repository.saveRecipe({ ...recipe, name: 'One recipe renamed on this device' });
     const { transport } = controlled(central);
     const container = await mountOnDevice({ repository, transport });
-    await settled(() => lead(container)?.textContent === '1 change waiting');
+    await settled(() => lead(container));
+    // Plan 17-13 moved this test: the open run ends first, then the one change is saved and sent by the press.
+    await openRunEnded(repository);
+    const [recipe] = await repository.listRecipes();
+    await repository.saveRecipe({ ...recipe, name: 'One recipe renamed on this device' });
     await act(async () => stateButton(container).click());
     await settled(() => resultText(container) !== null);
     expect(resultText(container)).toBe('Sent 1 change.');
@@ -316,6 +346,7 @@ describe('Send now on a joined device that is not behind (SYNC-04, SYNC-05; sket
     const { transport } = controlled(fakeCentral());
     const container = await mountOnDevice({ repository, transport });
     await settled(() => lead(container));
+    await openRunEnded(repository); // plan 17-13 moved this test: the press comes after the open run's end
     await act(async () => stateButton(container).click());
     await settled(() => resultText(container) !== null);
     expect(resultText(container)).toMatch(/^Nothing to send\. Checked \d\d:\d\d\.$/);
@@ -328,10 +359,11 @@ describe('Send now on a joined device that is not behind (SYNC-04, SYNC-05; sket
   it('a run held open past the delay reads "Sending" over "Sending 3 changes." until it is released (sendingCount is passed)', async () => {
     const central = fakeCentral();
     const repository = await joinedDevice(central);
-    await saveThree(repository);
     const { control, transport } = controlled(central);
     const container = await mountOnDevice({ repository, transport });
     await settled(() => lead(container));
+    await openRunEnded(repository); // plan 17-13 moved this test: the changes are saved after the open run's end
+    await saveThree(repository);
     let release;
     control.hold = new Promise((resolve) => (release = resolve));
     await act(async () => stateButton(container).click());
@@ -349,7 +381,6 @@ describe('Send now on a joined device that is not behind (SYNC-04, SYNC-05; sket
   it('a second press while one run is in hand starts nothing more', async () => {
     const central = fakeCentral();
     const repository = await joinedDevice(central);
-    await saveThree(repository);
     const requests = [];
     const { control, transport: inner } = controlled(central);
     const transport = async (path, init) => {
@@ -358,6 +389,8 @@ describe('Send now on a joined device that is not behind (SYNC-04, SYNC-05; sket
     };
     const container = await mountOnDevice({ repository, transport });
     await settled(() => lead(container));
+    await openRunEnded(repository); // plan 17-13 moved this test: the open run ends before the changes are saved and the count starts
+    await saveThree(repository);
     requests.length = 0;
     let release;
     control.hold = new Promise((resolve) => (release = resolve));
@@ -385,7 +418,7 @@ describe("Couldn't check on This device (Mark's decision of 2026-12-16; couldnt-
     at.setHours(12, 5, 0, 0);
     const { central, repository } = await failedDevice({ checkedAt: at.getTime() });
     const { transport } = controlled(central);
-    const container = await mountOnDevice({ repository, transport });
+    const container = await mountOnDevice({ repository, transport, held: true }); // plan 17-13 moved this test: a stored failed state read at open
     await settled(() => lead(container));
     expect(lead(container).textContent).toBe("Couldn't check for changes");
     expect(detail(container)).toBe(`${TRIES} Last checked 12:05.`);
@@ -404,7 +437,7 @@ describe("Couldn't check on This device (Mark's decision of 2026-12-16; couldnt-
     at.setHours(13, 40, 0, 0);
     const { central, repository } = await failedDevice({ checkedAt: at.getTime() });
     const { transport } = controlled(central);
-    const container = await mountOnDevice({ repository, transport });
+    const container = await mountOnDevice({ repository, transport, held: true }); // plan 17-13 moved this test: a stored failed state read at open
     await settled(() => lead(container));
     const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][at.getMonth()];
     expect(detail(container)).toBe(`${TRIES} Last checked ${at.getDate()} ${month}.`);
@@ -414,7 +447,7 @@ describe("Couldn't check on This device (Mark's decision of 2026-12-16; couldnt-
     const { central, repository } = await failedDevice({ checkedAt: undefined });
     await repository.recordSyncOutcome({ lastCheckedAt: null });
     const { transport } = controlled(central);
-    const container = await mountOnDevice({ repository, transport });
+    const container = await mountOnDevice({ repository, transport, held: true }); // plan 17-13 moved this test: a stored failed state read at open
     await settled(() => lead(container));
     expect(detail(container)).toBe(TRIES);
     expect(stateButton(container).textContent).toBe('Check now');
@@ -425,9 +458,10 @@ describe("Couldn't check on This device (Mark's decision of 2026-12-16; couldnt-
     at.setHours(13, 40, 0, 0);
     const { central, repository } = await failedDevice({ checkedAt: at.getTime() });
     const { control, transport } = controlled(central);
-    const container = await mountOnDevice({ repository, transport });
+    const container = await mountOnDevice({ repository, transport, held: true }); // plan 17-13 moved this test: a stored failed state read at open
     await settled(() => lead(container));
     control.failPull = true;
+    await repository.releaseSyncLease(OTHER_TAB); // plan 17-13 moved this test: the press is meant to run
     await act(async () => stateButton(container).click());
     await settled(() => document.activeElement === lead(container));
     expect(resultText(container)).toBeNull();
@@ -441,8 +475,9 @@ describe("Couldn't check on This device (Mark's decision of 2026-12-16; couldnt-
   it('a press whose run goes through gives "Nothing to send. Checked HH:MM." and the block reads Up to date with Send now, outline', async () => {
     const { central, repository } = await failedDevice({ checkedAt: Date.now() - 3600000 });
     const { transport } = controlled(central);
-    const container = await mountOnDevice({ repository, transport });
+    const container = await mountOnDevice({ repository, transport, held: true }); // plan 17-13 moved this test: a stored failed state read at open
     await settled(() => lead(container));
+    await repository.releaseSyncLease(OTHER_TAB); // plan 17-13 moved this test: the press is meant to run
     await act(async () => stateButton(container).click());
     await settled(() => lead(container).textContent === 'Up to date');
     expect(resultText(container)).toMatch(/^Nothing to send\. Checked \d\d:\d\d\.$/);
@@ -455,7 +490,7 @@ describe("Couldn't check on This device (Mark's decision of 2026-12-16; couldnt-
   it('a Save while the check is failing turns the block to "Couldn\'t send 1 change" with Send now', async () => {
     const { central, repository } = await failedDevice({ checkedAt: Date.now() - 3600000 });
     const { transport } = controlled(central);
-    const container = await mountOnDevice({ repository, transport });
+    const container = await mountOnDevice({ repository, transport, held: true }); // plan 17-13 moved this test: a stored failed state read at open
     await settled(() => lead(container)?.textContent === "Couldn't check for changes");
     const [recipe] = await repository.listRecipes();
     await act(async () => {
@@ -511,7 +546,8 @@ async function deviceWithEntries(kinds) {
   const repository = await joinedDevice(central);
   await makeEntries(repository, kinds);
   const { transport } = controlled(central);
-  return mountOnDevice({ repository, transport });
+  // Plan 17-13 moved these tests: an open run would resend the refused edit and clear its note, so the sync lease is held.
+  return mountOnDevice({ repository, transport, held: true });
 }
 
 const rows = (container) => [...container.querySelectorAll('.sc-entries > li.sc-entry')];
@@ -762,9 +798,12 @@ describe('Sign in again on This device (SIGN-04; this-device-page.html, K57, N29
     await saveThree(repository);
     const { control, transport } = controlled(central);
     const navigate = vi.fn();
-    const container = await mountOnDevice({ repository, transport, navigate });
+    // Plan 17-13 moved these tests: the open run is held off (the sync lease is held for another owner) so the device
+    // opens with its 3 changes waiting, and the lease is let go before the press that is meant to run.
+    const container = await mountOnDevice({ repository, transport, navigate, held: true });
     await settled(() => lead(container));
     control.redirect = true;
+    await repository.releaseSyncLease(OTHER_TAB);
     await act(async () => stateButton(container).click());
     await settled(() => lead(container).textContent === 'Sign in again');
     return { central, repository, control, container, navigate };

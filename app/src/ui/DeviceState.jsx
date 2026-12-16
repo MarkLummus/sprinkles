@@ -2,8 +2,16 @@
 // central store. The provider makes the one sync engine of this mount (src/central/sync.js) and the value carries
 // its state: whether the device is behind (asked once, when it opens, and again by a run), how many of its
 // records wait to be sent (the engine's count, kept fresh by the store's change signal, so a Save in this tab moves
-// it with no Import and no reload), and `run`, which asks the engine for a run. Nothing runs on its own here: the
-// events that ask for a run are plan 17-13's.
+// it with no Import and no reload), and `run`, which asks the engine for a run.
+//
+// A run starts on these events and no others (SYNC-03 to SYNC-05, D-13, roadmap decision 7; plan 17-13): the app
+// opening (once per mount, after the engine's first read of the device), the browser's online event, the page
+// becoming visible again (visibilitychange to visible, and pageshow from the back-forward cache), one second after
+// the last store change, and the press of Send now. There is no timer between events and the offline event starts
+// nothing (the Shell redraws on it). A run that ends ok with a change it had not sent is followed by one debounced
+// run, so a Save made during a run goes out; a run that ends any other way is followed by none. A tab whose run was
+// skipped because another tab held the lock runs once more, debounced, when that tab's `ran` message comes and
+// something still waits here (E28).
 //
 // src/main.jsx is the one module that imports this file, and mounts it only in a build with the central
 // store and only on a device that has joined, so a default build never asks /api/state (review round 2 F8,
@@ -31,9 +39,54 @@ import { flushAllKeptDrafts } from './useKeptDraft.js';
 // Where the sign-in brings the maker back to: the page the button is on.
 const SIGNIN_RETURN_ADDRESS = '/this-device';
 
+// One second after the last store change.
+const DEBOUNCE_MS = 1000;
+
+// What starts runs for one engine: the one debounce timer, and the end of this tab's last run. Every run it starts
+// clears a debounce that waits, since that run sends what the debounce would. Nothing is scheduled once it has been
+// let go of (the provider unmounted).
+function makeRunner(engine) {
+  let timer = null;
+  let active = false;
+  let lastEnd = null;
+  const clear = () => {
+    if (timer !== null) clearTimeout(timer);
+    timer = null;
+  };
+  function schedule() {
+    if (!active) return;
+    clear();
+    timer = setTimeout(() => {
+      timer = null;
+      start('change').catch(() => {});
+    }, DEBOUNCE_MS);
+  }
+  function start(reason) {
+    clear();
+    return engine.run(reason).then((result) => {
+      lastEnd = result.end;
+      if (result.newWork) schedule();
+      return result;
+    });
+  }
+  return {
+    start,
+    schedule,
+    endedBusy: () => lastEnd === 'busy',
+    hold() {
+      active = true;
+    },
+    release() {
+      active = false;
+      clear();
+    },
+  };
+}
+
 // `repository` is the app's own unless a test hands in one over its own database; `client` likewise
 // (checkOnOpen's and the engine's default is the app's own client).
-export function DeviceStateProvider({ repository = appRepository, client, navigate = (url) => window.location.assign(url), children }) {
+// `sleep` is the engine's wait between the tries of a request, injectable so a test need not wait out the real one.
+export function DeviceStateProvider({ repository = appRepository, client, sleep, navigate = (url) => window.location.assign(url), children }) {
   const [openBehind, setOpenBehind] = useState(false);
   const [checked, setChecked] = useState(false);
   const [counted, setCounted] = useState(false);
@@ -46,10 +99,12 @@ export function DeviceStateProvider({ repository = appRepository, client, naviga
   if (engineRef.current === null) {
     const config = { repository, openPens: devicePenVersionIds, tabPens: openPenVersionIds };
     if (client) config.client = client;
+    if (sleep) config.sleep = sleep;
     engineRef.current = createSync(config);
     firstStateRef.current = engineRef.current.getState();
   }
   const engine = engineRef.current;
+  const runner = useMemo(() => makeRunner(engine), [engine]);
 
   // The third argument is the server snapshot: without it a two-argument call throws "Missing
   // getServerSnapshot" under renderToStaticMarkup (review K51; round 2 F8).
@@ -77,18 +132,59 @@ export function DeviceStateProvider({ repository = appRepository, client, naviga
 
   // The engine's first read of the counts, the device row's stored failed state and its times: the one that makes
   // the value known. The engine makes its own read when it is made; this one lands over it.
+  // The app opening is the first event that starts a run (SYNC-03, D-13): one run per mount, shared under
+  // StrictMode's second effect by a ref, so what waits on a joined device is sent with no press (plan 17-13). It
+  // starts once that first read has landed: a run's end re-counts what waits, and a re-read it overtook would
+  // leave the value known with the engine's first, empty counts.
+  const openRunRef = useRef(false);
   useEffect(() => {
     let live = true;
     engine.reread().then(
       () => {
-        if (live) setCounted(true);
+        if (!live) return;
+        setCounted(true);
+        if (openRunRef.current) return;
+        openRunRef.current = true;
+        runner.start('open').catch(() => {});
       },
       () => {},
     );
     return () => {
       live = false;
     };
-  }, [engine]);
+  }, [engine, runner]);
+
+  // The events after the first: the online event, the page becoming visible, a second after a store change, and
+  // another tab's run. The engine's own writes during a run raise the store's change signal too, so a change that
+  // comes while a run is in progress starts no debounce (T-17-36); what such a run left unsent is its end's newWork.
+  useEffect(() => {
+    runner.hold();
+    const go = (reason) => runner.start(reason).catch(() => {});
+    const onOnline = () => go('online');
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') go('visible');
+    };
+    const onPageShow = (event) => {
+      if (event.persisted) go('pageshow');
+    };
+    window.addEventListener('online', onOnline);
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pageshow', onPageShow);
+    const stopChange = repository.subscribeStoreChange(() => {
+      if (!engine.getState().running) runner.schedule();
+    });
+    const stopRan = engine.subscribeRan(() => {
+      if (runner.endedBusy() && engine.getState().waiting > 0) runner.schedule();
+    });
+    return () => {
+      window.removeEventListener('online', onOnline);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pageshow', onPageShow);
+      stopChange();
+      stopRan();
+      runner.release();
+    };
+  }, [engine, runner, repository]);
 
   // The engine is given back when the provider goes. StrictMode's simulated unmount and mount run in one
   // synchronous step, so the check waits a microtask and disposes only when no mount follows.
@@ -115,7 +211,8 @@ export function DeviceStateProvider({ repository = appRepository, client, naviga
     });
   }, [engine]);
 
-  const run = useCallback((reason) => engine.run(reason), [engine]);
+  // Every run asked for through the value (Send now, Check now) goes through the runner, so it clears a waiting debounce.
+  const run = useCallback((reason) => runner.start(reason), [runner]);
 
   const signingInRef = useRef(false);
   const signIn = useCallback(async () => {
@@ -124,7 +221,7 @@ export function DeviceStateProvider({ repository = appRepository, client, naviga
     try {
       const answer = await (client?.getState ?? getState)();
       if (!answer.ok && answer.kind === 'offline') {
-        await engine.run('sign-in');
+        await runner.start('sign-in');
         return 'offline';
       }
       if (!answer.ok && answer.kind === 'signedOut') {
@@ -138,12 +235,12 @@ export function DeviceStateProvider({ repository = appRepository, client, naviga
         navigate(withSignin(SIGNIN_RETURN_ADDRESS));
         return 'left';
       }
-      await engine.run('sign-in');
+      await runner.start('sign-in');
       return 'ran';
     } finally {
       signingInRef.current = false;
     }
-  }, [client, engine, navigate]);
+  }, [client, runner, navigate]);
   const behind = openBehind || sync.behind;
   const waiting = sync.waiting;
   const known = checked && counted;

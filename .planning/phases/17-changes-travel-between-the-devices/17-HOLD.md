@@ -82,8 +82,8 @@ copy is current? Related plan rows: `decide-sync-unreadable-pull-item`, `decide-
 
 ## Resume here (updated 2026-12-16, after Mark's two answers, the narrow second pass and Bishop's recheck)
 
-State: waves 1 to 4 are built (11 of 19 plans; 17-08, the sync engine, merged at 5ae9dfe7, build passes, 205 test
-files and 6984 tests passing). Nothing is deployed. In 17-08 Hicks changed a built 17-07 rule in `applySent`
+State: waves 1 to 5 are built (12 of 19 plans; 17-09 merged at 22ae4420, build passes, 209 test files and 7017
+tests passing). Nothing is deployed. In 17-08 Hicks changed a built 17-07 rule in `applySent`
 (commit ee14762e, three lines: a late answer at the base rev is no longer taken for the same answer met twice
 while the stored record is still the sent body); Bishop is asked to check it before wave 5's engine is wired. Quick tasks 261216-bwm,
 261216-f5r and 261216-fwl (three intermittent tests) are merged and their bug rows closed.
@@ -122,8 +122,8 @@ recheck. No further round.
 Next steps, in order:
 
 1. Done: 17-18 is built and merged.
-2. Done: 17-19 and wave 4 (17-08) are built and merged. Next: wave 5 (17-09) and on to wave 11. 17-16 is not
-   autonomous.
+2. Done: 17-19, wave 4 (17-08) and wave 5 (17-09) are built and merged. Next: wave 6 (17-10 and 17-12) and on to
+   wave 11. 17-16 is not autonomous.
 3. The deploy is held: it applies migration 0002 to the central store and moves devices to database version 12.
    Ask Mark before running it.
 

@@ -221,10 +221,11 @@ describe('only=kept', () => {
 });
 
 describe('the method of a route', () => {
-  it('answers PUT /api/changes with 405 and Allow GET', async () => {
+  // Plan 17-05 moved Allow from 'GET' to 'GET, POST' on purpose: /api/changes takes a send now.
+  it("answers PUT /api/changes with 405 and Allow 'GET, POST'", async () => {
     const response = await call('/api/changes', { email: 'put-changes@sprinkles.test', method: 'PUT' });
     expect(response.status).toBe(405);
-    expect(response.headers.get('allow')).toBe('GET');
+    expect(response.headers.get('allow')).toBe('GET, POST');
   });
 
   it('still answers POST /api/state with 405 and Allow GET', async () => {
@@ -293,7 +294,8 @@ describe('every refusal keeps its status and its place in the order', () => {
     ['no sign-in is 403 with no D1 call', '/api/changes', { version: null }, 403, 0],
     ['a missing data version header is 400 with no D1 call', '/api/changes', { email: 'order-a@sprinkles.test', version: null }, 400, 0],
     ['a data version behind is 426 with no D1 call', '/api/changes', { email: 'order-b@sprinkles.test', version: '2' }, 426, 0],
-    ['a wrong method is 405 with no D1 call', '/api/changes', { email: 'order-c@sprinkles.test', method: 'POST' }, 405, 0],
+    // Plan 17-05: POST is the route's own now, so the wrong method here is PUT.
+    ['a wrong method is 405 with no D1 call', '/api/changes', { email: 'order-c@sprinkles.test', method: 'PUT' }, 405, 0],
     ['a wrong method on a path that is no route is 405 with no D1 call', '/api/nothing', { email: 'order-d@sprinkles.test', method: 'DELETE' }, 405, 0],
     ['an unknown path is 404 after the one preamble batch', '/api/nothing', { email: 'order-e@sprinkles.test' }, 404, 1],
     ['bad paging is 400 after the one preamble batch', '/api/changes?after=-1', { email: 'order-f@sprinkles.test' }, 400, 1],

@@ -4,6 +4,7 @@
 // else can happen, and nothing here writes except the signed-in maker's own first row.
 //
 //   1. verifyAccess (403)   2. data version header (400, 426)   3. method (405, by the route's own methods)
+//   3b. a POST's own shape (415, 413, 400), before any D1 call
 //   4. central data version (503)   5. the route (404, or the answer)
 //
 // Steps 4 and 5 start from one D1 call: the central data version and the signed-in maker's row are read in
@@ -16,7 +17,7 @@
 // Every answer is JSON with Cache-Control no-store and nothing else: no cookie, no CORS header. The
 // Worker logs nothing. The maker comes from the verified token and is bound into every statement.
 import { verifyAccess } from './auth.js';
-import { changes, changesPaging } from './changes.js';
+import { applyChanges, changes, changesPaging, readChanges } from './changes.js';
 import { json } from './json.js';
 import { ensureSeeded } from './seed.js';
 
@@ -80,11 +81,18 @@ async function copy(db, makerId, asked, dataVersion) {
 
 // A route reads what it was asked first (null refuses it as paging, before anything is written), then
 // answers for the maker.
-// methods are the HTTP methods the route answers; a path that is no route answers GET only.
+// methods are the HTTP methods the route answers; a path that is no route answers GET only. A route that
+// takes a POST names its own reader and answer in post: the reader runs before any D1 call (it may answer
+// a Response, a refusal of the request's own shape), the answer runs after the preamble.
 const ROUTES = {
   '/api/state': { methods: ['GET'], ask: () => ({}), answer: state },
   '/api/copy': { methods: ['GET'], ask: paging, answer: copy },
-  '/api/changes': { methods: ['GET'], ask: changesPaging, answer: changes },
+  '/api/changes': {
+    methods: ['GET', 'POST'],
+    ask: changesPaging,
+    answer: changes,
+    post: { ask: readChanges, answer: applyChanges },
+  },
 };
 
 async function pipeline(request, env, options) {
@@ -102,6 +110,14 @@ async function pipeline(request, env, options) {
   const allowed = route ? route.methods : ['GET'];
   if (!allowed.includes(request.method)) return json(405, { error: 'method' }, { Allow: allowed.join(', ') });
 
+  // A POST's own shape is judged before the first D1 call (type, size, JSON), so a refused send costs none.
+  const posting = request.method === 'POST';
+  let asked;
+  if (posting) {
+    asked = await route.post.ask(request);
+    if (asked instanceof Response) return asked;
+  }
+
   const [central, found] = await env.DB.batch([
     env.DB.prepare("SELECT value FROM central_meta WHERE key = 'data_version'"),
     makerByEmail(env.DB, access.email),
@@ -110,12 +126,14 @@ async function pipeline(request, env, options) {
   if (!version || version.value !== String(dataVersion)) return json(503, { error: 'updating' });
 
   if (!route) return json(404, { error: 'notfound' });
-  const asked = route.ask(url);
-  if (!asked) return json(400, { error: 'paging' });
+  if (!posting) {
+    asked = route.ask(url);
+    if (!asked) return json(400, { error: 'paging' });
+  }
 
   const maker = found.results[0] ?? (await makeMaker(env.DB, access.email));
   await ensureSeeded(env.DB, maker.maker_id, { seedRev: maker.seed_rev });
-  return route.answer(env.DB, maker.maker_id, asked, dataVersion);
+  return (posting ? route.post.answer : route.answer)(env.DB, maker.maker_id, asked, dataVersion);
 }
 
 export async function handleApi(request, env, options) {

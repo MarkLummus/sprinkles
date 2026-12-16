@@ -1,6 +1,9 @@
-// Phase 16 (STORE-04, D-08): what the app knows about this device against the central store: whether it is
-// behind (asked once, when it opens) and how many of its records wait to be sent (kept fresh by the store's
-// change signal, so a Save in this tab moves the count with no Import and no reload).
+// Phase 16 (STORE-04, D-08) and Phase 17 (SYNC-05, SYNC-06): what the app knows about this device against the
+// central store. The provider makes the one sync engine of this mount (src/central/sync.js) and the value carries
+// its state: whether the device is behind (asked once, when it opens, and again by a run), how many of its
+// records wait to be sent (the engine's count, kept fresh by the store's change signal, so a Save in this tab moves
+// it with no Import and no reload), and `run`, which asks the engine for a run. Nothing runs on its own here: the
+// events that ask for a run are plan 17-13's.
 //
 // src/main.jsx is the one module that imports this file, and mounts it only in a build with the central
 // store and only on a device that has joined, so a default build never asks /api/state (review round 2 F8,
@@ -8,24 +11,36 @@
 // nothing of the central code. The module does nothing at import beyond declaring. The value also says
 // whether both answers are in (`known`), so the This device page never says "Up to date" before the check
 // has answered (sketch 021 decision 9).
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { checkOnOpen } from '../central/deviceState.js';
+import { createSync } from '../central/sync.js';
 import { repository as appRepository } from '../store/repository.js';
 import { DeviceStateContext } from './deviceStateContext.js';
+import { devicePenVersionIds, openPenVersionIds, subscribeOpenPens } from './openPens.js';
 
 // `repository` is the app's own unless a test hands in one over its own database; `client` likewise
-// (checkOnOpen's default is the app's own client).
+// (checkOnOpen's and the engine's default is the app's own client).
 export function DeviceStateProvider({ repository = appRepository, client, children }) {
-  const [behind, setBehind] = useState(false);
-  const [waiting, setWaiting] = useState(0);
+  const [openBehind, setOpenBehind] = useState(false);
   const [checked, setChecked] = useState(false);
   const [counted, setCounted] = useState(false);
   // The one open-time check, held in a ref so StrictMode's double effect shares it: one request per mount.
   const checkRef = useRef(null);
+  // The one engine of this mount. Every tab's pens guard a pull (openPens), and this tab's pens are read by the
+  // repository at each record's decision (tabPens, A25).
+  const engineRef = useRef(null);
+  const firstStateRef = useRef(null);
+  if (engineRef.current === null) {
+    const config = { repository, openPens: devicePenVersionIds, tabPens: openPenVersionIds };
+    if (client) config.client = client;
+    engineRef.current = createSync(config);
+    firstStateRef.current = engineRef.current.getState();
+  }
+  const engine = engineRef.current;
 
   // The third argument is the server snapshot: without it a two-argument call throws "Missing
   // getServerSnapshot" under renderToStaticMarkup (review K51; round 2 F8).
-  const revision = useSyncExternalStore(repository.subscribeStoreChange, repository.storeChangeRevision, () => 0);
+  const sync = useSyncExternalStore(engine.subscribe, engine.getState, () => firstStateRef.current);
 
   useEffect(() => {
     let live = true;
@@ -33,7 +48,7 @@ export function DeviceStateProvider({ repository = appRepository, client, childr
     checkRef.current.then(
       (answer) => {
         if (!live) return;
-        if (answer === 'behind') setBehind(true);
+        if (answer === 'behind') setOpenBehind(true);
         setChecked(true);
       },
       () => {
@@ -47,22 +62,50 @@ export function DeviceStateProvider({ repository = appRepository, client, childr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // The engine's first read of the counts, the device row's stored failed state and its times: the one that makes
+  // the value known. The engine makes its own read when it is made; this one lands over it.
   useEffect(() => {
     let live = true;
-    repository.waitingCount().then(
-      (count) => {
-        if (!live) return;
-        setWaiting(count);
-        setCounted(true);
+    engine.reread().then(
+      () => {
+        if (live) setCounted(true);
       },
       () => {},
     );
     return () => {
       live = false;
     };
-  }, [repository, revision]);
+  }, [engine]);
 
+  // The engine is given back when the provider goes. StrictMode's simulated unmount and mount run in one
+  // synchronous step, so the check waits a microtask and disposes only when no mount follows.
+  const mounts = useRef(0);
+  useEffect(() => {
+    mounts.current += 1;
+    return () => {
+      mounts.current -= 1;
+      queueMicrotask(() => {
+        if (mounts.current === 0) engine.dispose();
+      });
+    };
+  }, [engine]);
+
+  // A pen closing lets its held change in: the engine applies what is no longer held, which raises its applied
+  // revision (K48). The apply makes no request; the store change it raises may start a run, which is an event.
+  useEffect(() => {
+    let before = openPenVersionIds();
+    return subscribeOpenPens(() => {
+      const after = openPenVersionIds();
+      const closed = [...before].some((id) => !after.has(id));
+      before = after;
+      if (closed) engine.applyHeld().catch(() => {});
+    });
+  }, [engine]);
+
+  const run = useCallback((reason) => engine.run(reason), [engine]);
+  const behind = openBehind || sync.behind;
+  const waiting = sync.waiting;
   const known = checked && counted;
-  const value = useMemo(() => ({ behind, waiting, known }), [behind, waiting, known]);
+  const value = useMemo(() => ({ behind, waiting, known, sync, run }), [behind, waiting, known, sync, run]);
   return <DeviceStateContext value={value}>{children}</DeviceStateContext>;
 }

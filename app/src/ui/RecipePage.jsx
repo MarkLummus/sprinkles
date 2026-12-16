@@ -432,9 +432,15 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
   // Sheet is touched. RecipeBand owns its own error/saving state; this
   // handler's only job is the seam call and the local state update, the
   // same shape every other save in this file follows (Promise -> then
-  // setState).
-  function handleSaveRecipe(next) {
-    return repository.saveRecipe(next).then(() => setRecipe(next));
+  // setState). The save carries the recipe the form was filled from as
+  // `expected` (plan 17-19's checked save, F1), so a Rename over a recipe
+  // another device changed is a clash at the store and never a silent
+  // overwrite; the page then shows the recipe as stored.
+  function handleSaveRecipe(next, expected) {
+    return repository
+      .saveRecipe(next, { expected })
+      .then(() => repository.getRecipe(next.id))
+      .then((stored) => setRecipe(stored ?? next));
   }
 
   return (

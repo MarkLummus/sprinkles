@@ -107,6 +107,11 @@ export function useBatchRecording({
   const restoreAttemptRef = useRef(0);
   const [batchSaveAction, setBatchSaveAction] = useState(null);
   const batchSaveLockRef = useRef(false);
+  // The batch the amend pen opened from: the batch handed to the pen by Correct or Record tasting, or for a pen
+  // restored from a kept draft the batch in the list that the draft amends. The amend is built on it and saved
+  // with it as `expected`, so a batch another device changed under the pen is merged by part, or a clash at the
+  // store, and never written over (A25, plan 17-19). Null with no amend pen open.
+  const amendFromRef = useRef(null);
   const [focusBatchAttempt, setFocusBatchAttempt] = useState(null);
   const focusBatchAttemptRef = useRef(0);
 
@@ -123,6 +128,7 @@ export function useBatchRecording({
     setBatchSaveAction(null);
     setFocusBatchAttempt(null);
     onPageStatus('');
+    amendFromRef.current = null;
     recordPen.openNew(opener);
     setAddTastingAttempt(null);
     setTastingStatus('');
@@ -299,6 +305,7 @@ export function useBatchRecording({
     setBatchSaveAction(null);
     setFocusBatchAttempt(null);
     onPageStatus('');
+    amendFromRef.current = batch;
     recordPen.openAmend(batch, opener);
     if (opener === 'record-a-tasting') {
       addTastingAttemptRef.current += 1;
@@ -439,18 +446,23 @@ export function useBatchRecording({
 
     if (amendingBatchId) {
       let record;
+      let amendedFrom;
       try {
-        const batchBeingAmended = batches.find((batch) => batch.id === amendingBatchId);
-        record = completeRecord(batchBeingAmended, churnFields, tasting, { now });
+        amendedFrom = amendFromRef.current ?? batches.find((batch) => batch.id === amendingBatchId);
+        record = completeRecord(amendedFrom, churnFields, tasting, { now });
       } catch {
         batchSaveLockRef.current = false;
         setBatchSaveAction(null);
         announce(BATCH_SAVE_ERROR);
         return;
       }
-      Promise.resolve().then(() => repository.saveBatch(record)).then(() => {
+      // The page shows the batch as stored: a part another device changed shows at once.
+      Promise.resolve().then(() => repository.saveBatch(record, { expected: amendedFrom })).then(
+        () => repository.getBatch(record.id).then((stored) => stored ?? record, () => record),
+      ).then((stored) => {
         discardDraft();
-        setBatches((prev) => prev.map((batch) => (batch.id === record.id ? record : batch)));
+        amendFromRef.current = null;
+        setBatches((prev) => prev.map((batch) => (batch.id === record.id ? stored : batch)));
         setMode('reading');
         recordPen.close();
         setFormStatus('');
@@ -507,6 +519,7 @@ export function useBatchRecording({
     setBatchSaveAction(null);
     setFocusBatchAttempt(null);
     onPageStatus('');
+    amendFromRef.current = null;
     setMode('reading');
     recordPen.cancel();
     setAddTastingAttempt(null);
@@ -527,6 +540,7 @@ export function useBatchRecording({
   // The kept record draft's restore (useKeptDraft's onRestoreRecord): the pen
   // takes the record and the page enters recording.
   function restoreRecord(record) {
+    amendFromRef.current = record.kind === 'record' ? null : (batches.find((batch) => batch.id === record.amendingBatchId) ?? null);
     recordPen.restore(record);
     setMode('recording');
   }

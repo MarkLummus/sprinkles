@@ -16,6 +16,7 @@ import { getState } from '../central/client.js';
 import { runFirstCopy } from '../central/firstCopy.js';
 import { FirstCopyContext } from './firstCopyContext.js';
 import { useShellUpdate } from './shellUpdate.js';
+import { dropSignin, withoutSignin, withSignin } from './signinAddress.js';
 import { StatePanel } from './library/StatePanel.jsx';
 import { Button } from './library/Button.jsx';
 import { TextLink } from './library/TextLink.jsx';
@@ -49,44 +50,6 @@ const SPOKEN_SIGNED_OUT = 'Sign in again.';
 
 // The ends a maker can run again: Try again (and, later, Sign in) begin a new run only from one of these.
 const RETRYABLE = ['stopped', 'noConnection', 'signedOut'];
-
-// D-13: the address a device comes back to after signing in again carries a signin parameter, so the service
-// worker (sw/routes.js, isSignInReturn) leaves that one navigation to the network, where Access answers it.
-// The app takes the parameter off as soon as it starts: the provider leaves it out of openedAt, and the panel
-// takes it off the router's own location (review round 2 A47, A48); on a device that has its copy, where no
-// panel stands, SigninOff does (audit claim 5).
-function dropSignin(search) {
-  const kept = search
-    .replace(/^\?/, '')
-    .split('&')
-    .filter((part) => part !== '' && part !== 'signin' && !part.startsWith('signin='));
-  return kept.length > 0 ? `?${kept.join('&')}` : '';
-}
-
-// Splits an address into its path, search and hash, so a parameter is added or taken off the search alone.
-function partsOf(address) {
-  const hashAt = address.indexOf('#');
-  const hash = hashAt === -1 ? '' : address.slice(hashAt);
-  const beforeHash = hashAt === -1 ? address : address.slice(0, hashAt);
-  const searchAt = beforeHash.indexOf('?');
-  return {
-    path: searchAt === -1 ? beforeHash : beforeHash.slice(0, searchAt),
-    search: searchAt === -1 ? '' : beforeHash.slice(searchAt),
-    hash,
-  };
-}
-
-function withoutSignin(address) {
-  if (typeof address !== 'string') return address;
-  const { path, search, hash } = partsOf(address);
-  return path + dropSignin(search) + hash;
-}
-
-function withSignin(address) {
-  const { path, search, hash } = partsOf(address);
-  const kept = dropSignin(search);
-  return `${path}${kept === '' ? '?signin' : `${kept}&signin`}${hash}`;
-}
 
 // A device that has its copy shows no panel, so the panel's effect never runs there. This takes the signin
 // parameter off the router's own location on that device, by replace, keeping the path, the rest of the

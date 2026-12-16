@@ -24,6 +24,13 @@ vi.mock('../store/repository.js', async (importOriginal) => {
   return { ...actual, repository: new Proxy({}, { get: (_, key) => box.repo[key] }) };
 });
 
+// Sign in again writes every kept draft before it leaves: the flush answers as the test says.
+const flushControl = vi.hoisted(() => ({ impl: async () => true }));
+vi.mock('./useKeptDraft.js', async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, flushAllKeptDrafts: (...args) => flushControl.impl(...args) };
+});
+
 // The engine waits 1 s and 3 s between a request's tries; the tests pass them at once, and give the engine no Web
 // Lock and no channel (the provider's own defaults are the browser's).
 vi.mock('../central/sync.js', async (importOriginal) => {
@@ -41,6 +48,8 @@ import { ThisDevicePage } from './ThisDevicePage.jsx';
 import { DeviceStateContext } from './deviceStateContext.js';
 import { DeviceStateProvider } from './DeviceState.jsx';
 import { ShellUpdateContext } from './shellUpdate.js';
+import { FirstCopyContext } from './firstCopyContext.js';
+import { FirstCopyPanel } from './FirstCopyPanel.jsx';
 import { SENDING_DELAY_MS } from '../domain/syncState.js';
 import { dayMonthWords } from '../domain/batch.js';
 import { readAllRules } from '../styles/css-source.js';
@@ -50,6 +59,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let current = null;
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory();
+  flushControl.impl = async () => true;
 });
 afterEach(async () => {
   if (current) {
@@ -176,9 +186,13 @@ async function joinedDevice(central) {
 // A transport over one fake central store that the test can hold open or make fail on a pull: every GET of
 // /api/changes answers a 503 HTML page, which the client calls failed, on every try.
 function controlled(central) {
-  const control = { hold: null, failPull: false };
+  const control = { hold: null, failPull: false, redirect: false, offline: false, requests: [] };
   const transport = async (path, init) => {
+    control.requests.push(path.split('?')[0]);
     if (control.hold) await control.hold;
+    // A lost connection throws, as fetch does; a sign-in that ran out answers an opaque redirect.
+    if (control.offline) throw new TypeError('Failed to fetch');
+    if (control.redirect) return { type: 'opaqueredirect', status: 0, ok: false, headers: new Headers() };
     if (control.failPull && path.startsWith('/api/changes') && (init?.method ?? 'GET') === 'GET') {
       return new Response('<html><body>Service unavailable</body></html>', { status: 503, headers: { 'Content-Type': 'text/html' } });
     }
@@ -732,5 +746,217 @@ describe('This device below 724 (D-16; this-device-under-724.html)', () => {
     installMatchMedia(724);
     const container = await mount({ shown: false, offered: false });
     expect(container.querySelector('.sc-body').textContent).toBe(WITHOUT_BUILD);
+  });
+});
+
+// ---- Plan 17-11 task 3: Sign in again, and the Too old panel below 724 -----------------------------------------
+
+describe('Sign in again on This device (SIGN-04; this-device-page.html, K57, N29)', () => {
+  const SIGNED_OUT_LINE = 'Your sign-in ran out. Your changes are safe on this device and send once you sign in.';
+  const REFUSED = 'This version is open in another tab. Save or cancel it there before signing in.';
+
+  // A device with 3 changes waiting whose sign-in has run out: a press of Send now met the redirect.
+  async function signedOutDevice() {
+    const central = fakeCentral();
+    const repository = await joinedDevice(central);
+    await saveThree(repository);
+    const { control, transport } = controlled(central);
+    const navigate = vi.fn();
+    const container = await mountOnDevice({ repository, transport, navigate });
+    await settled(() => lead(container));
+    control.redirect = true;
+    await act(async () => stateButton(container).click());
+    await settled(() => lead(container).textContent === 'Sign in again');
+    return { central, repository, control, container, navigate };
+  }
+
+  it('signed out: the block says Sign in again with the board\'s line and the button Sign in again, filled', async () => {
+    const { container } = await signedOutDevice();
+    expect(detail(container)).toBe(SIGNED_OUT_LINE);
+    expect(stateButton(container).textContent).toBe('Sign in again');
+    expect(stateButton(container).className).toBe('sc-ring sc-btn');
+    // Nothing waiting is lost by it, and the page does not call it Offline.
+    expect(resultText(container)).toBeNull();
+  });
+
+  it('the press, with the sign-in out, writes every kept draft and then leaves for the sign-in page with the signin parameter; nothing waiting is lost', async () => {
+    const { repository, control, container, navigate } = await signedOutDevice();
+    const order = [];
+    flushControl.impl = async () => {
+      order.push('flush');
+      return true;
+    };
+    navigate.mockImplementation(() => order.push('navigate'));
+    const waitingBefore = await repository.waitingCount();
+    await act(async () => stateButton(container).click());
+    await settled(() => navigate.mock.calls.length === 1);
+    expect(navigate).toHaveBeenCalledWith('/this-device?signin');
+    expect(order).toEqual(['flush', 'navigate']);
+    expect(await repository.waitingCount()).toBe(waitingBefore);
+    expect(waitingBefore).toBe(3);
+    expect(control.requests.at(-1)).toBe('/api/state');
+  });
+
+  it('the press with a kept draft that cannot be written does not leave: the refusal is said through the notice and nothing is lost (K57)', async () => {
+    const { repository, container, navigate } = await signedOutDevice();
+    flushControl.impl = async () => false;
+    await act(async () => stateButton(container).click());
+    await settled(() => notice(container) === REFUSED);
+    expect(navigate).not.toHaveBeenCalled();
+    expect(lead(container).textContent).toBe('Sign in again');
+    expect(await repository.waitingCount()).toBe(3);
+  });
+
+  it('a flush that throws is the same refusal', async () => {
+    const { container, navigate } = await signedOutDevice();
+    flushControl.impl = async () => {
+      throw new Error('the store refused');
+    };
+    await act(async () => stateButton(container).click());
+    await settled(() => notice(container) === REFUSED);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('a second press while the first is in hand asks nothing more', async () => {
+    const { control, container, navigate } = await signedOutDevice();
+    let release;
+    control.hold = new Promise((resolve) => (release = resolve));
+    control.requests.length = 0;
+    await act(async () => stateButton(container).click());
+    await act(async () => stateButton(container).click());
+    control.hold = null;
+    await act(async () => release());
+    await settled(() => navigate.mock.calls.length === 1);
+    expect(control.requests.filter((request) => request === '/api/state')).toHaveLength(1);
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('the press offline leaves the page where it is, runs once, and the block reads Offline (N29)', async () => {
+    const { repository, control, container, navigate } = await signedOutDevice();
+    control.redirect = false;
+    control.offline = true;
+    control.requests.length = 0;
+    await act(async () => stateButton(container).click());
+    await settled(() => lead(container).textContent === 'Offline');
+    expect(navigate).not.toHaveBeenCalled();
+    expect(await repository.waitingCount()).toBe(3);
+    // The first answer was a lost connection, so the run was the one try of its own: GET /api/state, then the run's
+    // pull with its three tries (the waits are passed).
+    expect(control.requests.filter((request) => request === '/api/state')).toHaveLength(1);
+    expect(control.requests.filter((request) => request === '/api/changes')).toHaveLength(3);
+    expect(resultText(container)).toBe('No connection. Changes stay on this device.');
+  });
+
+  it('the press with the sign-in back runs and sends what waits', async () => {
+    const { repository, control, container, navigate } = await signedOutDevice();
+    control.redirect = false;
+    await act(async () => stateButton(container).click());
+    await settled(() => lead(container).textContent === 'Up to date');
+    expect(navigate).not.toHaveBeenCalled();
+    expect(await repository.waitingCount()).toBe(0);
+    expect(resultText(container)).toBe('Sent 3 changes.');
+    expect(stateButton(container).textContent).toBe('Send now');
+  });
+
+  it('Sign in again never discards a waiting change or a kept draft: no repository write of its own runs before the flush', async () => {
+    const { repository, container } = await signedOutDevice();
+    const writes = ['saveRecipe', 'saveVersion', 'saveBatch', 'deleteDraft', 'clearEntry'].map((name) => vi.spyOn(repository, name));
+    flushControl.impl = async () => false;
+    await act(async () => stateButton(container).click());
+    await settled(() => notice(container) !== '');
+    for (const write of writes) expect(write).not.toHaveBeenCalled();
+  });
+});
+
+describe('the Too old panel below 724 (D-16; this-device-under-724.html)', () => {
+  let originalMatchMedia;
+  function installMatchMedia(width) {
+    originalMatchMedia = window.matchMedia;
+    window.matchMedia = (query) => ({
+      media: query,
+      get matches() {
+        const max = query.match(/max-width:\s*([\d.]+)px/);
+        return max ? width <= Number(max[1]) : false;
+      },
+      addEventListener() {},
+      removeEventListener() {},
+    });
+  }
+  afterEach(() => {
+    if (originalMatchMedia === undefined) delete window.matchMedia;
+    else window.matchMedia = originalMatchMedia;
+    originalMatchMedia = undefined;
+  });
+
+  async function mountPanel({ width, shown = false, offered = shown, press = async () => {} }) {
+    installMatchMedia(width);
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    current = { container, root };
+    const context = {
+      run: { phase: 'ended', received: null, total: null, end: { end: 'tooOld' } },
+      start: () => {},
+      retry: () => {},
+      signIn: () => {},
+      signingIn: false,
+      openedAt: '/',
+      markJoined: () => {},
+      reload: () => {},
+      setPanelAddress: () => {},
+    };
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={['/']}>
+          <FirstCopyContext value={context}>
+            <ShellUpdateContext value={{ shown, offered, busy: false, refused: false, press }}>
+              <FirstCopyPanel />
+            </ShellUpdateContext>
+          </FirstCopyContext>
+        </MemoryRouter>,
+      );
+    });
+    return container;
+  }
+
+  it('below 724 with no build: "Update shows here when it is ready, then your copy comes." and no button', async () => {
+    const container = await mountPanel({ width: 600 });
+    expect(container.querySelector('.sc-body').textContent).toBe(
+      'This device has an older Sprinkles. Update shows here when it is ready, then your copy comes.',
+    );
+    expect(container.querySelectorAll('button').length).toBe(0);
+  });
+
+  it('below 724 with a build waiting (offered): "Update it, then your copy comes." and its own Update, which calls the Shell\'s press', async () => {
+    const press = vi.fn(async () => {});
+    const container = await mountPanel({ width: 600, offered: true, press });
+    expect(container.querySelector('.sc-body').textContent).toBe('This device has an older Sprinkles. Update it, then your copy comes.');
+    const buttons = [...container.querySelectorAll('button')];
+    expect(buttons.map((button) => button.textContent)).toEqual(['Update']);
+    await act(async () => buttons[0].click());
+    expect(press).toHaveBeenCalledTimes(1);
+  });
+
+  it('from 724 up the Phase 16 sentence stands, and with a build the same Update and sentence', async () => {
+    const container = await mountPanel({ width: 1024 });
+    expect(container.querySelector('.sc-body').textContent).toBe(
+      'This device has an older Sprinkles. Update shows in the bar when it is ready, then your copy comes.',
+    );
+    expect(container.querySelectorAll('button').length).toBe(0);
+    await act(async () => current.root.unmount());
+    current.container.remove();
+    current = null;
+    const withBuild = await mountPanel({ width: 1024, shown: true });
+    expect(withBuild.querySelector('.sc-body').textContent).toBe('This device has an older Sprinkles. Update it, then your copy comes.');
+    expect([...withBuild.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['Update']);
+  });
+});
+
+describe('the signin address helpers moved out of the first copy panel (K58)', () => {
+  it('FirstCopyPanel.jsx holds neither function and imports them from signinAddress.js', () => {
+    const source = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'FirstCopyPanel.jsx'), 'utf8');
+    expect(source).not.toContain('function withSignin');
+    expect(source).not.toContain('function partsOf');
+    expect(source).toContain("from './signinAddress.js'");
   });
 });

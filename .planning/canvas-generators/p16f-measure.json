@@ -1,8 +1,8 @@
 {
- "at": "2026-12-16T12:34:54.038Z",
+ "at": "2026-12-16T13:36:01.053Z",
  "webkit": {
   "heights": {
-   "R4_CheckFailed": 6918
+   "R4_CheckFailed": 6739
   },
   "errors": [],
   "docW": 1366,
@@ -77,13 +77,13 @@
    "lines": 2,
    "lineWords": "Sprinkles will try again. Changes from other devices may not be here yet. Last checked 13:40.",
    "lead": "Couldn't check for changes",
-   "button": "107.9 by 44",
-   "buttonWords": "Send now",
+   "button": "116.1 by 44",
+   "buttonWords": "Check now",
    "buttonFill": "rgb(20, 117, 221)",
    "buttonInk": "rgb(255, 255, 255)",
    "titleGap": 20,
    "over": 0,
-   "stops": ", Sprinkles, This device, Couldn't check, Search, Import, Export, Send now, Sign out, Privacy and network policy",
+   "stops": ", Sprinkles, This device, Couldn't check, Search, Import, Export, Check now, Sign out, Privacy and network policy",
    "overflow": "none"
   },
   "fp2": {
@@ -110,14 +110,14 @@
    "lines": 2,
    "lineWords": "Sprinkles will try again. Changes from other devices may not be here yet. Last checked 13:40.",
    "lead": "Couldn't check for changes",
-   "button": "107.9 by 44",
-   "buttonWords": "Send now",
+   "button": "116.1 by 44",
+   "buttonWords": "Check now",
    "buttonFill": "rgb(20, 117, 221)",
    "buttonInk": "rgb(255, 255, 255)",
    "titleGap": 20,
    "over": 0,
    "entries": 2,
-   "stops": ", Sprinkles, This device, Couldn't check, Search, Import, Export, Send now, Open batch, Clear, Open version, Clear, Sign out, Privacy and network policy",
+   "stops": ", Sprinkles, This device, Couldn't check, Search, Import, Export, Check now, Open batch, Clear, Open version, Clear, Sign out, Privacy and network policy",
    "overflow": "none"
   },
   "fb0": {
@@ -142,12 +142,12 @@
    "lines": 2,
    "lineWords": "Sprinkles will try again. Changes from other devices may not be here yet. Last checked 13:40.",
    "lead": "Couldn't check for changes",
-   "button": "107.9 by 44",
-   "buttonWords": "Send now",
+   "button": "116.1 by 44",
+   "buttonWords": "Check now",
    "buttonFill": "rgb(20, 117, 221)",
    "buttonInk": "rgb(255, 255, 255)",
    "over": 0,
-   "stops": "Send now",
+   "stops": "Check now",
    "overflow": "none"
   },
   "fb2": {
@@ -157,12 +157,12 @@
    "lines": 2,
    "lineWords": "Sprinkles will try again. Changes from other devices may not be here yet. Last checked 12 Dec.",
    "lead": "Couldn't check for changes",
-   "button": "107.9 by 44",
-   "buttonWords": "Send now",
+   "button": "116.1 by 44",
+   "buttonWords": "Check now",
    "buttonFill": "rgb(20, 117, 221)",
    "buttonInk": "rgb(255, 255, 255)",
    "over": 0,
-   "stops": "Send now",
+   "stops": "Check now",
    "overflow": "none"
   },
   "fb3": {
@@ -172,12 +172,12 @@
    "lines": 2,
    "lineWords": "Sprinkles will try again. Changes from other devices may not be here yet.",
    "lead": "Couldn't check for changes",
-   "button": "107.9 by 44",
-   "buttonWords": "Send now",
+   "button": "116.1 by 44",
+   "buttonWords": "Check now",
    "buttonFill": "rgb(20, 117, 221)",
    "buttonInk": "rgb(255, 255, 255)",
    "over": 0,
-   "stops": "Send now",
+   "stops": "Check now",
    "overflow": "none"
   },
   "fb4": {
@@ -187,12 +187,12 @@
    "lines": 2,
    "lineWords": "Sprinkles will try again. Changes from other devices may not be here yet. Last checked 13:40.",
    "lead": "Couldn't check for changes",
-   "button": "107.9 by 44",
-   "buttonWords": "Send now",
+   "button": "116.1 by 44",
+   "buttonWords": "Check now",
    "buttonFill": "rgb(20, 117, 221)",
    "buttonInk": "rgb(255, 255, 255)",
    "over": 0,
-   "stops": "Send now",
+   "stops": "Check now",
    "overflow": "none"
   },
   "fb5": {
@@ -207,21 +207,6 @@
    "buttonFill": "rgb(255, 255, 255)",
    "buttonInk": "rgb(20, 117, 221)",
    "result": "Nothing to send. Checked 14:02.",
-   "over": 0,
-   "stops": "Send now",
-   "overflow": "none"
-  },
-  "fa": {
-   "width": 640,
-   "height": 121.2,
-   "state": "640 by 121.2",
-   "lines": 2,
-   "lineWords": "Sprinkles will try again. Changes from other devices may not be here yet. Last checked 13:40.",
-   "lead": "Couldn't check for changes",
-   "button": "107.9 by 44",
-   "buttonWords": "Send now",
-   "buttonFill": "rgb(20, 117, 221)",
-   "buttonInk": "rgb(255, 255, 255)",
    "over": 0,
    "stops": "Send now",
    "overflow": "none"
@@ -245,7 +230,7 @@
  },
  "chromium": {
   "heights": {
-   "R4_CheckFailed": 6901
+   "R4_CheckFailed": 6703
   },
   "errors": [],
   "docW": 1366,
@@ -320,13 +305,13 @@
    "lines": 2,
    "lineWords": "Sprinkles will try again. Changes from other devices may not be here yet. Last checked 13:40.",
    "lead": "Couldn't check for changes",
-   "button": "108.1 by 44",
-   "buttonWords": "Send now",
+   "button": "116.9 by 44",
+   "buttonWords": "Check now",
    "buttonFill": "rgb(20, 117, 221)",
    "buttonInk": "rgb(255, 255, 255)",
    "titleGap": 20,
    "over": 0,
-   "stops": ", Sprinkles, This device, Couldn't check, Search, Import, Export, Send now, Sign out, Privacy and network policy",
+   "stops": ", Sprinkles, This device, Couldn't check, Search, Import, Export, Check now, Sign out, Privacy and network policy",
    "overflow": "none"
   },
   "fp2": {
@@ -353,14 +338,14 @@
    "lines": 2,
    "lineWords": "Sprinkles will try again. Changes from other devices may not be here yet. Last checked 13:40.",
    "lead": "Couldn't check for changes",
-   "button": "108.1 by 44",
-   "buttonWords": "Send now",
+   "button": "116.9 by 44",
+   "buttonWords": "Check now",
    "buttonFill": "rgb(20, 117, 221)",
    "buttonInk": "rgb(255, 255, 255)",
    "titleGap": 20,
    "over": 0,
    "entries": 2,
-   "stops": ", Sprinkles, This device, Couldn't check, Search, Import, Export, Send now, Open batch, Clear, Open version, Clear, Sign out, Privacy and network policy",
+   "stops": ", Sprinkles, This device, Couldn't check, Search, Import, Export, Check now, Open batch, Clear, Open version, Clear, Sign out, Privacy and network policy",
    "overflow": "none"
   },
   "fb0": {
@@ -385,12 +370,12 @@
    "lines": 2,
    "lineWords": "Sprinkles will try again. Changes from other devices may not be here yet. Last checked 13:40.",
    "lead": "Couldn't check for changes",
-   "button": "108.1 by 44",
-   "buttonWords": "Send now",
+   "button": "116.9 by 44",
+   "buttonWords": "Check now",
    "buttonFill": "rgb(20, 117, 221)",
    "buttonInk": "rgb(255, 255, 255)",
    "over": 0,
-   "stops": "Send now",
+   "stops": "Check now",
    "overflow": "none"
   },
   "fb2": {
@@ -400,12 +385,12 @@
    "lines": 2,
    "lineWords": "Sprinkles will try again. Changes from other devices may not be here yet. Last checked 12 Dec.",
    "lead": "Couldn't check for changes",
-   "button": "108.1 by 44",
-   "buttonWords": "Send now",
+   "button": "116.9 by 44",
+   "buttonWords": "Check now",
    "buttonFill": "rgb(20, 117, 221)",
    "buttonInk": "rgb(255, 255, 255)",
    "over": 0,
-   "stops": "Send now",
+   "stops": "Check now",
    "overflow": "none"
   },
   "fb3": {
@@ -415,12 +400,12 @@
    "lines": 2,
    "lineWords": "Sprinkles will try again. Changes from other devices may not be here yet.",
    "lead": "Couldn't check for changes",
-   "button": "108.1 by 44",
-   "buttonWords": "Send now",
+   "button": "116.9 by 44",
+   "buttonWords": "Check now",
    "buttonFill": "rgb(20, 117, 221)",
    "buttonInk": "rgb(255, 255, 255)",
    "over": 0,
-   "stops": "Send now",
+   "stops": "Check now",
    "overflow": "none"
   },
   "fb4": {
@@ -430,12 +415,12 @@
    "lines": 2,
    "lineWords": "Sprinkles will try again. Changes from other devices may not be here yet. Last checked 13:40.",
    "lead": "Couldn't check for changes",
-   "button": "108.1 by 44",
-   "buttonWords": "Send now",
+   "button": "116.9 by 44",
+   "buttonWords": "Check now",
    "buttonFill": "rgb(20, 117, 221)",
    "buttonInk": "rgb(255, 255, 255)",
    "over": 0,
-   "stops": "Send now",
+   "stops": "Check now",
    "overflow": "none"
   },
   "fb5": {
@@ -450,21 +435,6 @@
    "buttonFill": "rgb(255, 255, 255)",
    "buttonInk": "rgb(20, 117, 221)",
    "result": "Nothing to send. Checked 14:02.",
-   "over": 0,
-   "stops": "Send now",
-   "overflow": "none"
-  },
-  "fa": {
-   "width": 640,
-   "height": 121.2,
-   "state": "640 by 121.2",
-   "lines": 2,
-   "lineWords": "Sprinkles will try again. Changes from other devices may not be here yet. Last checked 13:40.",
-   "lead": "Couldn't check for changes",
-   "button": "108.1 by 44",
-   "buttonWords": "Send now",
-   "buttonFill": "rgb(20, 117, 221)",
-   "buttonInk": "rgb(255, 255, 255)",
    "over": 0,
    "stops": "Send now",
    "overflow": "none"

@@ -29,7 +29,11 @@ SERVED = {'R4_Place': '021-sync-in-the-bar/place-in-the-bar.html', 'R4_States': 
           # decision 47); those three are Phase 17's. The same day R4_CopyMore was snapshotted again with the policy step's new words (decide-privacy-tools-words-go).
           'R4_NotFound': '021-sync-in-the-bar/address-not-found.html', 'R4_PanelNoPage': '018-control-library/round-4-no-page-panel.html',
           'R4_Under724': '021-sync-in-the-bar/sync-state-under-724.html', 'R4_Under724Page': '021-sync-in-the-bar/this-device-under-724.html',
-          'R4_BlockNarrow': '018-control-library/round-4-narrow-state-block.html'}
+          'R4_BlockNarrow': '018-control-library/round-4-narrow-state-block.html',
+          # 2026-12-16, p16f.py's one board, approved by Mark that day (look-p17-couldnt-check-board, Done, no note) and redrawn with his two picks only: the button under
+          # Couldn't check reads "Check now" (decide-p17-couldnt-check-button) and the state stands until a check goes through (decide-p17-failed-check-after-reopen).
+          # Snapshotted as served at canvas version 1797428210-2c3a; sketch 021 decisions 15 to 17. Phase 17's.
+          'R4_CheckFailed': '021-sync-in-the-bar/couldnt-check.html'}
 if __name__ == '__main__':
     SRC, DEST = sys.argv[1], sys.argv[2]
     for k, out in SERVED.items():

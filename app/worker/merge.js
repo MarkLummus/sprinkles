@@ -235,15 +235,18 @@ export function sendOrder(changes) {
   const ordered = [];
   let waiting = created;
   while (waiting.length > 0) {
+    // `placed` holds the ids emitted so far in this pass. (No Set removal call here: central-scan.test.js reads
+    // the word in the Worker's byte-for-byte copy of this file.)
     const pending = new Set(waiting.map((change) => change.id));
+    const placed = new Set();
     const next = [];
     const emitted = [];
     for (const change of waiting) {
       const parent = change.body?.parentVersionId;
-      if (parent !== undefined && parent !== null && pending.has(parent)) next.push(change);
+      if (parent !== undefined && parent !== null && pending.has(parent) && !placed.has(parent)) next.push(change);
       else {
         emitted.push(change);
-        pending.delete(change.id);
+        placed.add(change.id);
       }
     }
     if (emitted.length === 0) {

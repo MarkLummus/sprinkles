@@ -12,6 +12,8 @@
 import { isScaleDefinition, CORE_SCALE_COUNT, MAX_RECIPE_SCALES } from '../domain/catalog.js';
 import { SEGMENT_OPTIONS, MARK_ONE_OPTIONS } from '../domain/battery.js';
 import { normaliseCode, sheetCodeProblems, SheetCodeError } from '../domain/sheetCode.js';
+import { VERSION_SCHEMA_VERSION } from '../data/olive-oil.js';
+import { BATCH_SCHEMA_VERSION } from '../domain/batch.js';
 import {
   UNSAFE_KEYS,
   SEED_TABLES,
@@ -666,6 +668,35 @@ function validateVersion(version, path, errors, coreKeys) {
 }
 
 /**
+ * recordProblems(tbl, record, scales) -> string[]. The problems one record has when a pull brings it,
+ * judged by the validators an import runs (validateRecipe, validateVersion, validateBatch, with the
+ * unsafe-key scan) and by the shape-number bound app/src/central/firstCopy.js holds (a schemaVersion
+ * newer than this build reads). `scales` is this device's scales table, for a version's declared-scale
+ * keys. Empty when the record passes. Pure; never throws. The reference gates and the Sheet code rules
+ * need other records and run in repository.js over what the transaction reads.
+ */
+export function recordProblems(tbl, record, scales) {
+  const errors = [];
+  scanForUnsafeKeys(record, '$', errors);
+  if (tbl === 'recipes') {
+    validateRecipe(record, '$', errors);
+  } else if (tbl === 'versions') {
+    validateVersion(record, '$', errors, fileCoreKeys(scales));
+    if (isPlainObject(record) && record.schemaVersion > VERSION_SCHEMA_VERSION) {
+      errors.push(`$.schemaVersion: shape ${record.schemaVersion} is newer than this app reads (${VERSION_SCHEMA_VERSION})`);
+    }
+  } else if (tbl === 'batches') {
+    validateBatch(record, '$', errors);
+    if (isPlainObject(record) && record.schemaVersion > BATCH_SCHEMA_VERSION) {
+      errors.push(`$.schemaVersion: shape ${record.schemaVersion} is newer than this app reads (${BATCH_SCHEMA_VERSION})`);
+    }
+  } else {
+    errors.push(`$: ${JSON.stringify(tbl)} is not a table that sync carries`);
+  }
+  return errors;
+}
+
+/**
  * validateStoreFile(parsed) -> { ok, errors }. The only gate before a write.
  * Collects every error found — never stops at the first — and names the
  * offending path in each message so the maker can see what was wrong.
@@ -791,7 +822,7 @@ function sheetCodeMessages(problems, fileVersions) {
  * built from two moments (06-CONTEXT.md D-07a).
  */
 export async function exportStore(repository) {
-  const { recipes, versions, batches, library, machines, styles, scales, problems } = await repository.exportAll();
+  const { recipes, versions, batches, library, machines, styles, scales, problems, keptCopies } = await repository.exportAll();
   return {
     app: 'sprinkles',
     schemaVersion: STORE_SCHEMA_VERSION,
@@ -804,6 +835,10 @@ export async function exportStore(repository) {
     styles,
     scales,
     problems,
+    // The store's kept copies, one row per kept copy (Phase 17, D-06). A file
+    // carries them so a backup is whole; importStore never reads the key, so an
+    // import never brings a kept copy back.
+    keptCopies,
   };
 }
 

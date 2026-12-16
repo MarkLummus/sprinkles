@@ -219,7 +219,8 @@ describe('exportAll, through the repository seam (D-07a)', () => {
     try {
       const exported = await repository.exportAll();
       expect(spy).toHaveBeenCalledTimes(1);
-      expect(spy).toHaveBeenCalledWith(['recipes', 'versions', 'batches', 'library', 'machines', 'styles', 'scales', 'problems'], 'readonly');
+      // Plan 17-06 moved this pin on purpose: the same transaction also reads the kept copies (D-06).
+      expect(spy).toHaveBeenCalledWith(['recipes', 'versions', 'batches', 'library', 'machines', 'styles', 'scales', 'problems', 'kept'], 'readonly');
       const byId = (rows) => [...rows].sort((a, b) => (a.id < b.id ? -1 : 1));
       expect(exported.recipes).toEqual([recipe]);
       expect(exported.versions).toEqual([version]);
@@ -229,7 +230,8 @@ describe('exportAll, through the repository seam (D-07a)', () => {
       expect(byId(exported.styles)).toEqual(byId(catalog.styles));
       expect(byId(exported.scales)).toEqual(byId(catalog.scales));
       expect(byId(exported.problems)).toEqual(byId(catalog.problems));
-      expect(Object.keys(exported).sort()).toEqual(['batches', 'library', 'machines', 'problems', 'recipes', 'scales', 'styles', 'versions']);
+      expect(exported.keptCopies).toEqual([]);
+      expect(Object.keys(exported).sort()).toEqual(['batches', 'keptCopies', 'library', 'machines', 'problems', 'recipes', 'scales', 'styles', 'versions']);
     } finally {
       spy.mockRestore();
     }

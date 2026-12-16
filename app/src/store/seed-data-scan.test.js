@@ -39,7 +39,9 @@ const DATA = path.join(SRC, 'data');
 // central/firstCopy.js (plan 16-09) is on it for two reads that are not reference tables: the ids of
 // the seeded records, which the central copy must hold (data/seed-recipes.js), and the newest per-record
 // shape this device reads (VERSION_SCHEMA_VERSION in data/olive-oil.js).
-const ALLOWED_OUTSIDE_DATA = ['store/seed.js', 'ui/catalog.fixtures.jsx', 'store/storeFile.fixtures.js', 'central/firstCopy.js'];
+// store/transfer.js (plan 17-06) is on it for the same one read: recordProblems holds a pulled version to that
+// bound as the first copy does.
+const ALLOWED_OUTSIDE_DATA = ['store/seed.js', 'ui/catalog.fixtures.jsx', 'store/storeFile.fixtures.js', 'central/firstCopy.js', 'store/transfer.js'];
 
 const SOURCE_FILE = /\.(js|jsx|mjs)$/;
 const TEST_FILE = /\.test\.(js|jsx|mjs)$/;

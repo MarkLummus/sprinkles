@@ -1,0 +1,802 @@
+// The device side of sync, in fake-indexeddb (plan 17-06): what waits to be sent, what an answer changes, how a
+// pulled page lands without touching an open pen or a kept draft, and what is held, set aside and retried. A joined
+// device is made with applyFirstCopy from real seed records, so every body passes the import's own validators.
+import 'fake-indexeddb/auto';
+import { IDBFactory } from 'fake-indexeddb';
+import { describe, it, beforeEach, expect, vi } from 'vitest';
+import { createRepository } from './repository.js';
+import { DB_NAME } from './db.js';
+import { seedRecipeGroups } from '../data/seed-recipes.js';
+
+beforeEach(() => {
+  globalThis.indexedDB = new IDBFactory();
+});
+
+const group = (recipeId) => structuredClone(seedRecipeGroups.find((entry) => entry.recipe.id === recipeId));
+// coconut: one recipe, v1 with a child v2, a batch on each. pineapple: v1 and its batch.
+const coconut = group('coconut');
+const pineapple = group('pineapple');
+const COPY = {
+  recipes: [coconut.recipe, pineapple.recipe],
+  versions: [...coconut.versions, ...pineapple.versions],
+  batches: [...coconut.batches, ...pineapple.batches],
+};
+const [R1, R2] = COPY.recipes;
+const [V1, V2, V3] = COPY.versions;
+const [B1, B2, B3] = COPY.batches;
+
+const baseRow = (tbl, record, seq, rev = 1) => ({ key: `${tbl}:${record.id}`, tbl, id: record.id, rev, seq, base: structuredClone(record) });
+let nextSeq = 1;
+function copyOf(records = COPY) {
+  nextSeq = 1;
+  return {
+    recipes: structuredClone(records.recipes),
+    versions: structuredClone(records.versions),
+    batches: structuredClone(records.batches),
+    bases: [
+      ...records.recipes.map((record) => baseRow('recipes', record, nextSeq++)),
+      ...records.versions.map((record) => baseRow('versions', record, nextSeq++)),
+      ...records.batches.map((record) => baseRow('batches', record, nextSeq++)),
+    ],
+    state: { key: 'device', dataVersion: 1, cursor: 30, copiedAt: '2026-12-16T09:00:00.000Z' },
+  };
+}
+
+async function joinedDevice() {
+  const repository = createRepository();
+  await repository.applyFirstCopy(copyOf());
+  return repository;
+}
+
+function rawRead(name) {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME);
+    request.onsuccess = () => {
+      const db = request.result;
+      const read = db.transaction(name).objectStore(name).getAll();
+      read.onsuccess = () => {
+        db.close();
+        resolve(read.result);
+      };
+      read.onerror = () => reject(read.error);
+    };
+    request.onerror = () => reject(request.error);
+  });
+}
+const metaRow = async (tbl, id) => (await rawRead('syncMeta')).find((row) => row.key === `${tbl}:${id}`);
+const noteRows = () => rawRead('syncNotes');
+
+const titled = (version, sheetTitle) => ({ ...structuredClone(version), sheetTitle });
+const tasted = (batch, note) => ({ ...structuredClone(batch), tasting: { ...structuredClone(batch.tasting), note } });
+const churned = (batch, nextTimeNote) => ({ ...structuredClone(batch), churn: { ...structuredClone(batch.churn), nextTimeNote } });
+const renamed = (recipe, name) => ({ ...structuredClone(recipe), name });
+
+// One item of a pulled page, body as the store holds it: JSON text.
+const record = (tbl, body, rev, seq) => ({ kind: 'record', tbl, id: body.id, rev, seq, body: JSON.stringify(body) });
+const page = (items, cursor) => ({ items, cursor: cursor ?? (items.length > 0 ? Math.max(...items.map((item) => item.seq)) : 30), next: false });
+const change = (tbl, body, opKey = `op-${tbl}-${body.id}`) => ({ tbl, id: body.id, opKey, body: JSON.stringify(body) });
+const result = (opKey, outcome, rev, seq, body, extra = {}) => ({ opKey, outcome, rev, seq, ...(body ? { body: JSON.stringify(body) } : {}), ...extra });
+
+// ------------------------------------------------------------------------------------------------------------
+// Task 1: one saved edit goes out and one pulled record comes in, through the seam
+// ------------------------------------------------------------------------------------------------------------
+describe('the tracer: a saved edit goes out, a pulled record comes in', () => {
+  it('a saved edit to a version is the one waiting change, with its base rev', async () => {
+    const repository = await joinedDevice();
+    expect(await repository.waitingChanges()).toEqual([]);
+    const edited = titled(V1, 'More coconut');
+    await repository.saveVersion(edited);
+    const waiting = await repository.waitingChanges();
+    expect(waiting).toEqual([{ tbl: 'versions', id: V1.id, baseRev: 1, body: edited }]);
+    expect(await repository.waitingCount()).toBe(1);
+  });
+
+  it('applySent of an applied answer with rev 2 and seq 40 leaves nothing waiting', async () => {
+    const repository = await joinedDevice();
+    const edited = titled(V1, 'More coconut');
+    await repository.saveVersion(edited);
+    const sent = [change('versions', edited)];
+    const out = await repository.applySent(sent, [result('op-versions-' + V1.id, 'applied', 2, 40)], { openPens: new Set() });
+    expect(out).toEqual({ applied: [], held: [] });
+    expect(await repository.waitingChanges()).toEqual([]);
+    expect(await metaRow('versions', V1.id)).toMatchObject({ rev: 2, seq: 40, base: edited });
+  });
+
+  it('applyPulled of a newer body of a recipe the device has not changed writes it and its base, and sets the cursor', async () => {
+    const repository = await joinedDevice();
+    const newer = renamed(R1, 'Coconut, reworked');
+    const out = await repository.applyPulled(page([record('recipes', newer, 2, 41)]));
+    expect(out.applied).toEqual([{ tbl: 'recipes', id: R1.id, recipeId: R1.id }]);
+    expect(await repository.getRecipe(R1.id)).toEqual(newer);
+    expect(await metaRow('recipes', R1.id)).toMatchObject({ rev: 2, seq: 41, base: newer });
+    expect((await repository.deviceSyncState()).cursor).toBe(41);
+    expect(await repository.waitingChanges()).toEqual([]);
+  });
+});
+
+// ------------------------------------------------------------------------------------------------------------
+// Task 2: every answer and every pulled action
+// ------------------------------------------------------------------------------------------------------------
+describe('waitingChanges', () => {
+  it('lists a recipe, version and batch that differ from their base or have none, with baseRev 0 and no base for a new record', async () => {
+    const repository = await joinedDevice();
+    const madeRecipe = { id: 'r-new', name: 'New', description: '' };
+    await repository.saveRecipe(madeRecipe);
+    const waiting = await repository.waitingChanges();
+    expect(waiting).toEqual([{ tbl: 'recipes', id: 'r-new', baseRev: 0, body: madeRecipe }]);
+  });
+
+  it('gives a batch its base and madeFrom: the stored body of its version', async () => {
+    const repository = await joinedDevice();
+    const edited = tasted(B1, 'Better than last time');
+    await repository.saveBatch(edited);
+    const [one] = await repository.waitingChanges();
+    expect(one.tbl).toBe('batches');
+    expect(one.baseRev).toBe(1);
+    expect(one.base).toEqual(B1);
+    expect(one.body).toEqual(edited);
+    expect(one.madeFrom).toEqual({ versionId: V1.id, body: V1 });
+  });
+
+  it('never lists a draft, and a kept draft is never sent (T-17-20)', async () => {
+    const repository = await joinedDevice();
+    await repository.saveDraft({ shapeVersion: 1, versionId: V1.id, kind: 'plan', payload: { note: 'half a plan' }, updatedAt: '2026-12-16T09:00:00.000Z' });
+    expect(await repository.waitingChanges()).toEqual([]);
+    expect(JSON.stringify(await repository.waitingChanges())).not.toContain('half a plan');
+  });
+
+  it('a record refused for sheetcode is left out while its body equals the note body, and is back after an edit; one refused for version stays (K37)', async () => {
+    const repository = await joinedDevice();
+    const edited = titled(V1, 'Refused words');
+    const other = titled(V3, 'Dependent words');
+    await repository.saveVersion(edited);
+    await repository.saveVersion(other);
+    await repository.applySent(
+      [change('versions', edited, 'a'), change('versions', other, 'b')],
+      [result('a', 'refused', 0, 0, null, { reason: 'sheetcode' }), result('b', 'refused', 0, 0, null, { reason: 'version' })],
+    );
+    expect((await repository.waitingChanges()).map((one) => one.id)).toEqual([V3.id]);
+    expect(await repository.waitingCount()).toBe(1);
+    await repository.saveVersion(titled(V1, 'Refused words, changed'));
+    expect((await repository.waitingChanges()).map((one) => one.id).sort()).toEqual([V1.id, V3.id].sort());
+  });
+});
+
+describe('applySent', () => {
+  async function sendOne(repository, tbl, body, answerFor, options = {}) {
+    const sent = [change(tbl, body, 'op')];
+    return repository.applySent(sent, [answerFor], { openPens: new Set(), ...options });
+  }
+
+  it('same and clash set the base to the sent body', async () => {
+    const repository = await joinedDevice();
+    const edited = titled(V1, 'Same words');
+    await repository.saveVersion(edited);
+    await sendOne(repository, 'versions', edited, result('op', 'same', 2, 50));
+    expect(await metaRow('versions', V1.id)).toMatchObject({ rev: 2, seq: 50, base: edited });
+    expect(await repository.waitingChanges()).toEqual([]);
+  });
+
+  it('merged sets base and local to the answer body', async () => {
+    const repository = await joinedDevice();
+    const mine = churned(B1, 'my churn note');
+    const theirs = tasted(B1, 'their tasting');
+    const merged = { ...mine, tasting: theirs.tasting };
+    await repository.saveBatch(mine);
+    const out = await sendOne(repository, 'batches', mine, result('op', 'merged', 2, 51, merged));
+    expect(out.applied).toEqual([{ tbl: 'batches', id: B1.id, recipeId: R1.id }]);
+    expect(await repository.getBatch(B1.id)).toEqual(merged);
+    expect(await metaRow('batches', B1.id)).toMatchObject({ rev: 2, seq: 51, base: merged });
+    expect(await repository.waitingChanges()).toEqual([]);
+  });
+
+  it('a clash in which the store kept its own other part takes the answer body and nothing waits (K07)', async () => {
+    const repository = await joinedDevice();
+    const mine = churned(B1, 'my churn note');
+    const answerBody = { ...churned(B1, 'their churn note'), tasting: tasted(B1, 'their tasting').tasting };
+    await repository.saveBatch(mine);
+    await sendOne(repository, 'batches', mine, result('op', 'clash', 2, 52, answerBody, { keptIds: ['k1'] }));
+    expect(await repository.getBatch(B1.id)).toEqual(answerBody);
+    expect(await repository.waitingChanges()).toEqual([]);
+  });
+
+  it('merged while the record changed again since the send: base is the sent body at the answer rev, the record is the second save, and the next send carries that base (K36)', async () => {
+    const repository = await joinedDevice();
+    const first = churned(B1, 'first churn note');
+    const second = { ...first, tasting: tasted(B1, 'second tasting').tasting };
+    const answerBody = { ...first, tasting: tasted(B1, 'their tasting').tasting };
+    await repository.saveBatch(first);
+    const sent = [change('batches', first, 'op')];
+    await repository.saveBatch(second);
+    await repository.applySent(sent, [result('op', 'merged', 2, 53, answerBody)], { openPens: new Set() });
+    expect(await repository.getBatch(B1.id)).toEqual(second);
+    const [next] = await repository.waitingChanges();
+    expect(next.baseRev).toBe(2);
+    expect(next.base).toEqual(first);
+    expect(next.body).toEqual(second);
+  });
+
+  it('late sets base and local to the store body, also for a version a waiting batch names, with nothing held; the batch goes out with madeFrom the store body', async () => {
+    const repository = await joinedDevice();
+    const edited = titled(V1, 'A late edit');
+    const storeBody = titled(V1, 'The store version');
+    await repository.saveVersion(edited);
+    await repository.saveBatch(tasted(B1, 'A waiting batch'));
+    const out = await sendOne(repository, 'versions', edited, result('op', 'late', 1, 54, storeBody, { keptIds: ['k-late'] }));
+    expect(out.held).toEqual([]);
+    expect(out.applied).toEqual([{ tbl: 'versions', id: V1.id, recipeId: R1.id }]);
+    expect(await repository.getVersion(V1.id)).toEqual(storeBody);
+    const waiting = await repository.waitingChanges();
+    expect(waiting).toHaveLength(1);
+    expect(waiting[0].madeFrom).toEqual({ versionId: V1.id, body: storeBody });
+  });
+
+  it('refused writes an unsent note and the record stays waiting; an applied answer after it removes the note (K31)', async () => {
+    const repository = await joinedDevice();
+    const edited = titled(V1, 'Refused once');
+    await repository.saveVersion(edited);
+    await sendOne(repository, 'versions', edited, result('op', 'refused', 0, 0, null, { reason: 'version' }));
+    const [note] = await noteRows();
+    expect(note).toMatchObject({ key: `unsent:versions:${V1.id}`, kind: 'unsent', reason: 'version', body: edited, cleared: false });
+    expect(typeof note.createdAt).toBe('number');
+    expect(await repository.getVersion(V1.id)).toEqual(edited);
+    expect(await repository.waitingChanges()).toHaveLength(1);
+    await sendOne(repository, 'versions', edited, result('op', 'applied', 2, 55));
+    expect(await noteRows()).toEqual([]);
+  });
+
+  it('drops a held incoming whose seq is at or below the answer seq and keeps one above it (D-10)', async () => {
+    const repository = await joinedDevice();
+    const edited = titled(V1, 'Waiting edit');
+    await repository.saveVersion(edited);
+    // Another device's body arrives while this one waits: held, with rev 2 and seq 44.
+    await repository.applyPulled(page([record('versions', titled(V1, 'Their words'), 2, 44)]));
+    expect((await metaRow('versions', V1.id)).incoming).toMatchObject({ rev: 2, seq: 44 });
+    await sendOne(repository, 'versions', edited, result('op', 'applied', 3, 45));
+    expect((await metaRow('versions', V1.id)).incoming).toBeUndefined();
+
+    const again = titled(V1, 'Waiting edit two');
+    await repository.saveVersion(again);
+    await repository.applyPulled(page([record('versions', titled(V1, 'Their words two'), 5, 60)]));
+    await sendOne(repository, 'versions', again, result('op', 'applied', 4, 50));
+    expect((await metaRow('versions', V1.id)).incoming).toMatchObject({ rev: 5, seq: 60 });
+  });
+
+  it('a merged answer for a batch with an open amend pen holds the answer, never writes the record, and resolves held; applyHeld after the pen closes applies it (K28)', async () => {
+    const repository = await joinedDevice();
+    const mine = churned(B1, 'my churn note');
+    const merged = { ...mine, tasting: tasted(B1, 'their tasting').tasting };
+    await repository.saveBatch(mine);
+    const out = await sendOne(repository, 'batches', mine, result('op', 'merged', 2, 56, merged), { openPens: new Set([V1.id]) });
+    expect(out.held).toEqual([{ tbl: 'batches', id: B1.id, recipeId: R1.id }]);
+    expect(out.applied).toEqual([]);
+    expect(await repository.getBatch(B1.id)).toEqual(mine);
+    const row = await metaRow('batches', B1.id);
+    expect(row.incoming).toEqual({ rev: 2, seq: 56, body: merged, answer: true });
+    expect(row.base).toEqual(mine);
+    expect(row.rev).toBe(1);
+
+    expect(await repository.applyHeld({ openPens: new Set([V1.id]) })).toEqual({ applied: [] });
+    const landed = await repository.applyHeld({ openPens: new Set() });
+    expect(landed.applied).toEqual([{ tbl: 'batches', id: B1.id, recipeId: R1.id }]);
+    expect(await repository.getBatch(B1.id)).toEqual(merged);
+    expect(await metaRow('batches', B1.id)).toMatchObject({ rev: 2, seq: 56, base: merged });
+    expect((await metaRow('batches', B1.id)).incoming).toBeUndefined();
+  });
+
+  describe('a late answer for a version with an open pen, at the base rev (the round 4 recheck HIGH)', () => {
+    async function heldLate() {
+      const repository = await joinedDevice();
+      const edited = titled(V1, 'My late edit');
+      const storeBody = titled(V1, 'The store version');
+      await repository.saveVersion(edited);
+      const out = await sendOne(repository, 'versions', edited, result('op', 'late', 1, 57, storeBody), { openPens: new Set([V1.id]) });
+      return { repository, edited, storeBody, out };
+    }
+
+    it('holds the answer marked as an answer and lists the version in held', async () => {
+      const { repository, edited, storeBody, out } = await heldLate();
+      expect(out.held).toEqual([{ tbl: 'versions', id: V1.id, recipeId: R1.id }]);
+      expect(await repository.getVersion(V1.id)).toEqual(edited);
+      const row = await metaRow('versions', V1.id);
+      expect(row.incoming).toEqual({ rev: 1, seq: 57, body: storeBody, answer: true });
+      expect(row.base).toEqual(edited);
+      expect(row.rev).toBe(1);
+    });
+
+    it('applyHeld with the pen still open leaves it held', async () => {
+      const { repository } = await heldLate();
+      await repository.applyHeld({ openPens: new Set([V1.id]) });
+      expect((await metaRow('versions', V1.id)).incoming).toBeDefined();
+    });
+
+    it('applyHeld after the pen closes with no save writes the store body as the version and its base, and nothing waits', async () => {
+      const { repository, storeBody } = await heldLate();
+      await repository.applyHeld({ openPens: new Set() });
+      expect(await repository.getVersion(V1.id)).toEqual(storeBody);
+      const row = await metaRow('versions', V1.id);
+      expect(row).toMatchObject({ rev: 1, seq: 57, base: storeBody });
+      expect(row.incoming).toBeUndefined();
+      expect(await repository.waitingChanges()).toEqual([]);
+    });
+
+    it('after a save from the pen, applyHeld leaves it held; the save is answered late and applySent writes the store body and drops the held answer', async () => {
+      const { repository, storeBody } = await heldLate();
+      const saved = titled(V1, 'Saved from the pen');
+      await repository.saveVersion(saved);
+      await repository.applyHeld({ openPens: new Set() });
+      expect((await metaRow('versions', V1.id)).incoming).toMatchObject({ answer: true });
+      expect(await repository.getVersion(V1.id)).toEqual(saved);
+      await repository.applySent([change('versions', saved, 'op2')], [result('op2', 'late', 1, 58, storeBody)], { openPens: new Set() });
+      expect(await repository.getVersion(V1.id)).toEqual(storeBody);
+      expect((await metaRow('versions', V1.id)).incoming).toBeUndefined();
+      expect(await repository.waitingChanges()).toEqual([]);
+    });
+  });
+
+  it('a bodiless applied answer under a guard moves the base rev, holds nothing and leaves held empty, so the same run second pull of the own record is skipped', async () => {
+    const repository = await joinedDevice();
+    const edited = titled(V1, 'Edited under a pen');
+    await repository.saveVersion(edited);
+    const out = await sendOne(repository, 'versions', edited, result('op', 'applied', 2, 59), { openPens: new Set([V1.id]) });
+    expect(out).toEqual({ applied: [], held: [] });
+    const row = await metaRow('versions', V1.id);
+    expect(row).toMatchObject({ rev: 2, seq: 59, base: edited });
+    expect(row.incoming).toBeUndefined();
+    const pulled = await repository.applyPulled(page([record('versions', edited, 2, 59)]), { openPens: new Set([V1.id]) });
+    expect(pulled).toEqual({ applied: [], held: [], kept: [], setAside: [] });
+  });
+
+  it('applySent of the same answer twice leaves every store as after the first (SYNC-03)', async () => {
+    const repository = await joinedDevice();
+    const mine = churned(B1, 'my churn note');
+    const merged = { ...mine, tasting: tasted(B1, 'their tasting').tasting };
+    await repository.saveBatch(mine);
+    const sent = [change('batches', mine, 'op')];
+    const answer = [result('op', 'merged', 2, 61, merged)];
+    await repository.applySent(sent, answer, { openPens: new Set() });
+    const first = { batches: await repository.getAllBatches(), meta: await rawRead('syncMeta'), notes: await noteRows() };
+    await repository.applySent(sent, answer, { openPens: new Set() });
+    expect({ batches: await repository.getAllBatches(), meta: await rawRead('syncMeta'), notes: await noteRows() }).toEqual(first);
+  });
+
+  it('every write calls changed(), so the bar counts move', async () => {
+    const repository = await joinedDevice();
+    const edited = titled(V1, 'Count me');
+    await repository.saveVersion(edited);
+    const listener = vi.fn();
+    repository.subscribeStoreChange(listener);
+    await repository.applySent([change('versions', edited, 'op')], [result('op', 'applied', 2, 62)], { openPens: new Set() });
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('markSent (K34, K35)', () => {
+  it('writes the opKey and body to the syncMeta sent field, and applySent clears it', async () => {
+    const repository = await joinedDevice();
+    const edited = titled(V1, 'Sent words');
+    await repository.saveVersion(edited);
+    await repository.markSent([change('versions', edited, 'op')]);
+    expect((await metaRow('versions', V1.id)).sent).toEqual({ opKey: 'op', body: edited });
+    await repository.applySent([change('versions', edited, 'op')], [result('op', 'applied', 2, 63)], { openPens: new Set() });
+    expect((await metaRow('versions', V1.id)).sent).toBeUndefined();
+  });
+
+  it('a lost reply, then another save, then the sent body arriving: adopt, the second save still waiting with the new base rev (K34)', async () => {
+    const repository = await joinedDevice();
+    const first = titled(V1, 'First save');
+    const second = titled(V1, 'Second save');
+    await repository.saveVersion(first);
+    await repository.markSent([change('versions', first, 'op')]);
+    await repository.saveVersion(second);
+    const out = await repository.applyPulled(page([record('versions', first, 2, 64)]));
+    expect(out).toEqual({ applied: [], held: [], kept: [], setAside: [] });
+    expect(await repository.getVersion(V1.id)).toEqual(second);
+    const [waiting] = await repository.waitingChanges();
+    expect(waiting).toMatchObject({ id: V1.id, baseRev: 2, body: second });
+    expect((await metaRow('versions', V1.id)).sent).toBeUndefined();
+  });
+
+  it('a lost reply, then a revert, then the sent body arriving: adopt, the revert waiting (K35)', async () => {
+    const repository = await joinedDevice();
+    const first = titled(V1, 'First save');
+    await repository.saveVersion(first);
+    await repository.markSent([change('versions', first, 'op')]);
+    await repository.saveVersion(structuredClone(V1));
+    await repository.applyPulled(page([record('versions', first, 2, 65)]));
+    expect(await repository.getVersion(V1.id)).toEqual(V1);
+    const [waiting] = await repository.waitingChanges();
+    expect(waiting).toMatchObject({ id: V1.id, baseRev: 2, body: V1 });
+  });
+});
+
+describe('applyPulled', () => {
+  it('a held version incoming at rev 3, then a pull at rev 4 equal to the local body: adopt, the rev-3 incoming dropped (K29, R3)', async () => {
+    const repository = await joinedDevice();
+    const edited = titled(V1, 'Waiting edit');
+    await repository.saveVersion(edited);
+    await repository.applyPulled(page([record('versions', titled(V1, 'Their rev 3'), 3, 70)]));
+    expect((await metaRow('versions', V1.id)).incoming).toMatchObject({ rev: 3 });
+    await repository.applyPulled(page([record('versions', edited, 4, 71)]));
+    const row = await metaRow('versions', V1.id);
+    expect(row).toMatchObject({ rev: 4, seq: 71, base: edited });
+    expect(row.incoming).toBeUndefined();
+    expect(await repository.getVersion(V1.id)).toEqual(edited);
+  });
+
+  it('a newer incoming replaces an older held one, a held answer included, and a pulled incoming carries no answer mark', async () => {
+    const repository = await joinedDevice();
+    await repository.saveVersion(titled(V1, 'Waiting edit'));
+    await repository.applyPulled(page([record('versions', titled(V1, 'Their rev 2'), 2, 70)]));
+    await repository.applyPulled(page([record('versions', titled(V1, 'Their rev 3'), 3, 72)]));
+    const row = await metaRow('versions', V1.id);
+    expect(row.incoming.rev).toBe(3);
+    expect(row.incoming.answer).toBeUndefined();
+  });
+
+  it('a pulled record at or below the base rev is skipped and writes nothing', async () => {
+    const repository = await joinedDevice();
+    const before = await rawRead('syncMeta');
+    const out = await repository.applyPulled(page([record('recipes', renamed(R1, 'Stale'), 1, 70)], 70));
+    expect(out).toEqual({ applied: [], held: [], kept: [], setAside: [] });
+    expect(await rawRead('syncMeta')).toEqual(before);
+    expect((await repository.getRecipe(R1.id)).name).toBe(R1.name);
+  });
+
+  it('sets aside a version whose recipe is not stored and not in the page, with problem recipe (K32)', async () => {
+    const repository = await joinedDevice();
+    const orphan = { ...structuredClone(V3), id: 'v-orphan', recipeId: 'r-missing', parentVersionId: null, sheetCode: 'ABCD-EFGH' };
+    const out = await repository.applyPulled(page([record('versions', orphan, 1, 80)]));
+    expect(out.setAside).toEqual([{ tbl: 'versions', id: 'v-orphan', recipeId: null }]);
+    expect(await repository.getVersion('v-orphan')).toBeUndefined();
+    const [note] = await noteRows();
+    expect(note.key).toBe('setAside:versions:v-orphan');
+    expect(note.problems.join(' ')).toMatch(/recipeId/);
+    expect(note.incoming).toEqual({ rev: 1, seq: 80, body: orphan });
+  });
+
+  it('applies a version and its recipe in one page, in either order', async () => {
+    const repository = await joinedDevice();
+    const newRecipe = { id: 'r-two', name: 'Two', description: '' };
+    const newVersion = { ...structuredClone(V3), id: 'v-two', recipeId: 'r-two', parentVersionId: null, sheetCode: 'ABCD-EFGH' };
+    const out = await repository.applyPulled(page([record('versions', newVersion, 1, 81), record('recipes', newRecipe, 1, 82)]));
+    expect(out.setAside).toEqual([]);
+    expect(await repository.getVersion('v-two')).toEqual(newVersion);
+    expect(await repository.getRecipe('r-two')).toEqual(newRecipe);
+  });
+
+  it('sets aside a batch whose version was set aside in the same page, and lands it at a later retry (K32)', async () => {
+    const repository = await joinedDevice();
+    const lonely = { ...structuredClone(V3), id: 'v-lonely', recipeId: 'r-late', parentVersionId: null, sheetCode: 'ABCD-EFGH' };
+    const batch = { ...structuredClone(B3), id: 'b-lonely', versionId: 'v-lonely' };
+    const out = await repository.applyPulled(page([record('versions', lonely, 1, 83), record('batches', batch, 1, 84)]));
+    expect(out.setAside.map((entry) => entry.id).sort()).toEqual(['b-lonely', 'v-lonely']);
+    expect(await repository.getBatch('b-lonely')).toBeUndefined();
+
+    // The recipe arrives on a later page; the next retry lands the version, then the batch.
+    await repository.applyPulled(page([record('recipes', { id: 'r-late', name: 'Late', description: '' }, 1, 85)]));
+    const retried = await repository.retrySetAside({ openPens: new Set() });
+    expect(retried.applied.map((entry) => entry.id).sort()).toEqual(['b-lonely', 'v-lonely']);
+    expect(await repository.getVersion('v-lonely')).toEqual(lonely);
+    expect(await repository.getBatch('b-lonely')).toEqual(batch);
+    expect(await noteRows()).toEqual([]);
+  });
+
+  it('sets aside a stored version whose pulled body changes its own sheetCode (K02)', async () => {
+    const repository = await joinedDevice();
+    const out = await repository.applyPulled(page([record('versions', { ...structuredClone(V1), sheetCode: 'ABCD-EFGH' }, 2, 86)]));
+    expect(out.setAside).toEqual([{ tbl: 'versions', id: V1.id, recipeId: R1.id }]);
+    expect((await repository.getVersion(V1.id)).sheetCode).toBe(V1.sheetCode);
+    expect((await noteRows())[0].problems.join(' ')).toMatch(/Sheet code/);
+  });
+
+  it('sets aside a version whose sheetCode another stored version holds', async () => {
+    const repository = await joinedDevice();
+    const clash = { ...structuredClone(V3), id: 'v-clash', parentVersionId: null, sheetCode: V1.sheetCode };
+    const out = await repository.applyPulled(page([record('versions', clash, 1, 87)]));
+    expect(out.setAside.map((entry) => entry.id)).toEqual(['v-clash']);
+    expect(await repository.getVersion('v-clash')).toBeUndefined();
+  });
+
+  it('sets aside a version with a schemaVersion above this build, and applies the rest of the page (K32)', async () => {
+    const repository = await joinedDevice();
+    const newer = { ...structuredClone(V1), schemaVersion: 99 };
+    const out = await repository.applyPulled(page([record('versions', newer, 2, 88), record('recipes', renamed(R1, 'Fine'), 2, 89)]));
+    expect(out.setAside.map((entry) => entry.id)).toEqual([V1.id]);
+    expect(out.applied.map((entry) => entry.id)).toEqual([R1.id]);
+  });
+
+  it('a version with an unknown scale key or a batch with a bad snapshot is set aside with a note holding its incoming, and the rest of the page applies', async () => {
+    const repository = await joinedDevice();
+    const badBatch = { ...structuredClone(B1), snapshot: { rows: [] } };
+    const badVersion = { ...structuredClone(V1), declaredAxes: [{ key: 'body', label: 'Body' }] };
+    const out = await repository.applyPulled(
+      page([record('batches', badBatch, 2, 90), record('versions', badVersion, 2, 91), record('recipes', renamed(R1, 'Fine'), 2, 92)]),
+    );
+    expect(out.setAside.map((entry) => entry.id).sort()).toEqual([B1.id, V1.id].sort());
+    expect(out.applied.map((entry) => entry.id)).toEqual([R1.id]);
+    const notes = await noteRows();
+    expect(notes.map((note) => note.incoming.body.id).sort()).toEqual([B1.id, V1.id].sort());
+    expect((await repository.getBatch(B1.id)).snapshot.rows.length).toBeGreaterThan(0);
+  });
+
+  it('a body that is not JSON is set aside with its text as the incoming', async () => {
+    const repository = await joinedDevice();
+    const out = await repository.applyPulled(page([{ kind: 'record', tbl: 'recipes', id: R1.id, rev: 2, seq: 93, body: '{not json' }]));
+    expect(out.setAside).toEqual([{ tbl: 'recipes', id: R1.id, recipeId: R1.id }]);
+    expect((await noteRows())[0].incoming.body).toBe('{not json');
+  });
+
+  describe('holds', () => {
+    it('a recipe with an open pen on one of its versions is held; a version with a kept draft is held; a batch whose version has an open pen is held; each is listed held', async () => {
+      const repository = await joinedDevice();
+      await repository.saveDraft({ shapeVersion: 1, versionId: V2.id, kind: 'plan', payload: {}, updatedAt: '2026-12-16T09:00:00.000Z' });
+      const out = await repository.applyPulled(
+        page([
+          record('recipes', renamed(R1, 'Held, pen on its version'), 2, 100),
+          record('versions', titled(V2, 'Held, kept draft'), 2, 101),
+          record('batches', tasted(B1, 'Held, pen on its version'), 2, 102),
+        ]),
+        { openPens: new Set([V1.id]) },
+      );
+      expect(out.applied).toEqual([]);
+      expect(out.held.map((entry) => `${entry.tbl}:${entry.id}`)).toEqual([`recipes:${R1.id}`, `versions:${V2.id}`, `batches:${B1.id}`]);
+      expect((await repository.getRecipe(R1.id)).name).toBe(R1.name);
+      expect((await repository.getVersion(V2.id)).sheetTitle).toBe(V2.sheetTitle);
+      expect((await metaRow('recipes', R1.id)).incoming).toMatchObject({ rev: 2, seq: 100 });
+    });
+
+    it('a waiting local record is held with its incoming written, and is in no list when no pen is open and no draft is kept', async () => {
+      const repository = await joinedDevice();
+      await repository.saveVersion(titled(V3, 'Waiting'));
+      const out = await repository.applyPulled(page([record('versions', titled(V3, 'Theirs'), 2, 103)]));
+      expect(out).toEqual({ applied: [], held: [], kept: [], setAside: [] });
+      expect((await metaRow('versions', V3.id)).incoming).toMatchObject({ rev: 2, seq: 103 });
+    });
+
+    it('a waiting local record that also has an open pen on its version is listed held', async () => {
+      const repository = await joinedDevice();
+      await repository.saveVersion(titled(V3, 'Waiting'));
+      const out = await repository.applyPulled(page([record('versions', titled(V3, 'Theirs'), 2, 104)]), { openPens: new Set([V3.id]) });
+      expect(out.held).toEqual([{ tbl: 'versions', id: V3.id, recipeId: R2.id }]);
+    });
+
+    it('a version a waiting local batch names is held, so the batch madeFrom stays the body it was made from, whatever order the pull and the send take (CLASH-03)', async () => {
+      const repository = await joinedDevice();
+      await repository.saveBatch(tasted(B1, 'A waiting batch'));
+      const out = await repository.applyPulled(page([record('versions', titled(V1, 'Edited elsewhere'), 2, 105)]));
+      expect(out.held).toEqual([]);
+      expect(await repository.getVersion(V1.id)).toEqual(V1);
+      expect((await metaRow('versions', V1.id)).incoming).toMatchObject({ rev: 2 });
+      const [waiting] = await repository.waitingChanges();
+      expect(waiting.madeFrom.body).toEqual(V1);
+    });
+
+    it('an incoming equal to the local body is adopted with no record write', async () => {
+      const repository = await joinedDevice();
+      const spy = vi.spyOn(globalThis.IDBObjectStore.prototype, 'put');
+      try {
+        const out = await repository.applyPulled(page([record('recipes', structuredClone(R1), 2, 106)]));
+        expect(out).toEqual({ applied: [], held: [], kept: [], setAside: [] });
+        const tables = spy.mock.contexts.map((store) => store.name);
+        expect(tables).not.toContain('recipes');
+        expect(tables).toContain('syncMeta');
+      } finally {
+        spy.mockRestore();
+      }
+      expect(await metaRow('recipes', R1.id)).toMatchObject({ rev: 2, seq: 106 });
+    });
+  });
+
+  describe('kept items', () => {
+    const kept = (keptId, seq, clearedAt = null) => ({ kind: 'kept', keptId, tbl: 'versions', id: V1.id, why: 'clash', seq, body: JSON.stringify(titled(V1, `copy ${keptId}`)), clearedAt });
+
+    it('lands a kept item in kept, listed once, as new to this device; a second pull of it changes nothing', async () => {
+      const repository = await joinedDevice();
+      const first = await repository.applyPulled(page([kept('k1', 110)]));
+      expect(first.kept).toEqual([{ tbl: 'versions', id: V1.id, recipeId: R1.id, keptId: 'k1', why: 'clash', clearedAt: null }]);
+      const rows = await rawRead('kept');
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ keptId: 'k1', tbl: 'versions', id: V1.id, why: 'clash', seq: 110, clearedAt: null });
+      const second = await repository.applyPulled(page([kept('k1', 110)]));
+      expect(second.kept).toEqual([]);
+      expect(await rawRead('kept')).toEqual(rows);
+    });
+
+    it('a kept item with clearedAt over a local clearPending row sets clearedAt and drops clearPending', async () => {
+      const repository = await joinedDevice();
+      await repository.applyPulled(page([kept('k1', 110)]));
+      const [entry] = await repository.lookAtEntries();
+      await repository.clearEntry(entry);
+      expect((await rawRead('kept'))[0].clearPending).toBe(true);
+      const out = await repository.applyPulled(page([kept('k1', 110, '2026-12-16T10:00:00.000Z')]));
+      expect(out.kept).toEqual([]);
+      const [row] = await rawRead('kept');
+      expect(row.clearedAt).toBe('2026-12-16T10:00:00.000Z');
+      expect(row.clearPending).toBeUndefined();
+    });
+
+    it('a kept row met first as an only=kept page (moveCursor false) leaves the cursor, and the ordinary page after it moves the cursor and writes the row once (K14)', async () => {
+      const repository = await joinedDevice();
+      const keptPage = page([kept('k1', 40)], 40);
+      const first = await repository.applyPulled(keptPage, { moveCursor: false });
+      expect(first.kept).toHaveLength(1);
+      expect((await repository.deviceSyncState()).cursor).toBe(30);
+      const ordinary = await repository.applyPulled(
+        page([...Array.from({ length: 3 }, (_, i) => record('recipes', renamed(R1, `Name ${i}`), 2 + i, 31 + i)), kept('k1', 40)], 40),
+      );
+      expect(ordinary.kept).toEqual([]);
+      expect((await repository.deviceSyncState()).cursor).toBe(40);
+      expect(await rawRead('kept')).toHaveLength(1);
+    });
+
+    it('two kept rows stored in one applyPulled share one clock value and list higher seq first; a second pull of the same keptId leaves its keptAt as it was (A5)', async () => {
+      const repository = await joinedDevice();
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+      try {
+        await repository.applyPulled(page([kept('k-low', 120), kept('k-high', 125)]));
+        const entries = await repository.lookAtEntries();
+        expect(entries.map((entry) => entry.key)).toEqual(['k-high', 'k-low']);
+        clock.mockReturnValue(1_700_000_999_999);
+        await repository.applyPulled(page([kept('k-low', 120), kept('k-high', 125)]));
+      } finally {
+        clock.mockRestore();
+      }
+      expect((await rawRead('kept')).map((row) => row.keptAt)).toEqual([1_700_000_000_000, 1_700_000_000_000]);
+    });
+  });
+
+  it('applyPulled of items [] moves only the cursor; the same page twice leaves the stores as once', async () => {
+    const repository = await joinedDevice();
+    await repository.applyPulled(page([], 45));
+    expect((await repository.deviceSyncState()).cursor).toBe(45);
+    const items = [record('recipes', renamed(R1, 'Twice'), 2, 130), record('versions', titled(V3, 'Twice'), 2, 131)];
+    await repository.applyPulled(page(items, 131));
+    const after = { meta: await rawRead('syncMeta'), recipes: await repository.listRecipes(), versions: await repository.listVersions(), state: await repository.deviceSyncState() };
+    await repository.applyPulled(page(items, 131));
+    expect({ meta: await rawRead('syncMeta'), recipes: await repository.listRecipes(), versions: await repository.listVersions(), state: await repository.deviceSyncState() }).toEqual(after);
+  });
+
+  it('items apply in seq order and the cursor is the page cursor', async () => {
+    const repository = await joinedDevice();
+    await repository.applyPulled({
+      items: [record('recipes', renamed(R1, 'Second'), 3, 141), record('recipes', renamed(R1, 'First'), 2, 140)],
+      cursor: 141,
+      next: false,
+    });
+    expect((await repository.getRecipe(R1.id)).name).toBe('Second');
+    expect((await repository.deviceSyncState()).cursor).toBe(141);
+  });
+
+  it('never goes through importAll (D-15): no pull opens the eight-store transaction importAll opens, and the method itself is never called', async () => {
+    const repository = await joinedDevice();
+    await repository.listRecipes();
+    const importAll = vi.spyOn(repository, 'importAll');
+    const opened = vi.spyOn(globalThis.IDBDatabase.prototype, 'transaction');
+    try {
+      await repository.applyPulled(page([record('recipes', renamed(R1, 'Pulled'), 2, 150)]));
+      await repository.retrySetAside({ openPens: new Set() });
+      await repository.applyHeld({ openPens: new Set() });
+      await repository.applySent([], [], { openPens: new Set() });
+      const importStores = ['recipes', 'versions', 'batches', 'library', 'machines', 'styles', 'scales', 'problems'];
+      expect(opened.mock.calls.some(([names]) => Array.isArray(names) && importStores.every((name) => names.includes(name)) && names.length === 8)).toBe(false);
+    } finally {
+      opened.mockRestore();
+    }
+    expect(importAll).not.toHaveBeenCalled();
+  });
+});
+
+describe('retrySetAside and applyHeld', () => {
+  it('retrySetAside leaves a note that still fails as it is, whatever pens are open', async () => {
+    const repository = await joinedDevice();
+    await repository.applyPulled(page([record('versions', { ...structuredClone(V1), sheetCode: 'ABCD-EFGH' }, 2, 160)]));
+    expect(await noteRows()).toHaveLength(1);
+    expect(await repository.retrySetAside({ openPens: new Set([V1.id]) })).toEqual({ applied: [], held: [] });
+    expect(await noteRows()).toHaveLength(1);
+  });
+
+  it('retrySetAside applies a note incoming once the stored version holding its Sheet code has another code, and removes the note', async () => {
+    const repository = await joinedDevice();
+    const clash = { ...structuredClone(V3), id: 'v-clash', parentVersionId: null, sheetCode: V1.sheetCode };
+    await repository.applyPulled(page([record('versions', clash, 1, 161)]));
+    expect(await noteRows()).toHaveLength(1);
+    // A pulled newer body of V1 with another code is refused too (a code never changes), so V1 keeps its code and the note stays.
+    await repository.retrySetAside({ openPens: new Set() });
+    expect(await noteRows()).toHaveLength(1);
+    // The stored holder is replaced by a device-side write (an import is one way a code can change before any base).
+    const holder = await repository.getVersion(V1.id);
+    await repository.putAll([{ ...holder, sheetCode: 'WXYZ-1234' }]);
+    const out = await repository.retrySetAside({ openPens: new Set() });
+    expect(out.applied).toEqual([{ tbl: 'versions', id: 'v-clash', recipeId: R2.id }]);
+    expect(await repository.getVersion('v-clash')).toEqual(clash);
+    expect(await noteRows()).toEqual([]);
+  });
+
+  it('retrySetAside moves the incoming of a note that now passes to the syncMeta row when a pen is open on its version (K30)', async () => {
+    const repository = await joinedDevice();
+    const clash = { ...structuredClone(V3), id: 'v-clash', parentVersionId: null, sheetCode: V1.sheetCode };
+    await repository.applyPulled(page([record('versions', clash, 1, 162)]));
+    await repository.putAll([{ ...(await repository.getVersion(V1.id)), sheetCode: 'WXYZ-1234' }]);
+    // The version is on this device with a pen open (an own, unsent record), so the incoming is held, not written.
+    await repository.saveVersion({ ...clash, sheetTitle: 'My own' });
+    const out = await repository.retrySetAside({ openPens: new Set(['v-clash']) });
+    expect(out.held).toEqual([{ tbl: 'versions', id: 'v-clash', recipeId: R2.id }]);
+    expect((await metaRow('versions', 'v-clash')).incoming).toMatchObject({ rev: 1, seq: 162 });
+    expect((await repository.getVersion('v-clash')).sheetTitle).toBe('My own');
+    expect(await noteRows()).toEqual([]);
+  });
+
+  it('a later pull of the same record replaces the note incoming', async () => {
+    const repository = await joinedDevice();
+    const bad = { ...structuredClone(V1), schemaVersion: 99 };
+    await repository.applyPulled(page([record('versions', bad, 2, 170)]));
+    await repository.applyPulled(page([record('versions', { ...bad, sheetTitle: 'newer' }, 3, 171)]));
+    const notes = await noteRows();
+    expect(notes).toHaveLength(1);
+    expect(notes[0].incoming).toMatchObject({ rev: 3, seq: 171 });
+  });
+
+  it('applyHeld: a held version edit while a waiting local batch names the version stays held', async () => {
+    const repository = await joinedDevice();
+    await repository.saveVersion(titled(V1, 'Waiting edit'));
+    await repository.applyPulled(page([record('versions', titled(V1, 'Theirs'), 2, 180)]));
+    // The edit was sent and answered applied at rev 3; a batch now waits on the version.
+    await repository.applySent([change('versions', titled(V1, 'Waiting edit'), 'op')], [result('op', 'applied', 3, 181)], { openPens: new Set() });
+    await repository.saveBatch(tasted(B1, 'A waiting batch'));
+    // Put a held incoming newer than the base back on the row by pulling after the answer.
+    await repository.applyPulled(page([record('versions', titled(V1, 'Theirs two'), 4, 182)]));
+    expect((await repository.getVersion(V1.id)).sheetTitle).toBe('Waiting edit');
+    const out = await repository.applyHeld({ openPens: new Set() });
+    expect(out).toEqual({ applied: [] });
+    expect((await metaRow('versions', V1.id)).incoming).toMatchObject({ rev: 4 });
+  });
+
+  it('applyHeld: a held pulled incoming at or below the base rev is cleared without a write (K29)', async () => {
+    const repository = await joinedDevice();
+    const edited = titled(V1, 'Waiting');
+    await repository.saveVersion(edited);
+    await repository.applyPulled(page([record('versions', titled(V1, 'Their six'), 6, 191)]));
+    // The store then moved the version on to rev 7 (a D-11 restore, say); its answer carries a seq below the held one.
+    await repository.applySent([change('versions', edited, 'op')], [result('op', 'applied', 7, 190)], { openPens: new Set() });
+    const row = await metaRow('versions', V1.id);
+    expect(row.rev).toBe(7);
+    expect(row.incoming).toMatchObject({ rev: 6, seq: 191 });
+    expect(await repository.applyHeld({ openPens: new Set() })).toEqual({ applied: [] });
+    expect(await repository.getVersion(V1.id)).toEqual(edited);
+    expect((await metaRow('versions', V1.id)).incoming).toBeUndefined();
+  });
+
+  it('applyHeld: a held answer below the base rev is cleared likewise, and a held answer at the base rev is never cleared as stale', async () => {
+    const repository = await joinedDevice();
+    const edited = titled(V1, 'My late edit');
+    const storeBody = titled(V1, 'The store version');
+    await repository.saveVersion(edited);
+    await repository.applySent([change('versions', edited, 'op')], [result('op', 'late', 1, 57, storeBody)], { openPens: new Set([V1.id]) });
+    // At the base rev with the pen still open: stays held (not skipped).
+    await repository.applyHeld({ openPens: new Set([V1.id]) });
+    expect((await metaRow('versions', V1.id)).incoming).toMatchObject({ rev: 1, answer: true });
+    // The base then moves past it with a lower seq: the held answer is below the base rev and goes without a write.
+    await repository.saveVersion(titled(V1, 'Saved from the pen'));
+    await repository.applySent([change('versions', titled(V1, 'Saved from the pen'), 'op2')], [result('op2', 'applied', 2, 56)], { openPens: new Set([V1.id]) });
+    expect((await metaRow('versions', V1.id)).incoming).toMatchObject({ rev: 1, answer: true });
+    await repository.applyHeld({ openPens: new Set() });
+    expect((await metaRow('versions', V1.id)).incoming).toBeUndefined();
+    expect((await repository.getVersion(V1.id)).sheetTitle).toBe('Saved from the pen');
+  });
+
+  it('applyHeld applies a held recipe once its pen closes and its local body equals its base; one whose pen saved stays held', async () => {
+    const repository = await joinedDevice();
+    await repository.applyPulled(page([record('recipes', renamed(R1, 'Theirs'), 2, 200)]), { openPens: new Set([V1.id]) });
+    expect((await repository.getRecipe(R1.id)).name).toBe(R1.name);
+    expect(await repository.applyHeld({ openPens: new Set([V1.id]) })).toEqual({ applied: [] });
+    const out = await repository.applyHeld({ openPens: new Set() });
+    expect(out.applied).toEqual([{ tbl: 'recipes', id: R1.id, recipeId: R1.id }]);
+    expect((await repository.getRecipe(R1.id)).name).toBe('Theirs');
+
+    await repository.applyPulled(page([record('recipes', renamed(R1, 'Theirs again'), 3, 201)]), { openPens: new Set([V1.id]) });
+    await repository.saveRecipe(renamed(R1, 'Saved from the pen'));
+    expect(await repository.applyHeld({ openPens: new Set() })).toEqual({ applied: [] });
+    expect((await metaRow('recipes', R1.id)).incoming).toMatchObject({ rev: 3 });
+  });
+});

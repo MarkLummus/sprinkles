@@ -268,6 +268,8 @@ describe('exportStore, drafts stay on the device (T-04-12)', () => {
       'app',
       'batches',
       'exportedAt',
+      // Plan 17-06 moved this pin on purpose: the file carries the kept copies (D-06).
+      'keptCopies',
       'library',
       'machines',
       'problems',

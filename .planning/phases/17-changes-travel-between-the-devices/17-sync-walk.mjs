@@ -1601,7 +1601,12 @@ async function narrowEngine(engine, launcher, launchOptions) {
           columnRight: columnBox ? Math.round(columnBox.right) : null,
           rows: [...document.querySelectorAll('.sc-entry')].map((row) => {
             const r = row.getBoundingClientRect();
-            return { what: row.querySelector('.sc-entry__what')?.textContent.trim().slice(0, 60) ?? row.textContent.trim().slice(0, 60), right: Math.round(r.right), scrollWidth: row.scrollWidth, clientWidth: row.clientWidth, wordsPast: [...row.querySelectorAll('.sc-entry__what, .sc-body')].filter((part) => part.scrollWidth > part.clientWidth || part.getBoundingClientRect().right > r.right + 0.5).length, controls: [...row.querySelectorAll('button, a')].map((control) => { const c = control.getBoundingClientRect(); return { text: control.textContent.trim(), right: Math.round(c.right), past: Math.round(c.right - r.right) }; }) };
+            return { what: row.querySelector('.sc-entry__what')?.textContent.trim().slice(0, 60) ?? row.textContent.trim().slice(0, 60), right: Math.round(r.right), scrollWidth: row.scrollWidth, clientWidth: row.clientWidth, wordsPast: [...row.querySelectorAll('.sc-entry__what, .sc-body')].filter((part) => part.scrollWidth > part.clientWidth || part.getBoundingClientRect().right > r.right + 0.5).length, controls: [...row.querySelectorAll('button, a')].map((control) => { const c = control.getBoundingClientRect(); return { text: control.textContent.trim(), right: Math.round(c.right), past: Math.round(c.right - r.right) }; }), linkReach: Math.max(0, ...[...row.querySelectorAll('.sc-link')].map((link) => Math.round((link.getBoundingClientRect().right - r.right) * 100) / 100)), wordsOut: (() => {
+              const out = [];
+              const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+              for (let node = walker.nextNode(); node; node = walker.nextNode()) { if (!node.textContent.trim()) continue; const range = document.createRange(); range.selectNodeContents(node); const w = range.getBoundingClientRect(); const past = Math.max(r.left - w.left, w.right - r.right); if (past > 0.5) out.push({ text: node.textContent.trim().slice(0, 30), past: Math.round(past * 100) / 100 }); }
+              return out;
+            })(), othersOut: [...row.querySelectorAll('*')].filter((el) => !el.closest('.sc-link')).map((el) => ({ el, c: el.getBoundingClientRect() })).filter(({ c }) => c.width > 0 && c.height > 0 && Math.max(r.left - c.left, c.right - r.right) > 0.5).map(({ el, c }) => ({ el: `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 40)}`, past: Math.round(Math.max(r.left - c.left, c.right - r.right) * 100) / 100 })) };
           }),
         };
       });
@@ -1613,7 +1618,10 @@ async function narrowEngine(engine, launcher, launchOptions) {
         check(row.right <= rows.innerWidth && row.right <= rows.columnRight, say(`the entry "${row.what}" ends inside the window and the page column`), `row right ${row.right}, window ${rows.innerWidth}, column ${rows.columnRight}`);
         check(row.wordsPast === 0, say(`its words stay inside it ("${row.what}")`), `${row.wordsPast} of its paragraphs run past the row`);
         check(row.controls.every((control) => control.right <= rows.innerWidth), say(`and its controls end inside the window ("${row.what}")`), JSON.stringify(row.controls));
-        check(row.scrollWidth <= row.clientWidth, say(`nothing in the row runs past its box, controls included ("${row.what}")`), `scrollWidth ${row.scrollWidth} over clientWidth ${row.clientWidth}; controls past the row's right edge by ${JSON.stringify(row.controls.map((control) => `${control.text} ${control.past}`))}`);
+        // Mark's answer to bug-sync-clear-tap-area-past-row-narrow: a link's tap area may reach past its row's end.
+        // The board this-device-page.html draws the Clear Word 4 px past its row at 1366 (plan 17-15). A link's words may not
+        // reach past the row, and nothing else in the row may. The row may overflow by no more than its links reach. The page's own sideways scroll is the line before.
+        check(row.wordsOut.length === 0 && row.othersOut.length === 0 && row.scrollWidth - row.clientWidth <= row.linkReach + 1, say(`nothing in the row runs past its box but a link's tap area, and a link's words stay inside it ("${row.what}")`), `scrollWidth ${row.scrollWidth} over clientWidth ${row.clientWidth}; a link's box reaches ${row.linkReach} past the row; words past the row ${JSON.stringify(row.wordsOut)}; other elements past the row ${JSON.stringify(row.othersOut)}`);
       }
     }
     await a.context.close();

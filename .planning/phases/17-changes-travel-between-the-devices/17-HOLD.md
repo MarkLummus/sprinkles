@@ -150,6 +150,15 @@ upgrade`. That one is an error in the walk script (its `/api/` block does not re
 WebKit, and since 17-13 the new build syncs on open); it is on Mark's List as
 `bug-sync-upgrade-walk-webkit-syncs-on-open`, fix recommended, and is not fixed before he answers.
 
+The phase's code review ran early, on 2026-12-17, so it lands before the deploy: `17-REVIEW.md` (0 critical,
+2 warnings, 4 info; d6d5a249 and ee14762e both judged sound), with Bishop's verdicts at its end. From it, on
+Mark's List: `decide-sync-change-held-behind-kept-draft` (a kept draft holds its version, that version's batches
+and the recipe's name, and the bar reads Up to date meanwhile; confirmed; needs his decision and probably Sid),
+`bug-sync-up-to-date-when-device-store-unreadable`, `bug-sync-save-waits-when-other-tab-run-ends-quiet` and
+`bug-sync-couldnt-check-flashes-while-recovering`. None of the four stops `17-check.sh`; whether the decide row
+must be settled before the deploy is Mark's to say. IN-01 and IN-04 have no row. The review gate at the phase's
+end need only cover what changes after f3a767f3.
+
 What is left of 17-16, all the orchestrator's until Task 3:
 
 1. Mark's answers to the five gating bug rows and the "Before the deploy" rows; each fix through `/gsd-quick` or

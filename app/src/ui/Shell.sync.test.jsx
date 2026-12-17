@@ -506,6 +506,20 @@ describe('what is said aloud (spokenLine, K11, C46)', () => {
     heardFrom.stop();
   });
 
+  it("a save whose send shows Sending (waiting 1, a run, Sending, waiting 0) says '1 change waiting.' and then nothing", async () => {
+    const container = await mountWithContext(contextValue({ sync: engineState() }));
+    const heardFrom = watchRegion(container);
+    await show(contextValue({ sync: engineState({ waiting: 1 }) }));
+    await show(contextValue({ sync: engineState({ waiting: 1, running: true }) }));
+    await show(contextValue({ sync: engineState({ waiting: 1, running: true, sending: true }) }));
+    expect(words(item(container))).toBe('Sending');
+    await show(contextValue({ sync: engineState({ waiting: 0, running: false, lastSentAt: 5 }) }));
+    expect(item(container).textContent).toBe('This device, Up to date');
+    expect(heardFrom.heard()).toEqual(['1 change waiting.']);
+    expect(region(container).textContent).toBe('');
+    heardFrom.stop();
+  });
+
   it("a waiting line through an offline run's end and then a sent run says 'Up to date.'", async () => {
     const container = await mountWithContext(contextValue({ sync: engineState({ waiting: 1 }) }));
     const heardFrom = watchRegion(container);

@@ -327,7 +327,18 @@ async function conformEngine(engine, launcher, launchOptions, distB) {
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 15000 });
     await page.waitForSelector('.shell__tools', { timeout: 20000 });
     await sleep(800);
-    check(await page.evaluate(() => document.querySelector('.shell__tools > a.sc-status') === null), tag('a joined device at the central version shows no status item'));
+    // Moved on purpose by plan 17-10 (checked by plan 17-15): from Phase 17 a joined device at the central version shows
+    // the status item first in the tools, reading "Up to date", where Phase 16 showed none.
+    check(
+      await page.evaluate(() => {
+        const first = document.querySelector('.shell__tools')?.firstElementChild;
+        if (!first || !first.matches('a.sc-status')) return false;
+        const clone = first.cloneNode(true);
+        clone.querySelector('.sc-status__name')?.remove();
+        return clone.textContent.trim() === 'Up to date';
+      }),
+      tag('a joined device at the central version shows the status item first in the tools, reading "Up to date"'),
+    );
     check((await region(page)) === '', tag('and its polite region is empty'));
     const versionPath = await firstVersionPath(page);
 

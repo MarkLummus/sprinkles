@@ -186,4 +186,16 @@ describe('every tab of the device (K50)', () => {
     expect(locks.held).toHaveLength(1);
     close();
   });
+
+  // The fake locks above settle a request only after their own release, so this is the test that sees the same-step close.
+  it('a pen closed and asked about in the same step is no pen, over Node\'s real lock manager (no stub)', async () => {
+    expect(typeof globalThis.navigator?.locks?.query).toBe('function');
+    const close = open(registerOpenPen, 'v-real-lock');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const snapshot = await globalThis.navigator.locks.query();
+    expect(snapshot.held.some((lock) => lock.name === 'sprinkles-pen:v-real-lock')).toBe(true);
+    expect((await devicePenVersionIds()).has('v-real-lock')).toBe(true);
+    close();
+    expect((await devicePenVersionIds()).has('v-real-lock')).toBe(false);
+  });
 });

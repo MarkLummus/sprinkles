@@ -1247,7 +1247,7 @@ describe("another tab's run: the ran message and its receipt (plan 17-13)", () =
     return { a, tabB, requests, channelA, channelB };
   }
 
-  it('a run that only sent posts ran, and the other tab re-reads: its waiting count drops with no request (E27)', async () => {
+  it("a run that only sent posts ran with the three lists, all empty; the other tab re-reads, raises applied with them and makes no request; this tab's own applied stays (E27, bug-sync-save-missing-from-other-tab)", async () => {
     const { a, tabB, requests, channelA } = await twoTabs();
     await a.repository.saveVersion(titled(V1, 'Sent from tab A'));
     await tabB.reread();
@@ -1255,8 +1255,11 @@ describe("another tab's run: the ran message and its receipt (plan 17-13)", () =
 
     expect(await a.engine.run('test')).toEqual({ end: 'ok', newWork: false });
 
-    expect(channelA.posted).toEqual([{ type: 'ran' }]);
+    expect(channelA.posted).toEqual([{ type: 'ran', applied: { recipeIds: [], keptRecipeIds: [], heldRecipeIds: [] } }]);
     await vi.waitFor(() => expect(tabB.getState().waiting).toBe(0));
+    await vi.waitFor(() => expect(tabB.getState().applied.revision).toBe(1));
+    expect(tabB.getState().applied).toEqual({ revision: 1, recipeIds: [], keptRecipeIds: [], heldRecipeIds: [] });
+    expect(a.engine.getState().applied.revision).toBe(0);
     expect(tabB.getState().lastSentAt).toBe(1_000_000);
     expect(requests).toEqual([]);
   });

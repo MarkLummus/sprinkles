@@ -486,11 +486,14 @@ export function createSync({
     setState(patch);
     // Another tab of this device reads the same database and does not hear this tab's store changes, so every run that
     // wrote anything says so: an answer to a send (a send-only run too), a pull, a hold, a kept row, a record set aside,
-    // or a changed failed state (E27, F3). The lists are the ones this run raised applied with, ids only; a run that
-    // only sent or only changed the failed state carries none, and the other tab only re-reads.
+    // or a changed failed state (E27, F3). A run that wrote here, or sent any change, carries the three lists, ids only,
+    // and they are empty when it wrote nothing on this device: the Save it sent was written in this tab, the other tab's
+    // store-change signal never heard it, so the other tab reads its lists again, with no notice and no request
+    // (bug-sync-save-missing-from-other-tab). A run that only set a record aside or changed the failed state carries
+    // none, and the other tab only re-reads.
     if (acc.wrote || acc.touched || progress.sentChanges > 0 || failedChanged) {
       channel?.postMessage(
-        acc.wrote
+        acc.wrote || progress.sentChanges > 0
           ? { type: 'ran', applied: { recipeIds: [...acc.recipeIds], keptRecipeIds: [...acc.keptRecipeIds], heldRecipeIds: [...acc.heldRecipeIds] } }
           : { type: 'ran' },
       );

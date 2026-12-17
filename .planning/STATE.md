@@ -333,6 +333,11 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 261216-f5r | Bound the teardown in the two browser test files: 60 s hook limit and the preview server's own close | 2026-12-16 | 04809a79 | [261216-f5r-fix-the-intermittent-teardown-timeout-in](./quick/261216-f5r-fix-the-intermittent-teardown-timeout-in/) |
 | 261216-fwl | Fix the intermittent Shell catalog test: wait for the import to settle instead of sleeping 20 ms | 2026-12-16 | f9246d8c | [261216-fwl-fix-the-intermittent-shell-catalog-test-](./quick/261216-fwl-fix-the-intermittent-shell-catalog-test-/) |
 | 261216-qpj | Pin the applySent late-answer rule at the repository seam: three tests, one comment, two record corrections | 2026-12-16 | 3c8c972a | [261216-qpj-pin-the-applysent-late-answer-rule-at-th](./quick/261216-qpj-pin-the-applysent-late-answer-rule-at-th/) |
+| 261216-tsu | Fix bug-sync-pen-cancel-keeps-held-change-back: a closed pen's own lock no longer holds the change it let go | 2026-12-16 | 440e4d66 | .planning/quick/261216-tsu-fix-bug-sync-pen-cancel-keeps-held-change-back-mark-answered |
+| 261216-tsv | Fix bug-sync-save-missing-from-other-tab: a send-only run tells the other tabs to read their lists again | 2026-12-16 | 17021964 | .planning/quick/261216-tsv-fix-bug-sync-save-missing-from-other-tab-mark-answered-fix-o |
+| 261216-tsw | Fix bug-sync-up-to-date-not-said-after-slow-send: say Up to date after Offline when Sending stood between | 2026-12-16 | 7f63190f | .planning/quick/261216-tsw-fix-bug-sync-up-to-date-not-said-after-slow-send-mark-answer |
+| 261216-tsx | Fix bug-sync-upgrade-walk-webkit-syncs-on-open: the upgrade walk holds the sync lock while it reads the new build | 2026-12-16 | 65d6fdbe | .planning/quick/261216-tsx-fix-bug-sync-upgrade-walk-webkit-syncs-on-open-mark-answered |
+| 261216-tsy | Close bug-sync-clear-tap-area-past-row-narrow as not a bug: the narrow walk lets a link's tap area reach past its row | 2026-12-16 | 8c19124d | .planning/quick/261216-tsy-close-bug-sync-clear-tap-area-past-row-narrow-as-mark-answer |
 
 ### Roadmap Evolution
 

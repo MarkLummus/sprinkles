@@ -22,9 +22,15 @@
 //   --failed-upgrade   the same profile, the 'kept' store made to fail to be created: the boot line, the profile
 //                      still at 11 and unchanged, no new store; then a new page without the script upgrades
 //
-// While the new build is read, every /api/ request of the browser context is aborted, so a run on open cannot
-// move syncMeta or syncState. The walk compares every row of the record stores, the reference tables, the drafts
-// and syncMeta, and the syncState device row's Phase 16 fields (key, dataVersion, cursor, copiedAt).
+// While the new build is read, the device's sync lock is held from a holder page, so every run of the new build
+// (the open run included) is told busy at once, sends no request and writes nothing: a run on open cannot move
+// syncMeta or syncState, in either engine (review K19, T-17-47). The one request outside the lock is the open
+// check (GET /api/state, DeviceState.jsx, plan 17-13), and it writes nothing on the device. The context's /api/
+// requests are still aborted, but that acts only in Chrome: WebKit's routing does not see the requests of a page
+// a service worker controls (plan 17-14 deviation 1). So the proof is read in the page, in both engines: a record
+// of the lock requests (the open run asked and was given null) and a record of the /api/ requests (only the open
+// check). The walk compares every row of the record stores, the reference tables, the drafts and syncMeta, and
+// the syncState device row's Phase 16 fields (key, dataVersion, cursor, copiedAt).
 //
 // It writes nothing under app/: the old build and the scratch sites live in the Phase 15 walk's scratch folder
 // (os.tmpdir()/sprinkles-15, so set TMPDIR to a folder of your own).
@@ -36,6 +42,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { chromium, webkit } from '../../../app/node_modules/playwright-core/index.mjs';
 import { DIST, SCRATCH, check, fail, freePort, nudge, sleep, startServer, tally, waitForUpdate, within } from '../15-sprinkles-opens-with-no-connection/15-offline-walk.mjs';
 import { joinDevice } from '../16-the-central-store-and-each-device-s-first-copy/16-api-fake.mjs';
+import { holdSyncLock, holderPage, SYNC_LOCK_NAME } from './17-sync-walk.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '..', '..', '..');
@@ -73,6 +80,59 @@ function failKept() {
     if (name === 'kept') throw new DOMException('the walk refuses this store', 'InvalidStateError');
     return original.call(this, name, ...rest);
   };
+}
+
+// Added to every page of the context, with SYNC_LOCK_NAME as its argument. It keeps two records on window and passes
+// every call through unchanged. The route's count is no proof here: WebKit's context routing does not see the
+// requests of a page a service worker controls (plan 17-14 deviation 1), so it reads 0 in WebKit whatever the page
+// sends. __walkApi gets one entry per fetch of /api or under /api/ ("GET /api/state": method, pathname, no query,
+// no body, no header). __walkLocks gets one entry per request for the sync lock: whether it asked ifAvailable and
+// whether its callback was given a lock (granted true) or null (granted false; null until the callback runs).
+function recordSync(lockName) {
+  window.__walkApi = [];
+  window.__walkLocks = [];
+  const realFetch = window.fetch;
+  window.fetch = function (input, init) {
+    try {
+      const asRequest = input && typeof input === 'object' && typeof input.url === 'string' && typeof input.method === 'string';
+      const url = new URL(asRequest ? input.url : String(input), location.href);
+      if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
+        const method = String(init?.method ?? (asRequest ? input.method : 'GET')).toUpperCase();
+        window.__walkApi.push(`${method} ${url.pathname}`);
+      }
+    } catch {
+      // A value fetch itself would refuse: the original call below says so.
+    }
+    return realFetch.apply(this, arguments);
+  };
+  if (typeof LockManager === 'undefined') return;
+  const realRequest = LockManager.prototype.request;
+  LockManager.prototype.request = function (name, ...rest) {
+    const callback = rest[rest.length - 1];
+    if (name !== lockName || typeof callback !== 'function') return realRequest.call(this, name, ...rest);
+    const entry = { ifAvailable: Boolean(rest.length > 1 && rest[0]?.ifAvailable), granted: null };
+    window.__walkLocks.push(entry);
+    return realRequest.call(this, name, ...rest.slice(0, -1), (lock) => {
+      entry.granted = lock !== null;
+      return callback(lock);
+    });
+  };
+}
+
+// Waits up to 15 s in the page for a request for the sync lock that asked ifAvailable and was given null.
+async function checkOpenRunBusy(page, tag) {
+  const told = await page
+    .waitForFunction(() => (window.__walkLocks ?? []).some((entry) => entry.ifAvailable && entry.granted === false), null, { timeout: 15000 })
+    .then(() => true, () => false);
+  check(told, tag('the new build\'s open run asked for the sync lock the walk holds and was told busy, so it ended with no request'), JSON.stringify(await page.evaluate(() => window.__walkLocks ?? null).catch(() => null)));
+}
+
+// Reads the /api/ requests the page made, prints them, and holds them to the open check alone.
+async function checkNoSyncRequest(page, engine, tag) {
+  const requests = await page.evaluate(() => window.__walkApi ?? null);
+  const list = Array.isArray(requests) ? requests : [];
+  console.log(`INFO ${engine} /api/ requests the new build made while it was read, read in the page: ${requests === null ? 'no record' : list.length}${list.length ? ` [${list.join(', ')}]` : ''}`);
+  check(Array.isArray(requests) && list.every((entry) => entry === 'GET /api/state'), tag('the new build made no sync request while it was read: every /api/ request it made is the open check (GET /api/state)'), JSON.stringify(requests));
 }
 
 // A raw read of the database by name, no version, so it opens what is there. Returns the database's
@@ -201,11 +261,17 @@ async function makeOldProfile(browser, port, engine, oldDist) {
 }
 
 // The old build is still the one on screen after the new build is served and the page reloaded, and the old bar
-// offers Update once the new worker has installed. Every /api/ request of the context is aborted first, so a
-// run on open cannot move syncMeta or syncState while the new build is read (review K19, T-17-47). Returns the
-// new server and a count of the requests that were aborted.
+// offers Update once the new worker has installed. The device's sync lock is held from a holder page, taken once
+// the new build's server is up and kept until the context closes (the lock is lost if its page reloads, so that
+// page is never navigated), so every run of the new build ends busy: it sends no request and writes nothing, in
+// both engines (review K19, T-17-47). The old build has no sync engine, so the held lock changes nothing before
+// Update. The open check (GET /api/state) is the one request outside the lock, and it writes nothing on the
+// device. Every /api/ request of the context is still aborted, which acts only in Chrome (WebKit's routing does not
+// see a worker-controlled page's requests); the in-page records (recordSync) are the proof in both engines.
+// Returns the new server, a count of the requests the route aborted, and the holder page and its release.
 async function meetNewBuild({ context, page, base, port, engine, tag, oldDist, label }) {
   const aborted = { count: 0 };
+  await context.addInitScript(recordSync, SYNC_LOCK_NAME);
   await context.route(
     (url) => url.pathname === '/api' || url.pathname.startsWith('/api/'),
     (route) => {
@@ -214,6 +280,8 @@ async function meetNewBuild({ context, page, base, port, engine, tag, oldDist, l
     },
   );
   const server = await startServer(`${engine}-17-${label}`, DIST, port, { dev: true });
+  const holder = await holderPage(context, base);
+  const release = await holdSyncLock(holder);
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('.shell', { timeout: 20000 });
   const seen = await entryScriptOf(page);
@@ -226,7 +294,7 @@ async function meetNewBuild({ context, page, base, port, engine, tag, oldDist, l
     offered = false;
   }
   check(offered, tag('the old bar offers Update once the new worker has installed'));
-  return { server, aborted };
+  return { server, aborted, holder, release };
 }
 
 const UPDATE_BUTTON = '.shell__tools > button.sc-barbtn';
@@ -267,6 +335,7 @@ async function upgradeEngine(engine, launcher, launchOptions, oldDist) {
     const grams = page.getByLabel(MILK_LABEL);
     await grams.waitFor({ state: 'visible', timeout: 30000 });
     check((await entryScriptOf(page)) === entryScriptIn(DIST), tag('Update loaded the new build'), await entryScriptOf(page));
+    await checkOpenRunBusy(page, tag);
 
     const after = await readDb(page, [...PROFILE_STORES, ...NEW_STORES]);
     console.log(`INFO ${engine} database version after Update: ${after.version}`);
@@ -275,6 +344,7 @@ async function upgradeEngine(engine, launcher, launchOptions, oldDist) {
     check(moved.length === 0, tag('the recipes, versions, batches, library, seed tables, drafts and syncMeta deep-equal their snapshot, and the syncState device row\'s Phase 16 fields are as they were'), moved.join('; '));
     check(NEW_STORES.every((name) => Array.isArray(after.stores[name]) && after.stores[name].length === 0), tag('kept and syncNotes are there and empty'), JSON.stringify(NEW_STORES.map((name) => after.stores[name]?.length)));
     check((await grams.inputValue()) === MILK_GRAMS && (await page.locator('textarea[aria-label="Why"]').inputValue()).includes(PEN_LINE) && (await bodyText(page)).includes(KEPT_WORDS), tag(`the page shows the new version with its saved ${MILK_GRAMS} g, its kept line and "${KEPT_WORDS}"`));
+    await checkNoSyncRequest(page, engine, tag);
     console.log(`INFO ${engine} /api/ requests aborted while the new build was read: ${met.aborted.count}`);
     await context.close();
   } catch (error) {
@@ -327,11 +397,13 @@ async function failedUpgradeEngine(engine, launcher, launchOptions, oldDist) {
     const fresh = await context.newPage();
     await fresh.goto(`${base}/notebook`, { waitUntil: 'load', timeout: 30000 });
     await fresh.waitForSelector('.shell', { timeout: 60000 });
+    await checkOpenRunBusy(fresh, tag);
     const upgraded = await readDb(fresh, [...PROFILE_STORES, ...NEW_STORES]);
     console.log(`INFO ${engine} database version on the new page: ${upgraded.version}`);
     check(upgraded.version === 12, tag('with the script removed the next open upgrades: the database is at 12 on the new page'), String(upgraded.version));
     const movedAfter = differing(waiting, upgraded);
     check(movedAfter.length === 0 && NEW_STORES.every((name) => Array.isArray(upgraded.stores[name]) && upgraded.stores[name].length === 0), tag('with every row as it was and kept and syncNotes empty'), movedAfter.join('; '));
+    await checkNoSyncRequest(fresh, engine, tag);
     await context.close();
   } catch (error) {
     fail(tag(`walk threw: ${error.stack ?? error.message}`));

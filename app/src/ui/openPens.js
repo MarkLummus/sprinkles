@@ -18,7 +18,9 @@ function tellListeners() {
 
 const locksNow = () => globalThis.navigator?.locks ?? null;
 
-// The locks this tab asked for and has not yet seen released: { name, granted, released, gone }.
+// The locks this tab asked for and has not yet seen settle: { released, settled }. `settled` is the promise of the
+// request's own end. A lock this tab has let go of stays in the lock list until its request settles, so the list is
+// asked for only after every let-go request here has settled (devicePenVersionIds).
 const myLocks = new Set();
 
 // Asks for the id's shared lock and holds it until `release` is called. A refused request is no pen the other tabs
@@ -26,25 +28,22 @@ const myLocks = new Set();
 function holdLock(versionId) {
   const locks = locksNow();
   if (!locks || typeof locks.request !== 'function') return () => {};
-  const mine = { name: LOCK_PREFIX + versionId, granted: false, released: false, gone: false };
+  const mine = { released: false, settled: Promise.resolve() };
   let letGo = () => {};
   const held = new Promise((resolve) => {
     letGo = resolve;
   });
-  myLocks.add(mine);
   const forget = () => {
-    mine.gone = true;
     myLocks.delete(mine);
   };
   try {
-    Promise.resolve(
-      locks.request(mine.name, { mode: 'shared' }, () => {
-        mine.granted = true;
-        return held;
-      }),
-    ).then(forget, forget);
+    mine.settled = Promise.resolve(locks.request(LOCK_PREFIX + versionId, { mode: 'shared' }, () => held)).then(
+      forget,
+      forget,
+    );
+    myLocks.add(mine);
   } catch {
-    forget();
+    // The request was refused at once: this tab holds no lock to wait for.
   }
   return () => {
     mine.released = true;
@@ -88,16 +87,13 @@ export async function devicePenVersionIds() {
   const locks = locksNow();
   if (!locks || typeof locks.query !== 'function') return ids;
   try {
+    // A lock this tab has let go of still shows in the list until its request settles; wait for that, so a pen this
+    // tab has just closed is no pen. Every listed pen lock then counts, this tab's own and every other tab's.
+    await Promise.all([...myLocks].filter((mine) => mine.released).map((mine) => mine.settled));
     const snapshot = await locks.query();
-    const held = new Map();
     for (const lock of snapshot?.held ?? []) {
-      if (typeof lock?.name === 'string' && lock.name.startsWith(LOCK_PREFIX)) held.set(lock.name, (held.get(lock.name) ?? 0) + 1);
+      if (typeof lock?.name === 'string' && lock.name.startsWith(LOCK_PREFIX)) ids.add(lock.name.slice(LOCK_PREFIX.length));
     }
-    // A lock this tab has let go of can still show in the list for an instant; it is no pen.
-    for (const mine of myLocks) {
-      if (mine.granted && mine.released && !mine.gone) held.set(mine.name, (held.get(mine.name) ?? 0) - 1);
-    }
-    for (const [name, count] of held) if (count > 0) ids.add(name.slice(LOCK_PREFIX.length));
   } catch {
     // The lock list could not be read; this tab's set stands.
   }

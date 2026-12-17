@@ -546,6 +546,12 @@ describe('spokenLine, the polite line once per change of words', () => {
     expect(spokenLine(w3, up, { visibleWait: true })).toBe('Up to date.');
   });
 
+  it('says Up to date. after Offline when Sending stood between (bug-sync-up-to-date-not-said-after-slow-send)', () => {
+    expect(spokenLine(offline3, sending, { visibleWait: false })).toBeNull();
+    expect(spokenLine(sending, up, { visibleWait: false, beforeSending: offline3 })).toBe('Up to date.');
+    expect(spokenLine(sending, up, { visibleWait: false, beforeSending: offline0 })).toBe('Up to date.');
+  });
+
   it('says nothing when the words did not change', () => {
     expect(spokenLine(w3, bar({ waiting: 3 }), { visibleWait: true })).toBeNull();
     expect(spokenLine(up, bar({}), { visibleWait: true })).toBeNull();

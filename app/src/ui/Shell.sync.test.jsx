@@ -518,6 +518,24 @@ describe('what is said aloud (spokenLine, K11, C46)', () => {
     heardFrom.stop();
   });
 
+  it("Offline with a send in flight, then online: the bar reads Sending, then Up to date, and the region says 'Up to date.' (bug-sync-up-to-date-not-said-after-slow-send)", async () => {
+    onlineSpy = vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
+    const container = await mountWithContext(contextValue({ sync: engineState({ waiting: 3, running: true, sending: true, sendingCount: 3 }) }));
+    expect(item(container).textContent).toBe('This device, Offline · 3 waiting');
+    expect(spansOf(container)).toEqual(['Offline · 3 waiting.']);
+    const heardFrom = watchRegion(container);
+    onlineSpy.mockReturnValue(true);
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+    });
+    expect(item(container).textContent).toBe('This device, Sending');
+    await show(contextValue({ sync: engineState({ waiting: 0, running: false, sending: false, lastSentAt: 5, lastCheckedAt: 5 }) }));
+    expect(item(container).textContent).toBe('This device, Up to date');
+    expect(heardFrom.heard()).toEqual(['Up to date.']);
+    expect(region(container).textContent).toBe('Up to date.');
+    heardFrom.stop();
+  });
+
   it("a wait the maker could see (the waiting line stood through the end of a run that did not send it) is answered 'Up to date.' after the run that does", async () => {
     const container = await mountWithContext(contextValue({ sync: engineState({ waiting: 2 }) }));
     const heardFrom = watchRegion(container);

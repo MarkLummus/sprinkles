@@ -361,11 +361,14 @@ export function Shell() {
   // The status line's spoken sentence (spokenLine, plan 17-02): said once per change of the item's words. A null
   // answer clears the region, so the same words said again later are heard again (C46). visibleWait is true
   // only when a run ended while a waiting line stood, so a save that went straight through is not answered
-  // 'Up to date.' (K11). Held in refs and set from an effect, so the region follows what is on screen.
+  // 'Up to date.' (K11). Held in refs and set from an effect, so the region follows what is on screen. The line
+  // shown before a Sending line is kept, so that Offline, Sending, Up to date is answered 'Up to date.' as
+  // Offline, Up to date is.
   const shownLine = showStatus ? status : null;
   const lineRef = useRef(null);
   const runningRef = useRef(false);
   const visibleWaitRef = useRef(false);
+  const beforeSendingRef = useRef(null);
   const [statusSpoken, setStatusSpoken] = useState('');
   const lineState = shownLine?.state ?? null;
   const lineFirst = shownLine?.first ?? null;
@@ -377,6 +380,7 @@ export function Shell() {
     if (endedWhileWaiting) visibleWaitRef.current = true;
     if (lineState === null) {
       lineRef.current = null;
+      beforeSendingRef.current = null;
       visibleWaitRef.current = false;
       setStatusSpoken('');
       return;
@@ -385,7 +389,8 @@ export function Shell() {
     const previous = lineRef.current;
     if (previous && previous.state === next.state && previous.first === next.first && previous.second === next.second) return;
     lineRef.current = next;
-    const said = spokenLine(previous, next, { visibleWait: visibleWaitRef.current });
+    const said = spokenLine(previous, next, { visibleWait: visibleWaitRef.current, beforeSending: beforeSendingRef.current });
+    if (next.state === 'sending') beforeSendingRef.current = previous;
     if (lineState === 'up-to-date') visibleWaitRef.current = false;
     setStatusSpoken(said ?? '');
   }, [lineState, lineFirst, lineSecond, running]);

@@ -335,6 +335,84 @@ describe('applySent', () => {
     });
   });
 
+  // The store's own rule (decideChange) decides each answer here, at the rev and seq the record's base already holds.
+  // The late tests above answer with another body and a seq of their own, so they pass with or without the rule that
+  // a late answer at the base rev, while the record is still the sent body, is not met twice (plan 17-08, ee14762e);
+  // each test here fails with ee14762e's three lines reverted.
+  describe('store-shaped answers at the base rev while the record is still the sent body (plan 17-08, ee14762e)', () => {
+    // Marks the waiting change as sent, then lets the store's rule answer it at the rev and seq the row already holds.
+    async function answerFromStore(repository, tbl, links, openPens) {
+      const [waiting] = await repository.waitingChanges();
+      const row = await metaRow(tbl, waiting.id);
+      const decision = decideChange({
+        change: { ...waiting, size: JSON.stringify(waiting.body).length },
+        current: { rev: row.rev, seq: row.seq, body: row.base },
+        links,
+      });
+      const sent = [change(tbl, waiting.body, 'op')];
+      await repository.markSent(sent);
+      const answer = [result('op', decision.outcome, row.rev, row.seq, decision.body, decision.outcome === 'late' ? { keptIds: ['k-late'] } : {})];
+      return { row, decision, applied: await repository.applySent(sent, answer, { openPens }) };
+    }
+
+    it('a late answer with no pen takes the store body as the version and its base, and the version is not sent again', async () => {
+      const repository = await joinedDevice();
+      await repository.saveVersion(titled(V1, 'A new sheet title'));
+      const { row, decision, applied } = await answerFromStore(repository, 'versions', { locked: 'batch' }, new Set());
+      expect(decision.outcome).toBe('late');
+      expect(decision.body).toEqual(V1);
+      expect(applied).toEqual({ applied: [{ tbl: 'versions', id: V1.id, recipeId: R1.id }], held: [] });
+      expect(await repository.getVersion(V1.id)).toEqual(V1);
+      const after = await metaRow('versions', V1.id);
+      expect(after).toMatchObject({ rev: row.rev, seq: row.seq, base: V1 });
+      expect(after.sent).toBeUndefined();
+      expect(after.incoming).toBeUndefined();
+      expect(await repository.waitingChanges()).toEqual([]);
+    });
+
+    it('a late answer with a pen open on the version is held, and applyHeld with no pen lands the store body', async () => {
+      const repository = await joinedDevice();
+      const edited = titled(V1, 'A new sheet title');
+      await repository.saveVersion(edited);
+      const { row, decision, applied } = await answerFromStore(repository, 'versions', { locked: 'batch' }, new Set([V1.id]));
+      expect(decision.outcome).toBe('late');
+      expect(decision.body).toEqual(V1);
+      expect(applied).toEqual({ applied: [], held: [{ tbl: 'versions', id: V1.id, recipeId: R1.id }] });
+      expect(await repository.getVersion(V1.id)).toEqual(edited);
+      const held = await metaRow('versions', V1.id);
+      expect(held.base).toEqual(edited);
+      expect(held.rev).toBe(row.rev);
+      expect(held.incoming).toEqual({ rev: row.rev, seq: row.seq, body: V1, answer: true });
+      expect(held.sent).toBeUndefined();
+      expect(await repository.waitingChanges()).toEqual([]);
+
+      const landed = await repository.applyHeld({ openPens: new Set() });
+      expect(landed.applied).toEqual([{ tbl: 'versions', id: V1.id, recipeId: R1.id }]);
+      expect(await repository.getVersion(V1.id)).toEqual(V1);
+      const after = await metaRow('versions', V1.id);
+      expect(after).toMatchObject({ rev: row.rev, seq: row.seq, base: V1 });
+      expect(after.incoming).toBeUndefined();
+      expect(await repository.waitingChanges()).toEqual([]);
+    });
+
+    // The store answers with its stored batch, not a body equal to the sent one: only changed differs, because
+    // mergeBatch keeps the stored changed when no part is taken.
+    it('an amend save that changes no part is answered same with the stored batch, and the batch is not sent again', async () => {
+      const repository = await joinedDevice();
+      const amended = { ...structuredClone(B1), changed: '2026-12-16T10:00:00.000Z' };
+      await repository.saveBatch(amended);
+      const { row, decision, applied } = await answerFromStore(repository, 'batches', { version: { rev: 1, body: V1 }, versionLocked: false }, new Set());
+      expect(decision.outcome).toBe('same');
+      expect(decision.body).toEqual(B1);
+      const after = await metaRow('batches', B1.id);
+      expect(after.sent).toBeUndefined();
+      expect(after).toMatchObject({ rev: row.rev, seq: row.seq, base: B1 });
+      expect(applied.applied).toEqual([{ tbl: 'batches', id: B1.id, recipeId: R1.id }]);
+      expect(await repository.getBatch(B1.id)).toEqual(B1);
+      expect(await repository.waitingChanges()).toEqual([]);
+    });
+  });
+
   it('a bodiless applied answer under a guard moves the base rev, holds nothing and leaves held empty, so the same run second pull of the own record is skipped', async () => {
     const repository = await joinedDevice();
     const edited = titled(V1, 'Edited under a pen');

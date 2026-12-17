@@ -279,7 +279,8 @@ describe('outsideTargets', () => {
 
   it('lists the main URLs, http, both www addresses, workers.dev and one URL per version id (twelve as readily as two)', () => {
     const targets = outsideTargets({ mainHost: MAIN_HOST, subdomain: 'acct', versionIds: ids, assetPath: '/assets/index-abc.js' });
-    expect(targets.slice(0, 11)).toEqual([
+    // Plan 17-16 added /api/changes?after=0&limit=1 after /api/copy (K88).
+    expect(targets.slice(0, 12)).toEqual([
       { url: `https://${MAIN_HOST}/`, kind: 'main' },
       { url: `https://${MAIN_HOST}/notebook/x`, kind: 'main' },
       { url: `https://${MAIN_HOST}/privacy`, kind: 'main' },
@@ -287,30 +288,31 @@ describe('outsideTargets', () => {
       { url: `https://${MAIN_HOST}/manifest.webmanifest`, kind: 'main' },
       { url: `https://${MAIN_HOST}/api/state`, kind: 'main' },
       { url: `https://${MAIN_HOST}/api/copy?after=0&limit=1`, kind: 'main' },
+      { url: `https://${MAIN_HOST}/api/changes?after=0&limit=1`, kind: 'main' },
       { url: `https://${MAIN_HOST}/assets/index-abc.js`, kind: 'main' },
       { url: `http://${MAIN_HOST}/`, kind: 'http' },
       { url: `https://www.${MAIN_HOST}/`, kind: 'www' },
       { url: `http://www.${MAIN_HOST}/`, kind: 'www' },
     ]);
-    expect(targets[11]).toEqual({ url: 'https://sprinkles.acct.workers.dev/', kind: 'other' });
-    expect(targets).toHaveLength(11 + 1 + 12);
-    expect(targets[12]).toEqual({ url: 'https://00abcdef-sprinkles.acct.workers.dev/', kind: 'other' });
-    expect(targets[23]).toEqual({ url: 'https://11abcdef-sprinkles.acct.workers.dev/', kind: 'other' });
+    expect(targets[12]).toEqual({ url: 'https://sprinkles.acct.workers.dev/', kind: 'other' });
+    expect(targets).toHaveLength(12 + 1 + 12);
+    expect(targets[13]).toEqual({ url: 'https://00abcdef-sprinkles.acct.workers.dev/', kind: 'other' });
+    expect(targets[24]).toEqual({ url: 'https://11abcdef-sprinkles.acct.workers.dev/', kind: 'other' });
   });
 
   it('with no versions listed still has the main, http, www and workers.dev addresses', () => {
     const targets = outsideTargets({ mainHost: MAIN_HOST, subdomain: 'acct', versionIds: [], assetPath: '/assets/a.js' });
-    expect(targets.map((t) => t.kind)).toEqual(['main', 'main', 'main', 'main', 'main', 'main', 'main', 'main', 'http', 'www', 'www', 'other']);
+    expect(targets.map((t) => t.kind)).toEqual(['main', 'main', 'main', 'main', 'main', 'main', 'main', 'main', 'main', 'http', 'www', 'www', 'other']);
   });
 
   it('with a null subdomain has the main, http and www addresses only', () => {
     const targets = outsideTargets({ mainHost: MAIN_HOST, subdomain: null, versionIds: ids, assetPath: '/assets/a.js' });
-    expect(targets.map((t) => t.kind)).toEqual(['main', 'main', 'main', 'main', 'main', 'main', 'main', 'main', 'http', 'www', 'www']);
+    expect(targets.map((t) => t.kind)).toEqual(['main', 'main', 'main', 'main', 'main', 'main', 'main', 'main', 'main', 'http', 'www', 'www']);
   });
 
-  it('with no assetPath has seven main URLs, not eight: the worker, the manifest and the two data paths answer the login like the rest', () => {
+  it('with no assetPath has eight main URLs, not nine: the worker, the manifest and the three data paths answer the login like the rest', () => {
     const targets = outsideTargets({ mainHost: MAIN_HOST, subdomain: null, versionIds: [], assetPath: undefined });
-    expect(targets.filter((t) => t.kind === 'main')).toHaveLength(7);
+    expect(targets.filter((t) => t.kind === 'main')).toHaveLength(8);
     expect(targets.map((t) => t.url)).toContain(`https://${MAIN_HOST}/sw.js`);
     expect(targets.map((t) => t.url)).toContain(`https://${MAIN_HOST}/manifest.webmanifest`);
   });
@@ -320,6 +322,12 @@ describe('outsideTargets', () => {
     const asked = (url) => targets.some((t) => t.url === url && t.kind === 'main');
     expect(asked('https://sprinkl.es/api/state')).toBe(true);
     expect(asked('https://sprinkl.es/api/copy?after=0&limit=1')).toBe(true);
+  });
+
+  // Plan 17-16 added this address (K17, K88): the route that carries changes between devices answers a stranger with the login.
+  it('asks the login for /api/changes?after=0&limit=1 from outside, kind main (plan 17-16)', () => {
+    const targets = outsideTargets({ mainHost: MAIN_HOST, subdomain: null, versionIds: [], assetPath: undefined });
+    expect(targets.some((t) => t.url === 'https://sprinkl.es/api/changes?after=0&limit=1' && t.kind === 'main')).toBe(true);
   });
 });
 

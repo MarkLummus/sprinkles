@@ -235,9 +235,10 @@ describe('the full chain', () => {
     expect(versions.args).toEqual(['versions', 'list', '--json']);
     expect(versions.opts.cwd).toBe('/stage');
     expect(versions.opts.env.CLOUDFLARE_API_TOKEN).toBe(TOKEN);
+    // Plan 17-16 added /api/changes?after=0&limit=1 to the asked addresses (K88).
     expect(run.requested.map((r) => r.url)).toEqual([
       'https://sprinkles.acct.workers.dev/', 'https://abcdef01-sprinkles.acct.workers.dev/',
-      `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`, `https://${MAIN}/sw.js`, `https://${MAIN}/manifest.webmanifest`, `https://${MAIN}/api/state`, `https://${MAIN}/api/copy?after=0&limit=1`,
+      `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`, `https://${MAIN}/sw.js`, `https://${MAIN}/manifest.webmanifest`, `https://${MAIN}/api/state`, `https://${MAIN}/api/copy?after=0&limit=1`, `https://${MAIN}/api/changes?after=0&limit=1`,
       `https://${MAIN}/assets/index-abc.js`,
       `http://${MAIN}/`, `https://www.${MAIN}/`, `http://www.${MAIN}/`,
       'https://sprinkles.acct.workers.dev/', 'https://abcdef01-sprinkles.acct.workers.dev/',
@@ -252,8 +253,9 @@ describe('the full chain', () => {
     expect(run.calls).not.toContain('versions');
     expect(text(run)).toContain('SKIP alternates: the account has no workers.dev subdomain');
     expect(text(run)).toContain('SKIP workers.dev and version addresses: the account has no workers.dev subdomain');
+    // Plan 17-16 added /api/changes?after=0&limit=1 to the asked addresses (K88).
     expect(run.requested.map((r) => r.url)).toEqual([
-      `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`, `https://${MAIN}/sw.js`, `https://${MAIN}/manifest.webmanifest`, `https://${MAIN}/api/state`, `https://${MAIN}/api/copy?after=0&limit=1`,
+      `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`, `https://${MAIN}/sw.js`, `https://${MAIN}/manifest.webmanifest`, `https://${MAIN}/api/state`, `https://${MAIN}/api/copy?after=0&limit=1`, `https://${MAIN}/api/changes?after=0&limit=1`,
       `https://${MAIN}/assets/index-abc.js`, `http://${MAIN}/`,
       `https://www.${MAIN}/`, `http://www.${MAIN}/`,
     ]);
@@ -365,12 +367,13 @@ describe('--placeholder: the upload that creates the Worker holds nothing of the
     expect(run.logs.at(-1)).toBe('DEPLOY PASS');
   });
 
-  it('then runs VERSIONS and the outside check with the seven main URLs and no asset path', async () => {
+  it('then runs VERSIONS and the outside check with the eight main URLs and no asset path', async () => {
     const run = makeRun({ argv: ['--placeholder'], config: ACCT });
     await runDeploy(run.deps);
     expect(run.calls.slice(-3)).toEqual(['deploy', 'versions', 'stage-remove']);
+    // Plan 17-16 added /api/changes?after=0&limit=1 to the asked addresses (K88).
     expect(run.requested.map((r) => r.url)).toEqual([
-      `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`, `https://${MAIN}/sw.js`, `https://${MAIN}/manifest.webmanifest`, `https://${MAIN}/api/state`, `https://${MAIN}/api/copy?after=0&limit=1`,
+      `https://${MAIN}/`, `https://${MAIN}/notebook/x`, `https://${MAIN}/privacy`, `https://${MAIN}/sw.js`, `https://${MAIN}/manifest.webmanifest`, `https://${MAIN}/api/state`, `https://${MAIN}/api/copy?after=0&limit=1`, `https://${MAIN}/api/changes?after=0&limit=1`,
       `http://${MAIN}/`, `https://www.${MAIN}/`, `http://www.${MAIN}/`,
       'https://sprinkles.acct.workers.dev/', 'https://abcdef01-sprinkles.acct.workers.dev/',
     ]);
@@ -540,7 +543,7 @@ describe('the outside check', () => {
   it('wrangler failing with main still redirecting gives exit 1, and the outside lines still print', async () => {
     const run = makeRun({ fail: { deploy: 1 } });
     expect(await runDeploy(run.deps)).toBe(1);
-    expect(text(run).match(/OUTSIDE PASS/g)).toHaveLength(11);
+    expect(text(run).match(/OUTSIDE PASS/g)).toHaveLength(12);
     expect(run.logs.at(-1)).toContain('DEPLOY FAIL');
   });
 });

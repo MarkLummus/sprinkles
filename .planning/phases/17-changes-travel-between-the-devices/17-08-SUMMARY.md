@@ -71,7 +71,7 @@ The engine `createSync` in `app/src/central/sync.js` runs one pass on one device
 **1. [Rule 1 - Bug] A late answer at the base rev was swallowed by the "same answer met twice" shortcut**
 - **Found during:** Task 3 (the CLASH-03 and D-11 ladder scenarios, the version a batch on the other device had locked).
 - **Issue:** at HEAD, `repository.applySent` treated an answer whose rev, seq and body equalled the stored base as an answer met twice and dropped only the sent mark. A late edit comes back exactly so (the store's body at the base rev), so the edit stayed in the store, waiting for ever, and the devices never settled. The plan's behaviour line (the late edit ends as a kept row on both, nothing waiting) and the code at HEAD could not both hold.
-- **Fix:** the shortcut applies only when the stored record is not still the body that was sent, or equals the answer (3 lines in `app/src/store/repository.js`). I made this narrow fix instead of stopping, because the file is in the plan's `files_modified`, the change is three lines, and all 844 store and central tests plus the full suite pass. **Flag for review:** this is a change to plan 17-07's `applySent`, not new code of this plan.
+- **Fix:** the shortcut applies only when the stored record is not still the body that was sent, or equals the answer (3 lines in `app/src/store/repository.js`). I made this narrow fix instead of stopping, because the file is in the plan's `files_modified`, the change is three lines, and all 844 store and central tests plus the full suite pass. **Flag for review:** this is a change to plan 17-06's `applySent`, not new code of this plan.
 - **Files modified:** `app/src/store/repository.js`
 - **Commit:** ee14762e
 

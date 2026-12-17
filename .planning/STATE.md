@@ -332,6 +332,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 261216-bwm | Fix the intermittent first-copy test: wait for the copy to end instead of sleeping 60 ms | 2026-12-16 | dc6de41f | [261216-bwm-fix-the-intermittent-first-copy-test-wai](./quick/261216-bwm-fix-the-intermittent-first-copy-test-wai/) |
 | 261216-f5r | Bound the teardown in the two browser test files: 60 s hook limit and the preview server's own close | 2026-12-16 | 04809a79 | [261216-f5r-fix-the-intermittent-teardown-timeout-in](./quick/261216-f5r-fix-the-intermittent-teardown-timeout-in/) |
 | 261216-fwl | Fix the intermittent Shell catalog test: wait for the import to settle instead of sleeping 20 ms | 2026-12-16 | f9246d8c | [261216-fwl-fix-the-intermittent-shell-catalog-test-](./quick/261216-fwl-fix-the-intermittent-shell-catalog-test-/) |
+| 261216-qpj | Pin the applySent late-answer rule at the repository seam: three tests, one comment, two record corrections | 2026-12-16 | 3c8c972a | [261216-qpj-pin-the-applysent-late-answer-rule-at-th](./quick/261216-qpj-pin-the-applysent-late-answer-rule-at-th/) |
 
 ### Roadmap Evolution
 

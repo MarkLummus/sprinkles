@@ -83,7 +83,11 @@ copy is current? Related plan rows: `decide-sync-unreadable-pull-item`, `decide-
 ## Resume here (updated 2026-12-16, after Mark's two answers, the narrow second pass and Bishop's recheck)
 
 State: waves 1 to 10 are built (18 of 19 plans; 17-15 merged at b577a205, build passes, 213 test files and 7163
-tests passing; 17-14 and 17-15 added no file under `app/`). Only 17-16 is left. With 17-13 a joined device syncs on its own (on open, online, return to the page, a second after a
+tests passing; 17-14 and 17-15 added no file under `app/`; quick 261216-qpj then took the suite to 7166 tests).
+Only 17-16 is left. On 2026-12-16 the five answer-only rows under "Before the deploy" in `17-device-checks.md`
+were written to Mark's List early, word for word (`look-sync-entry-words`, `look-sync-page-without-signin`,
+`decide-sync-refused-end-state`, `decide-sync-sending-a-check`, `decide-sync-unreadable-pull-item`);
+`look-sync-narrow-entry-list` is not written yet, since it needs the walk's `--serve-lan` entry up for the iPad. With 17-13 a joined device syncs on its own (on open, online, return to the page, a second after a
 Save). In 17-13 Hicks changed a built 17-08 rule in `sync.js` in its own commit (d6d5a249: the counts and the
 device row each have their own read sequence, so a run's end no longer drops an in-flight re-read's answer about
 the stored failed state); only Hicks has looked at it, and the phase's code review should. From 17-11 on, main is NOT safe to deploy until 17-16 (the first build with a button that sends). Nothing is deployed.
@@ -94,7 +98,10 @@ checked it on 2026-12-16: right, with notes. The defect was real (the real Worke
 for the ordinary CLASH-03 case, and the edit waited for ever); the new condition holds in every case traced.
 Left from that check:
 
-- To do as a `/gsd-quick` when no executor is running (tests and comments only): pin the rule at the repository
+- Done on 2026-12-16 as quick 261216-qpj (merge 5372dbb5; 213 files, 7166 tests passing; the three new tests
+  fail with ee14762e reverted). The amend-save test uses the store's real answer (the stored batch, differing
+  from the sent body only in `changed`); one clause of the condition stays unpinned, since it matters only for
+  an answer the Worker never sends. The item as first written: pin the rule at the repository
   seam in `app/src/store/sync-apply.test.js` with a store-shaped late answer (base body, base rev, base seq),
   with and without a pen, and one test for an amend save that changes no part; say the exception in the comment
   at `app/src/store/repository.js` about line 1223; correct `17-06-SUMMARY.md` line 116 and the "plan 17-07's"

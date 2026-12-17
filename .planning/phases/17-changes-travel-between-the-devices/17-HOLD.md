@@ -141,6 +141,29 @@ recheck. No further round.
   two tabs on one device, an unsent Rename of the device's own between the pull and the stale form still lets
   the stale form erase the pulled change with no copy.
 
+Wave 11 (17-16) is part built. Task 1 is merged at d1d4dc24 (build passes; 213 test files, 7167 tests): the
+deploy's outside check asks the login for `/api/changes`, `17-check.sh` runs every check of the phase, and
+`17-RECORD.md` stands at PHASE17 FAIL. No `17-16-SUMMARY.md` exists and the plan is not marked complete. Every
+step of `17-check.sh` passes on its own except five: the four walk modes above, and `upgrade`
+(`17-upgrade-walk.mjs`, WebKit only), which fails first, so the script's last line today is `PHASE17 FAIL
+upgrade`. That one is an error in the walk script (its `/api/` block does not reach a service-worker page in
+WebKit, and since 17-13 the new build syncs on open); it is on Mark's List as
+`bug-sync-upgrade-walk-webkit-syncs-on-open`, fix recommended, and is not fixed before he answers.
+
+What is left of 17-16, all the orchestrator's until Task 3:
+
+1. Mark's answers to the five gating bug rows and the "Before the deploy" rows; each fix through `/gsd-quick` or
+   `/gsd-quick-batch`; then `17-check.sh` from main to PHASE17 PASS, and "## Automated" in `17-RECORD.md`
+   rewritten for that commit.
+2. `look-sync-narrow-entry-list` written to the List once the walk's `--serve-lan` entry is up from main (it
+   needs the switch-on build in `${TMPDIR}/sprinkles-17-check/dist-central`); stop it by pid after his answer.
+3. Ask Mark, then the deploy from main (Task 2), its lines pasted; after DEPLOY PASS the eight "After the deploy"
+   rows and `todo-sync-dirty-marker` (text in Hicks's hand-back for Task 1: the recount read 27 to 28 ms in
+   WebKit for 500 records) go on the List.
+4. After Mark answers `check-sync-mac-ipad`: the CPU reading through the read-only Cloudflare MCP.
+5. A continuation executor for Task 3 (the record of the deploy, the CPU and the remote read-back) and the
+   SUMMARY; then the phase-end gates (code review, which should read d6d5a249 in `sync.js`; verification).
+
 Next steps, in order:
 
 1. Done: 17-18 is built and merged.

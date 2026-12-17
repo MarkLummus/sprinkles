@@ -397,11 +397,13 @@ async function failedUpgradeEngine(engine, launcher, launchOptions, oldDist) {
     const fresh = await context.newPage();
     await fresh.goto(`${base}/notebook`, { waitUntil: 'load', timeout: 30000 });
     await fresh.waitForSelector('.shell', { timeout: 60000 });
+    await checkOpenRunBusy(fresh, tag);
     const upgraded = await readDb(fresh, [...PROFILE_STORES, ...NEW_STORES]);
     console.log(`INFO ${engine} database version on the new page: ${upgraded.version}`);
     check(upgraded.version === 12, tag('with the script removed the next open upgrades: the database is at 12 on the new page'), String(upgraded.version));
     const movedAfter = differing(waiting, upgraded);
     check(movedAfter.length === 0 && NEW_STORES.every((name) => Array.isArray(upgraded.stores[name]) && upgraded.stores[name].length === 0), tag('with every row as it was and kept and syncNotes empty'), movedAfter.join('; '));
+    await checkNoSyncRequest(fresh, engine, tag);
     await context.close();
   } catch (error) {
     fail(tag(`walk threw: ${error.stack ?? error.message}`));

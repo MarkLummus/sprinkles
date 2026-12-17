@@ -506,6 +506,20 @@ describe('what is said aloud (spokenLine, K11, C46)', () => {
     heardFrom.stop();
   });
 
+  it("a save whose send shows Sending (waiting 1, a run, Sending, waiting 0) says '1 change waiting.' and then nothing", async () => {
+    const container = await mountWithContext(contextValue({ sync: engineState() }));
+    const heardFrom = watchRegion(container);
+    await show(contextValue({ sync: engineState({ waiting: 1 }) }));
+    await show(contextValue({ sync: engineState({ waiting: 1, running: true }) }));
+    await show(contextValue({ sync: engineState({ waiting: 1, running: true, sending: true }) }));
+    expect(words(item(container))).toBe('Sending');
+    await show(contextValue({ sync: engineState({ waiting: 0, running: false, lastSentAt: 5 }) }));
+    expect(item(container).textContent).toBe('This device, Up to date');
+    expect(heardFrom.heard()).toEqual(['1 change waiting.']);
+    expect(region(container).textContent).toBe('');
+    heardFrom.stop();
+  });
+
   it("a waiting line through an offline run's end and then a sent run says 'Up to date.'", async () => {
     const container = await mountWithContext(contextValue({ sync: engineState({ waiting: 1 }) }));
     const heardFrom = watchRegion(container);
@@ -514,6 +528,24 @@ describe('what is said aloud (spokenLine, K11, C46)', () => {
     await show(contextValue({ sync: engineState({ waiting: 1, running: true, offline: true }) }));
     await show(contextValue({ sync: engineState({ waiting: 0, running: false, offline: false, lastSentAt: 7 }) }));
     expect(heardFrom.heard()).toEqual(['Offline · 1 waiting.', 'Up to date.']);
+    expect(region(container).textContent).toBe('Up to date.');
+    heardFrom.stop();
+  });
+
+  it("Offline with a send in flight, then online: the bar reads Sending, then Up to date, and the region says 'Up to date.' (bug-sync-up-to-date-not-said-after-slow-send)", async () => {
+    onlineSpy = vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
+    const container = await mountWithContext(contextValue({ sync: engineState({ waiting: 3, running: true, sending: true, sendingCount: 3 }) }));
+    expect(item(container).textContent).toBe('This device, Offline · 3 waiting');
+    expect(spansOf(container)).toEqual(['Offline · 3 waiting.']);
+    const heardFrom = watchRegion(container);
+    onlineSpy.mockReturnValue(true);
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+    });
+    expect(item(container).textContent).toBe('This device, Sending');
+    await show(contextValue({ sync: engineState({ waiting: 0, running: false, sending: false, lastSentAt: 5, lastCheckedAt: 5 }) }));
+    expect(item(container).textContent).toBe('This device, Up to date');
+    expect(heardFrom.heard()).toEqual(['Up to date.']);
     expect(region(container).textContent).toBe('Up to date.');
     heardFrom.stop();
   });

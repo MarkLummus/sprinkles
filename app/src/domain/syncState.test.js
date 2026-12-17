@@ -546,6 +546,29 @@ describe('spokenLine, the polite line once per change of words', () => {
     expect(spokenLine(w3, up, { visibleWait: true })).toBe('Up to date.');
   });
 
+  it('says Up to date. after Offline when Sending stood between (bug-sync-up-to-date-not-said-after-slow-send)', () => {
+    expect(spokenLine(offline3, sending, { visibleWait: false })).toBeNull();
+    expect(spokenLine(sending, up, { visibleWait: false, beforeSending: offline3 })).toBe('Up to date.');
+    expect(spokenLine(sending, up, { visibleWait: false, beforeSending: offline0 })).toBe('Up to date.');
+  });
+
+  it('says Up to date. after an attention line when Sending stood between', () => {
+    expect(spokenLine(sending, up, { visibleWait: false, beforeSending: signin })).toBe('Up to date.');
+    expect(spokenLine(sending, up, { visibleWait: false, beforeSending: bar({ behind: true }) })).toBe('Up to date.');
+  });
+
+  it('does not say Up to date. after Sending unless the line before it was Offline, attention or a wait the maker could see', () => {
+    expect(spokenLine(sending, up, { visibleWait: false, beforeSending: w1 })).toBeNull();
+    expect(spokenLine(sending, up, { visibleWait: false, beforeSending: up })).toBeNull();
+    expect(spokenLine(sending, up, { visibleWait: false })).toBeNull();
+    expect(spokenLine(sending, up, { visibleWait: false, beforeSending: null })).toBeNull();
+    expect(spokenLine(sending, up, { visibleWait: true, beforeSending: w3 })).toBe('Up to date.');
+  });
+
+  it('reads beforeSending only when the line before Up to date is Sending', () => {
+    expect(spokenLine(w1, up, { visibleWait: false, beforeSending: offline3 })).toBeNull();
+  });
+
   it('says nothing when the words did not change', () => {
     expect(spokenLine(w3, bar({ waiting: 3 }), { visibleWait: true })).toBeNull();
     expect(spokenLine(up, bar({}), { visibleWait: true })).toBeNull();

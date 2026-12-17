@@ -236,20 +236,25 @@ export function entryWords({ kind, tbl, lock, recipeName, versionLabel, ordinal,
 const spoken = (line) => (line.second ? `${line.first} · ${line.second}.` : `${line.first}.`);
 
 /**
- * spokenLine(previous, next, { visibleWait }) -> the polite line, or null. `previous` and `next` are barLine
- * answers (previous null on the first render). The bar's words and a full stop, once per change of words;
- * never for Sending; 'Up to date.' only after Offline, a line that needs attention or a wait the maker could
- * see (visibleWait, which plan 17-10 computes: a waiting line that stood through the end of a run that did not
- * send it), so an ordinary save that went straight through is not answered 'Up to date.' (five-states.html,
- * 'Not said'). A first render never says Up to date.
+ * spokenLine(previous, next, { visibleWait, beforeSending }) -> the polite line, or null. `previous` and `next`
+ * are barLine answers (previous null on the first render). The bar's words and a full stop, once per change of
+ * words; never for Sending; 'Up to date.' only after Offline, a line that needs attention or a wait the maker
+ * could see (visibleWait, which plan 17-10 computes: a waiting line that stood through the end of a run that did
+ * not send it), so an ordinary save that went straight through is not answered 'Up to date.' (five-states.html,
+ * 'Not said'). A first render never says Up to date. `beforeSending` is the line shown before a Sending line,
+ * kept by the caller: Sending, never said, does not stand between Up to date and the line it follows, so when
+ * `previous` is a Sending line the Up to date rule reads `beforeSending`, and Offline, Sending, Up to date is
+ * answered 'Up to date.' as Offline, Up to date is (five-states.html Notes, 'Said aloud';
+ * bug-sync-up-to-date-not-said-after-slow-send).
  */
-export function spokenLine(previous, next, { visibleWait }) {
+export function spokenLine(previous, next, { visibleWait, beforeSending = null }) {
   if (next.state === 'sending') return null;
   const words = spoken(next);
   if (previous && words === spoken(previous)) return null;
   if (next.state === 'up-to-date') {
     if (!previous) return null;
-    const mattered = previous.state === 'offline' || previous.state === 'attention' || visibleWait;
+    const followed = previous.state === 'sending' && beforeSending ? beforeSending : previous;
+    const mattered = followed.state === 'offline' || followed.state === 'attention' || visibleWait;
     return mattered ? words : null;
   }
   return words;

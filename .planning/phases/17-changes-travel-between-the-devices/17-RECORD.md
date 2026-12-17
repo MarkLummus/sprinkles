@@ -2,7 +2,204 @@
 
 Written by plan 17-16, Task 1, on 2026-12-17 (UTC, read from the clock). Task 3 fills "Deploy", "CPU" and "Remote read-back". Nothing is deployed.
 
+Updated by quick item 261216-tsz on 2026-12-17T03:30:58Z (read from the clock). "## Automated" now starts with the run of `17-check.sh` after quick batch 261216-tst; the earlier run stays below it, unchanged. Nothing is deployed.
+
 ## Automated
+
+### Run after quick batch 261216-tst (2026-12-17T03:30:58Z, commit 75bb92e0)
+
+`TMPDIR=/private/tmp/claude-501/s/970300341598/scratchpad/tsz-gate sh .planning/phases/17-changes-travel-between-the-devices/17-check.sh` ran once to its last line on 2026-12-17T03:30:58Z (read from the clock; it started at 2026-12-17T03:07:08Z), from a clean tree at commit 75bb92e049a615f4f938f6e4984c27cc433b13db (`git rev-parse HEAD` at the start of the run). Main's HEAD then was 75bb92e049a615f4f938f6e4984c27cc433b13db, with the same files, and the five other items of the batch were merged: 261216-tsu, 261216-tsv, 261216-tsw, 261216-tsx and 261216-tsy. Every walk in it ran in Playwright WebKit and desktop Chrome on the Mac. The output is saved in the session scratchpad, not the repo: `/private/tmp/claude-501/s/970300341598/scratchpad/tsz-gate/17-check.out`, and each step's at `/private/tmp/claude-501/s/970300341598/scratchpad/tsz-gate/sprinkles-17-check/check-NAME.txt`. Its last line, with exit code 0:
+
+PHASE17 PASS
+
+**The automated gate stands at PHASE17 PASS on this commit. This is the automated gate only, not acceptance; the deploy (plan 17-16, Task 2) still waits on Mark's answers to the rows before it; nothing is deployed.** The run's NOTE lines:
+
+```text
+NOTE board clearing paragraph inserted (webkit)
+NOTE board clearing paragraph inserted (chrome)
+NOTE words page-pieces: "sprinkles.marklummus.com" -> "sprinkl.es" in 4 places: Phase 14.1 D-10: the /components Steps specimens quote the policy's step 3, whose host moved to sprinkl.es (D-07, Mark 2026-12-03); sketch 018 stays as approved, so its words are substituted before measuring, as D-09 does for sketch 019
+NOTE notTarget actions-and-places "Place · as built": the Place is drawn from the shell as built and not built in v2.1, README decision 10
+NOTE notTarget actions-and-places "Tokens to add in Phase 13 · the only values on the four boards that tokens.css does not carry": a table of tokens, which tokens.css carries; not a control
+NOTE notTarget actions-and-places "Button · Word, and Link · Standalone: one drawing" #0: as built: the App's .text-control on paper today
+NOTE notTarget actions-and-places "Button · Word, and Link · Standalone: one drawing" #1: as built: .text-control in the log today
+NOTE notTarget actions-and-places "Button · Word, and Link · Standalone: one drawing" #2: as built: .notebook-link today
+NOTE notTarget actions-and-places "Button · Word, and Link · Standalone: one drawing" #10: for scale, as built (the board says "As built.")
+NOTE notTarget actions-and-places "Link" #5: Hit area: a board note that draws the Standalone link's hit area dashed (README decision 35); not drawn in the app
+NOTE notTarget actions-and-places "Link" #12: as built: the one ring, 2px off
+NOTE notTarget actions-and-places "Link" #18: Hit area: a board note that draws the Back link's hit area dashed (README decision 35); not drawn in the app
+NOTE notTarget actions-and-places "Bar status item, with its five Status marks" #23: the item placed in the shell bar at 1366: placement is Phase 17 (SYNC-05); the bar does not change in Phase 13
+NOTE notTarget actions-and-places "Bar status item, with its five Status marks" #24: the item placed in the shell bar at 1366: placement is Phase 17 (SYNC-05); the bar does not change in Phase 13
+NOTE notTarget actions-and-places "Bar status item, with its five Status marks" #25: the item placed in the shell bar at 1366: placement is Phase 17 (SYNC-05); the bar does not change in Phase 13
+NOTE notTarget actions-and-places "Bar status item, with its five Status marks" #26: the item placed in the shell bar at 1366: placement is Phase 17 (SYNC-05); the bar does not change in Phase 13
+NOTE notTarget page-pieces "Fold row · App look": the Fold row is designed and not built, roadmap decision 17; the built fold rows do not change, COMP-04
+NOTE notTarget page-pieces "Entry row" #3: Hit areas: a board note that draws the link's and Clear's hit areas dashed (README decisions 32 and 35); not drawn in the app
+NOTE notTarget page-pieces "Reading layout · amendment, approved by Mark 2026-11-30" #0: before the amendment, for comparison only (CONTRACT section 6: the "before" panels are not targets)
+NOTE notTarget page-pieces "Reading layout · amendment, approved by Mark 2026-11-30" #1: a bare Reading layout column with a section heading, two paragraphs and no title (board chrome style padding:0;width:600px). The library Reading layout always carries its title and date line, so decision 38 is held in place on /privacy against sketch 019 R2_Policy by 14-policy-conform.mjs (plan 14-02)
+NOTE notTarget page-pieces "Reading layout · amendment, approved by Mark 2026-11-30" #4: a bare Reading layout column with a section heading, a paragraph, Steps and a paragraph, no title (board chrome style padding:0;width:600px). The library Reading layout always carries its title and date line, so decision 38 is held in place on /privacy against sketch 019 R2_Policy by 14-policy-conform.mjs (plan 14-02)
+NOTE notTarget page-pieces "Reading layout · amendment, approved by Mark 2026-11-30" #5: before the amendment, for comparison only (CONTRACT section 6: the "before" panels are not targets)
+NOTE notTarget page-pieces "Reading layout · amendment, approved by Mark 2026-11-30" #6: before the amendment, for comparison only (CONTRACT section 6: the "before" panels are not targets)
+NOTE notTarget page-pieces "Reading layout · amendment, approved by Mark 2026-11-30" #7: the focused Page title is not a Tab stop, and this engine reaches focus only by Tab. Decision 40's ring clearance is measured by tests/components-ring.test.js on reading-live (plan 14-01 Task 3) and on /privacy by 14-policy-conform.mjs (plan 14-02)
+NOTE notTarget sheet-looks "Step 1 · what stands on Sheet ground, measured": measurements of the build as it is
+NOTE notTarget sheet-looks "Fold row · Sheet look, as built": the Fold row is designed and not built (roadmap decision 17)
+NOTE notTarget sheet-looks "Heading · Sheet look, already drawn": the Sheet's Heading is drawn from the build and not changed in v2.1 (CONTRACT section 1)
+NOTE notTarget sheet-looks "No Sheet look": a note, nothing drawn
+NOTE notTarget sheet-looks "Link · Sheet look" #0: as built: the no recipe found page, not swapped (COMP-04)
+NOTE notTarget sheet-looks "Link · Sheet look" #1: as built: its focus ring today
+NOTE notTarget round-3-amendment "42 · A titled block in a Reading layout · proposed": held by plan 15-08's policy-page conformance against policy-storage-and-advice.html, which draws the rule at the page's own width; /components has no stage at the board's 560
+NOTE notTarget round-3-amendment "43 · Arriving at a section · proposed": a page behaviour, held by plan 15-08's arrival check on /privacy
+NOTE notTarget round-3-amendment "41 · Bar button · proposed" #5: the icon drawn at 40px for reading, not a size the app draws
+NOTE notTarget round-3-amendment "41 · Bar button · proposed" #6: the bar's right end: the built bar is held by plan 15-07's conformance against update-offer.html
+NOTE notTarget round-4-bar-list "Opening it, moving through it, closing it": the board's steps: held by BarList.test.jsx (Enter, Space, Tab, Shift+Tab, Escape, a tap outside, choosing a row)
+NOTE notTarget round-4-bar-list "The Tab path on the iPad": text: the Tab path, held by BarList.test.jsx; the iPad itself is a device check, not a still
+NOTE notTarget round-4-bar-list "What a screen reader hears": text: the roles and states are held by BarList.test.jsx (aria-expanded, aria-controls only while open, list, aria-current)
+NOTE notTarget round-4-bar-list "As BarList.css and BarList.jsx would carry it": text: the proposed rules and markup, ported into BarList.css and BarList.jsx and held by the stills
+NOTE notTarget round-4-bar-list "Measured": text: the board's own measurements; the runner measures the stills against the board directly
+NOTE notTarget round-4-amendment "44 · A Reading layout with no date · proposed" #0: the layout as built, with an empty date line: drawn on the board for comparison only (it leaves 32 under the title), never a target
+NOTE skip page-pieces "Heading" #7: offset on .sc-section, .sc-section .sc-h2, .sc-section .sc-body: the board sets style="margin-top:28px" on this .sc-section; the library Section keeps its rule, margin-top var(--gap-l)
+NOTE skip page-pieces "Heading" #7: offset on .sc-section, .sc-section .sc-h2, .sc-section .sc-body: the board sets style="margin-top:28px" on this .sc-section; the library Section keeps its rule, margin-top var(--gap-l)
+NOTE skip page-pieces "Heading" #7: offset on .sc-section, .sc-section .sc-h2, .sc-section .sc-body: the board sets style="margin-top:28px" on this .sc-section; the library Section keeps its rule, margin-top var(--gap-l)
+NOTE skip page-pieces "State panel" #0: width on .sc-panel, .sc-body, .sc-count, .sc-acts: the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page's own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column
+NOTE skip page-pieces "State panel" #0: width on .sc-panel, .sc-body, .sc-count, .sc-acts: the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page's own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column
+NOTE skip page-pieces "State panel" #0: width on .sc-panel, .sc-body, .sc-count, .sc-acts: the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page's own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column
+NOTE skip page-pieces "State panel" #0: width on .sc-panel, .sc-body, .sc-count, .sc-acts: the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page's own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column
+NOTE skip page-pieces "State panel" #1: width on .sc-panel, .sc-body, .sc-count, .sc-acts: the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page's own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column
+NOTE skip page-pieces "State panel" #1: width on .sc-panel, .sc-body, .sc-count, .sc-acts: the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page's own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column
+NOTE skip page-pieces "State panel" #1: width on .sc-panel, .sc-body, .sc-count, .sc-acts: the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page's own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column
+NOTE skip page-pieces "State panel" #2: width on .sc-panel, .sc-body, .sc-count, .sc-acts: the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page's own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column
+NOTE skip page-pieces "State panel" #2: width on .sc-panel, .sc-body, .sc-count, .sc-acts: the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page's own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column
+NOTE skip page-pieces "State panel" #2: width on .sc-panel, .sc-body, .sc-count, .sc-acts: the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page's own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column
+NOTE skip page-pieces "State panel" #3: width on .sc-panel, .sc-body, .sc-count, .sc-acts: the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page's own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column
+NOTE skip page-pieces "State panel" #3: width on .sc-panel, .sc-body, .sc-count, .sc-acts: the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page's own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column
+NOTE skip page-pieces "State panel" #3: width on .sc-panel, .sc-body, .sc-count, .sc-acts: the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page's own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column
+NOTE skip page-pieces "Reading layout · amendment, approved by Mark 2026-11-30" #8: width on .sc-h1, .sc-date: the board sets style="padding:0;width:520px" on this .sc-read (board chrome), so the title and date line are 520 wide there and as wide as the gallery column here
+NOTE selftest live btn-filled-busy hover: same as rest
+NOTE selftest live btn-outline-busy hover: same as rest
+NOTE selftest live status-current hover: same as rest
+NOTE selftest live barbtn-busy hover: same as rest
+NOTE words page-pieces: "sprinkles.marklummus.com" -> "sprinkl.es" in 4 places: Phase 14.1 D-10: the /components Steps specimens quote the policy's step 3, whose host moved to sprinkl.es (D-07, Mark 2026-12-03); sketch 018 stays as approved, so its words are substituted before measuring, as D-09 does for sketch 019
+NOTE notTarget actions-and-places "Place · as built": the Place is drawn from the shell as built and not built in v2.1, README decision 10
+NOTE notTarget actions-and-places "Tokens to add in Phase 13 · the only values on the four boards that tokens.css does not carry": a table of tokens, which tokens.css carries; not a control
+NOTE notTarget actions-and-places "Button · Word, and Link · Standalone: one drawing" #0: as built: the App's .text-control on paper today
+NOTE notTarget actions-and-places "Button · Word, and Link · Standalone: one drawing" #1: as built: .text-control in the log today
+NOTE notTarget actions-and-places "Button · Word, and Link · Standalone: one drawing" #2: as built: .notebook-link today
+NOTE notTarget actions-and-places "Button · Word, and Link · Standalone: one drawing" #10: for scale, as built (the board says "As built.")
+NOTE notTarget actions-and-places "Link" #5: Hit area: a board note that draws the Standalone link's hit area dashed (README decision 35); not drawn in the app
+NOTE notTarget actions-and-places "Link" #12: as built: the one ring, 2px off
+NOTE notTarget actions-and-places "Link" #18: Hit area: a board note that draws the Back link's hit area dashed (README decision 35); not drawn in the app
+NOTE notTarget actions-and-places "Bar status item, with its five Status marks" #23: the item placed in the shell bar at 1366: placement is Phase 17 (SYNC-05); the bar does not change in Phase 13
+NOTE notTarget actions-and-places "Bar status item, with its five Status marks" #24: the item placed in the shell bar at 1366: placement is Phase 17 (SYNC-05); the bar does not change in Phase 13
+NOTE notTarget actions-and-places "Bar status item, with its five Status marks" #25: the item placed in the shell bar at 1366: placement is Phase 17 (SYNC-05); the bar does not change in Phase 13
+NOTE notTarget actions-and-places "Bar status item, with its five Status marks" #26: the item placed in the shell bar at 1366: placement is Phase 17 (SYNC-05); the bar does not change in Phase 13
+NOTE notTarget page-pieces "Fold row · App look": the Fold row is designed and not built, roadmap decision 17; the built fold rows do not change, COMP-04
+NOTE notTarget page-pieces "Entry row" #3: Hit areas: a board note that draws the link's and Clear's hit areas dashed (README decisions 32 and 35); not drawn in the app
+NOTE notTarget page-pieces "Reading layout · amendment, approved by Mark 2026-11-30" #0: before the amendment, for comparison only (CONTRACT section 6: the "before" panels are not targets)
+NOTE notTarget page-pieces "Reading layout · amendment, approved by Mark 2026-11-30" #1: a bare Reading layout column with a section heading, two paragraphs and no title (board chrome style padding:0;width:600px). The library Reading layout always carries its title and date line, so decision 38 is held in place on /privacy against sketch 019 R2_Policy by 14-policy-conform.mjs (plan 14-02)
+NOTE notTarget page-pieces "Reading layout · amendment, approved by Mark 2026-11-30" #4: a bare Reading layout column with a section heading, a paragraph, Steps and a paragraph, no title (board chrome style padding:0;width:600px). The library Reading layout always carries its title and date line, so decision 38 is held in place on /privacy against sketch 019 R2_Policy by 14-policy-conform.mjs (plan 14-02)
+NOTE notTarget page-pieces "Reading layout · amendment, approved by Mark 2026-11-30" #5: before the amendment, for comparison only (CONTRACT section 6: the "before" panels are not targets)
+NOTE notTarget page-pieces "Reading layout · amendment, approved by Mark 2026-11-30" #6: before the amendment, for comparison only (CONTRACT section 6: the "before" panels are not targets)
+NOTE notTarget page-pieces "Reading layout · amendment, approved by Mark 2026-11-30" #7: the focused Page title is not a Tab stop, and this engine reaches focus only by Tab. Decision 40's ring clearance is measured by tests/components-ring.test.js on reading-live (plan 14-01 Task 3) and on /privacy by 14-policy-conform.mjs (plan 14-02)
+NOTE notTarget sheet-looks "Step 1 · what stands on Sheet ground, measured": measurements of the build as it is
+NOTE notTarget sheet-looks "Fold row · Sheet look, as built": the Fold row is designed and not built (roadmap decision 17)
+NOTE notTarget sheet-looks "Heading · Sheet look, already drawn": the Sheet's Heading is drawn from the build and not changed in v2.1 (CONTRACT section 1)
+NOTE notTarget sheet-looks "No Sheet look": a note, nothing drawn
+NOTE notTarget sheet-looks "Link · Sheet look" #0: as built: the no recipe found page, not swapped (COMP-04)
+NOTE notTarget sheet-looks "Link · Sheet look" #1: as built: its focus ring today
+NOTE notTarget round-3-amendment "42 · A titled block in a Reading layout · proposed": held by plan 15-08's policy-page conformance against policy-storage-and-advice.html, which draws the rule at the page's own width; /components has no stage at the board's 560
+NOTE notTarget round-3-amendment "43 · Arriving at a section · proposed": a page behaviour, held by plan 15-08's arrival check on /privacy
+NOTE notTarget round-3-amendment "41 · Bar button · proposed" #5: the icon drawn at 40px for reading, not a size the app draws
+NOTE notTarget round-3-amendment "41 · Bar button · proposed" #6: the bar's right end: the built bar is held by plan 15-07's conformance against update-offer.html
+NOTE notTarget round-4-bar-list "Opening it, moving through it, closing it": the board's steps: held by BarList.test.jsx (Enter, Space, Tab, Shift+Tab, Escape, a tap outside, choosing a row)
+NOTE notTarget round-4-bar-list "The Tab path on the iPad": text: the Tab path, held by BarList.test.jsx; the iPad itself is a device check, not a still
+NOTE notTarget round-4-bar-list "What a screen reader hears": text: the roles and states are held by BarList.test.jsx (aria-expanded, aria-controls only while open, list, aria-current)
+NOTE notTarget round-4-bar-list "As BarList.css and BarList.jsx would carry it": text: the proposed rules and markup, ported into BarList.css and BarList.jsx and held by the stills
+NOTE notTarget round-4-bar-list "Measured": text: the board's own measurements; the runner measures the stills against the board directly
+NOTE notTarget round-4-amendment "44 · A Reading layout with no date · proposed" #0: the layout as built, with an empty date line: drawn on the board for comparison only (it leaves 32 under the title), never a target
+NOTE skip page-pieces "Heading" #7: offset on .sc-section, .sc-section .sc-h2, .sc-section .sc-body: the board sets style="margin-top:28px" on this .sc-section; the library Section keeps its rule, margin-top var(--gap-l)
+NOTE skip page-pieces "Heading" #7: offset on .sc-section, .sc-section .sc-h2, .sc-section .sc-body: the board sets style="margin-top:28px" on this .sc-section; the library Section keeps its rule, margin-top var(--gap-l)
+NOTE skip page-pieces "Heading" #7: offset on .sc-section, .sc-section .sc-h2, .sc-section .sc-body: the board sets style="margin-top:28px" on this .sc-section; the library Section keeps its rule, margin-top var(--gap-l)
+NOTE skip page-pieces "State panel" #0: width on .sc-panel, .sc-body, .sc-count, .sc-acts: the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page's own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column
+NOTE skip page-pieces "State panel" #0: width on .sc-panel, .sc-body, .sc-count, .sc-acts: the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page's own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column
+NOTE skip page-pieces "State panel" #0: width on .sc-panel, .sc-body, .sc-count, .sc-acts: the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page's own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column
+NOTE skip page-pieces "State panel" #0: width on .sc-panel, .sc-body, .sc-count, .sc-acts: the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page's own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column
+NOTE skip page-pieces "State panel" #1: width on .sc-panel, .sc-body, .sc-count, .sc-acts: the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page's own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column
+NOTE skip page-pieces "State panel" #1: width on .sc-panel, .sc-body, .sc-count, .sc-acts: the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page's own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column
+NOTE skip page-pieces "State panel" #1: width on .sc-panel, .sc-body, .sc-count, .sc-acts: the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page's own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column
+NOTE skip page-pieces "State panel" #2: width on .sc-panel, .sc-body, .sc-count, .sc-acts: the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page's own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column
+NOTE skip page-pieces "State panel" #2: width on .sc-panel, .sc-body, .sc-count, .sc-acts: the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page's own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column
+NOTE skip page-pieces "State panel" #2: width on .sc-panel, .sc-body, .sc-count, .sc-acts: the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page's own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column
+NOTE skip page-pieces "State panel" #3: width on .sc-panel, .sc-body, .sc-count, .sc-acts: the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page's own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column
+NOTE skip page-pieces "State panel" #3: width on .sc-panel, .sc-body, .sc-count, .sc-acts: the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page's own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column
+NOTE skip page-pieces "State panel" #3: width on .sc-panel, .sc-body, .sc-count, .sc-acts: the board sets style="width:600px" on each .sc-panel (board chrome; the panel stands in a page's own place, D-14): the panel and its block children that fill it (body, count, button row) are 40 px wider in the 640 column
+NOTE skip page-pieces "Reading layout · amendment, approved by Mark 2026-11-30" #8: width on .sc-h1, .sc-date: the board sets style="padding:0;width:520px" on this .sc-read (board chrome), so the title and date line are 520 wide there and as wide as the gallery column here
+NOTE selftest live btn-filled-busy hover: same as rest
+NOTE selftest live btn-outline-busy hover: same as rest
+NOTE selftest live status-current hover: same as rest
+NOTE selftest live barbtn-busy hover: same as rest
+NOTE sync-recount printed RECOUNT OVER 25: plan 17-16 writes todo-sync-dirty-marker (K77)
+NOTE device-unverified: the rows in 17-device-checks.md are Mark's; every walk ran in Playwright WebKit and desktop Chrome on the Mac against the local dev entry, never the iPad, never Access, never sprinkl.es; the pens walk of Phase 15 is WebKit only
+```
+
+#### Per-step results (this run)
+
+| Step | Result | Last line |
+| --- | --- | --- |
+| suite-app | PASS | Test Files 205 passed; Tests 6964 passed |
+| suite-worker | PASS | Test Files 8 passed; Tests 210 passed |
+| build, build-central | PASS | both builds exit 0 into the check's own scratch folder |
+| walk, update, pens | PASS | `WALK PASS 104 checks`; `WALK PASS 26 checks`; `WALK PASS 10 checks` (six "keeps typing across Update" lines) |
+| offer, policy | PASS | `CONFORM PASS 124 elements`; `CONFORM PASS 1086 elements` |
+| board-webkit, board-chrome | PASS | `BOARD PASS 122 cells, 22 live` in each engine |
+| rows15 | PASS | `ROWS PASS 30 rows` |
+| copy-selftest, copy | PASS | `CONFORM PASS 876 checks`; `CONFORM PASS 3806 checks` |
+| behind, tools | PASS | `CONFORM PASS 1294 checks`; `CONFORM PASS 4224 checks` (the pins plan 17-15 moved) |
+| fake | PASS | `FAKE PASS 27 checks` |
+| first-copy, old-profile, failed-upgrade, two-tabs, second-identity | PASS | `WALK PASS 52`, `34`, `22`, `8`, `6 checks` (the version pins plan 17-04 moved) |
+| rows-selftest, rows | PASS | `SELFTEST PASS`; `ROWS PASS 13 rows` |
+| inside-script | PASS | `PASS the row holds the script line, check-api-inside is row 6, before 7 device rows` |
+| policy-03 | PASS | `PASS POLICY-03: the register holds D16 settled; ...` |
+| upgrade | PASS | `WALK PASS 30 checks` |
+| upgrade-failed | PASS | `WALK PASS 26 checks` |
+| sync (default) | PASS | `WALK PASS 30 checks` |
+| sync-clash | PASS | `WALK PASS 36 checks` |
+| sync-late | PASS | `WALK PASS 20 checks` |
+| sync-pens | PASS | `WALK PASS 26 checks` |
+| sync-two-tabs | PASS | `WALK PASS 36 checks` |
+| sync-signin | PASS | `WALK PASS 22 checks` |
+| sync-offline | PASS | `WALK PASS 12 checks` |
+| sync-couldnt-check | PASS | `WALK PASS 46 checks` |
+| sync-set-aside | PASS | `WALK PASS 20 checks` |
+| sync-import | PASS | `WALK PASS 22 checks` |
+| sync-print | PASS | `WALK PASS 6 checks` |
+| sync-narrow | PASS | `WALK PASS 80 checks` |
+| sync-recount | PASS | `WALK PASS 8 checks` |
+| conform17 | PASS | `CONFORM PASS 292 checks` |
+| rows17 | PASS | `ROWS PASS 14 rows` |
+| privacy-gate | PASS | `PASS app/src/ui/PrivacyPage.jsx is unchanged since 974f6b69 (D-18)` |
+| parity | PASS | `PASS merge.js and canonical.js are the same file in app/src/domain and app/worker` |
+
+Both vitest projects together: 213 files, 7174 tests (205 + 8 files; 6964 + 210 tests), all passing. The earlier run read 213 files and 7167 tests.
+
+The `sync-recount` step's own lines, verbatim (the dirty-marker follow-up, K77, still stands: WebKit is over the 25 ms line on the Mac):
+
+```text
+INFO recount-ms webkit 27.0 (store change to the bar's count at 539 records: 34.0 ms median of 41.0, 33.0, 34.0; at the seed's 39: 7.0 ms median of 7.0, 7.0, 7.0; the figure is the difference)
+RECOUNT OVER 25: webkit 27.0 ms for 500 records
+INFO recount-ms chrome 45.3 (store change to the bar's count at 539 records: 67.9 ms median of 75.4, 67.9, 66.6; at the seed's 39: 22.6 ms median of 21.6, 23.1, 22.6; the figure is the difference)
+```
+
+Every row comes from the run's own step file, `check-NAME.txt` in `/private/tmp/claude-501/s/970300341598/scratchpad/tsz-gate/sprinkles-17-check/`. The gate run ended PHASE17 PASS, so it reached every step and no continue run was made; no row is marked "(continue run)" and nothing was run a second time.
+
+#### The five steps that failed in the earlier run
+
+All five now pass in this run, in both engines, with no FAIL line in any of the five step files. Nothing was fixed or rerun to get this result.
+
+- `upgrade`: earlier, `WALK FAIL 1 lines` (WebKit only; Chrome passed); this run, `WALK PASS 30 checks`, no FAIL line. Row `bug-sync-upgrade-walk-webkit-syncs-on-open`, Mark answered Fix, targeted by 261216-tsx (`17-upgrade-walk.mjs` holds the device's sync lock while the new build is read; script only). The row is now on Mark's List. Commits: `65d6fdbe` test(261216-tsx): hold the sync lock while the upgrade walk reads the new build; `32626572` test(261216-tsx): the failed-upgrade walk's new page proves no sync request too. The walk's own readings in WebKit: one `/api/` request while the new build was read, `GET /api/state` (the open check), and the open run asked for the lock and was told busy. `upgrade-failed` rose from 22 to 26 checks for the same reason.
+- `sync-pens`: earlier, `WALK FAIL 2 lines` (one per engine); this run, `WALK PASS 26 checks`, no FAIL line. Row `bug-sync-pen-cancel-keeps-held-change-back`, Mark answered Fix (major), targeted by 261216-tsu (`app/src/ui/openPens.js`). Commits: `249ba067` test(261216-tsu): measure the lock list after a let-go lock, and probe Rename and edit Cancel; `440e4d66` fix(261216-tsu): a closed pen's own lock no longer holds the change it let go.
+- `sync-two-tabs`: earlier, `WALK FAIL 6 lines` (three per engine); this run, `WALK PASS 36 checks`, no FAIL line. Two rows. Its Cancel lines (the page shows B's change after Cancel in tab 2, and says "Updated from another device."): row `bug-sync-pen-cancel-keeps-held-change-back`, Mark answered Fix (major), targeted by 261216-tsu (commits as for `sync-pens`). Its Save lines (tab 2's list shows the name saved in tab 1): row `bug-sync-save-missing-from-other-tab`, Mark answered Fix, targeted by 261216-tsv (`app/src/central/sync.js`, `app/src/ui/DeviceState.jsx`). Commits: `248d76d1` test(261216-tsv): a send-only run's ran message carries the three lists, failing; `17021964` fix(261216-tsv): a send-only run tells the other tabs to read their lists again.
+- `sync-offline`: earlier, `WALK FAIL 2 lines` (one per engine); this run, `WALK PASS 12 checks`, no FAIL line. Row `bug-sync-up-to-date-not-said-after-slow-send`, Mark answered Fix, targeted by 261216-tsw (`app/src/domain/syncState.js`, `app/src/ui/Shell.jsx`). Commits: `7f63190f` fix(quick-261216-tsw): say Up to date after Offline when Sending stood between; `fcd00705` test(quick-261216-tsw): pin what is said around Sending.
+- `sync-narrow`: earlier, `WALK FAIL 8 lines` (four per engine); this run, `WALK PASS 80 checks`, no FAIL line. Row `bug-sync-clear-tap-area-past-row-narrow`, Mark answered Not a bug (a tap area may reach past its row), targeted by 261216-tsy. The change is to the walk's `--narrow` row line only (nothing under `app/`): a link's tap area may reach past its row's end, while its words stay inside the row and the page does not scroll sideways. Commit: `8c19124d` test(261216-tsy): the narrow walk lets a link's tap area reach past its row (Mark's answer). On the "Open batch -52" figure, 261216-tsy's SUMMARY says: "the Open batch link's box right edge minus its row's right edge, rounded. Unrounded, it is -51.64 in WebKit and -51.52 in Chrome, at both 393 and 375. ... So the link ends about 52 px inside its row, before the Clear Word. ... It is not an overflow." The row's whole 4 px of overflow is the Clear link's box. This run's `INFO` lines for the row still print it, as readings, not failures.
+
+### Earlier run, before quick batch 261216-tst (2026-12-17T01:03:58Z, commit 6f40734a)
 
 `sh .planning/phases/17-changes-travel-between-the-devices/17-check.sh` ran to its last line on 2026-12-17T01:03:58Z (read from the clock), in a scratch folder of its own, from a clean tree at commit 6f40734a906781d0436560d8c7c3418ef24dae14 (the commit that added the script; `git rev-parse HEAD` at the start of the run). Its last line, with exit code 1:
 
@@ -10,7 +207,7 @@ PHASE17 FAIL upgrade
 
 **The automated gate stands at PHASE17 FAIL. This is not a pass and the deploy is held.** The script stops at its first failing step, which is `upgrade` (`17-upgrade-walk.mjs`, plan 17-04's walk), so it never reaches the four known walk failures below. To see every step's result, each step was also run on its own, in the script's order, with the script's own environment, by a copy of the script that goes on after a failing step instead of stopping (it differs from `17-check.sh` only where the script says `exit 1`). The two runs agree where they overlap: every step before `upgrade` passed in both.
 
-### Per-step results (each step run on its own, same commit)
+#### Per-step results (earlier run: each step run on its own, same commit)
 
 | Step | Result | Last line |
 | --- | --- | --- |
@@ -50,7 +247,7 @@ PHASE17 FAIL upgrade
 
 Both vitest projects together: 213 files, 7167 tests (the baseline's 7166 and the one test plan 17-16 added for the new address), all passing. The deploy scripts' own three files (`deploy.test.mjs`, `deploy-checks.test.mjs`, `deploy-bundle.test.mjs`): 261 tests, all passing.
 
-### The five failing steps
+#### The five failing steps (earlier run)
 
 The four walk modes are the known lines, each a bug row on Mark's List awaiting his answer; nothing was fixed and no walk line was weakened or skipped:
 
@@ -67,9 +264,9 @@ The fifth is new and is not on Mark's List: **`upgrade`, `17-upgrade-walk.mjs` i
 
 ## Open at UAT
 
-The phase is accepted only when the rows are answered and the checks above pass. PHASE17 PASS (when it comes) is the automated gate, not acceptance.
+The phase is accepted only when the rows are answered and the checks above pass. PHASE17 PASS (reached on 75bb92e0, 2026-12-17T03:30:58Z) is the automated gate, not acceptance.
 
-- The five failing steps above: four bug rows awaiting Mark's answers (`bug-sync-pen-cancel-keeps-held-change-back`, `bug-sync-save-missing-from-other-tab`, `bug-sync-up-to-date-not-said-after-slow-send`, `bug-sync-clear-tap-area-past-row-narrow`), and the `upgrade` WebKit line, which needs a change to `17-upgrade-walk.mjs` (for example holding the sync lock while the new build is read, as the other walks do with `holdSyncLock`) or an answer from the orchestrator; no row exists for it yet.
+- No longer open after quick batch 261216-tst (the run at 75bb92e0): `bug-sync-upgrade-walk-webkit-syncs-on-open` (on Mark's List; Mark answered Fix; quick 261216-tsx), step `upgrade`: `WALK PASS 30 checks`; `bug-sync-pen-cancel-keeps-held-change-back` (Mark answered Fix; quick 261216-tsu), steps `sync-pens`: `WALK PASS 26 checks` and `sync-two-tabs` (its Cancel lines): `WALK PASS 36 checks`; `bug-sync-save-missing-from-other-tab` (Mark answered Fix; quick 261216-tsv), step `sync-two-tabs` (its Save lines): `WALK PASS 36 checks`; `bug-sync-up-to-date-not-said-after-slow-send` (Mark answered Fix; quick 261216-tsw), step `sync-offline`: `WALK PASS 12 checks`; `bug-sync-clear-tap-area-past-row-narrow` (Mark answered Not a bug; quick 261216-tsy), step `sync-narrow`: `WALK PASS 80 checks`. The steps pass; closing the rows on Mark's List is the orchestrator's. No step fails and no row is still open for a failing step; the lines are under "The five steps that failed in the earlier run".
 - A4: the iPad's recount at 500 records is not measured; WebKit on the Mac read 27 to 28 ms (RECOUNT OVER 25), so `todo-sync-dirty-marker` (owner claude) is owed.
 - A5: a POST after a run-out sign-in answers as a GET did on the iPad (opaque redirect, read as Sign in again): not observed on the iPad; check-sync-sign-in.
 - A11: the sign-in page brings the maker back to the address it was given (this device page) after Sign in again: not observed on the iPad; check-sync-sign-in.

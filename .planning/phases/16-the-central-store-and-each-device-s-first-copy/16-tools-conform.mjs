@@ -533,14 +533,22 @@ async function conformEngine(engine, launcher, launchOptions, distB) {
       tag('one Escape closes the list alone'),
     );
 
-    // 723: the bar has no tools.
+    // 723: the bar has no tools. Moved on purpose by plan 17-10 (checked by plan 17-15): from Phase 17 the status item stands alone
+    // in the header's tools under 724 (sync-state-under-724.html), with none of Tools, Search, Import, Export or Update.
     await resize(page, 723);
     check(
       await page.evaluate(() => {
         const tools = document.querySelector('.shell__tools');
-        return tools.querySelector('a, button') === null && document.querySelector('.shell__head .sc-barlist') === null && tools.querySelector('input[type="file"]') !== null;
+        const shown = [...tools.children].filter((el) => el.tagName !== 'INPUT');
+        return (
+          shown.length === 1 &&
+          shown[0].matches('a.sc-status') &&
+          document.querySelector('.shell__head .sc-barlist') === null &&
+          tools.querySelector('button, a:not(.sc-status)') === null &&
+          tools.querySelector('input[type="file"]') !== null
+        );
       }),
-      tag('at 723 none of Tools, Search, Import, Export or the status item is in the bar'),
+      tag('at 723 the status item stands alone in the bar: none of Tools, Search, Import or Export'),
     );
 
     await boardPage.close();

@@ -148,7 +148,8 @@ export function fingerprintsOf(indexHtml) {
 export function outsideTargets({ mainHost, subdomain, versionIds, assetPath }) {
   // The worker's script and the manifest must answer the login to a stranger, like every other file (Phase 15).
   // Phase 16 (SIGN-02, Pitfall 11): the data API must answer the login to a stranger too.
-  const paths = ['/', '/notebook/x', '/privacy', '/sw.js', '/manifest.webmanifest', '/api/state', '/api/copy?after=0&limit=1'];
+  // Plan 17-16 added /api/changes?after=0&limit=1, the route that carries changes between devices (K17).
+  const paths = ['/', '/notebook/x', '/privacy', '/sw.js', '/manifest.webmanifest', '/api/state', '/api/copy?after=0&limit=1', '/api/changes?after=0&limit=1'];
   const targets = [...paths, ...(assetPath ? [assetPath] : [])].map((p) => ({
     url: `https://${mainHost}${p}`,
     kind: 'main',

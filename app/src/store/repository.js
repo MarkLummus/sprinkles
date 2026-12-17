@@ -1220,7 +1220,10 @@ export function createRepository() {
 
           const parsedAnswer = r.body === undefined || r.body === null ? { ok: false } : parseBody(r.body);
           const answerBody = parsedAnswer.ok ? parsedAnswer.value : null;
-          // The same answer met twice: the base already holds it, so only the sent mark goes.
+          // The same answer met twice: the base already holds it, so only the sent mark goes. A late answer at the base
+          // rev looks the same, but counts as met twice only when the stored record is no longer the sent body, or
+          // already equals the answer. While the record is still the sent body the answer goes on to the rows below,
+          // or the edit would wait for ever.
           const heldRecord = ctx.records[tbl]?.get(id);
           const stillSent = heldRecord !== undefined && sameRecord(heldRecord, sentBody) && !sameRecord(heldRecord, answerBody);
           if (!stillSent && hasBase(row) && answerBody !== null && row.rev === r.rev && row.seq === r.seq && sameRecord(row.base, answerBody)) {

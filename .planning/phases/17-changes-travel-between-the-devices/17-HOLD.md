@@ -82,8 +82,8 @@ copy is current? Related plan rows: `decide-sync-unreadable-pull-item`, `decide-
 
 ## Resume here (updated 2026-12-16, after Mark's two answers, the narrow second pass and Bishop's recheck)
 
-State: waves 1 to 9 are built (17 of 19 plans; 17-14 merged at e077b867, build passes, 213 test files and 7163
-tests passing; 17-14 added no file under `app/`). With 17-13 a joined device syncs on its own (on open, online, return to the page, a second after a
+State: waves 1 to 10 are built (18 of 19 plans; 17-15 merged at b577a205, build passes, 213 test files and 7163
+tests passing; 17-14 and 17-15 added no file under `app/`). Only 17-16 is left. With 17-13 a joined device syncs on its own (on open, online, return to the page, a second after a
 Save). In 17-13 Hicks changed a built 17-08 rule in `sync.js` in its own commit (d6d5a249: the counts and the
 device row each have their own read sequence, so a run's end no longer drops an in-flight re-read's answer about
 the stored failed state); only Hicks has looked at it, and the phase's code review should. From 17-11 on, main is NOT safe to deploy until 17-16 (the first build with a button that sends). Nothing is deployed.
@@ -138,7 +138,7 @@ Next steps, in order:
 
 1. Done: 17-18 is built and merged.
 2. Done: 17-19, wave 4 (17-08) and wave 5 (17-09) are built and merged. Waves 6 to 8 (17-10, 17-12,
-   17-11, 17-13) and wave 9 (17-14, the walk) are built too. Next: wave 10 (17-15, conformance), wave 11
+   17-11, 17-13), wave 9 (17-14, the walk) and wave 10 (17-15, conformance) are built too. Next: wave 11
    (17-16). 17-16 is not autonomous, and its `17-check.sh` cannot end PHASE17 PASS while a walk mode fails (see
    "The walk's failing lines" below).
 3. The deploy is held: it applies migration 0002 to the central store and moves devices to database version 12.
@@ -155,6 +155,25 @@ fixed before he answers. 17-16 needs every mode to pass, so each row must end in
   (`bug-sync-up-to-date-not-said-after-slow-send`).
 - `--narrow`: Clear's tap area reaches 4 px past its row at 393 and 375
   (`bug-sync-clear-tap-area-past-row-narrow`; may be the wanted 44 px tap area).
+
+Bishop traced the Cancel defect on 2026-12-16 (proven with Node's own lock manager, not in a browser): in
+`app/src/ui/openPens.js`, `devicePenVersionIds()` issues `locks.query()` in the same step as the pen's release;
+the request's promise settles first, so `forget` drops the entry from `myLocks`, the query still lists the lock,
+and the subtraction at lines 96 to 99 finds nothing. The closed pen counts as open and `applyHeld` holds. Fix
+sketch (a quick task, one file): keep the request's settle promise on the entry, await it for every released
+entry before `locks.query()`, drop the `granted`/`gone` subtraction. It needs one measure in WebKit and Chrome
+that a query after the settle no longer lists the lock. The missing test, for `openPens.test.js` with no lock
+stub: register a pen, wait 20 ms, expect the device set to hold it, close it, expect the device set not to hold
+it in the same step. Rename-cancel and Edit-cancel use the same registration (not probed). Also seen: the
+engine's `applyHeld` posts no `ran` message, so another tab is not told of a change a pen close lets in. The
+probes are in the session scratchpad (`probe3/`), not in the repo. The row carries all of this.
+
+17-15's conform (the seven sketch 021 boards, WebKit and Chrome): CONFORM PASS 292 checks, no FAIL, no fix under
+`app/`; the two Phase 16 conform scripts pass with their moved checks. The Clear overhang is in the approved
+board too (692 against 688 at 1366 in all four rows), so the build matches the board and the walk's rule is the
+stricter one; the row says so. One unexplained one-off for Bishop's phase check: in one Chrome run made beside a
+WebKit run, Couldn't check stood for 30 s after the failed route was let go and Check now was pressed; it did
+not recur, and the conform's `recover` step now asks again up to four times, which could hide a slow recovery.
 
 `--recount` read 28.0 ms in WebKit for 500 records (RECOUNT OVER 25), so 17-16 writes the dirty-marker todo (K77).
 The walk's pictures are in the session scratchpad only (`shots/`), not in the repo.

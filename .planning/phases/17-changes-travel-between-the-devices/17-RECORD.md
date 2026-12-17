@@ -139,6 +139,66 @@ NOTE sync-recount printed RECOUNT OVER 25: plan 17-16 writes todo-sync-dirty-mar
 NOTE device-unverified: the rows in 17-device-checks.md are Mark's; every walk ran in Playwright WebKit and desktop Chrome on the Mac against the local dev entry, never the iPad, never Access, never sprinkl.es; the pens walk of Phase 15 is WebKit only
 ```
 
+#### Per-step results (this run)
+
+| Step | Result | Last line |
+| --- | --- | --- |
+| suite-app | PASS | Test Files 205 passed; Tests 6964 passed |
+| suite-worker | PASS | Test Files 8 passed; Tests 210 passed |
+| build, build-central | PASS | both builds exit 0 into the check's own scratch folder |
+| walk, update, pens | PASS | `WALK PASS 104 checks`; `WALK PASS 26 checks`; `WALK PASS 10 checks` (six "keeps typing across Update" lines) |
+| offer, policy | PASS | `CONFORM PASS 124 elements`; `CONFORM PASS 1086 elements` |
+| board-webkit, board-chrome | PASS | `BOARD PASS 122 cells, 22 live` in each engine |
+| rows15 | PASS | `ROWS PASS 30 rows` |
+| copy-selftest, copy | PASS | `CONFORM PASS 876 checks`; `CONFORM PASS 3806 checks` |
+| behind, tools | PASS | `CONFORM PASS 1294 checks`; `CONFORM PASS 4224 checks` (the pins plan 17-15 moved) |
+| fake | PASS | `FAKE PASS 27 checks` |
+| first-copy, old-profile, failed-upgrade, two-tabs, second-identity | PASS | `WALK PASS 52`, `34`, `22`, `8`, `6 checks` (the version pins plan 17-04 moved) |
+| rows-selftest, rows | PASS | `SELFTEST PASS`; `ROWS PASS 13 rows` |
+| inside-script | PASS | `PASS the row holds the script line, check-api-inside is row 6, before 7 device rows` |
+| policy-03 | PASS | `PASS POLICY-03: the register holds D16 settled; ...` |
+| upgrade | PASS | `WALK PASS 30 checks` |
+| upgrade-failed | PASS | `WALK PASS 26 checks` |
+| sync (default) | PASS | `WALK PASS 30 checks` |
+| sync-clash | PASS | `WALK PASS 36 checks` |
+| sync-late | PASS | `WALK PASS 20 checks` |
+| sync-pens | PASS | `WALK PASS 26 checks` |
+| sync-two-tabs | PASS | `WALK PASS 36 checks` |
+| sync-signin | PASS | `WALK PASS 22 checks` |
+| sync-offline | PASS | `WALK PASS 12 checks` |
+| sync-couldnt-check | PASS | `WALK PASS 46 checks` |
+| sync-set-aside | PASS | `WALK PASS 20 checks` |
+| sync-import | PASS | `WALK PASS 22 checks` |
+| sync-print | PASS | `WALK PASS 6 checks` |
+| sync-narrow | PASS | `WALK PASS 80 checks` |
+| sync-recount | PASS | `WALK PASS 8 checks` |
+| conform17 | PASS | `CONFORM PASS 292 checks` |
+| rows17 | PASS | `ROWS PASS 14 rows` |
+| privacy-gate | PASS | `PASS app/src/ui/PrivacyPage.jsx is unchanged since 974f6b69 (D-18)` |
+| parity | PASS | `PASS merge.js and canonical.js are the same file in app/src/domain and app/worker` |
+
+Both vitest projects together: 213 files, 7174 tests (205 + 8 files; 6964 + 210 tests), all passing. The earlier run read 213 files and 7167 tests.
+
+The `sync-recount` step's own lines, verbatim (the dirty-marker follow-up, K77, still stands: WebKit is over the 25 ms line on the Mac):
+
+```text
+INFO recount-ms webkit 27.0 (store change to the bar's count at 539 records: 34.0 ms median of 41.0, 33.0, 34.0; at the seed's 39: 7.0 ms median of 7.0, 7.0, 7.0; the figure is the difference)
+RECOUNT OVER 25: webkit 27.0 ms for 500 records
+INFO recount-ms chrome 45.3 (store change to the bar's count at 539 records: 67.9 ms median of 75.4, 67.9, 66.6; at the seed's 39: 22.6 ms median of 21.6, 23.1, 22.6; the figure is the difference)
+```
+
+Every row comes from the run's own step file, `check-NAME.txt` in `/private/tmp/claude-501/s/970300341598/scratchpad/tsz-gate/sprinkles-17-check/`. The gate run ended PHASE17 PASS, so it reached every step and no continue run was made; no row is marked "(continue run)" and nothing was run a second time.
+
+#### The five steps that failed in the earlier run
+
+All five now pass in this run, in both engines, with no FAIL line in any of the five step files. Nothing was fixed or rerun to get this result.
+
+- `upgrade`: earlier, `WALK FAIL 1 lines` (WebKit only; Chrome passed); this run, `WALK PASS 30 checks`, no FAIL line. Row `bug-sync-upgrade-walk-webkit-syncs-on-open`, Mark answered Fix, targeted by 261216-tsx (`17-upgrade-walk.mjs` holds the device's sync lock while the new build is read; script only). The row is now on Mark's List. Commits: `65d6fdbe` test(261216-tsx): hold the sync lock while the upgrade walk reads the new build; `32626572` test(261216-tsx): the failed-upgrade walk's new page proves no sync request too. The walk's own readings in WebKit: one `/api/` request while the new build was read, `GET /api/state` (the open check), and the open run asked for the lock and was told busy. `upgrade-failed` rose from 22 to 26 checks for the same reason.
+- `sync-pens`: earlier, `WALK FAIL 2 lines` (one per engine); this run, `WALK PASS 26 checks`, no FAIL line. Row `bug-sync-pen-cancel-keeps-held-change-back`, Mark answered Fix (major), targeted by 261216-tsu (`app/src/ui/openPens.js`). Commits: `249ba067` test(261216-tsu): measure the lock list after a let-go lock, and probe Rename and edit Cancel; `440e4d66` fix(261216-tsu): a closed pen's own lock no longer holds the change it let go.
+- `sync-two-tabs`: earlier, `WALK FAIL 6 lines` (three per engine); this run, `WALK PASS 36 checks`, no FAIL line. Two rows. Its Cancel lines (the page shows B's change after Cancel in tab 2, and says "Updated from another device."): row `bug-sync-pen-cancel-keeps-held-change-back`, Mark answered Fix (major), targeted by 261216-tsu (commits as for `sync-pens`). Its Save lines (tab 2's list shows the name saved in tab 1): row `bug-sync-save-missing-from-other-tab`, Mark answered Fix, targeted by 261216-tsv (`app/src/central/sync.js`, `app/src/ui/DeviceState.jsx`). Commits: `248d76d1` test(261216-tsv): a send-only run's ran message carries the three lists, failing; `17021964` fix(261216-tsv): a send-only run tells the other tabs to read their lists again.
+- `sync-offline`: earlier, `WALK FAIL 2 lines` (one per engine); this run, `WALK PASS 12 checks`, no FAIL line. Row `bug-sync-up-to-date-not-said-after-slow-send`, Mark answered Fix, targeted by 261216-tsw (`app/src/domain/syncState.js`, `app/src/ui/Shell.jsx`). Commits: `7f63190f` fix(quick-261216-tsw): say Up to date after Offline when Sending stood between; `fcd00705` test(quick-261216-tsw): pin what is said around Sending.
+- `sync-narrow`: earlier, `WALK FAIL 8 lines` (four per engine); this run, `WALK PASS 80 checks`, no FAIL line. Row `bug-sync-clear-tap-area-past-row-narrow`, Mark answered Not a bug (a tap area may reach past its row), targeted by 261216-tsy. The change is to the walk's `--narrow` row line only (nothing under `app/`): a link's tap area may reach past its row's end, while its words stay inside the row and the page does not scroll sideways. Commit: `8c19124d` test(261216-tsy): the narrow walk lets a link's tap area reach past its row (Mark's answer). On the "Open batch -52" figure, 261216-tsy's SUMMARY says: "the Open batch link's box right edge minus its row's right edge, rounded. Unrounded, it is -51.64 in WebKit and -51.52 in Chrome, at both 393 and 375. ... So the link ends about 52 px inside its row, before the Clear Word. ... It is not an overflow." The row's whole 4 px of overflow is the Clear link's box. This run's `INFO` lines for the row still print it, as readings, not failures.
+
 ### Earlier run, before quick batch 261216-tst (2026-12-17T01:03:58Z, commit 6f40734a)
 
 `sh .planning/phases/17-changes-travel-between-the-devices/17-check.sh` ran to its last line on 2026-12-17T01:03:58Z (read from the clock), in a scratch folder of its own, from a clean tree at commit 6f40734a906781d0436560d8c7c3418ef24dae14 (the commit that added the script; `git rev-parse HEAD` at the start of the run). Its last line, with exit code 1:

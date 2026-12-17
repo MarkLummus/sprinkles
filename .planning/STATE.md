@@ -338,6 +338,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 261216-tsw | Fix bug-sync-up-to-date-not-said-after-slow-send: say Up to date after Offline when Sending stood between | 2026-12-16 | 7f63190f | .planning/quick/261216-tsw-fix-bug-sync-up-to-date-not-said-after-slow-send-mark-answer |
 | 261216-tsx | Fix bug-sync-upgrade-walk-webkit-syncs-on-open: the upgrade walk holds the sync lock while it reads the new build | 2026-12-16 | 65d6fdbe | .planning/quick/261216-tsx-fix-bug-sync-upgrade-walk-webkit-syncs-on-open-mark-answered |
 | 261216-tsy | Close bug-sync-clear-tap-area-past-row-narrow as not a bug: the narrow walk lets a link's tap area reach past its row | 2026-12-16 | 8c19124d | .planning/quick/261216-tsy-close-bug-sync-clear-tap-area-past-row-narrow-as-mark-answer |
+| 261216-tsz | Run 17-check.sh on main after the five fixes (PHASE17 PASS at 75bb92e0) and update 17-RECORD.md | 2026-12-16 | 9bd7575f | .planning/quick/261216-tsz-after-the-other-five-items-of-this-batch-are-merged-run-plan |
 
 ### Roadmap Evolution
 

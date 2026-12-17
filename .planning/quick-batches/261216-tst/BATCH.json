@@ -1,0 +1,157 @@
+{
+  "schema_version": 2,
+  "batch_id": "261216-tst",
+  "created_at": "2026-12-17T02:27:22.685Z",
+  "options": {},
+  "base_revision": "636971bd88169aeda02f4993f7c3ace88a33a949",
+  "head_revision": "4df2a95f6a06495f4c0f14ef6f46f3dfe8a84902",
+  "items": [
+    {
+      "quick_id": "261216-tsu",
+      "client_id": null,
+      "description": "Fix bug-sync-pen-cancel-keeps-held-change-back (Mark answered Fix, major; one of the five failing steps of .planning/phases/17-changes-travel-between-the-devices/17-check.sh, see 17-RECORD.md \"The five failing steps\"; weaken or skip no walk line). After Cancel on a pen, the other device's held change stays held until the next sync run. Cause traced by Bishop: when a pen closes, app/src/ui/openPens.js (devicePenVersionIds, holdLock) asks the lock manager for the open pens at once; the pen's own lock was let go in the same instant and is still listed, and the code that should discount it has already forgotten it. Fix: before asking for the list, wait for this tab's let-go locks to finish (about ten lines, one file). First measure in Playwright WebKit and Chrome that a lock is off navigator.locks.query() once its request has finished; if a browser still lists it, stop and report instead of guessing. Add a test with a real lock manager that fails before and passes after (the suite's browser stand-in has none). Cancel on Rename and on the edit page use the same code: probe them. Acceptance: the two-device walk's --pens and --two-tabs Cancel lines pass in both engines.",
+      "status": "complete",
+      "depends_on": [],
+      "planned_files": [
+        "app/src/ui/openPens.js",
+        "app/src/ui/openPens.test.js",
+        ".planning/quick/261216-tsu-fix-bug-sync-pen-cancel-keeps-held-change-back-mark-answered/261216-tsu-lock-settle-probe.mjs",
+        ".planning/quick/261216-tsu-fix-bug-sync-pen-cancel-keeps-held-change-back-mark-answered/261216-tsu-cancel-probe.mjs",
+        ".planning/quick/261216-tsu-fix-bug-sync-pen-cancel-keeps-held-change-back-mark-answered/261216-tsu-SUMMARY.md"
+      ],
+      "directory": null,
+      "worktree": null,
+      "dispatched_worktree": null,
+      "dispatched_branch": null,
+      "dispatched_base": null,
+      "wave": 0,
+      "commit": "440e4d66",
+      "failure_reason": null,
+      "planned": true,
+      "merged": false,
+      "merge_in_flight": null,
+      "verifier_status": null
+    },
+    {
+      "quick_id": "261216-tsv",
+      "client_id": null,
+      "description": "Fix bug-sync-save-missing-from-other-tab (Mark answered Fix; one of the five failing steps of 17-check.sh, see 17-RECORD.md; weaken or skip no walk line). On one device with two tabs, a Save in tab 1 does not show in tab 2's lists until tab 2 reloads or pulls. Cause as read by Hicks, not yet traced by a second reader, so confirm it first: the message a tab posts after a run that only sent carries no lists, and the stored-record-changed signal is heard only in the tab that wrote. Files: app/src/central/sync.js (the ran message), app/src/ui/DeviceState.jsx. Acceptance: the walk's --two-tabs lines for \"the Save shows in tab 2's bar and lists with no request from tab 2\" pass in both engines. Scope: this row only; bug-p17-second-tab-keeps-old-offline-or-signin and bug-sync-save-waits-when-other-tab-run-ends-quiet are parked by Mark and stay unfixed.",
+      "status": "complete",
+      "depends_on": [],
+      "planned_files": [
+        "app/src/central/sync.js",
+        "app/src/central/sync.test.js"
+      ],
+      "directory": null,
+      "worktree": null,
+      "dispatched_worktree": null,
+      "dispatched_branch": null,
+      "dispatched_base": null,
+      "wave": 0,
+      "commit": "17021964",
+      "failure_reason": null,
+      "planned": true,
+      "merged": false,
+      "merge_in_flight": null,
+      "verifier_status": null
+    },
+    {
+      "quick_id": "261216-tsw",
+      "client_id": null,
+      "description": "Fix bug-sync-up-to-date-not-said-after-slow-send (Mark answered Fix; one of the five failing steps of 17-check.sh, see 17-RECORD.md; weaken or skip no walk line). After Offline with three changes waiting, going online shows Sending then Up to date on the bar, but the spoken region never says \"Up to date.\" (a single change that sends in under half a second does say it). Cause as read by Hicks, confirm it first: the rule that picks the spoken line counts a wait as seen only when it stood through the end of a run, so a send that shows Sending drops the Up to date that follows. Files: app/src/domain/syncState.js (spokenLine), app/src/ui/Shell.jsx. Expected per sketch 021 board five-states.html Notes: Up to date is said after Offline. Acceptance: the walk's --offline line passes in both engines.",
+      "status": "complete",
+      "depends_on": [],
+      "planned_files": [
+        "app/src/domain/syncState.js",
+        "app/src/domain/syncState.test.js",
+        "app/src/ui/Shell.jsx",
+        "app/src/ui/Shell.sync.test.jsx"
+      ],
+      "directory": null,
+      "worktree": null,
+      "dispatched_worktree": null,
+      "dispatched_branch": null,
+      "dispatched_base": null,
+      "wave": 0,
+      "commit": "7f63190f",
+      "failure_reason": null,
+      "planned": true,
+      "merged": false,
+      "merge_in_flight": null,
+      "verifier_status": null
+    },
+    {
+      "quick_id": "261216-tsx",
+      "client_id": null,
+      "description": "Fix bug-sync-upgrade-walk-webkit-syncs-on-open (Mark answered Fix; script only, no file under app/; the first failing step of 17-check.sh). .planning/phases/17-changes-travel-between-the-devices/17-upgrade-walk.mjs blocks /api/ requests by context routing, which WebKit does not apply to a page a service worker controls, so the new build syncs on open and the walk's snapshot comparison fails (syncMeta 39 then 40 rows; the syncState device row moved). Fix: hold the device's sync lock while the new build is read, the way the newer walks do with holdSyncLock, so the open run ends at once without a request. Weaken no comparison. Acceptance: the upgrade step passes in WebKit and Chrome, three runs each.",
+      "status": "complete",
+      "depends_on": [],
+      "planned_files": [
+        ".planning/phases/17-changes-travel-between-the-devices/17-upgrade-walk.mjs"
+      ],
+      "directory": null,
+      "worktree": null,
+      "dispatched_worktree": null,
+      "dispatched_branch": null,
+      "dispatched_base": null,
+      "wave": 0,
+      "commit": "65d6fdbe",
+      "failure_reason": null,
+      "planned": true,
+      "merged": false,
+      "merge_in_flight": null,
+      "verifier_status": null
+    },
+    {
+      "quick_id": "261216-tsy",
+      "client_id": null,
+      "description": "Close bug-sync-clear-tap-area-past-row-narrow as Mark answered it (Not a bug: a tap area may reach past its row; change the walk's line). The Clear link's tap area ends 4 px past its row at 393 and 375 on This device; the approved board this-device-page.html draws the same overhang at 1366 (measured in plan 17-15). No change under app/. Change the two-device walk's --narrow line so a link's tap area may reach past its row's end while the rule still fails real overflow: the link's text stays inside the row and the page does not scroll sideways. 17-RECORD.md notes the same failing lines list \"Open batch -52\" beside \"Clear 4\" for one row: read that figure and say what it is before changing the line, and do not let the new rule hide it if it is a real overflow (if it is, stop and report). Update plan 17-11's rule wording to match. Acceptance: --narrow passes in both engines with the new line, and a deliberately overflowing row still fails it.",
+      "status": "complete",
+      "depends_on": [],
+      "planned_files": [
+        ".planning/phases/17-changes-travel-between-the-devices/17-sync-walk.mjs",
+        ".planning/phases/17-changes-travel-between-the-devices/17-11-PLAN.md"
+      ],
+      "directory": null,
+      "worktree": null,
+      "dispatched_worktree": null,
+      "dispatched_branch": null,
+      "dispatched_base": null,
+      "wave": 0,
+      "commit": "8c19124d",
+      "failure_reason": null,
+      "planned": true,
+      "merged": false,
+      "merge_in_flight": null,
+      "verifier_status": null
+    },
+    {
+      "quick_id": "261216-tsz",
+      "client_id": null,
+      "description": "After the other five items of this batch are merged: run .planning/phases/17-changes-travel-between-the-devices/17-check.sh on main's HEAD in WebKit and Chrome, saving its output, and update 17-RECORD.md's run table, \"The five failing steps\" and \"Open at UAT\" with the real result (PHASE17 PASS or the failing lines, verbatim). Depends on every other item in this batch. Fix nothing in this item: if a step fails, record it and report. No deploy.",
+      "status": "complete",
+      "depends_on": [
+        "261216-tsu",
+        "261216-tsv",
+        "261216-tsw",
+        "261216-tsx",
+        "261216-tsy"
+      ],
+      "planned_files": [
+        ".planning/phases/17-changes-travel-between-the-devices/17-RECORD.md"
+      ],
+      "directory": null,
+      "worktree": null,
+      "dispatched_worktree": null,
+      "dispatched_branch": null,
+      "dispatched_base": null,
+      "wave": 1,
+      "commit": "9bd7575f",
+      "failure_reason": null,
+      "planned": true,
+      "merged": false,
+      "merge_in_flight": null,
+      "verifier_status": null
+    }
+  ]
+}

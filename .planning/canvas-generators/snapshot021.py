@@ -37,6 +37,8 @@ SERVED = {'R4_Place': '021-sync-in-the-bar/place-in-the-bar.html', 'R4_States': 
           # 2026-12-18, p16g.py's two boards, drawn for Mark's answer of that day (decide-sync-change-held-behind-kept-draft, "narrow-and-say"; sketch 021 decision 18) and
           # snapshotted as served at canvas version 1797637599-0324 so the build's plan can cite them. NOT APPROVED when snapshotted: R4_Held waits on his look
           # (look-held-change-board) and R4_HeldPicks on his three picks (decide-held-change-own-state-or-look-at, decide-held-change-words, decide-held-change-place-in-order).
+          # Later that day R4_Held was redrawn with the third kind of row, a recipe held behind an Edit of its first version, and what an open Rename form does (the app-side
+          # reading for quick task 261218-ppi), and snapshotted again as served at 1797638019-2b22. R4_HeldPicks did not change.
           'R4_Held': '021-sync-in-the-bar/change-held-behind-draft.html', 'R4_HeldPicks': '021-sync-in-the-bar/change-held-behind-draft-picks.html'}
 if __name__ == '__main__':
     SRC, DEST = sys.argv[1], sys.argv[2]

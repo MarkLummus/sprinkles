@@ -1,8 +1,8 @@
 {
- "at": "2026-12-18T23:46:02.685Z",
+ "at": "2026-12-18T23:53:17.442Z",
  "webkit": {
   "heights": {
-   "R4_Held": 7619,
+   "R4_Held": 7870,
    "R4_HeldPicks": 4245
   },
   "errors": [],
@@ -130,7 +130,7 @@
   },
   "hp2": {
    "width": 1366,
-   "height": 880,
+   "height": 1022,
    "barH": 57,
    "toolsX": "950.5, 1081.4, 1209.8",
    "status": {
@@ -166,17 +166,17 @@
    "entryLinkWords": "Go to draft",
    "entryButtons": 0,
    "listW": 640,
-   "entries": 5,
+   "entries": 7,
    "stops": ", Sprinkles, This device, 3 things to look at, Search, Import, Export, Send now, Open batch, Clear, Open version, Clear, Open batch, Clear, Go to draft",
    "overflow": "none"
   },
-  "hk3": {
+  "hk4": {
    "width": 640,
    "height": 98.7,
    "state": "640 by 98.7",
    "lines": 1,
    "lineWords": "Nothing is lost. Each shows once you save or cancel its draft.",
-   "lead": "3 changes not shown",
+   "lead": "4 changes not shown",
    "button": "107.9 by 44",
    "buttonWords": "Send now",
    "buttonFill": "rgb(255, 255, 255)",
@@ -671,7 +671,7 @@
  },
  "chromium": {
   "heights": {
-   "R4_Held": 7544,
+   "R4_Held": 7813,
    "R4_HeldPicks": 4250
   },
   "errors": [],
@@ -799,7 +799,7 @@
   },
   "hp2": {
    "width": 1366,
-   "height": 880,
+   "height": 1022,
    "barH": 57,
    "toolsX": "954, 1083.8, 1210.8",
    "status": {
@@ -835,17 +835,17 @@
    "entryLinkWords": "Go to draft",
    "entryButtons": 0,
    "listW": 640,
-   "entries": 5,
+   "entries": 7,
    "stops": ", Sprinkles, This device, 3 things to look at, Search, Import, Export, Send now, Open batch, Clear, Open version, Clear, Open batch, Clear, Go to draft",
    "overflow": "none"
   },
-  "hk3": {
+  "hk4": {
    "width": 640,
    "height": 98.7,
    "state": "640 by 98.7",
    "lines": 1,
    "lineWords": "Nothing is lost. Each shows once you save or cancel its draft.",
-   "lead": "3 changes not shown",
+   "lead": "4 changes not shown",
    "button": "108.1 by 44",
    "buttonWords": "Send now",
    "buttonFill": "rgb(255, 255, 255)",

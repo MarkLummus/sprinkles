@@ -18,7 +18,7 @@ import { ComponentsPage } from './ui/ComponentsPage.jsx';
 import { PrivacyPage } from './ui/PrivacyPage.jsx';
 import { ThisDevicePage } from './ui/ThisDevicePage.jsx';
 import { NotFoundPage } from './ui/NotFoundPage.jsx';
-import { registerOpenPen } from './ui/openPens.js';
+import { penKey, registerOpenPen } from './ui/openPens.js';
 import { flushAllKeptDrafts } from './ui/useKeptDraft.js';
 import { useSyncNotice } from './ui/useSyncNotice.js';
 
@@ -85,17 +85,25 @@ export function RecipePageForRoute() {
     return guardImport(announcePageStatus);
   }, [penOpen, guardImport, announcePageStatus]);
 
-  // An open pen or Rename holds this version, its recipe and its batches against a pulled change (SYNC-06, K64). The
-  // registration is let go only after the close has finished writing (a Cancel's draft delete included), so the
-  // held change never meets the deleted draft still there (Q5).
+  // An open pen holds the version it edits and Rename holds the recipe, each by its `tbl:id` key, so a pulled change to
+  // that very record waits (SYNC-06, K64); a new batch or another record lands at once. The registration is let go only
+  // after the close has finished writing (a Cancel's draft delete included), so the held change never meets the
+  // deleted draft still there (Q5).
   const holding = penOpen || renaming;
   useEffect(() => {
-    if (!holding) return undefined;
-    const unregister = registerOpenPen(versionId);
+    if (!penOpen) return undefined;
+    const unregister = registerOpenPen(penKey('versions', versionId));
     return () => {
       flushAllKeptDrafts().then(unregister, unregister);
     };
-  }, [holding, versionId]);
+  }, [penOpen, versionId]);
+  useEffect(() => {
+    if (!renaming) return undefined;
+    const unregister = registerOpenPen(penKey('recipes', recipeId));
+    return () => {
+      flushAllKeptDrafts().then(unregister, unregister);
+    };
+  }, [renaming, recipeId]);
 
   // A change pulled from another device is told on the page it concerns, and the page is read again with the
   // revision this raises, only with no pen and no Rename open (SYNC-06, CLASH-02).

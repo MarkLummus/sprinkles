@@ -115,7 +115,8 @@
     },
     "default_reviewers": [
       "opencode-astra",
-      "opencode-deepseek"
+      "opencode-deepseek",
+      "opencode-neon"
     ],
     "parallel_lanes": true,
     "reviewer_instances": {

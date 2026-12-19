@@ -4,12 +4,13 @@ How plan reviews are run on Sprinkles, which models review, and the evidence beh
 Mark's rule (2026-12-13): "The goal is a thorough and complete review, not multiple parrots." A lane
 earns its place by what it finds that the other lanes miss, not by how many findings it confirms.
 
-## Current lanes (chosen by Mark, 2026-12-15)
+## Current lanes (chosen by Mark, 2026-12-15; Neon added 2026-12-19)
 
 | Lane | Model | How it runs |
 |---|---|---|
 | `opencode-astra` | `openrouter/openai/gpt-6.3-astra` | `/gsd-review`, from `review.default_reviewers` in `.planning/config.json` |
 | `opencode-deepseek` | `openrouter/deepseek/deepseek-v4.1-flash-1214` | the same |
+| `opencode-neon` | `openrouter/google/gemini-4-neon` | the same |
 | `claude-fable` | Claude Fable, latest (`claude --model fable`) | `.planning/review-lanes/fable-lane.sh`, run by the orchestrator beside the other two |
 
 Mark chose these three on 2026-12-15, after all eight lanes were run on Phase 17 and DeepSeek was replayed on
@@ -19,13 +20,17 @@ was chosen on 2026-12-13 and added nothing unique on Phase 17. Known gap: on Pha
 of the 10 HIGH findings; the one they missed (K52, the under-724 board mismatch) was found by Carbon, Neon
 and Ergo.
 
+Mark added Neon on 2026-12-19 (`decide-review-default-lanes`, "Add Neon only"), from the ten-lane results
+below: with Neon the defaults cover 28 of 28 HIGH and 97 of 119 MEDIUM, for about 10 more minutes a run.
+Kimi K3.1 Pro was the other lane offered and was not added.
+
 Mark asked for the latest Astra and the latest Fable. The Fable script follows the `fable` alias. The Astra
 and DeepSeek lanes are pinned ids, because the `~openai/...-latest` alias failed silently in October 2026:
 before a big review, list OpenRouter's newest models and move a pin if there is a newer one. A new pin may
 need `opencode models --refresh` before OpenCode lists it.
 
 The other instances stay defined in `review.reviewer_instances` and are not defaults: `opencode-qwen`,
-`opencode-carbon` (add it when a complete sweep is worth half an hour), `opencode-neon`, `opencode-ergo`,
+`opencode-carbon` (add it when a complete sweep is worth half an hour), `opencode-ergo`,
 `opencode-glm`.
 
 ## Running a review

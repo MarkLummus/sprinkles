@@ -6,6 +6,8 @@ Updated by quick item 261216-tsz on 2026-12-17T03:30:58Z (read from the clock). 
 
 Updated by the orchestrator on 2026-12-19T13:54:00Z (read from the clock). "## Automated" now starts with the run of `17-check.sh` on main at ea17f678, after quick tasks 261218-ppi and 261218-t4l; the runs below it stay unchanged. Nothing is deployed.
 
+Updated by plan 17-16, Task 3, on 2026-12-19T14:46:00Z (read from the clock). "## Deploy", "## CPU" and "## Remote read-back" are filled, and "## Open at UAT" ends with the rows written after the deploy. The deploy passed; the lines above this one that say "nothing is deployed" were true when they were written.
+
 ## Automated
 
 ### Run on main after quick tasks 261218-ppi and 261218-t4l (2026-12-19T13:52:42Z, commit ea17f678)
@@ -317,14 +319,92 @@ The phase is accepted only when the rows are answered and the checks above pass.
 - The rows under "Before the deploy" in `17-device-checks.md`, by id, to be answered before the deploy: `look-sync-entry-words`, `look-sync-narrow-entry-list` (not on the list yet: it needs the walk's `--serve-lan` entry up for the iPad), `look-sync-page-without-signin`, `decide-sync-refused-end-state`, `decide-sync-sending-a-check`, `decide-sync-unreadable-pull-item`. Mark answered on 2026-12-18: `decide-sync-refused-end-state`, `decide-sync-sending-a-check` and `decide-sync-unreadable-pull-item` all `as-built` (no app change), and `decide-sync-change-held-behind-kept-draft` `narrow-and-say` (quick 261218-ppi narrows the guard; the words for the bar and This device wait for Sid's board). The rows under "After the deploy" (`check-sync-mac-ipad` and the seven after it) are written once the deploy has passed.
 - Added 2026-12-19: `look-sync-narrow-entry-list` is on Mark's List as a look at two pictures (Playwright WebKit at 393 and 375, main at ea17f678), not on the iPad over the LAN entry: Mark's answer of 2026-12-19, "pictures now, iPad later". The iPad look at the narrow To look at list comes after the deploy, once check-sync-clash-two-devices has made a real entry. Mark also said the deploy does not wait for `bug-sync-held-line-stays-after-draft-dropped` (answered Fix, parked).
 
+### After the deploy (2026-12-19)
+
+The deploy passed (see "## Deploy"). Mark approved the narrow list from the WebKit pictures on 2026-12-19 and said "deploy now"; `look-sync-narrow-entry-list` is answered and closed. The rows now on Mark's List, by id, all open, all Mark's own device runs and none done by anyone yet:
+
+- `check-sync-mac-ipad`: the first two-device run, Mac and iPad. The Cloudflare CPU reading waits on this row.
+- `check-sync-clash-two-devices`
+- `check-sync-pen-open-ipad`
+- `check-sync-two-tabs-ipad`
+- `check-sync-sign-in-again`
+- `check-sync-offline-ipad`
+- `check-sync-under-724-ipad`
+- `check-sync-print`
+- `check-sync-held-change-says-so`
+- `look-sync-narrow-entry-list-ipad`: the look at the narrow To look at list on the iPad, which Mark moved to after the deploy. It needs a real entry first, so it comes after `check-sync-clash-two-devices`.
+- `todo-sync-dirty-marker` (owner claude): the dirty-marker follow-up (K77), owed because `sync-recount` still prints `RECOUNT OVER 25` in WebKit on the Mac (30.0 ms for 500 records at ea17f678).
+
+Open and not on Mark's List: row 15 of `17-device-checks.md`, `check-sync-pen-lets-rename-and-batch-in`. Its own source says its steps must be walked in WebKit with two devices first, and nobody has walked them, so it was not written. It stays open here until that walk is done.
+
+Also open: `bug-sync-held-line-stays-after-draft-dropped` (answered Fix, parked; Mark said the deploy does not wait for it) and the three `bug-p17-` rows named above. The conform frame `hw724` (the bar at 724 with Update offered) is still not measured.
+
 ## Deploy
 
-Not done. The deploy is the orchestrator's (Task 2), after PHASE17 PASS on main's HEAD and Mark's answers to the rows before it.
+Written by plan 17-16, Task 3, on 2026-12-19T14:46:00Z (read from the clock). The orchestrator announced the deploy in chat (the first build that sends changes between devices on its own, every device taking it on its next open, with migration 0002 for the central store and database version 12 on every device) and ran it from the main checkout, clean, on main at commit 2650b82c86dea55d640e1d42dc9b159977572ca3, the commit whose "## Automated" run ended PHASE17 PASS at ea17f678 (the only change since is under `.planning/`). Mark approved the narrow To look at list from the WebKit pictures and said "deploy now", and he said the deploy does not wait for `bug-sync-held-line-stays-after-draft-dropped`. The plan's executor ran no part of the deploy and no Cloudflare command.
+
+**First attempt, 2026-12-19T14:41:40Z: refused.** `GATE FAIL origin: local main does not equal origin/main` (main was 11 commits ahead of origin). Nothing was uploaded. Main was then pushed (b84cdcca to 2650b82c) and the deploy was run again, and nothing else was changed between the two runs.
+
+**Second run, from 2026-12-19T14:41:58Z to 2026-12-19T14:42:43Z, exit status 0.** The lines, in order, as the orchestrator gave them. Names left out on purpose, because this repo is public: the account's workers.dev address and its ten version addresses, and the Access login host (they carry the account's subdomain and team name), shown as bracketed placeholders. Every other line is exact.
+
+```text
+GATE PASS args
+GATE PASS main
+GATE PASS clean
+GATE PASS env-files
+GATE PASS origin
+GATE PASS shell-env
+GATE PASS recorded
+GATE PASS wrangler
+GATE PASS keychain
+GATE PASS tests
+STAGE PASS
+GATE PASS config
+BUILD PASS
+DIST PASS
+PACKAGES PASS
+BUNDLE PASS
+(11 lines) OUTSIDE PASS https://<workers.dev address> 404   [the account's workers.dev address and ten version addresses, each 404]
+GATE PASS alternates
+GATE PASS recheck
+MIGRATE PASS
+OUTSIDE PASS https://sprinkl.es/ 302 -> <the Access login host>
+OUTSIDE PASS https://sprinkl.es/notebook/x 302 -> <the Access login host>
+OUTSIDE PASS https://sprinkl.es/privacy 302 -> <the Access login host>
+OUTSIDE PASS https://sprinkl.es/sw.js 302 -> <the Access login host>
+OUTSIDE PASS https://sprinkl.es/manifest.webmanifest 302 -> <the Access login host>
+OUTSIDE PASS https://sprinkl.es/api/state 302 -> <the Access login host>
+OUTSIDE PASS https://sprinkl.es/api/copy?after=0&limit=1 302 -> <the Access login host>
+OUTSIDE PASS https://sprinkl.es/api/changes?after=0&limit=1 302 -> <the Access login host>
+OUTSIDE PASS https://sprinkl.es/assets/index-BFShHpyd.js 302 -> <the Access login host>
+OUTSIDE PASS http://sprinkl.es/ 301 -> sprinkl.es
+OUTSIDE PASS https://www.sprinkl.es/ 301 -> sprinkl.es
+OUTSIDE PASS http://www.sprinkl.es/ 301 -> sprinkl.es
+(11 lines) OUTSIDE PASS https://<workers.dev address> 404   [again, now including the new version's address]
+DEPLOY PASS
+```
+
+What the lines show:
+
+- `/api/changes?after=0&limit=1` answers a stranger with the login from outside, as `/api/state` and `/api/copy` do (T-17-42, K17): the line this plan added to the outside check passed on the first deploy that could ask it.
+- `MIGRATE PASS` is the deploy's own line and names no migration (K89); the remote read-back below proves 0002_sync.sql landed.
+- The deploy needed no prompt and no retry of a step. The one refusal was the origin gate before anything was uploaded.
 
 ## CPU
 
-Not done. The local harness's readings are under "Readings carried from the summaries". The Cloudflare reading waits on check-sync-mac-ipad. The 10 ms free limit is recorded, not gated (D-14: the paid plan is Phase 18's decision).
+Written by plan 17-16, Task 3, on 2026-12-19T14:46:00Z (read from the clock).
+
+- Local harness (plan 17-05, `17-cpu-harness.mjs`, local isolate CPU, median of five on a warm isolate, three runs): a pull page of 25 (`CPU changes-get`) 2.01, 2.30 and 2.44 ms; a send of 10 edits (`CPU changes-post`) 4.18, 5.75 and 5.33 ms. Cloudflare has read about 2.1 to 2.3 times this kind of local figure, so a warm pull page is about 4 to 6 ms and a send of 10 about 9 to 13 ms there. These are the figures already under "Readings carried from the summaries"; they were not run again for this section.
+- Cloudflare reading: after check-sync-mac-ipad. The orchestrator reads Workers CPU time for the sprinkles Worker through the read-only Cloudflare MCP for the window since the deploy (2026-12-19T14:42:43Z), once Mark has answered that row, split by route only where the reading has it. Not read yet.
+- The 10 ms free limit is recorded for Phase 18 (D-14: the paid plan is Phase 18's decision), not gated here. Phase 16 read 22.82 ms on one request (bug-worker-cpu-over-10ms), so a reading over 10 ms is already known to be possible.
 
 ## Remote read-back
 
-Not done (Task 3, after the deploy).
+Written by plan 17-16, Task 3, on 2026-12-19T14:46:00Z (read from the clock), from the orchestrator's read-back of the remote store after the deploy. Table names only.
+
+`node app/scripts/cf.mjs d1 execute DB --remote --json --command "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('applied_ops', 'kept_copies') ORDER BY name"`, run on 2026-12-19 by the orchestrator, exit status 0 (no email selected). It named two tables:
+
+- `applied_ops`
+- `kept_copies`
+
+Both tables migration 0002_sync.sql creates exist in the remote store. The read-only Cloudflare MCP also read the migration list: `d1_migrations` holds `0001_central.sql` and `0002_sync.sql`, 0002_sync.sql applied 2026-12-19 14:42:33 UTC, inside the second run's window (14:41:58Z to 14:42:43Z). No maker row, email or account id was read or recorded.

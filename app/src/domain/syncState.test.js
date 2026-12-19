@@ -631,3 +631,58 @@ describe('sketch 021 words, no departure (prohibition)', () => {
     expect(JSON.stringify(all)).not.toMatch(/99\+/);
   });
 });
+
+// Held behind a draft (quick 261218-t4l, sketch 021 decisions 19 to 22): a change from another device that a
+// kept draft or an open pen holds back is its own line, in Up to date's place only.
+describe('barLine, a change held behind a draft (261218-t4l)', () => {
+  it('says 1 change not shown, in the ring, with no second phrase', () => {
+    expect(bar({ held: 1 })).toEqual({ state: 'held', first: '1 change not shown', second: null });
+  });
+
+  it('gives the count in full', () => {
+    expect(bar({ held: 3 }).first).toBe('3 changes not shown');
+    expect(bar({ held: 1234 }).first).toBe('1234 changes not shown');
+  });
+
+  it('is beaten by every other line, so each answers what it answers without it', () => {
+    const everyLater = { behind: true, signedOut: true, failed: true, lookAt: 3, offline: true, sending: true, waiting: 2 };
+    const rows = [
+      { ...everyLater, offline: false },
+      { ...everyLater, signedOut: false },
+      { ...everyLater, signedOut: false, behind: false, offline: false },
+      { ...everyLater, signedOut: false, behind: false, failed: false },
+      { ...none, offline: true, sending: true, waiting: 2 },
+      { ...none, sending: true, waiting: 2 },
+      { ...none, waiting: 2 },
+      { ...none, failed: true },
+    ];
+    for (const input of rows) expect(barLine({ ...input, held: 3 }), JSON.stringify(input)).toEqual(barLine(input));
+  });
+
+  it('reads Up to date for held 0 and for held left out', () => {
+    const up = { state: 'up-to-date', first: 'Up to date', second: null };
+    expect(bar({ held: 0 })).toEqual(up);
+    expect(bar({})).toEqual(up);
+  });
+
+  it('never reads Up to date with a held change, over every combination of the other inputs', () => {
+    const bools = [false, true];
+    for (const sending of bools) {
+      for (const offline of bools) {
+        for (const signedOut of bools) {
+          for (const behind of bools) {
+            for (const failed of bools) {
+              for (const lookAt of [0, 2]) {
+                for (const waiting of [0, 2]) {
+                  const input = { behind, signedOut, failed, lookAt, offline, sending, waiting, held: 1 };
+                  expect(barLine(input).first, JSON.stringify(input)).not.toBe('Up to date');
+                  expect(barLine(input).state, JSON.stringify(input)).not.toBe('up-to-date');
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+});

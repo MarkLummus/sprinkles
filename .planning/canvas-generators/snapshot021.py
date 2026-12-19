@@ -39,6 +39,10 @@ SERVED = {'R4_Place': '021-sync-in-the-bar/place-in-the-bar.html', 'R4_States': 
           # (look-held-change-board) and R4_HeldPicks on his three picks (decide-held-change-own-state-or-look-at, decide-held-change-words, decide-held-change-place-in-order).
           # Later that day R4_Held was redrawn with the third kind of row, a recipe held behind an Edit of its first version, and what an open Rename form does (the app-side
           # reading for quick task 261218-ppi), and snapshotted again as served at 1797638019-2b22. R4_HeldPicks did not change.
+          # 2026-12-19: Mark approved R4_Held (look-held-change-board, Done, note "approved") and answered the three picks with the options it drew (sketch 021 decisions 19
+          # to 22). R4_Held was redrawn with his answers only and snapshotted as served at canvas version 1797645888-0208. R4_HeldPicks left the canvas at that version; its
+          # snapshot of 1797637599-0324 stays as the record of what was offered, and is skipped from now on because the board is no longer served. R4_Notices (notices.html,
+          # above) was snapshotted again at 1797645888-0208 with one frame redrawn: the pen open when the change arrives, its bar reading "1 change not shown".
           'R4_Held': '021-sync-in-the-bar/change-held-behind-draft.html', 'R4_HeldPicks': '021-sync-in-the-bar/change-held-behind-draft-picks.html'}
 if __name__ == '__main__':
     SRC, DEST = sys.argv[1], sys.argv[2]

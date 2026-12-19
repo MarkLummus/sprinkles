@@ -1,13 +1,13 @@
-// Sid, 2026-12-18: measures p16g.py's two boards (R4_Held, R4_HeldPicks) as plain pages with the stylesheet inlined (python3 p16g.py measure <out>), so their notes carry
+// Sid, 2026-12-18: measures p16g.py's board (R4_Held; R4_HeldPicks too until Mark answered its picks on 2026-12-19) as plain pages with the stylesheet inlined (python3 p16g.py measure <out>), so their notes carry
 // figures, not CSS-source reasoning.
-//   node p16g-measure.mjs <out with measure-R4_Held.html and measure-R4_HeldPicks.html> [shots]   -> p16g-measure.json
+//   node p16g-measure.mjs <out with measure-R4_Held.html> [shots]   -> p16g-measure.json
 // Playwright WebKit (Mark's iPad engine) and the installed Google Chrome as a cross-check, 1366 x 1024, coarse pointer (hasTouch). Every [data-measure] frame is measured the
 // same way: the bar and its tools, the status item, the State block with its line and button, the section and its first row, the page notice, and anything past the frame.
 import { writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { webkit, chromium } from '../../app/node_modules/playwright-core/index.mjs';
-const HERE = path.dirname(fileURLToPath(import.meta.url)); const OUT = path.resolve(process.argv[2]); const KEYS = ['R4_Held', 'R4_HeldPicks'];
+const HERE = path.dirname(fileURLToPath(import.meta.url)); const OUT = path.resolve(process.argv[2]); const KEYS = ['R4_Held'];
 const FRAME = () => [...document.querySelectorAll('[data-measure]')].map((f) => {
   const r1 = (n) => Math.round(n * 10) / 10; const B = (e) => e.getBoundingClientRect(); const o = B(f); const q = (s) => f.querySelector(s);
   const shown = (e) => e && getComputedStyle(e).display !== 'none' && B(e).width > 0; const wh = (e) => `${r1(B(e).width)} by ${r1(B(e).height)}`;

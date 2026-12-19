@@ -1,20 +1,23 @@
-# Sid, 2026-12-18 (Phase 17, after 17-REVIEW.md WR-02). Two boards on the canvas page "v2.1 round 4: sync in the bar", in a fifth row.
-# NOT APPROVED: for Mark's look (R4_Held) and three picks (R4_HeldPicks) on Mark's List.
+# Sid, 2026-12-18 (Phase 17, after 17-REVIEW.md WR-02). One board on the canvas page "v2.1 round 4: sync in the bar", in a fifth row.
+# APPROVED by Mark 2026-12-19 (look-held-change-board, Done, note "approved"), with his three picks of that day, all the options the board already drew:
+# decide-held-change-own-state-or-look-at own-state, decide-held-change-words not-shown, decide-held-change-place-in-order up-to-date-place. Sketch 021 decisions 19 to 22.
+# Redrawn that day with his answers only: the words that marked it a proposal and the pointers to the picks are gone; no shipped word, piece or measure changed.
 # Mark's answer of 2026-12-18 on decide-sync-change-held-behind-kept-draft, narrow-and-say: "Hold only a change to the very record the draft edits, let new batches and a rename
-# in at once, and when something is held say so in the bar and on This device (Sid draws it)." Sketch 021 decision 18. The narrowing is the app's, built by a GSD quick task;
-# these boards draw the saying.
-#   R4_Held        A change from another device held behind a draft: what the device says today (measured, not a target); the bar's line; This device with its State block and
-#                  the held records listed with a link to the draft; where that link lands; the moment the change arrives under an open pen; whether the narrow pieces carry
-#                  it; the words, what is said aloud, when it shows and ends. Drawn with the recommended answer to each pick.
-#   R4_HeldPicks   The three choices the drawing leaves to Mark, each drawn: a state of its own or counted in "N things to look at"; the words; its place in the bar's order
-#                  and its mark.
+# in at once, and when something is held say so in the bar and on This device (Sid draws it)." Sketch 021 decision 18. The narrowing is the app's, built by quick task
+# 261218-ppi (merged at 57a66d40); this board draws the saying.
+#   R4_Held        A change from another device held behind a draft: what the device said before this was drawn (measured, not a target); the bar's line; This device with
+#                  its State block and the held records listed with a link to the draft; where that link lands; the moment the change arrives under an open pen; whether the
+#                  narrow pieces carry it; the words, what is said aloud, when it shows and ends.
+#   R4_HeldPicks   Gone from the canvas since the answers (it drew the three choices option by option). Its snapshot stays in sketch 021 as the record of what was offered;
+#                  this file made it at commit e0acf488.
+#   R4_Notices     p16.py's board. Its frame with the pen open when the change arrives was redrawn the same day with this board's line in the bar (p16.py, HELD_PEN_BAR).
 # As built: p16g-capture.mjs captures the pages from a scratch build of main (SPRINKLES_CENTRAL=on, served through Phase 17's dev entry; WebKit, 1366, coarse; two devices of
-# one maker), and reads what the build says while a change is held. This file draws with that build's one stylesheet, resolved once for 1366 and once for a window under 724
-# (p16e.app_css_at), each scoped to its own class. The status item, the State block, the section and the entry rows are written as the built components write them; the
-# asserts below hold the board's markup to the capture's.
+# one maker), and reads what the build says while a change is held. This file draws with that build's one stylesheet, resolved once for 1366, once for a window under 724 and
+# once for 724 (p16e.app_css_at), each scoped to its own class. The status item, the State block, the section and the entry rows are written as the built components write
+# them; the asserts below hold the board's markup to the capture's.
 #   node p16g-capture.mjs <commit> ; python3 p16g.py measure <out> ; node p16g-measure.mjs <out> [shots] ; python3 p16g.py <canvas.json read from the artifact root> <out>
-# The index step places R4_Held 900 under the page's lowest board at the page's left edge and R4_HeldPicks 240 to its right, and adds one sentence to the page's title note.
-# p16e.py's index step rewrites that note whole, so run this file after it (and after p16f.py).
+# The index step keeps the board's place, sets its height and title, takes R4_HeldPicks out of the index, and swaps the sentence it added to the page's title note for the
+# approved one. p16e.py's index step rewrites that note whole, so run this file after it (and after p16f.py).
 import json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import p15, p16, p16e, printstart
@@ -45,14 +48,13 @@ def both(path, fmt='%s'):
     w, c = pm(path, fmt, 'webkit'), pm(path, fmt, 'chromium')
     return w if w == c or c == 'not yet measured' else f'{w} ({c} in Chrome)'
 
-# ---- the words. PROPOSALS until Mark's look: his approval of the board approves the words on it, and those are then the words that ship. ---------------------------------------------
+# ---- the words. APPROVED by Mark 2026-12-19 (sketch 021 decisions 19 to 22): these are the words that ship. --------------------------------------------------------------------------
 def n(count, one, many): return f'{count} {one if count == 1 else many}'
-def FIRST(count=1): return n(count, 'change', 'changes') + ' not shown'           # the bar's first phrase and the State block's Lead (recommended; the other wording is on R4_HeldPicks)
-def FIRST_B(count=1): return n(count, 'change', 'changes') + ' held'               # the other wording, for Mark's pick
+def FIRST(count=1): return n(count, 'change', 'changes') + ' not shown'           # the bar's first phrase and the State block's Lead (decide-held-change-words: not-shown)
 LINE_ONE = 'Nothing is lost. It shows once you save or cancel your draft.'
 LINE_MANY = 'Nothing is lost. Each shows once you save or cancel its draft.'
 def LINE(count=1): return LINE_ONE if count == 1 else LINE_MANY
-SECTION, SECTION_B = 'Not shown yet', 'Held by a draft'
+SECTION = 'Not shown yet'
 HAPPENED = 'Changed on another device.'                                             # the first sentence of the approved notice (R4_Notices)
 OPEN = 'Go to draft'                                                                # built and approved: Home's own link to a kept draft ("Draft open on this version · Go to draft", sketch 016)
 BTN = 'Send now'                                                                    # approved (R4_Page): the block's one button in every state but Couldn't check
@@ -61,16 +63,14 @@ def SAID(count=1): return FIRST(count) + '.'
 def NAME(count=1): return 'This device, ' + FIRST(count)
 PEN = p16.UPDATED_PEN; UPDATED = p16.UPDATED; DRAFT_KEPT = 'Draft kept. Cancel discards it.'      # approved and built; not changed here
 assert CAP['notice']['words'] == DRAFT_KEPT and CAP['landNotice'] == DRAFT_KEPT and '>' + OPEN + '</a>' in CAP['todayHomeMain']['html']
-MARK = 'waiting'                                                                    # the ring, as "3 changes waiting" has it (recommended; needs attention is on R4_HeldPicks)
+MARK = 'waiting'                                                                    # the ring, as "3 changes waiting" has it (decide-held-change-place-in-order: up-to-date-place)
 def ST(count=1, current=False): return (FIRST(count), MARK, None, current)
 # The held records, named as To look at names a record (entryWords: "Recipe, version N", "Batch 12 Nov, Recipe", and a recipe by its name alone). Three kinds can be held after the
 # narrowing (quick task 261218-ppi, the orchestrator's reading of "the very record the draft edits", 2026-12-18): a version, a batch, and a recipe, behind an Edit of its first version
 # (that Save writes both the version and the recipe) or an open Rename form. The last two rows are one Edit draft holding both.
 HELD = [('Standard Base, version 2', 'the Next version draft kept on it'), ('Batch 12 Nov, Pineapple', 'a correction to that batch, left open'), ('Olive Oil, version 1', 'an Edit kept on it'), ('Olive Oil', 'the same Edit: it saves the recipe too')]
-# The order when more than one is true (decide-p17-bar-attention-or-offline; sketch 021 decision 15), with the new line in the recommended place and in the other.
-ORDER_A = [('Sign in again', '· N waiting'), ('Update needed', '· N waiting'), ('Couldn\'t send, when changes wait<br>Couldn\'t check, when nothing waits', '· N waiting<br>none'), ('N things to look at', '· N waiting'),
-           ('Offline', '· N waiting'), ('Sending', 'none'), ('N changes waiting', 'none'), ('<b>N changes not shown</b>', '<b>none</b>'), ('Up to date', 'none')]
-ORDER_B = ORDER_A[:4] + [('<b>N changes not shown</b>', '<b>· N waiting</b>')] + ORDER_A[4:7] + ORDER_A[8:]
+# The order when more than one is true (decide-p17-bar-attention-or-offline; sketch 021 decision 15), with the new line in Up to date's place (decision 22).
+ORDER = 'Sign in again, Update needed, Couldn\'t send or Couldn\'t check, N things to look at, Offline, Sending, N changes waiting, <b>N changes not shown</b>, Up to date'
 
 # ---- the markup, as the build writes it ---------------------------------------------------------------------------------------------------------------------------------------------
 ITEM = re.compile(r'<a data-status="[^"]*"[^>]*>.*?</a>')
@@ -120,7 +120,8 @@ def met():
         out.append(724 + max(0, -int(-(20 - c) // 1)))
     return str(out[0]) if out[0] == out[1] else f'{out[0]} ({out[1]} in Chrome)'
 def SUB(what):
-    return (f'Drawn 2026-12-18 (Phase 17). {what} Not approved. Mark\'s answer of 2026-12-18 (decide-sync-change-held-behind-kept-draft): "Hold only a change to the very record the draft edits, '
+    return (f'Drawn 2026-12-18 (Phase 17). Approved by Mark 2026-12-19 (look-held-change-board, Done, note "approved"), with his three picks of that day: a state of its own (decide-held-change-own-state-or-look-at), '
+            f'"N changes not shown" (decide-held-change-words), and Up to date\'s place with the ring (decide-held-change-place-in-order). Redrawn with his answers only. {what} His answer of 2026-12-18 (decide-sync-change-held-behind-kept-draft): "Hold only a change to the very record the draft edits, '
             'let new batches and a rename in at once, and when something is held say so in the bar and on This device (Sid draws it)." His decision of 2026-12-16 stands over it: a device never reads '
             '"Up to date" when it cannot say its copy is current, and a device that knows it holds a change is such a device. '
             f'The pages are the build\'s own markup and CSS (a scratch build of main at {COMMIT} with the central store on, Playwright WebKit, 1366, coarse pointer); the new parts are the library\'s own pieces, '
@@ -128,19 +129,19 @@ def SUB(what):
 
 def build_held():
     t = CAP['todayHeld']; assert len(t) == 1 and t[0]['key'] == 'versions:' + CAP['version'] and CAP['todayBar']['words'] == 'Up to date' and CAP['todaySaid'] == [] and CAP['todayBlock']['lead'] == 'Up to date'
-    today = sec('Today, as built · not a target',
+    today = sec('Before this is built · not a target',
                 'Two devices of one maker. On this one, Next version was opened on Standard Base, version 2, typed in and left, so a draft is kept. On the other, that same version was saved over and sent. '
                 'This device then checked. Measured on the build: it holds the change back (one record, %s, held), its bar reads "%s", nothing is said aloud, no notice shows, and This device reads "%s" over "%s" with nothing listed. '
                 'The version on this device is still the old one, and nothing on any page says so. A draft has no end date, so this can last for days.' % (t[0]['key'].replace(':', ' '), CAP['todayBar']['words'], CAP['todayBlock']['lead'], CAP['todayBlock']['line']),
                 bleed(win(CAP['todayHead']['html'], CAP['todayHomeMain']['html'], 320, 'ht0')),
                 cap('Home on the device that holds the change, as built (17-REVIEW.md WR-02). The bar reads "Up to date".'))
-    bar = sec('In the bar · proposed',
-              f'The same moment, with the line this board proposes. Wherever the bar would read "Up to date" while this device holds a change back, it reads "{FIRST()}" in its place: the count, in full, of records with a change held. '
+    bar = sec('In the bar',
+              f'The same moment, with the approved line. Wherever the bar would read "Up to date" while this device holds a change back, it reads "{FIRST()}" in its place: the count, in full, of records with a change held. '
               'The ring, the mark "3 changes waiting" has: something has not gone through yet, and nothing is wrong. One phrase, no second phrase. The item leads to This device, as in every state.',
               bleed(win(head(ST()), CAP['todayHomeMain']['html'], 340, 'hb1')), cap(f'Home · "{FIRST()}" · on every page, for as long as the draft is kept'),
               bleed(strip(head(ST(3)), 'hb3'), 28),
               cap(f'Three records held: "{FIRST(3)}". The approved "3 changes waiting" (R4_States) is the same mark for the other direction: changes saved here and not yet sent. When both hold, the bar says the waiting ones first; they send within moments, and the bar then says what is not shown.'))
-    page = sec('On This device · proposed',
+    page = sec('On This device',
                'The page as built in Phase 17, with this state\'s State block and one new section. The block: the ring, the Lead, one line that says how it ends, and the block\'s one button, "Send now", outline, as under Up to date (a press checks; the change stays held). '
                f'Under it, "{SECTION}" lists each record with a change held, and each row\'s one link, Home\'s own "Go to draft", goes to the draft that holds it. No Clear: the row leaves by itself when the draft is saved or cancelled. The section is left out of the markup while nothing is held.',
                bleed(win(head(ST(current=True), 'deviceHead'), device_main(block(), held_section(HELD[:1]), focus_title=True), 500, 'hp1')),
@@ -155,7 +156,7 @@ def build_held():
                'What follows is approved and built (R4_Notices): the page shows the change and says "%s", or, when the Save changed the same record, a copy is kept and the page says so.' % UPDATED,
                bleed(win(head(ST(), 'landHead'), CAP['landMain']['html'], 500, 'hl1')), cap(f'Standard Base, version 2 · the draft restored · "{DRAFT_KEPT}" as built · the bar still says what is not shown'))
     pen = sec('The moment the change arrives, with the pen open',
-              'The maker is typing in that same pen when the change comes in. The approved sentence is said, as today, and the bar now changes with it. R4_Notices draws this moment with the bar reading "Up to date"; if this board is approved, that frame is redrawn to match.',
+              'The maker is typing in that same pen when the change comes in. The approved sentence is said, as today, and the bar now changes with it. R4_Notices draws this moment too; its frame was redrawn on 2026-12-19 with this line in the bar.',
               bleed(win(head(ST(), 'landHead'), notice_main('landMain', PEN), 500, 'hl2')), cap(f'"{PEN}" (approved) · the bar: "{FIRST()}"'))
     lk = ('3 things to look at', 'attention')
     narrow = sec('Under 724, and from 724 to 1099 · what the approved pieces carry',
@@ -167,12 +168,12 @@ def build_held():
                  row(cell('600 by 600 · This device, one record held', winn(600, 600, headn(ST(current=True), 600), f'<div class="shell__body">{device_main(block(), held_section(HELD[:1]))}</div>', 'hn600', tabs=CAP['narrow']['600']['tabs']['html']), None, 'lb-stage', 'padding:0')),
                  box('What carries, one shortfall and one limit', [
                      f'<b>The line is wider than the longest one the narrow boards were fitted to.</b> "{FIRST(3)}" is {both("hw724.status.w")} wide; "3 things to look at" is {both("hw724l.status.w")}.',
-                     f'<b>At 724 with Update offered</b> it stands {both("hw724.clear", "%spx")} clear of the wordmark group, where 20 is wanted and "3 things to look at" has {both("hw724l.clear", "%spx")}. Nothing overlaps and nothing wraps (the item on one row: {both("hw724.sameRow")}; the gutter right of Tools {both("hw724.rightGutter", "%spx")}). The 20 is met once the window is {met()} wide, and at every width when Update is not offered. Proposed: leave it; no rule changes. The shorter wording on R4_HeldPicks does not have the shortfall.',
+                     f'<b>At 724 with Update offered</b> it stands {both("hw724.clear", "%spx")} clear of the wordmark group, where 20 is wanted and "3 things to look at" has {both("hw724l.clear", "%spx")}. Nothing overlaps and nothing wraps (the item on one row: {both("hw724.sameRow")}; the gutter right of Tools {both("hw724.rightGutter", "%spx")}). The 20 is met once the window is {met()} wide, and at every width when Update is not offered. Left as it is, approved with the board; no rule changes.',
                      f'<b>Under 724</b> the item stays on the wordmark\'s row at 678 and at 375 ({both("hn375.clear", "%spx")} clear at 375; on one row: {both("hn375.sameRow")}). At 320 it stands under the wordmark, as "3 things to look at" does on R4_Under724.',
                      f'<b>This device under 724:</b> the block is as wide as its column with Send now {both("hn600.btnUnder")}, and the rows keep to the column. Measured at 600: the block {both("hn600.state")}, the list {both("hn600.listW", "%spx")} wide, nothing past the window ({both("hn600.overflow")}).',
                      '<b>One limit, as built:</b> under 724 a kept Next version or Edit draft cannot be finished; its page says "Finish it in a wider window." So in a narrow window "Go to draft" lands on that sentence, and the hold ends in a wider one. A batch draft can be saved or cancelled at any width.']))
     notes = sec('Notes', 'The words, what is said aloud, when it shows and ends, and what was measured.',
-                tbox('The words (proposed; they ship with Mark\'s approval)', tbl(['Where', 'Words'], [
+                tbox('The words (approved 2026-12-19; these ship)', tbl(['Where', 'Words'], [
                     ['Bar, first phrase', f'"{FIRST()}", "{FIRST(3)}" · the count in full · mark: the ring (waiting)'],
                     ['Bar, second phrase', 'none'],
                     ['The link\'s name', f'"{NAME()}"'],
@@ -193,64 +194,24 @@ def build_held():
                     '<b>Shows</b> from the run that pulls the change, on every page, while this device keeps a change to a record back because a draft or an open pen is on that very record. A Next version or Record batch draft holds its version; a correction holds its batch; an Edit of a first version saves the version and its recipe, so it holds both. Not held: a new batch, a change to another batch, and a rename of a recipe with no Edit and no Rename form on it.',
                     '<b>Stands</b> across reloads and reopening, for as long as the draft is kept. The device already stores what it holds, so the line can be told from the store at opening and never passes through "Up to date".',
                     '<b>Ends</b> with Save or Cancel on that draft, and only then. Send now does not end it.',
-                    '<b>In the order</b> (recommended, and drawn here) it takes Up to date\'s place and nothing else\'s: every other line wins over it, and the page under the bar says them all. The other answer and the table are on R4_HeldPicks.',
+                    f'<b>In the order</b> it takes Up to date\'s place and nothing else\'s (decide-held-change-place-in-order). First to last: {ORDER}. Every other line wins over it, it never has a second phrase, and the page under the bar says everything that is true.',
                     '<b>The count</b> is records, one for each row: a record changed three times on the other device is one, and an Edit whose version and recipe both changed is two, two rows with the same link.',
-                    '<b>The rows</b> name each record as To look at names one: a version ("Standard Base, version 2"), a batch ("Batch 12 Nov, Pineapple"), a recipe by the name this device still shows ("Olive Oil"). The recipe row follows from the reading of "the very record the draft edits" that is being built now (quick task 261218-ppi); Mark has not been asked about that reading separately.',
-                    f'<b>An open Rename form</b> holds its recipe while it is open, and keeps no draft. Proposed: the same rule, no exception. If a change to that recipe arrives meanwhile, the page says the approved sentence, as today, and the bar reads "{FIRST()}", said once, until Save or Cancel closes the form. The maker is on that recipe\'s page throughout; This device can show the row only from a second window, and its link leads to the recipe\'s page. An open pen with nothing typed is the same: no draft, and the hold ends when the pen closes.']),
+                    '<b>The rows</b> name each record as To look at names one: a version ("Standard Base, version 2"), a batch ("Batch 12 Nov, Pineapple"), a recipe by the name this device still shows ("Olive Oil"). The recipe row follows from the reading of "the very record the draft edits" built by quick task 261218-ppi (merged at 57a66d40): a Next version or Record batch draft holds its version, a correction its batch, an Edit its version and recipe, an open Rename form its recipe.',
+                    f'<b>An open Rename form</b> holds its recipe while it is open, and keeps no draft. The same rule, no exception. If a change to that recipe arrives meanwhile, the page says the approved sentence, as today, and the bar reads "{FIRST()}", said once, until Save or Cancel closes the form. The maker is on that recipe\'s page throughout; This device can show the row only from a second window, and its link leads to the recipe\'s page. An open pen with nothing typed is the same: no draft, and the hold ends when the pen closes.']),
                 box('Measured (the board as a plain page with the stylesheet inlined, 1366, coarse pointer; WebKit, Chrome in brackets where it differs)', [
-                    'Today, on the build of %s (WebKit, two devices, the local dev entry): after the check the device held %s (rev %s), asked "%s", and its bar read "%s"; the polite region said nothing; This device read "%s", "%s", with %s rows.' % (COMMIT, t[0]['key'], t[0]['rev'], CAP['todayAsked'][0].split('?')[0], CAP['todayBar']['words'], CAP['todayBlock']['lead'], CAP['todayBlock']['line'], CAP['todayBlock']['entries']),
+                    'Before this is built, on the build of %s (WebKit, two devices, the local dev entry): after the check the device held %s (rev %s), asked "%s", and its bar read "%s"; the polite region said nothing; This device read "%s", "%s", with %s rows.' % (COMMIT, t[0]['key'], t[0]['rev'], CAP['todayAsked'][0].split('?')[0], CAP['todayBar']['words'], CAP['todayBlock']['lead'], CAP['todayBlock']['line'], CAP['todayBlock']['entries']),
                     'The item "%s": %s at x %s; "%s": %s; the approved "3 things to look at" is 182.2 (178.3 in Chrome) and the longest line 258.3 (254). Search, Import and Export at %s (%s).' % (FIRST(), both('hb1.status.wh'), both('hb1.status.x'), FIRST(3), both('hb3.status.wh'), both('hb1.toolsX'), both('toolsSame')),
                     'The State block %s, %s under the Page title, its line in %s line(s), "%s" %s; with four held %s (%s line(s)).' % (both('hp1.state'), both('hp1.titleGap', '%spx'), both('hp1.lines'), BTN, both('hp1.button'), both('hk4.state'), both('hk4.lines')),
                     'The section: its title %s under the block; a row %s; the link "%s" %s. The landing page\'s notice %s, %s above the window\'s foot (as built: 256.5 by 50, 20).' % (both('hp1.sectionGap', '%spx'), both('hp1.entry'), OPEN, both('hp1.entryLink'), both('hl1.notice'), both('hl1.noticeFoot', '%spx')),
                     'Not verified: nothing on the iPad or any device; the new line, block and section are not built; no screen reader run; the Tab order was read from the markup (the bar\'s stops, Send now, Go to draft per row, the policy link), not walked.']))
-    return board('A change held behind a draft', SUB('For Mark\'s look: what the bar and This device say while a change from another device is held behind a draft, and the way from there to the draft. Drawn with the recommended answer to each of three picks, which are on the board beside this one (R4_HeldPicks).'), today, bar, page, land, pen, narrow, notes)
+    return board('A change held behind a draft', SUB('What the bar and This device say while a change from another device is held behind a draft, and the way from there to the draft.'), today, bar, page, land, pen, narrow, notes)
 
-def build_picks():
-    own = sec('1 · A state of its own, or counted in "N things to look at" (decide-held-change-own-state-or-look-at)',
-              'The first choice settles the other two. Either a held change has its own line in the bar and its own section on This device, as R4_Held draws it; or it is one more thing to look at.',
-              opt('A · A state of its own, as drawn on R4_Held', True),
-              bleed(strip(head(ST()), 'pa1'), 12), cap(f'The bar: "{FIRST()}"'),
-              row(cell('This device', alone(block() + held_section(HELD[:1]), 'pa2'), None, 'lb-stage--frame')),
-              opt('B · Counted in "N things to look at"', top=36),
-              bleed(strip(head(('1 thing to look at', 'attention')), 'pb1'), 12), cap('The bar: the approved phrase, needs attention (the exclamation mark and the 1px ink outline). No new phrase and no new place in the order.'),
-              row(cell('This device', alone(state_block('attention', '1 thing to look at', 'Nothing is lost. Each is listed below.', None, btn(BTN, 'outline')) + section('To look at', entries(entry(HELD[0][0], 'Changed on another device. It shows once you save or cancel your draft.', link(OPEN)))), 'pb2'), 'The approved block; the row joins To look at with its own sentence, "Go to draft" and no Clear.', 'lb-stage--frame')),
-              box('A or B', [
-                  '<b>A, recommended.</b> To look at is a list of things that happened and are over: each has Clear, which puts the notice away. A held change is a state that is still true, and it ends by what the maker does to the draft, not by Clear. A keeps the two apart, and keeps needs attention for things that went wrong: nothing has gone wrong here, the maker left a draft.',
-                  '<b>B</b> is less to build: no new phrase, no new place in the order, no new section. Its costs: a row in To look at with no Clear, beside rows that all have one; the ink outline and the exclamation mark in the bar for as long as a draft is kept, which can be days; and "1 thing to look at" for something there is nothing to look at, only a draft to finish.',
-                  'With B, picks 2 and 3 fall away: the words are the row\'s sentence above, and the place is "N things to look at"\'s.']))
-    words = sec('2 · The words (decide-held-change-words)',
-                'What the bar and the Lead call it. The count is in full either way; the State block\'s line and the link are the same.',
-                opt('A · "N changes not shown"', True),
-                bleed(strip(head(ST(3)), 'wa1'), 12),
-                row(cell(f'The block and the section · "{SECTION}"', alone(block(3) + held_section(HELD[:1]), 'wa2'), None, 'lb-stage--frame')),
-                opt('B · "N changes held"', top=36),
-                bleed(strip(head((FIRST_B(3), MARK)), 'wb1'), 12),
-                row(cell(f'The block and the section · "{SECTION_B}"', alone(block(3, first=FIRST_B) + held_section(HELD[:1], SECTION_B), 'wb2'), None, 'lb-stage--frame')),
-                box('A or B', [
-                    '<b>A, recommended.</b> It says what the maker would see: there is a change, and this device is not showing it. It pairs with the approved sentence under the pen, "the change shows once you save or cancel", and with "3 changes waiting" for the other direction.',
-                    '<b>B</b> is shorter, and is the word the plans and the review use. "Held" does not say by what or from whom; on its own in the bar it reads as if something is stuck.',
-                    f'<b>Measured:</b> "{FIRST(3)}" is {both("wa1.status.w")} wide and "{FIRST_B(3)}" {both("wb1.status.w")}; the longest first phrase the narrow bars were fitted to, "3 things to look at", is 182.2 (178.3 in Chrome). So A is wider than that one and B is not. A\'s cost, measured on R4_Held: at 724 with Update offered it stands {both("hw724.clear", "%spx")} clear of the wordmark group where 20 is wanted, until the window is {met()} wide. Nothing overlaps or wraps.']))
-    at = ('1 change not shown', 'attention')
-    place = sec('3 · Its place in the order, and its mark (decide-held-change-place-in-order)',
-                'The approved order, first to last, is Sign in again, Update needed, Couldn\'t send or Couldn\'t check, N things to look at, Offline, Sending, N changes waiting, Up to date (decide-p17-bar-attention-or-offline; sketch 021 decision 15). Where the new line stands is not decided. The mark goes with the place: a line above Offline is needs attention.',
-                opt('A · In Up to date\'s place: last but one, the ring', True),
-                bleed(strip(head(ST()), 'oa1'), 12),
-                tbl(['', 'First phrase', 'Second phrase'], [[str(i), w, s] for i, (w, s) in enumerate(ORDER_A, 1)]),
-                opt('B · With needs attention: after "N things to look at", before Offline', top=36),
-                bleed(strip(head(at), 'ob1'), 12), bleed(strip(head(('1 change not shown', 'attention', '3 waiting')), 'ob2'), 20), cap('The exclamation mark and the ink outline, and the waiting count as a second phrase when changes wait.'),
-                row(cell('The block under B', alone(block(mark='attention'), 'ob3'), 'The same words under the exclamation mark.', 'lb-stage--frame')),
-                tbl(['', 'First phrase', 'Second phrase'], [[str(i), w, s] for i, (w, s) in enumerate(ORDER_B, 1)]),
-                box('A or B', [
-                    '<b>A, recommended.</b> One rule, and it is the one Mark\'s decision of 2026-12-16 asks for: where the bar would say "Up to date" and the device holds a change back, it says so. Nothing else in the order moves, and no approved line is ever hidden by it. It is calm: the ring, no outline, for a state the maker made by leaving a draft.',
-                    '<b>B</b> shows it over Offline, Sending and N changes waiting, and marks it as needing the maker. That is true in one sense, since only the maker can end it. Its cost is the ink outline in the bar for days over a draft kept on purpose, and "Up to date." said aloud when it ends, on top of the page\'s "Updated from another device."',
-                    'Either way the page under the bar says everything that is true, and the section lists each record.']))
-    return board('A change held behind a draft: three picks', SUB('For Mark\'s three picks: the choices the drawing on R4_Held leaves open. Each option is drawn; the recommended one is the one R4_Held draws. Once he answers, R4_Held is redrawn with the answers only and this board goes.'), own, words, place)
-
-TITLES = {'R4_Held': 'v2.1 round 4 · E1 · A change held behind a draft: the bar and This device · 1366 (for Mark\'s look)',
-          'R4_HeldPicks': 'v2.1 round 4 · E2 · A change held behind a draft: three picks · 1366 (for Mark\'s picks)'}
-BUILD = (('R4_Held', build_held), ('R4_HeldPicks', build_picks))
+TITLES = {'R4_Held': 'v2.1 round 4 · E1 · A change held behind a draft: the bar and This device · 1366 (approved 2026-12-19)'}
+BUILD = (('R4_Held', build_held),)
+GONE = ('R4_HeldPicks',)                                                           # left the canvas when Mark answered its three picks (2026-12-19)
 assert all(len(t) < 120 for t in TITLES.values()), [len(t) for t in TITLES.values()]
-NOTE_ADD = ' Fifth row, 2026-12-18, not approved: a change from another device held behind a draft, the bar\'s line and This device (E1), with three picks (E2); Phase 17\'s.'
+NOTE_OLD = ' Fifth row, 2026-12-18, not approved: a change from another device held behind a draft, the bar\'s line and This device (E1), with three picks (E2); Phase 17\'s.'
+NOTE_NEW = ' Fifth row, 2026-12-19, approved by Mark that day: a change from another device held behind a draft, "N changes not shown" in the bar and on This device (E1; Phase 17\'s).'
 
 def build_boards(out, plain=False):
     sizes = {}; c = css()
@@ -277,6 +238,9 @@ if __name__ == '__main__':
             B[fn] = {**dict(page=page, x=x, y=y), **B.get(fn, {}), 'w': w, 'h': h, 'title': TITLES[key]}
             if fn not in cv['order']: cv['order'].append(fn)
             x += w + 240
-        t = cv['notes']['r4-title']
-        if NOTE_ADD.strip() not in t['text']: t['text'] += NOTE_ADD
+        for key in GONE:
+            fn = key + '.dc.html'; B.pop(fn, None)
+            if fn in cv['order']: cv['order'].remove(fn)
+        t = cv['notes']['r4-title']; t['text'] = t['text'].replace(NOTE_OLD, '')
+        if NOTE_NEW.strip() not in t['text']: t['text'] += NOTE_NEW
         json.dump(cv, open(out + '/project/canvas.json', 'w'), indent=1 if raw.startswith('{\n "') else None, ensure_ascii=False); print(page, {k: B[k + '.dc.html'] for k, _ in BUILD})

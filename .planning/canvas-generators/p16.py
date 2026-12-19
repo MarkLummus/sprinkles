@@ -401,6 +401,9 @@ def build_page():
     return board('This device: Send now, Sign in again, To look at', SUB('Part B, for Mark\'s look: the page the status item leads to, with Send now (SYNC-04), Sign in again (SIGN-04) and To look at (SYNC-08, CLASH-02, CLASH-03).'), every, looks, send, sig, notes)
 
 UPDATED = 'Updated from another device.'
+# 2026-12-19 (sketch 021 decisions 19 to 22; Mark approved this redraw on look-held-change-board): while the open pen holds the change back the bar reads "1 change not shown"
+# with the ring, never "Up to date". Only the status item in the frame not2 changed; the board R4_Held (p16g.py) holds the rule and the words.
+HELD_PEN_BAR = ('1 change not shown', 'waiting')
 UPDATED_PEN = 'Changed on another device. What you typed is kept; the change shows once you save or cancel.'
 KEPT = 'Changed on two devices. The last change was kept; the other is saved as a copy.'
 def recipe_notice(words):
@@ -410,7 +413,7 @@ def build_notices():
     a = sec('The page was updated from another device (SYNC-06)', 'Olive Oil, version 1, with nothing open. A change to this recipe arrives from another device; the page shows it, and the existing page notice says so, polite, at the foot of the window, gone after 5 seconds as every notice is.',
             bleed(window(head(('Up to date', 'up-to-date'), src='recipeHead'), recipe_notice(UPDATED), 0, 1024, 'not1')))
     b = sec('The same, with a pen open', 'Record another open and typed in. Nothing arriving touches an open pen or a kept draft: the page under the pen is not rewritten, and the notice says when the change will show.',
-            bleed(window(head(('Up to date', 'up-to-date'), src='penHead'), pen_notice(UPDATED_PEN), CAP['penScroll']['y'], 1024, 'not2')))
+            bleed(window(head(HELD_PEN_BAR, src='penHead'), pen_notice(UPDATED_PEN), CAP['penScroll']['y'], 1024, 'not2')))
     c = sec('A copy kept, told where it happens (CLASH-02)', 'Two devices changed the same part of this batch offline; the later save won. No new screen: the status item turns to needs attention, the notice says it once if the maker is on the page it concerns, and the entry waits on %s (R4_Page).' % PAGE_TITLE,
             bleed(window(head(('1 thing to look at', 'attention'), src='recipeHead'), recipe_notice(KEPT), 0, 1024, 'not3')))
     d = sec('A record set aside (SYNC-08)', 'Found in the background, so no notice: the bar says it and the page lists it. The rest of the sync goes through.',

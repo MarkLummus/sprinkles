@@ -263,12 +263,12 @@ describe('applySent', () => {
     expect((await metaRow('versions', V1.id)).incoming).toMatchObject({ rev: 5, seq: 60 });
   });
 
-  it('a merged answer for a batch with an open amend pen holds the answer, never writes the record, and resolves held; applyHeld after the pen closes applies it (K28)', async () => {
+  it('a merged answer for a batch with an open amend pen on that batch holds the answer, never writes the record, and resolves held; applyHeld after the pen closes applies it (K28)', async () => {
     const repository = await joinedDevice();
     const mine = churned(B1, 'my churn note');
     const merged = { ...mine, tasting: tasted(B1, 'their tasting').tasting };
     await repository.saveBatch(mine);
-    const out = await sendOne(repository, 'batches', mine, result('op', 'merged', 2, 56, merged), { openPens: new Set([V1.id]) });
+    const out = await sendOne(repository, 'batches', mine, result('op', 'merged', 2, 56, merged), { openPens: new Set([`batches:${B1.id}`]) });
     expect(out.held).toEqual([{ tbl: 'batches', id: B1.id, recipeId: R1.id }]);
     expect(out.applied).toEqual([]);
     expect(await repository.getBatch(B1.id)).toEqual(mine);
@@ -277,7 +277,7 @@ describe('applySent', () => {
     expect(row.base).toEqual(mine);
     expect(row.rev).toBe(1);
 
-    expect(await repository.applyHeld({ openPens: new Set([V1.id]) })).toEqual({ applied: [] });
+    expect(await repository.applyHeld({ openPens: new Set([`batches:${B1.id}`]) })).toEqual({ applied: [] });
     const landed = await repository.applyHeld({ openPens: new Set() });
     expect(landed.applied).toEqual([{ tbl: 'batches', id: B1.id, recipeId: R1.id }]);
     expect(await repository.getBatch(B1.id)).toEqual(merged);
@@ -291,7 +291,7 @@ describe('applySent', () => {
       const edited = titled(V1, 'My late edit');
       const storeBody = titled(V1, 'The store version');
       await repository.saveVersion(edited);
-      const out = await sendOne(repository, 'versions', edited, result('op', 'late', 1, 57, storeBody), { openPens: new Set([V1.id]) });
+      const out = await sendOne(repository, 'versions', edited, result('op', 'late', 1, 57, storeBody), { openPens: new Set([`versions:${V1.id}`]) });
       return { repository, edited, storeBody, out };
     }
 
@@ -307,7 +307,7 @@ describe('applySent', () => {
 
     it('applyHeld with the pen still open leaves it held', async () => {
       const { repository } = await heldLate();
-      await repository.applyHeld({ openPens: new Set([V1.id]) });
+      await repository.applyHeld({ openPens: new Set([`versions:${V1.id}`]) });
       expect((await metaRow('versions', V1.id)).incoming).toBeDefined();
     });
 
@@ -374,7 +374,7 @@ describe('applySent', () => {
       const repository = await joinedDevice();
       const edited = titled(V1, 'A new sheet title');
       await repository.saveVersion(edited);
-      const { row, decision, applied } = await answerFromStore(repository, 'versions', { locked: 'batch' }, new Set([V1.id]));
+      const { row, decision, applied } = await answerFromStore(repository, 'versions', { locked: 'batch' }, new Set([`versions:${V1.id}`]));
       expect(decision.outcome).toBe('late');
       expect(decision.body).toEqual(V1);
       expect(applied).toEqual({ applied: [], held: [{ tbl: 'versions', id: V1.id, recipeId: R1.id }] });
@@ -417,12 +417,12 @@ describe('applySent', () => {
     const repository = await joinedDevice();
     const edited = titled(V1, 'Edited under a pen');
     await repository.saveVersion(edited);
-    const out = await sendOne(repository, 'versions', edited, result('op', 'applied', 2, 59), { openPens: new Set([V1.id]) });
+    const out = await sendOne(repository, 'versions', edited, result('op', 'applied', 2, 59), { openPens: new Set([`versions:${V1.id}`]) });
     expect(out).toEqual({ applied: [], held: [] });
     const row = await metaRow('versions', V1.id);
     expect(row).toMatchObject({ rev: 2, seq: 59, base: edited });
     expect(row.incoming).toBeUndefined();
-    const pulled = await repository.applyPulled(page([record('versions', edited, 2, 59)]), { openPens: new Set([V1.id]) });
+    const pulled = await repository.applyPulled(page([record('versions', edited, 2, 59)]), { openPens: new Set([`versions:${V1.id}`]) });
     expect(pulled).toEqual({ applied: [], held: [], kept: [], setAside: [] });
   });
 
@@ -607,22 +607,22 @@ describe('applyPulled', () => {
   });
 
   describe('holds', () => {
-    it('a recipe with an open pen on one of its versions is held; a version with a kept draft is held; a batch whose version has an open pen is held; each is listed held', async () => {
+    it('an open pen on one version holds that version only: a kept draft on another version holds it, and the recipe and a batch of the pen\'s version are applied (261218-ppi)', async () => {
       const repository = await joinedDevice();
       await repository.saveDraft({ shapeVersion: 1, versionId: V2.id, kind: 'plan', payload: {}, updatedAt: '2026-12-16T09:00:00.000Z' });
       const out = await repository.applyPulled(
         page([
-          record('recipes', renamed(R1, 'Held, pen on its version'), 2, 100),
+          record('recipes', renamed(R1, 'Applied, pen on its version'), 2, 100),
           record('versions', titled(V2, 'Held, kept draft'), 2, 101),
-          record('batches', tasted(B1, 'Held, pen on its version'), 2, 102),
+          record('batches', tasted(B1, 'Applied, pen on its version'), 2, 102),
         ]),
-        { openPens: new Set([V1.id]) },
+        { openPens: new Set([`versions:${V1.id}`]) },
       );
-      expect(out.applied).toEqual([]);
-      expect(out.held.map((entry) => `${entry.tbl}:${entry.id}`)).toEqual([`recipes:${R1.id}`, `versions:${V2.id}`, `batches:${B1.id}`]);
-      expect((await repository.getRecipe(R1.id)).name).toBe(R1.name);
+      expect(out.applied.map((entry) => `${entry.tbl}:${entry.id}`)).toEqual([`recipes:${R1.id}`, `batches:${B1.id}`]);
+      expect(out.held.map((entry) => `${entry.tbl}:${entry.id}`)).toEqual([`versions:${V2.id}`]);
+      expect((await repository.getRecipe(R1.id)).name).toBe('Applied, pen on its version');
       expect((await repository.getVersion(V2.id)).sheetTitle).toBe(V2.sheetTitle);
-      expect((await metaRow('recipes', R1.id)).incoming).toMatchObject({ rev: 2, seq: 100 });
+      expect((await metaRow('versions', V2.id)).incoming).toMatchObject({ rev: 2, seq: 101 });
     });
 
     it('a waiting local record is held with its incoming written, and is in no list when no pen is open and no draft is kept', async () => {
@@ -636,7 +636,7 @@ describe('applyPulled', () => {
     it('a waiting local record that also has an open pen on its version is listed held', async () => {
       const repository = await joinedDevice();
       await repository.saveVersion(titled(V3, 'Waiting'));
-      const out = await repository.applyPulled(page([record('versions', titled(V3, 'Theirs'), 2, 104)]), { openPens: new Set([V3.id]) });
+      const out = await repository.applyPulled(page([record('versions', titled(V3, 'Theirs'), 2, 104)]), { openPens: new Set([`versions:${V3.id}`]) });
       expect(out.held).toEqual([{ tbl: 'versions', id: V3.id, recipeId: R2.id }]);
     });
 
@@ -771,7 +771,7 @@ describe('retrySetAside and applyHeld', () => {
     const repository = await joinedDevice();
     await repository.applyPulled(page([record('versions', { ...structuredClone(V1), sheetCode: 'ABCD-EFGH' }, 2, 160)]));
     expect(await noteRows()).toHaveLength(1);
-    expect(await repository.retrySetAside({ openPens: new Set([V1.id]) })).toEqual({ applied: [], held: [] });
+    expect(await repository.retrySetAside({ openPens: new Set([`versions:${V1.id}`]) })).toEqual({ applied: [], held: [] });
     expect(await noteRows()).toHaveLength(1);
   });
 
@@ -799,7 +799,7 @@ describe('retrySetAside and applyHeld', () => {
     await repository.putAll([{ ...(await repository.getVersion(V1.id)), sheetCode: 'WXYZ-1234' }]);
     // The version is on this device with a pen open (an own, unsent record), so the incoming is held, not written.
     await repository.saveVersion({ ...clash, sheetTitle: 'My own' });
-    const out = await repository.retrySetAside({ openPens: new Set(['v-clash']) });
+    const out = await repository.retrySetAside({ openPens: new Set(['versions:v-clash']) });
     expect(out.held).toEqual([{ tbl: 'versions', id: 'v-clash', recipeId: R2.id }]);
     expect((await metaRow('versions', 'v-clash')).incoming).toMatchObject({ rev: 1, seq: 162 });
     expect((await repository.getVersion('v-clash')).sheetTitle).toBe('My own');
@@ -851,29 +851,29 @@ describe('retrySetAside and applyHeld', () => {
     const edited = titled(V1, 'My late edit');
     const storeBody = titled(V1, 'The store version');
     await repository.saveVersion(edited);
-    await repository.applySent([change('versions', edited, 'op')], [result('op', 'late', 1, 57, storeBody)], { openPens: new Set([V1.id]) });
+    await repository.applySent([change('versions', edited, 'op')], [result('op', 'late', 1, 57, storeBody)], { openPens: new Set([`versions:${V1.id}`]) });
     // At the base rev with the pen still open: stays held (not skipped).
-    await repository.applyHeld({ openPens: new Set([V1.id]) });
+    await repository.applyHeld({ openPens: new Set([`versions:${V1.id}`]) });
     expect((await metaRow('versions', V1.id)).incoming).toMatchObject({ rev: 1, answer: true });
     // The base then moves past it with a lower seq: the held answer is below the base rev and goes without a write.
     await repository.saveVersion(titled(V1, 'Saved from the pen'));
-    await repository.applySent([change('versions', titled(V1, 'Saved from the pen'), 'op2')], [result('op2', 'applied', 2, 56)], { openPens: new Set([V1.id]) });
+    await repository.applySent([change('versions', titled(V1, 'Saved from the pen'), 'op2')], [result('op2', 'applied', 2, 56)], { openPens: new Set([`versions:${V1.id}`]) });
     expect((await metaRow('versions', V1.id)).incoming).toMatchObject({ rev: 1, answer: true });
     await repository.applyHeld({ openPens: new Set() });
     expect((await metaRow('versions', V1.id)).incoming).toBeUndefined();
     expect((await repository.getVersion(V1.id)).sheetTitle).toBe('Saved from the pen');
   });
 
-  it('applyHeld applies a held recipe once its pen closes and its local body equals its base; one whose pen saved stays held', async () => {
+  it('applyHeld applies a held recipe once its Rename closes and its local body equals its base; one whose pen saved stays held', async () => {
     const repository = await joinedDevice();
-    await repository.applyPulled(page([record('recipes', renamed(R1, 'Theirs'), 2, 200)]), { openPens: new Set([V1.id]) });
+    await repository.applyPulled(page([record('recipes', renamed(R1, 'Theirs'), 2, 200)]), { openPens: new Set([`recipes:${R1.id}`]) });
     expect((await repository.getRecipe(R1.id)).name).toBe(R1.name);
-    expect(await repository.applyHeld({ openPens: new Set([V1.id]) })).toEqual({ applied: [] });
+    expect(await repository.applyHeld({ openPens: new Set([`recipes:${R1.id}`]) })).toEqual({ applied: [] });
     const out = await repository.applyHeld({ openPens: new Set() });
     expect(out.applied).toEqual([{ tbl: 'recipes', id: R1.id, recipeId: R1.id }]);
     expect((await repository.getRecipe(R1.id)).name).toBe('Theirs');
 
-    await repository.applyPulled(page([record('recipes', renamed(R1, 'Theirs again'), 3, 201)]), { openPens: new Set([V1.id]) });
+    await repository.applyPulled(page([record('recipes', renamed(R1, 'Theirs again'), 3, 201)]), { openPens: new Set([`recipes:${R1.id}`]) });
     await repository.saveRecipe(renamed(R1, 'Saved from the pen'));
     expect(await repository.applyHeld({ openPens: new Set() })).toEqual({ applied: [] });
     expect((await metaRow('recipes', R1.id)).incoming).toMatchObject({ rev: 3 });
@@ -1068,7 +1068,7 @@ describe('the pens are read at the write (plan 17-19, A25)', () => {
     const repository = await joinedDevice();
     const pens = new Set();
     const promise = repository.applyPulled(page([record('versions', titled(V3, 'Theirs'), 2, 70)]), { openPens: () => new Set(pens) });
-    pens.add(V3.id);
+    pens.add(`versions:${V3.id}`);
     const out = await promise;
     expect(out.held).toEqual([{ tbl: 'versions', id: V3.id, recipeId: R2.id }]);
     expect(out.applied).toEqual([]);
@@ -1083,7 +1083,7 @@ describe('the pens are read at the write (plan 17-19, A25)', () => {
     const openPens = () => {
       calls += 1;
       const seen = new Set(pens);
-      if (calls === 1) pens.add(V2.id);
+      if (calls === 1) pens.add(`versions:${V2.id}`);
       return seen;
     };
     const out = await repository.applyPulled(
@@ -1095,14 +1095,14 @@ describe('the pens are read at the write (plan 17-19, A25)', () => {
     expect(await repository.getVersion(V2.id)).toEqual(V2);
   });
 
-  it("a pen opened after the guard's read: applySent holds a merged answer for a batch whose version's pen opens after the call", async () => {
+  it("a pen opened after the guard's read: applySent holds a merged answer for a batch whose amend pen opens after the call", async () => {
     const repository = await joinedDevice();
     const mine = churned(B1, 'my churn note');
     const merged = { ...mine, tasting: tasted(B1, 'their tasting').tasting };
     await repository.saveBatch(mine);
     const pens = new Set();
     const promise = repository.applySent([change('batches', mine, 'op')], [result('op', 'merged', 2, 72, merged)], { openPens: () => new Set(pens) });
-    pens.add(V1.id);
+    pens.add(`batches:${B1.id}`);
     const out = await promise;
     expect(out.held).toEqual([{ tbl: 'batches', id: B1.id, recipeId: R1.id }]);
     expect(out.applied).toEqual([]);
@@ -1110,12 +1110,12 @@ describe('the pens are read at the write (plan 17-19, A25)', () => {
     expect((await metaRow('batches', B1.id)).incoming).toMatchObject({ rev: 2, seq: 72, answer: true });
   });
 
-  it("a pen opened after the guard's read: applyHeld leaves a held recipe held, and retrySetAside holds a record whose pen opens after the call", async () => {
+  it("a pen opened after the guard's read: applyHeld leaves a held recipe held while its Rename is open, and retrySetAside holds a record whose pen opens after the call", async () => {
     const repository = await joinedDevice();
-    await repository.applyPulled(page([record('recipes', renamed(R1, 'Theirs'), 2, 73)]), { openPens: new Set([V1.id]) });
+    await repository.applyPulled(page([record('recipes', renamed(R1, 'Theirs'), 2, 73)]), { openPens: new Set([`recipes:${R1.id}`]) });
     const pens = new Set();
     const heldRun = repository.applyHeld({ openPens: () => new Set(pens) });
-    pens.add(V1.id);
+    pens.add(`recipes:${R1.id}`);
     expect(await heldRun).toEqual({ applied: [] });
     expect((await repository.getRecipe(R1.id)).name).toBe(R1.name);
     expect((await metaRow('recipes', R1.id)).incoming).toMatchObject({ rev: 2, seq: 73 });
@@ -1126,7 +1126,7 @@ describe('the pens are read at the write (plan 17-19, A25)', () => {
     await repository.saveVersion({ ...clash, sheetTitle: 'My own' });
     const later = new Set();
     const retryRun = repository.retrySetAside({ openPens: () => new Set(later) });
-    later.add('v-clash');
+    later.add('versions:v-clash');
     const out = await retryRun;
     expect(out.held).toEqual([{ tbl: 'versions', id: 'v-clash', recipeId: R2.id }]);
     expect((await repository.getVersion('v-clash')).sheetTitle).toBe('My own');
@@ -1134,9 +1134,9 @@ describe('the pens are read at the write (plan 17-19, A25)', () => {
 
   it('a Set and a list behave as before, and a kept draft still guards its version when openPens is a function answering nothing', async () => {
     const repository = await joinedDevice();
-    const asList = await repository.applyPulled(page([record('versions', titled(V3, 'Theirs'), 2, 75)]), { openPens: [V3.id] });
+    const asList = await repository.applyPulled(page([record('versions', titled(V3, 'Theirs'), 2, 75)]), { openPens: [`versions:${V3.id}`] });
     expect(asList.held).toEqual([{ tbl: 'versions', id: V3.id, recipeId: R2.id }]);
-    const asSet = await repository.applyPulled(page([record('versions', titled(V3, 'Theirs again'), 3, 76)]), { openPens: new Set([V3.id]) });
+    const asSet = await repository.applyPulled(page([record('versions', titled(V3, 'Theirs again'), 3, 76)]), { openPens: new Set([`versions:${V3.id}`]) });
     expect(asSet.held).toHaveLength(1);
 
     await repository.saveDraft({ shapeVersion: 1, versionId: V2.id, kind: 'plan', payload: {}, updatedAt: '2026-12-16T09:00:00.000Z' });
@@ -1387,5 +1387,222 @@ describe('saveRecipe checked against what its form read (plan 17-19, F1, D-09)',
     const row = await metaRow('recipes', R1.id);
     expect(row.rev).toBe(0);
     expect(row.base).toEqual(described(R1, 'Yet another description'));
+  });
+});
+
+// ------------------------------------------------------------------------------------------------------------
+// Quick 261218-ppi: the guard holds only the record a kept draft or an open pen edits (SYNC-06, WR-02). A pen or a
+// draft names its record as `tbl:id`, the form of the syncMeta key; the keys below are written out as literals so the
+// form is pinned here and not read back from the code under test.
+// ------------------------------------------------------------------------------------------------------------
+describe('the guard holds only the record a draft or pen edits (261218-ppi)', () => {
+  const draftRow = (versionId, kind, extra = {}) => ({ shapeVersion: 1, versionId, kind, payload: {}, amendingBatchId: null, updatedAt: '2026-12-16T09:00:00.000Z', ...extra });
+  const withId = (body, id) => ({ ...structuredClone(body), id });
+  const ids = (list) => list.map((entry) => `${entry.tbl}:${entry.id}`).sort();
+  const NEW_V2_BATCH = withId(B2, 'b-new-on-v2');
+  const NEW_V1_BATCH = withId(B1, 'b-new-on-v1');
+  const NEW_V3_BATCH = withId(B3, 'b-new-on-v3');
+
+  async function pullOnV2(repository, options) {
+    return repository.applyPulled(
+      page([
+        record('batches', NEW_V2_BATCH, 1, 300),
+        record('recipes', renamed(R1, 'Renamed elsewhere'), 2, 301),
+        record('versions', titled(V2, 'Retitled elsewhere'), 2, 302),
+      ]),
+      options,
+    );
+  }
+
+  it('a kept plan draft holds its version only: a new batch of it and a rename of its recipe land at once, and applyHeld lands the version once the draft is gone', async () => {
+    const repository = await joinedDevice();
+    await repository.saveDraft(draftRow(V2.id, 'plan'));
+    const out = await pullOnV2(repository, { openPens: new Set() });
+    expect(ids(out.applied)).toEqual([`batches:${NEW_V2_BATCH.id}`, `recipes:${R1.id}`]);
+    expect(ids(out.held)).toEqual([`versions:${V2.id}`]);
+    expect(await repository.getBatch(NEW_V2_BATCH.id)).toEqual(NEW_V2_BATCH);
+    expect((await repository.getRecipe(R1.id)).name).toBe('Renamed elsewhere');
+    expect((await repository.getVersion(V2.id)).sheetTitle).toBe(V2.sheetTitle);
+    expect((await metaRow('versions', V2.id)).incoming).toMatchObject({ rev: 2, seq: 302 });
+    expect(await repository.applyHeld({ openPens: new Set() })).toEqual({ applied: [] });
+    await repository.deleteDraft(V2.id);
+    const landed = await repository.applyHeld({ openPens: new Set() });
+    expect(ids(landed.applied)).toEqual([`versions:${V2.id}`]);
+    expect((await repository.getVersion(V2.id)).sheetTitle).toBe('Retitled elsewhere');
+  });
+
+  it('an open pen given as versions:<id> holds the same one record, and applyHeld lands it once the pen is gone', async () => {
+    const repository = await joinedDevice();
+    const out = await pullOnV2(repository, { openPens: new Set([`versions:${V2.id}`]) });
+    expect(ids(out.applied)).toEqual([`batches:${NEW_V2_BATCH.id}`, `recipes:${R1.id}`]);
+    expect(ids(out.held)).toEqual([`versions:${V2.id}`]);
+    expect(await repository.applyHeld({ openPens: new Set([`versions:${V2.id}`]) })).toEqual({ applied: [] });
+    const landed = await repository.applyHeld({ openPens: new Set() });
+    expect(ids(landed.applied)).toEqual([`versions:${V2.id}`]);
+    expect((await repository.getVersion(V2.id)).sheetTitle).toBe('Retitled elsewhere');
+  });
+
+  it('a kept record draft guards its version only', async () => {
+    const repository = await joinedDevice();
+    await repository.saveDraft(draftRow(V2.id, 'record'));
+    const out = await pullOnV2(repository, { openPens: new Set() });
+    expect(ids(out.applied)).toEqual([`batches:${NEW_V2_BATCH.id}`, `recipes:${R1.id}`]);
+    expect(ids(out.held)).toEqual([`versions:${V2.id}`]);
+  });
+
+  describe('an amend', () => {
+    async function withSecondBatch() {
+      const repository = await joinedDevice();
+      const second = withId(B1, 'b-second-on-v1');
+      await repository.applyPulled(page([record('batches', second, 1, 310)]), { openPens: new Set() });
+      expect(await repository.getBatch(second.id)).toEqual(second);
+      return { repository, second };
+    }
+    const pullOnV1 = (repository, second, options) =>
+      repository.applyPulled(
+        page([
+          record('batches', tasted(B1, 'Their tasting of the amended batch'), 2, 311),
+          record('batches', tasted(second, 'Their tasting of the other batch'), 2, 312),
+          record('batches', NEW_V1_BATCH, 1, 313),
+          record('versions', titled(V1, 'Retitled elsewhere'), 2, 314),
+          record('recipes', renamed(R1, 'Renamed elsewhere'), 2, 315),
+        ]),
+        options,
+      );
+
+    it('a kept amend draft holds the batch it amends only', async () => {
+      const { repository, second } = await withSecondBatch();
+      await repository.saveDraft(draftRow(V1.id, 'amend', { amendingBatchId: B1.id }));
+      const out = await pullOnV1(repository, second, { openPens: new Set() });
+      expect(ids(out.held)).toEqual([`batches:${B1.id}`]);
+      expect(ids(out.applied)).toEqual([`batches:${NEW_V1_BATCH.id}`, `batches:${second.id}`, `recipes:${R1.id}`, `versions:${V1.id}`].sort());
+      expect((await repository.getBatch(B1.id)).tasting.note).toBe(B1.tasting.note);
+      expect((await repository.getVersion(V1.id)).sheetTitle).toBe('Retitled elsewhere');
+    });
+
+    it('an amend pen given as batches:<id> holds the same batch only', async () => {
+      const { repository, second } = await withSecondBatch();
+      const out = await pullOnV1(repository, second, { openPens: new Set([`batches:${B1.id}`]) });
+      expect(ids(out.held)).toEqual([`batches:${B1.id}`]);
+      expect(ids(out.applied)).toEqual([`batches:${NEW_V1_BATCH.id}`, `batches:${second.id}`, `recipes:${R1.id}`, `versions:${V1.id}`].sort());
+    });
+  });
+
+  describe('an edit of a first version', () => {
+    const pullOnV3 = (repository, options) =>
+      repository.applyPulled(
+        page([
+          record('versions', titled(V3, 'Retitled elsewhere'), 2, 320),
+          record('recipes', renamed(R2, 'Renamed elsewhere'), 2, 321),
+          record('batches', tasted(B3, 'Their tasting'), 2, 322),
+          record('batches', NEW_V3_BATCH, 1, 323),
+        ]),
+        options,
+      );
+
+    it('a kept edit draft holds the version and its recipe, and lets a batch and a new batch in', async () => {
+      const repository = await joinedDevice();
+      expect(await repository.saveDraft(draftRow(V3.id, 'edit'))).toBe(true);
+      const out = await pullOnV3(repository, { openPens: new Set() });
+      expect(ids(out.held)).toEqual([`recipes:${R2.id}`, `versions:${V3.id}`]);
+      expect(ids(out.applied)).toEqual([`batches:${B3.id}`, `batches:${NEW_V3_BATCH.id}`].sort());
+    });
+
+    it('the edit route registering versions:<id> and recipes:<id> holds the same two records', async () => {
+      const repository = await joinedDevice();
+      const out = await pullOnV3(repository, { openPens: new Set([`versions:${V3.id}`, `recipes:${R2.id}`]) });
+      expect(ids(out.held)).toEqual([`recipes:${R2.id}`, `versions:${V3.id}`]);
+      expect(ids(out.applied)).toEqual([`batches:${B3.id}`, `batches:${NEW_V3_BATCH.id}`].sort());
+    });
+  });
+
+  it('an open Rename form given as recipes:<id> holds the recipe only', async () => {
+    const repository = await joinedDevice();
+    const out = await repository.applyPulled(
+      page([
+        record('recipes', renamed(R1, 'Renamed elsewhere'), 2, 330),
+        record('versions', titled(V1, 'Retitled elsewhere'), 2, 331),
+        record('batches', tasted(B1, 'Their tasting'), 2, 332),
+      ]),
+      { openPens: new Set([`recipes:${R1.id}`]) },
+    );
+    expect(ids(out.held)).toEqual([`recipes:${R1.id}`]);
+    expect(ids(out.applied)).toEqual([`batches:${B1.id}`, `versions:${V1.id}`]);
+  });
+
+  it('a kept create draft holds nothing', async () => {
+    const repository = await joinedDevice();
+    expect(await repository.saveDraft(draftRow('v-being-created', 'create'))).toBe(true);
+    const out = await repository.applyPulled(
+      page([
+        record('recipes', renamed(R1, 'Renamed elsewhere'), 2, 340),
+        record('versions', titled(V1, 'Retitled elsewhere'), 2, 341),
+        record('batches', tasted(B1, 'Their tasting'), 2, 342),
+      ]),
+      { openPens: new Set() },
+    );
+    expect(out.held).toEqual([]);
+    expect(ids(out.applied)).toEqual([`batches:${B1.id}`, `recipes:${R1.id}`, `versions:${V1.id}`]);
+  });
+
+  it('a draft row of an unknown kind, and an amend row whose amendingBatchId is not a string, guard their version as before', async () => {
+    const repository = await joinedDevice();
+    await repository.saveDraft(draftRow(V3.id, 'mystery'));
+    const unknown = await repository.applyPulled(page([record('versions', titled(V3, 'Retitled elsewhere'), 2, 350)]), { openPens: new Set() });
+    expect(ids(unknown.held)).toEqual([`versions:${V3.id}`]);
+
+    await repository.deleteDraft(V3.id);
+    await repository.saveDraft(draftRow(V2.id, 'amend', { amendingBatchId: null }));
+    const noBatch = await repository.applyPulled(page([record('versions', titled(V2, 'Retitled elsewhere'), 2, 351)]), { openPens: new Set() });
+    expect(ids(noBatch.held)).toEqual([`versions:${V2.id}`]);
+  });
+
+  describe('applySent holds a store answer under the same keys', () => {
+    async function mergedBatch() {
+      const repository = await joinedDevice();
+      const mine = churned(B1, 'my churn note');
+      const merged = { ...mine, tasting: tasted(B1, 'their tasting').tasting };
+      await repository.saveBatch(mine);
+      const send = (openPens) => repository.applySent([change('batches', mine, 'op')], [result('op', 'merged', 2, 56, merged)], { openPens });
+      return { repository, merged, send };
+    }
+    async function lateVersion() {
+      const repository = await joinedDevice();
+      const edited = titled(V1, 'My late edit');
+      const storeBody = titled(V1, 'The store version');
+      await repository.saveVersion(edited);
+      const send = (openPens) => repository.applySent([change('versions', edited, 'op')], [result('op', 'late', 1, 57, storeBody)], { openPens });
+      return { repository, send };
+    }
+
+    it('a merged answer for a batch is held under batches:<id>, and applied under versions:<its version>', async () => {
+      const held = await mergedBatch();
+      const out = await held.send(new Set([`batches:${B1.id}`]));
+      expect(out.held).toEqual([{ tbl: 'batches', id: B1.id, recipeId: R1.id }]);
+      expect(out.applied).toEqual([]);
+      const open = await mergedBatch();
+      const applied = await open.send(new Set([`versions:${V1.id}`]));
+      expect(applied.held).toEqual([]);
+      expect(applied.applied).toEqual([{ tbl: 'batches', id: B1.id, recipeId: R1.id }]);
+      expect(await open.repository.getBatch(B1.id)).toEqual(open.merged);
+    });
+
+    it('a merged answer for a batch is applied with a kept plan draft on its version and no pen', async () => {
+      const { repository, merged, send } = await mergedBatch();
+      await repository.saveDraft(draftRow(V1.id, 'plan'));
+      const out = await send(new Set());
+      expect(out.held).toEqual([]);
+      expect(await repository.getBatch(B1.id)).toEqual(merged);
+    });
+
+    it('a late answer for a version is held under versions:<id>, and applied under recipes:<its recipe>', async () => {
+      const held = await lateVersion();
+      const out = await held.send(new Set([`versions:${V1.id}`]));
+      expect(out.held).toEqual([{ tbl: 'versions', id: V1.id, recipeId: R1.id }]);
+      const open = await lateVersion();
+      const applied = await open.send(new Set([`recipes:${R1.id}`]));
+      expect(applied.held).toEqual([]);
+      expect(applied.applied).toEqual([{ tbl: 'versions', id: V1.id, recipeId: R1.id }]);
+    });
   });
 });

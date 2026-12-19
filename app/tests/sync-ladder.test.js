@@ -327,7 +327,7 @@ describe('parts of a batch (D-01, D-03, D-04, K07)', () => {
     await b.repository.saveBatch(tasted(BATCH, 'B tasting'));
     // The pen opens once B's pulls are made: the send's answer is what meets it.
     const original = b.client.postChanges;
-    b.client.postChanges = (sent) => (pens.add(BATCH.versionId), original(sent));
+    b.client.postChanges = (sent) => (pens.add(`batches:${BATCH.id}`), original(sent));
     await a.engine.run('a');
 
     expect((await b.engine.run('b')).end).toBe('ok');
@@ -493,7 +493,7 @@ describe('late edits and the restore of a version (CLASH-03, D-11, D-17)', () =>
 
   it('CLASH-03: the same late edit answered while A has a pen open on that version is held, told in heldRecipeIds, and after the pen closes with no save A has the store body as B has it', async () => {
     const central = fakeCentral();
-    const pens = new Set([VERSION.id]);
+    const pens = new Set([`versions:${VERSION.id}`]);
     const a = await device(central, { pens });
     const b = await device(central);
     // B records a batch on the version: it locks the version at the store without changing its rev.
@@ -570,7 +570,7 @@ describe('late edits and the restore of a version (CLASH-03, D-11, D-17)', () =>
 describe('pens and pulls (SYNC-06)', () => {
   it('SYNC-06: a pull while A has a pen open on the version holds it and lands after the pen closes', async () => {
     const central = fakeCentral();
-    const pens = new Set([VERSION.id]);
+    const pens = new Set([`versions:${VERSION.id}`]);
     const a = await device(central, { pens });
     const b = await device(central);
     await b.repository.saveVersion(titled(VERSION, 'From B'));

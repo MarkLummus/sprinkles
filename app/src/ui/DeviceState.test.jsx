@@ -62,7 +62,7 @@ afterEach(async () => {
 });
 
 const pen = (versionId) => {
-  const close = registerOpenPen(versionId);
+  const close = registerOpenPen(`versions:${versionId}`);
   closers.push(close);
   return close;
 };

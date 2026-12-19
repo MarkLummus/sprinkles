@@ -687,7 +687,7 @@ describe('an unanswered send, the pens at the write, the chunks', () => {
     const a = await device(central, {
       openPens: () => {
         const answer = [];
-        pens.add(V1.id); // a pen opens just after the read answered an empty list
+        pens.add(`versions:${V1.id}`); // a pen opens just after the read answered an empty list
         return answer;
       },
       tabPens: () => [...pens],
@@ -1072,7 +1072,7 @@ describe('held records, the revision and the lists', () => {
 
   it('a run that only holds a record under an open pen raises applied.revision with heldRecipeIds (K49); applyHeld() after the pen closes raises it again with the recipe it applied, and with nothing held raises nothing (K48)', async () => {
     const central = fakeCentral();
-    const pens = new Set([V1.id]);
+    const pens = new Set([`versions:${V1.id}`]);
     const a = await device(central, { openPens: () => [...pens] });
     const b = await device(central);
     await b.repository.saveVersion(titled(V1, 'From B'));
@@ -1147,7 +1147,7 @@ describe('held records, the revision and the lists', () => {
     expect(a.engine.getState().applied).toEqual({ revision: 0, recipeIds: [], keptRecipeIds: [], heldRecipeIds: [] });
   });
 
-  it('a merged answer that arrives while openPens holds the batch version: the record is not written, the revision rises once with the recipe in heldRecipeIds and no other list names it (K28)', async () => {
+  it('a merged answer that arrives while openPens holds the batch itself (an amend pen): the record is not written, the revision rises once with the recipe in heldRecipeIds and no other list names it (K28)', async () => {
     const central = fakeCentral();
     const pens = new Set();
     const a = await device(central, { openPens: () => [...pens] });
@@ -1157,7 +1157,7 @@ describe('held records, the revision and the lists', () => {
     await a.repository.saveBatch(tasted(B1, 'A tasting'));
     // The pen opens once A's run has made its pulls: the send is the call that meets it.
     const original = a.client.postChanges;
-    a.client.postChanges = (send) => (pens.add(B1.versionId), original(send));
+    a.client.postChanges = (send) => (pens.add(`batches:${B1.id}`), original(send));
 
     expect((await a.engine.run('test')).end).toBe('ok');
 

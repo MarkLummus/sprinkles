@@ -170,6 +170,18 @@ On main at 57a66d40 the walk's `--pens` (26 checks) and `--two-tabs` (36 checks)
 `17-check.sh` has not been run from main since this merge, and "## Automated" in `17-RECORD.md` still describes 75bb92e0.
 `17-device-checks.md` gained row 15, `check-sync-pen-lets-rename-and-batch-in`, not yet walked in WebKit.
 
+Added 2026-12-19. The "say so" half is built: quick 261218-t4l, merged at 8400cbc3, after Mark approved board R4_Held and
+its three picks (sketch 021 decisions 19 to 22). The bar reads "N changes not shown" in Up to date's place and This device
+lists each held record under "Not shown yet". On main at 8400cbc3: 213 test files, 7239 tests, the build passes. The
+executor's runs on the switch-on build: the conform `--selftest` passes 168 checks in WebKit and in Chrome, the walk passes
+29 checks in `--pens` and 20 in `--two-tabs` in each engine; the verifier reran `--pens` and the conform stages
+`notices,look,held` in WebKit. So the deploy no longer waits for this build. Owed: the conform frame `hw724` (the bar at 724
+with Update offered) is not measured; the whole of `17-check.sh` has still not been run since 57a66d40; nothing has been on a
+device. Device-check rows 15 and 16 (`check-sync-pen-lets-rename-and-batch-in`, `check-sync-held-change-says-so`) are in
+`17-device-checks.md`; row 16's kept-draft steps are walked in WebKit except its step 6, row 15 is not walked. Two defects
+the verifier found are bug rows on Mark's List: `bug-sync-held-line-stays-after-draft-dropped` and
+`bug-sync-held-line-not-said-after-sending-open`.
+
 What is left of 17-16, all the orchestrator's until Task 3:
 
 1. Mark's answers to the five gating bug rows and the "Before the deploy" rows; each fix through `/gsd-quick` or

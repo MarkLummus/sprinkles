@@ -6,10 +6,10 @@ current_phase: 17
 current_phase_name: Changes travel between the devices
 status: executing
 stopped_at: Phase 17 context gathered
-last_updated: "2026-12-19T01:57:55.215Z"
-last_activity: 2026-12-18
+last_updated: "2026-12-19T03:26:30.478Z"
+last_activity: 2026-12-19
 last_activity_desc: Phase 17 execution resumed (wave continue)
-state_head: e9fcc6204e4825d69e8fe46b56786f636ed7a21a
+state_head: 8400cbc3d3c6d4d8f889f0ac2c73c135be0e86e8
 progress:
   total_phases: 7
   completed_phases: 4
@@ -32,7 +32,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 Phase: 17 (Changes travel between the devices) — EXECUTING
 Plan: 1 of 17
 Status: Executing Phase 17
-Last activity: 2026-12-18 - Completed quick task 261218-ppi: Narrow the sync guard to the record a kept draft or open pen edits
+Last activity: 2026-12-19 - Completed quick task 261218-t4l: Say in the bar and on This device when a change is held behind a draft
 
 Progress: [██████░░░░] 57% (3 of 7 v2.1 phases)
 
@@ -341,6 +341,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 261216-tsz | Run 17-check.sh on main after the five fixes (PHASE17 PASS at 75bb92e0) and update 17-RECORD.md | 2026-12-16 | 9bd7575f | .planning/quick/261216-tsz-after-the-other-five-items-of-this-batch-are-merged-run-plan |
 | 261218-ppi | Narrow the sync guard to the record a kept draft or open pen edits (Mark's answer narrow-and-say on decide-sync-change-held-behind-kept-draft) | 2026-12-18 | 57a66d40 | [261218-ppi-narrow-the-sync-guard-to-the-record-a-ke](./quick/261218-ppi-narrow-the-sync-guard-to-the-record-a-ke/) |
 | 45 | Add Neon to the default plan-review lanes (Mark's answer on decide-review-default-lanes) | 2026-12-18 | e9fcc620 | — |
+| 46 | Say in the bar and on This device when a change is held behind a draft (261218-t4l; board R4_Held approved 2026-12-19) | 2026-12-18 | 8400cbc3 | — |
 
 ### Roadmap Evolution
 

@@ -332,11 +332,11 @@ describe('useSyncNotice, the clash and the lists together', () => {
 
 // ---- the recipe page --------------------------------------------------------------------------------------------
 
-async function mountPage() {
+async function mountPage(path = PAGE_PATH) {
   const entry = await mountInto(
     <FakeDevice>
       <CatalogProvider initialCatalog={catalog}>
-        <MemoryRouter initialEntries={[PAGE_PATH]}>
+        <MemoryRouter initialEntries={[path]}>
           <Routes>
             <Route element={<Outlet context={0} />}>
               <Route path="/notebook/:recipeId/:versionId" element={<RecipePageForRoute />} />
@@ -429,6 +429,22 @@ describe('the recipe page, a pen open', () => {
     expect(noticeOf(entry)).toBe(UPDATED_NOTICE);
     await settle(() => !openPenVersionIds().has(`versions:${VERSION_ID}`));
     expect(openPenVersionIds().has(`versions:${VERSION_ID}`)).toBe(false);
+  });
+
+  it('an amend pen (Correct) registers the key of its batch and no version key, and lets it go after Cancel (261218-ppi)', async () => {
+    const entry = await mountPage('/notebook/coconut/coconut-v1');
+    await settle(() => entry.container.querySelector('.batch-row__correct') !== null);
+    expect(openPenVersionIds().size).toBe(0);
+    await click(entry.container.querySelector('.batch-row__correct'));
+    await settle(() => openPenVersionIds().size > 0);
+    expect(openPenVersionIds().has('batches:coconut-v1-batch-01')).toBe(true);
+    expect(openPenVersionIds().has('versions:coconut-v1')).toBe(false);
+    expect(openPenVersionIds().has('coconut-v1')).toBe(false);
+    expect(openPenVersionIds().has('coconut-v1-batch-01')).toBe(false);
+
+    await click(buttonByText(entry.container.querySelector('form'), 'Cancel'));
+    await settle(() => openPenVersionIds().size === 0);
+    expect(openPenVersionIds().has('batches:coconut-v1-batch-01')).toBe(false);
   });
 
   it('a change held for the pen says the pen sentence in the page\'s one notice and the page is not re-mounted', async () => {

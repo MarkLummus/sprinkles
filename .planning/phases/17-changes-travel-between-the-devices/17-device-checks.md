@@ -392,6 +392,38 @@ Expect: the version shows the Mac's batch.
 Pass: the rename and the batch arrive without waiting for the pen, and the Edit says why it cannot be saved.
 ```
 
+## 16. check-sync-held-change-says-so
+
+- id: `check-sync-held-change-says-so`
+- kind: `check`
+- owner: `mark`
+- needs: `hands`
+- phase: `17`
+- title: The iPad says when a change from the Mac waits behind a draft
+- where.label: Safari on the iPad, with the Mac making the other change
+- source: Quick 261218-t4l, sketch 021 decisions 18 to 22 and the board `change-held-behind-draft.html`. Walked in WebKit: the kept-draft round of `17-sync-walk.mjs --pens` (ending WALK PASS 29 checks in WebKit and in Chrome) leaves a draft on Home, checks the bar, This device with its Send now press, and Go to draft, then Cancel; two Playwright devices stood in for the Mac and the iPad. The iPad's own taps and what Safari shows are not walked.
+
+detail:
+
+```text
+Set-up: after the deploy, both devices Up to date. Pick a recipe version with no batch.
+1. On the iPad open that version, tap Next version and type a few words into Why.
+2. On the iPad tap Sprinkles, the name at the top left, to go Home.
+3. On the Mac open the same version and tap Next version.
+4. On the Mac change the Sucrose grams by 1 and give it a version name.
+5. On the Mac tap Save over this version.
+Expect: the Mac's bar reaches Up to date.
+6. On the iPad, switch away from the Sprinkles tab and back.
+Expect: the iPad's bar reads "1 change not shown" with a ring.
+7. On the iPad tap "1 change not shown" in the bar.
+Expect: This device reads "1 change not shown" over "Nothing is lost. It shows once you save or cancel your draft." Under "Not shown yet" one row names the version, says "Changed on another device." and has the link Go to draft.
+8. On the iPad tap Go to draft.
+Expect: the version's page opens with your words back in the pen, and the bar still reads "1 change not shown".
+9. On the iPad tap Cancel.
+Expect: the page shows the Mac's grams and says Updated from another device. The bar reads Up to date.
+Pass: the bar and This device say the change waits behind your draft until you save or cancel it, and the link leads to the draft.
+```
+
 ## Open at UAT
 
 - Couldn't check has no iPad row. A device that cannot check, with nothing waiting, reads Couldn't check only when the central store answers badly, which the iPad cannot be made to do; the walk makes it by answering GET /api/changes with status 503 (`--couldnt-check`, both engines) and Mark answered the words on 2026-12-16. It stands in the walk alone.

@@ -6,10 +6,10 @@ current_phase: 17
 current_phase_name: Changes travel between the devices
 status: executing
 stopped_at: Phase 17 context gathered
-last_updated: "2026-12-19T00:11:30.495Z"
-last_activity: 2026-12-16
+last_updated: "2026-12-19T01:57:55.215Z"
+last_activity: 2026-12-18
 last_activity_desc: Phase 17 execution resumed (wave continue)
-state_head: 57a66d40aeb1aa0f245e84e3b505359e117491f3
+state_head: e9fcc6204e4825d69e8fe46b56786f636ed7a21a
 progress:
   total_phases: 7
   completed_phases: 4
@@ -340,6 +340,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 261216-tsy | Close bug-sync-clear-tap-area-past-row-narrow as not a bug: the narrow walk lets a link's tap area reach past its row | 2026-12-16 | 8c19124d | .planning/quick/261216-tsy-close-bug-sync-clear-tap-area-past-row-narrow-as-mark-answer |
 | 261216-tsz | Run 17-check.sh on main after the five fixes (PHASE17 PASS at 75bb92e0) and update 17-RECORD.md | 2026-12-16 | 9bd7575f | .planning/quick/261216-tsz-after-the-other-five-items-of-this-batch-are-merged-run-plan |
 | 261218-ppi | Narrow the sync guard to the record a kept draft or open pen edits (Mark's answer narrow-and-say on decide-sync-change-held-behind-kept-draft) | 2026-12-18 | 57a66d40 | [261218-ppi-narrow-the-sync-guard-to-the-record-a-ke](./quick/261218-ppi-narrow-the-sync-guard-to-the-record-a-ke/) |
+| 45 | Add Neon to the default plan-review lanes (Mark's answer on decide-review-default-lanes) | 2026-12-18 | e9fcc620 | — |
 
 ### Roadmap Evolution
 

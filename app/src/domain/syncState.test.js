@@ -2,7 +2,7 @@
 // importing no store, no component and no framework. Every phrase is copied from sketch 021's boards
 // (five-states.html, this-device-page.html, notices.html).
 import { describe, it, expect } from 'vitest';
-import { barLine, pageBlock, resultLine, entryWords, spokenLine, clockTime, SENDING_DELAY_MS } from './syncState.js';
+import { barLine, pageBlock, resultLine, entryWords, heldWords, spokenLine, clockTime, SENDING_DELAY_MS } from './syncState.js';
 
 const none = { behind: false, signedOut: false, failed: false, lookAt: 0, offline: false, sending: false, waiting: 0 };
 const bar = (over) => barLine({ ...none, ...over });
@@ -684,5 +684,75 @@ describe('barLine, a change held behind a draft (261218-t4l)', () => {
         }
       }
     }
+  });
+});
+
+describe('pageBlock, heldWords and spokenLine for a change held behind a draft (261218-t4l)', () => {
+  const block = (over) => pageBlock({ signedOut: false, failed: false, lookAt: 0, offline: false, sending: false, waiting: 0, sendingCount: 0, lastSentAt: null, lastCheckedAt: null, now: 0, ...over });
+
+  it('one held change: the ring, the one-line detail and Send now outline', () => {
+    expect(block({ held: 1 })).toEqual({
+      mark: 'waiting',
+      lead: '1 change not shown',
+      detail: 'Nothing is lost. It shows once you save or cancel your draft.',
+      label: 'Send now',
+      variant: 'outline',
+      busy: false,
+    });
+  });
+
+  it('four held changes: the count in full and the line for each', () => {
+    const four = block({ held: 4 });
+    expect(four.lead).toBe('4 changes not shown');
+    expect(four.detail).toBe('Nothing is lost. Each shows once you save or cancel its draft.');
+  });
+
+  it('every other state keeps its block over a held change', () => {
+    for (const over of [{ lookAt: 3 }, { waiting: 2 }, { offline: true }, { sending: true, sendingCount: 2 }, { failed: true }, { signedOut: true }]) {
+      expect(block({ ...over, held: 3 }), JSON.stringify(over)).toEqual(block(over));
+    }
+  });
+
+  it('heldWords names a version, a batch and a recipe as To look at names them, and says what happened and the link', () => {
+    expect(heldWords({ tbl: 'versions', recipeName: 'Standard Base', versionLabel: 'v2', ordinal: 2, churnDate: null })).toEqual({
+      what: 'Standard Base, version 2',
+      happened: 'Changed on another device.',
+      open: 'Go to draft',
+    });
+    expect(heldWords({ tbl: 'versions', recipeName: null, versionLabel: 'v2', ordinal: null, churnDate: null }).what).toBe('v2');
+    expect(heldWords({ tbl: 'batches', recipeName: 'Pineapple', versionLabel: 'v1', ordinal: 1, churnDate: '2025-11-12' }).what).toBe('Batch 12 Nov, Pineapple');
+    expect(heldWords({ tbl: 'recipes', recipeName: 'Olive Oil', versionLabel: null, ordinal: null, churnDate: null }).what).toBe('Olive Oil');
+  });
+
+  describe('spokenLine', () => {
+    const up = bar({});
+    const h1 = bar({ held: 1 });
+    const h2 = bar({ held: 2 });
+    const sending = bar({ sending: true });
+    const w1 = bar({ waiting: 1 });
+    const said = (previous, next, over = {}) => spokenLine(previous, next, { visibleWait: false, ...over });
+
+    it('says a held line once when the words become it', () => {
+      expect(said(up, h1)).toBe('1 change not shown.');
+      expect(said(h1, h2)).toBe('2 changes not shown.');
+      expect(said(h1, h1)).toBeNull();
+      expect(said(h1, w1)).toBe('1 change waiting.');
+    });
+
+    it('says nothing for a first render, a reload or a reopening', () => {
+      expect(said(null, h1)).toBeNull();
+    });
+
+    it('says nothing again after Sending when the line before it was the same', () => {
+      expect(said(sending, h1, { beforeSending: h1 })).toBeNull();
+      expect(said(sending, h1, { beforeSending: up })).toBe('1 change not shown.');
+      expect(said(sending, h1, { beforeSending: null })).toBeNull();
+    });
+
+    it('never says Up to date when the hold ends', () => {
+      expect(said(h1, up, { visibleWait: false })).toBeNull();
+      expect(said(h1, up, { visibleWait: true })).toBeNull();
+      expect(said(sending, up, { beforeSending: h1, visibleWait: true })).toBeNull();
+    });
   });
 });

@@ -78,6 +78,8 @@ async function mount({
   known = true,
   waiting = 0,
   provider = true,
+  sync,
+  run,
 } = {}) {
   const container = document.createElement('div');
   document.body.appendChild(container);
@@ -91,7 +93,7 @@ async function mount({
     );
     root.render(
       <MemoryRouter initialEntries={['/this-device']}>
-        {provider ? <DeviceStateContext value={{ behind, waiting, known }}>{page}</DeviceStateContext> : page}
+        {provider ? <DeviceStateContext value={{ behind, waiting, known, sync, run }}>{page}</DeviceStateContext> : page}
       </MemoryRouter>,
     );
   });
@@ -997,5 +999,189 @@ describe('the signin address helpers moved out of the first copy panel (K58)', (
     expect(source).not.toContain('function withSignin');
     expect(source).not.toContain('function partsOf');
     expect(source).toContain("from './signinAddress.js'");
+  });
+});
+
+// ---- Quick 261218-t4l: Not shown yet, the records a draft or an open pen holds back (sketch 021 decisions 19 to 22) ----
+describe('Not shown yet on This device (261218-t4l; change-held-behind-draft.html)', () => {
+  const syncState = (over = {}) => ({
+    running: false,
+    sending: false,
+    sendingCount: 0,
+    waiting: 0,
+    lookAt: 0,
+    held: [],
+    offline: false,
+    signedOut: false,
+    failed: false,
+    behind: false,
+    lastSentAt: null,
+    lastCheckedAt: null,
+    lastResult: null,
+    applied: { revision: 0, recipeIds: [], keptRecipeIds: [], heldRecipeIds: [] },
+    ...over,
+  });
+  const heldEntry = (tbl, id, holder, facts = {}) => ({
+    key: `${tbl}:${id}`,
+    tbl,
+    id,
+    holder,
+    recipeName: 'Standard Base',
+    versionLabel: 'v2',
+    ordinal: 2,
+    churnDate: null,
+    route: { recipeId: 'standard-base', versionId: 'standard-base-v2', batchId: null },
+    ...facts,
+  });
+  const planHeld = () => heldEntry('versions', 'standard-base-v2', { kind: 'plan', versionId: 'standard-base-v2', amendingBatchId: null });
+  const amendHeld = () =>
+    heldEntry('batches', 'pineapple-batch', { kind: 'amend', versionId: 'pineapple-v1', amendingBatchId: 'pineapple-batch' }, {
+      recipeName: 'Pineapple',
+      churnDate: '2025-11-12',
+      route: { recipeId: 'pineapple', versionId: 'pineapple-v1', batchId: 'pineapple-batch' },
+    });
+  const editVersionHeld = () =>
+    heldEntry('versions', 'olive-v1', { kind: 'edit', versionId: 'olive-v1', amendingBatchId: null }, {
+      recipeName: 'Olive Oil',
+      ordinal: 1,
+      route: { recipeId: 'olive', versionId: 'olive-v1', batchId: null },
+    });
+  const editRecipeHeld = () =>
+    heldEntry('recipes', 'olive', { kind: 'edit', versionId: 'olive-v1', amendingBatchId: null }, {
+      recipeName: 'Olive Oil',
+      ordinal: null,
+      versionLabel: null,
+      route: { recipeId: 'olive', versionId: null, batchId: null },
+    });
+
+  async function show(sync) {
+    box.repo = createRepository();
+    return mount({ behind: false, known: true, waiting: sync.waiting, sync, run: async () => {} });
+  }
+  const rerender = async (sync) => {
+    await act(async () => {
+      current.root.render(
+        <MemoryRouter initialEntries={['/this-device']}>
+          <DeviceStateContext value={{ behind: false, waiting: sync.waiting, known: true, sync, run: async () => {} }}>
+            <ShellUpdateContext value={{ shown: false, offered: false, busy: false, refused: false, press: async () => {} }}>
+              <ThisDevicePage />
+            </ShellUpdateContext>
+          </DeviceStateContext>
+        </MemoryRouter>,
+      );
+    });
+  };
+  const headings = (container) => [...container.querySelectorAll('.sc-h2')].map((heading) => heading.textContent);
+  const section = (container, title) => [...container.querySelectorAll('.sc-section')].find((one) => one.querySelector('.sc-h2')?.textContent === title);
+  const heldRows = (container) => [...section(container, 'Not shown yet').querySelectorAll('li.sc-entry')];
+
+  it('one held plan entry: the ring, the lead, the one-line detail, Send now outline, and one row with Go to draft', async () => {
+    const container = await show(syncState({ held: [planHeld()] }));
+    const mark = container.querySelector('.sc-state .sc-state__mark');
+    expect(mark.querySelectorAll('circle')).toHaveLength(1);
+    expect(mark.querySelector('path')).toBeNull();
+    expect(lead(container).textContent).toBe('1 change not shown');
+    expect(detail(container)).toBe('Nothing is lost. It shows once you save or cancel your draft.');
+    expect(stateButton(container).textContent).toBe('Send now');
+    expect(stateButton(container).classList.contains('sc-btn--outline')).toBe(true);
+    expect(headings(container)).toEqual(['Not shown yet']);
+    const [row] = heldRows(container);
+    expect(whatOf(row)).toBe('Standard Base, version 2');
+    expect(row.querySelector('.sc-body--quiet').textContent).toBe('Changed on another device.');
+    expect(row.querySelectorAll('a')).toHaveLength(1);
+    expect(linkOf(row).textContent).toBe('Go to draft');
+    expect(linkOf(row).getAttribute('href')).toBe('/notebook/standard-base/standard-base-v2');
+    expect(linkOf(row).getAttribute('tabindex')).toBe('0');
+    expect(row.querySelector('button')).toBeNull();
+  });
+
+  it('the policy link follows the section', async () => {
+    const container = await show(syncState({ held: [planHeld()] }));
+    const link = container.querySelector('.sc-read > p.sc-body > a.sc-link');
+    expect(link.getAttribute('href')).toBe('/privacy');
+    expect(link.parentElement.previousElementSibling.classList.contains('sc-section')).toBe(true);
+  });
+
+  it('four entries read "4 changes not shown" with the many line, in the order given, each Go to draft to the page that holds the draft', async () => {
+    const container = await show(syncState({ held: [planHeld(), amendHeld(), editVersionHeld(), editRecipeHeld()] }));
+    expect(lead(container).textContent).toBe('4 changes not shown');
+    expect(detail(container)).toBe('Nothing is lost. Each shows once you save or cancel its draft.');
+    const held = heldRows(container);
+    expect(held.map(whatOf)).toEqual(['Standard Base, version 2', 'Batch 12 Nov, Pineapple', 'Olive Oil, version 1', 'Olive Oil']);
+    expect(held.map((row) => linkOf(row).getAttribute('href'))).toEqual([
+      '/notebook/standard-base/standard-base-v2',
+      '/notebook/pineapple/pineapple-v1/batch/pineapple-batch',
+      '/notebook/olive/olive-v1/edit',
+      '/notebook/olive/olive-v1/edit',
+    ]);
+  });
+
+  it('a hold with a pen and no draft leads to the recipe page; a record draft leads to its version page', async () => {
+    const pen = heldEntry('recipes', 'standard-base', { kind: 'pen', versionId: null, amendingBatchId: null }, { route: { recipeId: 'standard-base', versionId: null, batchId: null } });
+    const penVersion = heldEntry('versions', 'standard-base-v2', { kind: 'pen', versionId: null, amendingBatchId: null });
+    const record = heldEntry('versions', 'standard-base-v2', { kind: 'record', versionId: 'standard-base-v2', amendingBatchId: null });
+    const container = await show(syncState({ held: [pen, { ...penVersion, key: 'versions:other' }, record] }));
+    expect(heldRows(container).map((row) => linkOf(row).getAttribute('href'))).toEqual([
+      '/notebook/standard-base',
+      '/notebook/standard-base',
+      '/notebook/standard-base/standard-base-v2',
+    ]);
+  });
+
+  it('with nothing held, or no held field, there is no Not shown yet', async () => {
+    expect(headings(await show(syncState({ held: [] })))).toEqual([]);
+    const missing = syncState();
+    delete missing.held;
+    await act(async () => current.root.unmount());
+    current.container.remove();
+    current = null;
+    const container = await show(missing);
+    expect(container.textContent).not.toContain('Not shown yet');
+    expect(lead(container).textContent).toBe('Up to date');
+  });
+
+  it('another state keeps the block when something is held as well', async () => {
+    const container = await show(syncState({ held: [planHeld()], lookAt: 2 }));
+    expect(lead(container).textContent).toBe('2 things to look at');
+    expect(headings(container)).toEqual(['Not shown yet']);
+  });
+
+  it('a name holding markup characters shows as text', async () => {
+    const container = await show(syncState({ held: [planHeld()].map((entry) => ({ ...entry, recipeName: '<b>Bold</b> & <i>x</i>' })) }));
+    const what = heldRows(container)[0].querySelector('.sc-entry__what');
+    expect(what.children).toHaveLength(0);
+    expect(what.textContent).toBe('<b>Bold</b> & <i>x</i>, version 2');
+  });
+
+  it('a held row that leaves while its link has focus hands focus to the Lead; one that leaves while focus is elsewhere moves none', async () => {
+    const container = await show(syncState({ held: [planHeld(), amendHeld()] }));
+    const first = linkOf(heldRows(container)[0]);
+    await act(async () => first.focus());
+    expect(document.activeElement).toBe(first);
+    await rerender(syncState({ held: [amendHeld()] }));
+    expect(document.activeElement).toBe(lead(container));
+
+    const second = linkOf(heldRows(container)[0]);
+    await act(async () => second.focus());
+    await act(async () => container.querySelector('h1').focus());
+    await rerender(syncState({ held: [] }));
+    expect(document.activeElement).toBe(container.querySelector('h1'));
+  });
+
+  it('both sections over a real provider: To look at first, then Not shown yet, then the policy link', async () => {
+    const central = fakeCentral();
+    const repository = await joinedDevice(central);
+    await makeEntries(repository, ['clash']);
+    const version = coconut.versions[1];
+    await repository.saveDraft({ shapeVersion: 1, versionId: version.id, kind: 'plan', payload: {}, amendingBatchId: null, updatedAt: '2026-12-16T09:00:00.000Z' });
+    const pulled = { kind: 'record', tbl: 'versions', id: version.id, rev: 1000, seq: 100000, body: JSON.stringify({ ...version, sheetTitle: 'Retitled on another device' }) };
+    expect((await repository.applyPulled({ items: [pulled], cursor: 100000, next: false }, { openPens: new Set() })).held).toHaveLength(1);
+    const { transport } = controlled(central);
+    const container = await mountOnDevice({ repository, transport, held: true });
+    await settled(() => section(container, 'Not shown yet') && section(container, 'To look at'));
+    expect(lead(container).textContent).toBe('1 thing to look at');
+    expect(headings(container)).toEqual(['To look at', 'Not shown yet']);
+    const link = container.querySelector('.sc-read > p.sc-body > a.sc-link');
+    expect(link.parentElement.previousElementSibling).toBe(section(container, 'Not shown yet'));
   });
 });

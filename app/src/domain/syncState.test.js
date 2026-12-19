@@ -2,7 +2,7 @@
 // importing no store, no component and no framework. Every phrase is copied from sketch 021's boards
 // (five-states.html, this-device-page.html, notices.html).
 import { describe, it, expect } from 'vitest';
-import { barLine, pageBlock, resultLine, entryWords, spokenLine, clockTime, SENDING_DELAY_MS } from './syncState.js';
+import { barLine, pageBlock, resultLine, entryWords, heldWords, spokenLine, clockTime, SENDING_DELAY_MS } from './syncState.js';
 
 const none = { behind: false, signedOut: false, failed: false, lookAt: 0, offline: false, sending: false, waiting: 0 };
 const bar = (over) => barLine({ ...none, ...over });
@@ -629,5 +629,130 @@ describe('sketch 021 words, no departure (prohibition)', () => {
   it('has no 99+ cap anywhere in the answers', () => {
     const all = [bar({ waiting: 1234 }), bar({ lookAt: 1234, waiting: 1234 }), bar({ offline: true, waiting: 1234 })];
     expect(JSON.stringify(all)).not.toMatch(/99\+/);
+  });
+});
+
+// Held behind a draft (quick 261218-t4l, sketch 021 decisions 19 to 22): a change from another device that a
+// kept draft or an open pen holds back is its own line, in Up to date's place only.
+describe('barLine, a change held behind a draft (261218-t4l)', () => {
+  it('says 1 change not shown, in the ring, with no second phrase', () => {
+    expect(bar({ held: 1 })).toEqual({ state: 'held', first: '1 change not shown', second: null });
+  });
+
+  it('gives the count in full', () => {
+    expect(bar({ held: 3 }).first).toBe('3 changes not shown');
+    expect(bar({ held: 1234 }).first).toBe('1234 changes not shown');
+  });
+
+  it('is beaten by every other line, so each answers what it answers without it', () => {
+    const everyLater = { behind: true, signedOut: true, failed: true, lookAt: 3, offline: true, sending: true, waiting: 2 };
+    const rows = [
+      { ...everyLater, offline: false },
+      { ...everyLater, signedOut: false },
+      { ...everyLater, signedOut: false, behind: false, offline: false },
+      { ...everyLater, signedOut: false, behind: false, failed: false },
+      { ...none, offline: true, sending: true, waiting: 2 },
+      { ...none, sending: true, waiting: 2 },
+      { ...none, waiting: 2 },
+      { ...none, failed: true },
+    ];
+    for (const input of rows) expect(barLine({ ...input, held: 3 }), JSON.stringify(input)).toEqual(barLine(input));
+  });
+
+  it('reads Up to date for held 0 and for held left out', () => {
+    const up = { state: 'up-to-date', first: 'Up to date', second: null };
+    expect(bar({ held: 0 })).toEqual(up);
+    expect(bar({})).toEqual(up);
+  });
+
+  it('never reads Up to date with a held change, over every combination of the other inputs', () => {
+    const bools = [false, true];
+    for (const sending of bools) {
+      for (const offline of bools) {
+        for (const signedOut of bools) {
+          for (const behind of bools) {
+            for (const failed of bools) {
+              for (const lookAt of [0, 2]) {
+                for (const waiting of [0, 2]) {
+                  const input = { behind, signedOut, failed, lookAt, offline, sending, waiting, held: 1 };
+                  expect(barLine(input).first, JSON.stringify(input)).not.toBe('Up to date');
+                  expect(barLine(input).state, JSON.stringify(input)).not.toBe('up-to-date');
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+});
+
+describe('pageBlock, heldWords and spokenLine for a change held behind a draft (261218-t4l)', () => {
+  const block = (over) => pageBlock({ signedOut: false, failed: false, lookAt: 0, offline: false, sending: false, waiting: 0, sendingCount: 0, lastSentAt: null, lastCheckedAt: null, now: 0, ...over });
+
+  it('one held change: the ring, the one-line detail and Send now outline', () => {
+    expect(block({ held: 1 })).toEqual({
+      mark: 'waiting',
+      lead: '1 change not shown',
+      detail: 'Nothing is lost. It shows once you save or cancel your draft.',
+      label: 'Send now',
+      variant: 'outline',
+      busy: false,
+    });
+  });
+
+  it('four held changes: the count in full and the line for each', () => {
+    const four = block({ held: 4 });
+    expect(four.lead).toBe('4 changes not shown');
+    expect(four.detail).toBe('Nothing is lost. Each shows once you save or cancel its draft.');
+  });
+
+  it('every other state keeps its block over a held change', () => {
+    for (const over of [{ lookAt: 3 }, { waiting: 2 }, { offline: true }, { sending: true, sendingCount: 2 }, { failed: true }, { signedOut: true }]) {
+      expect(block({ ...over, held: 3 }), JSON.stringify(over)).toEqual(block(over));
+    }
+  });
+
+  it('heldWords names a version, a batch and a recipe as To look at names them, and says what happened and the link', () => {
+    expect(heldWords({ tbl: 'versions', recipeName: 'Standard Base', versionLabel: 'v2', ordinal: 2, churnDate: null })).toEqual({
+      what: 'Standard Base, version 2',
+      happened: 'Changed on another device.',
+      open: 'Go to draft',
+    });
+    expect(heldWords({ tbl: 'versions', recipeName: null, versionLabel: 'v2', ordinal: null, churnDate: null }).what).toBe('v2');
+    expect(heldWords({ tbl: 'batches', recipeName: 'Pineapple', versionLabel: 'v1', ordinal: 1, churnDate: '2025-11-12' }).what).toBe('Batch 12 Nov, Pineapple');
+    expect(heldWords({ tbl: 'recipes', recipeName: 'Olive Oil', versionLabel: null, ordinal: null, churnDate: null }).what).toBe('Olive Oil');
+  });
+
+  describe('spokenLine', () => {
+    const up = bar({});
+    const h1 = bar({ held: 1 });
+    const h2 = bar({ held: 2 });
+    const sending = bar({ sending: true });
+    const w1 = bar({ waiting: 1 });
+    const said = (previous, next, over = {}) => spokenLine(previous, next, { visibleWait: false, ...over });
+
+    it('says a held line once when the words become it', () => {
+      expect(said(up, h1)).toBe('1 change not shown.');
+      expect(said(h1, h2)).toBe('2 changes not shown.');
+      expect(said(h1, h1)).toBeNull();
+      expect(said(h1, w1)).toBe('1 change waiting.');
+    });
+
+    it('says nothing for a first render, a reload or a reopening', () => {
+      expect(said(null, h1)).toBeNull();
+    });
+
+    it('says nothing again after Sending when the line before it was the same', () => {
+      expect(said(sending, h1, { beforeSending: h1 })).toBeNull();
+      expect(said(sending, h1, { beforeSending: up })).toBe('1 change not shown.');
+      expect(said(sending, h1, { beforeSending: null })).toBeNull();
+    });
+
+    it('never says Up to date when the hold ends', () => {
+      expect(said(h1, up, { visibleWait: false })).toBeNull();
+      expect(said(h1, up, { visibleWait: true })).toBeNull();
+      expect(said(sending, up, { beforeSending: h1, visibleWait: true })).toBeNull();
+    });
   });
 });

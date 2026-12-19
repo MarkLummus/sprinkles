@@ -348,6 +348,7 @@ export function Shell() {
         offline: sync.offline || !online,
         sending: sync.sending,
         waiting,
+        held: Array.isArray(sync.held) ? sync.held.length : 0,
       });
     }
   } else if (behind) {
@@ -807,11 +808,12 @@ export function Shell() {
               tools, left of Update, and leads to /this-device. On a joined device it stands in every state barLine
               answers; with no provider only while the device is behind (Phase 16, update-needed.html), "Update
               needed" and "Update needed · N waiting" (D-08). The second phrase is hidden below 984 by the
-              library and kept in the item's name. Every word is barLine's. */}
+              library and kept in the item's name. Every word is barLine's. A held change (state 'held') is drawn
+              with the library's waiting kind, the ring (sketch 021 decision 22). */}
           {showStatus && (
             <BarStatusItem
               to="/this-device"
-              state={status.state}
+              state={status.state === 'held' ? 'waiting' : status.state}
               name="This device"
               second={status.second ?? undefined}
               current={pathname === '/this-device'}

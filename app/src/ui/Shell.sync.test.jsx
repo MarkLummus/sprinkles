@@ -708,3 +708,134 @@ describe('a pull that landed (K48)', () => {
     expect(seen.revisions).toEqual([0]);
   });
 });
+
+// Quick 261218-t4l (sketch 021 decisions 19 to 22): a change a kept draft or an open pen holds back is its own line,
+// in Up to date's place only, drawn with the ring.
+describe('a change held behind a draft in the bar (261218-t4l)', () => {
+  const entry = (id = 'standard-base-v2') => ({
+    key: `versions:${id}`,
+    tbl: 'versions',
+    id,
+    holder: { kind: 'plan', versionId: id, amendingBatchId: null },
+    recipeName: 'Standard Base',
+    versionLabel: 'v2',
+    ordinal: 2,
+    churnDate: null,
+    route: { recipeId: 'standard-base', versionId: id, batchId: null },
+  });
+  const held = (count) => Array.from({ length: count }, (_, index) => entry(`standard-base-v${index + 2}`));
+
+  it('one held change reads "1 change not shown" in the ring, with no second phrase and the name "This device, 1 change not shown"', async () => {
+    const container = await mountWithContext(contextValue({ sync: engineState({ held: held(1) }) }));
+    expect(words(item(container))).toBe('1 change not shown');
+    expect(item(container).dataset.status).toBe('waiting');
+    expect(item(container).textContent).toBe('This device, 1 change not shown');
+    expect(item(container).querySelector('.sc-status__second')).toBeNull();
+  });
+
+  it('three held changes read "3 changes not shown"', async () => {
+    const container = await mountWithContext(contextValue({ sync: engineState({ held: held(3) }) }));
+    expect(words(item(container))).toBe('3 changes not shown');
+  });
+
+  it('is beaten by changes waiting, things to look at, Sending and Offline', async () => {
+    const container = await mountWithContext(contextValue({ sync: engineState({ held: held(1), waiting: 2 }) }));
+    expect(words(item(container))).toBe('2 changes waiting');
+    await show(contextValue({ sync: engineState({ held: held(1), lookAt: 1 }) }));
+    expect(words(item(container))).toBe('1 thing to look at');
+    await show(contextValue({ sync: engineState({ held: held(1), sending: true, running: true }) }));
+    expect(words(item(container))).toBe('Sending');
+    await show(contextValue({ sync: engineState({ held: held(1), offline: true }) }));
+    expect(words(item(container))).toBe('Offline');
+  });
+
+  it('a snapshot with no held field reads Up to date', async () => {
+    const container = await mountWithContext(contextValue({ sync: engineState() }));
+    expect(item(container).textContent).toBe('This device, Up to date');
+  });
+
+  it('the tracer: a device that keeps a plan draft on a version whose pulled change is held shows no item until known, then "1 change not shown", and never Up to date on the way', async () => {
+    const repository = await joinedDevice();
+    const [version] = await repository.listVersions();
+    await repository.saveDraft({ shapeVersion: 1, versionId: version.id, kind: 'plan', payload: {}, amendingBatchId: null, updatedAt: '2026-12-16T09:00:00.000Z' });
+    const pulled = { kind: 'record', tbl: 'versions', id: version.id, rev: 1000, seq: 100000, body: JSON.stringify({ ...version, sheetTitle: 'Retitled on another device' }) };
+    const out = await repository.applyPulled({ items: [pulled], cursor: 100000, next: false }, { openPens: new Set() });
+    expect(out.held).toHaveLength(1);
+    await holdSyncLease(repository);
+    let answer;
+    const central = fakeCentral();
+    const hold = new Promise((resolve) => (answer = resolve));
+    const transport = async (path, init) => {
+      await hold;
+      return central(path, init);
+    };
+    const container = await mountWithProvider({ repository, transport });
+    const seenTexts = [];
+    const observer = new MutationObserver(() => seenTexts.push(tools(container).textContent));
+    observer.observe(tools(container), { childList: true, subtree: true, characterData: true });
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 30)));
+    expect(item(container)).toBeNull();
+    await act(async () => answer());
+    await settled(() => item(container));
+    expect(item(container).textContent).toBe('This device, 1 change not shown');
+    expect(item(container).dataset.status).toBe('waiting');
+    expect(seenTexts.some((text) => text.includes('Up to date'))).toBe(false);
+    observer.disconnect();
+  });
+});
+
+describe('what is said aloud for a held change (261218-t4l)', () => {
+  const entry = (id) => ({
+    key: `versions:${id}`,
+    tbl: 'versions',
+    id,
+    holder: { kind: 'plan', versionId: id, amendingBatchId: null },
+    recipeName: 'Standard Base',
+    versionLabel: 'v2',
+    ordinal: 2,
+    churnDate: null,
+    route: { recipeId: 'standard-base', versionId: id, batchId: null },
+  });
+  const one = [entry('standard-base-v2')];
+
+  it('a first render with a held change says nothing', async () => {
+    const container = await mountWithContext(contextValue({ sync: engineState({ held: one }) }));
+    expect(words(item(container))).toBe('1 change not shown');
+    expect(spansOf(container)).toEqual([]);
+    expect(region(container).textContent).toBe('');
+  });
+
+  it('Up to date, then a held change says "1 change not shown." once, and the same state again adds nothing', async () => {
+    const container = await mountWithContext(contextValue({ sync: engineState() }));
+    const heardFrom = watchRegion(container);
+    await show(contextValue({ sync: engineState({ held: one }) }));
+    await show(contextValue({ sync: engineState({ held: one, lastCheckedAt: 5 }) }));
+    expect(heardFrom.heard()).toEqual(['1 change not shown.']);
+    heardFrom.stop();
+  });
+
+  it('held, then a run that shows Sending, then held again says nothing more', async () => {
+    const container = await mountWithContext(contextValue({ sync: engineState() }));
+    await show(contextValue({ sync: engineState({ held: one }) }));
+    const heardFrom = watchRegion(container);
+    await show(contextValue({ sync: engineState({ held: one, running: true }) }));
+    await show(contextValue({ sync: engineState({ held: one, running: true, sending: true }) }));
+    expect(words(item(container))).toBe('Sending');
+    await show(contextValue({ sync: engineState({ held: one, running: false }) }));
+    expect(words(item(container))).toBe('1 change not shown');
+    expect(heardFrom.heard()).toEqual([]);
+    heardFrom.stop();
+  });
+
+  it('when the hold ends "Up to date." is never said, also after a run ended while it stood', async () => {
+    const container = await mountWithContext(contextValue({ sync: engineState({ held: one }) }));
+    const heardFrom = watchRegion(container);
+    await show(contextValue({ sync: engineState({ held: one, running: true }) }));
+    await show(contextValue({ sync: engineState({ held: one, running: false }) }));
+    await show(contextValue({ sync: engineState({ held: [], running: false }) }));
+    expect(item(container).textContent).toBe('This device, Up to date');
+    expect(heardFrom.heard()).toEqual([]);
+    expect(region(container).textContent).toBe('');
+    heardFrom.stop();
+  });
+});

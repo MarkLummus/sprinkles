@@ -1329,3 +1329,102 @@ describe("another tab's run: the ran message and its receipt (plan 17-13)", () =
     expect(channelB.onmessage).toBeNull();
   });
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// Quick 261218-t4l: the records a draft or pen holds back, in the snapshot (sketch 021 decisions 19 to 22)
+// ---------------------------------------------------------------------------------------------------------------
+describe('the held list in the snapshot (261218-t4l)', () => {
+  const planDraft = (versionId) => ({ shapeVersion: 1, versionId, kind: 'plan', payload: {}, amendingBatchId: null, updatedAt: '2026-12-16T09:00:00.000Z' });
+  const heldKeys = (engine) => engine.getState().held.map((entry) => entry.key);
+
+  it('a run that holds a version behind a kept plan draft puts it in held; an engine opened over the same store reads it at its first re-read', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    expect(a.engine.getState().held).toEqual([]);
+    const b = await device(central);
+    await a.repository.saveDraft(planDraft(V1.id));
+    await b.repository.saveVersion(titled(V1, 'From B'));
+    await b.engine.run('b');
+
+    expect((await a.engine.run('test')).end).toBe('ok');
+    expect(heldKeys(a.engine)).toEqual([`versions:${V1.id}`]);
+
+    const second = createSync({ repository: a.repository, client: a.client, now: () => 1_000_000, sleep: async () => {}, locks: fakeLocks(), channel: fakeChannel() });
+    expect(second.getState().held).toEqual([]);
+    await second.reread();
+    expect(heldKeys(second)).toEqual([`versions:${V1.id}`]);
+    second.dispose();
+  });
+
+  it('applyHeld after the pen closes empties held and posts ran with the recipe it applied', async () => {
+    const central = fakeCentral();
+    const pens = new Set([`versions:${V1.id}`]);
+    const a = await device(central, { openPens: () => [...pens] });
+    const b = await device(central);
+    await b.repository.saveVersion(titled(V1, 'From B'));
+    await b.engine.run('b');
+    await a.engine.run('test');
+    expect(heldKeys(a.engine)).toEqual([`versions:${V1.id}`]);
+
+    pens.clear();
+    await a.engine.applyHeld();
+
+    expect(a.engine.getState().held).toEqual([]);
+    expect(a.channel.posted.at(-1)).toEqual({ type: 'ran', applied: { recipeIds: [standard.recipe.id], keptRecipeIds: [], heldRecipeIds: [] } });
+  });
+
+  it('applyHeld when the hold ends with nothing landing still empties held, and posts ran with no lists', async () => {
+    const central = fakeCentral();
+    const pens = new Set([`versions:${V1.id}`]);
+    const a = await device(central, { openPens: () => [...pens] });
+    const b = await device(central);
+    await b.repository.saveVersion(titled(V1, 'From B'));
+    await b.engine.run('b');
+    await a.engine.run('test');
+    expect(heldKeys(a.engine)).toEqual([`versions:${V1.id}`]);
+
+    await a.repository.saveVersion(titled(V1, 'Saved from the pen')); // the record now waits: the hold is the device's own
+    pens.clear();
+    await a.engine.applyHeld();
+
+    expect(a.engine.getState().held).toEqual([]);
+    expect(a.engine.getState().waiting).toBe(1);
+    expect(a.channel.posted.at(-1)).toEqual({ type: 'ran' });
+  });
+
+  it('applyHeld with nothing held and nothing landing posts nothing', async () => {
+    const a = await device(fakeCentral());
+    const before = a.channel.posted.length;
+    await a.engine.applyHeld();
+    expect(a.channel.posted).toHaveLength(before);
+  });
+
+  it("another tab's pen close empties held in this tab once the ran message is taken in", async () => {
+    const central = fakeCentral();
+    const pens = new Set([`versions:${V1.id}`]);
+    const [channelA, channelB] = linkedChannels();
+    const a = await device(central, { channel: channelA, locks: fakeLocks(), openPens: () => [...pens] });
+    const tabB = createSync({
+      repository: createRepository(),
+      client: { getChanges: async () => ({ ok: false, kind: 'failed' }), postChanges: async () => ({ ok: false, kind: 'failed' }) },
+      now: () => 1_000_000,
+      sleep: async () => {},
+      locks: fakeLocks(),
+      channel: channelB,
+      openPens: () => [...pens],
+    });
+    await tabB.reread();
+    const writer = await device(central);
+    await writer.repository.saveVersion(titled(V1, 'From another device'));
+    await writer.engine.run('writer');
+    globalThis.indexedDB = a.factory;
+
+    await a.engine.run('test');
+    await vi.waitFor(() => expect(heldKeys(tabB)).toEqual([`versions:${V1.id}`]));
+
+    pens.clear();
+    await a.engine.applyHeld();
+    await vi.waitFor(() => expect(tabB.getState().held).toEqual([]));
+    tabB.dispose();
+  });
+});

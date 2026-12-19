@@ -133,6 +133,7 @@ export function createSync({
     sendingCount: 0,
     waiting: 0,
     lookAt: 0,
+    held: [],
     offline: false,
     signedOut: false,
     failed: false,
@@ -174,12 +175,19 @@ export function createSync({
 
   // ---- reading the device -------------------------------------------------------------------------------------
 
-  // The repository's two counts. A read that a later one has overtaken is dropped, so an old answer never lands
-  // over a newer one.
-  async function readCounts() {
+  // The repository's counts and the list of what a draft or a pen holds back (quick 261218-t4l), the list read under
+  // every tab's pens as a pull's hold is. A read that a later one has overtaken is dropped, so an old answer never lands
+  // over a newer one. A store change of this tab (recountOnChange) leaves the held list as it stands: a save never
+  // makes or ends a hold, a pull or a pen's close does, and each of those reads it.
+  async function readCounts({ withHeld = true } = {}) {
     const mine = (readSeq += 1);
-    const [waiting, entries] = await Promise.all([repository.waitingCount(), repository.lookAtEntries()]);
-    return mine === readSeq ? { waiting, lookAt: entries.length } : null;
+    const [waiting, entries, held] = await Promise.all([
+      repository.waitingCount(),
+      repository.lookAtEntries(),
+      withHeld ? guarded((pens) => repository.heldBehindDrafts({ openPens: pens })) : null,
+    ]);
+    if (mine !== readSeq) return null;
+    return withHeld ? { waiting, lookAt: entries.length, held } : { waiting, lookAt: entries.length };
   }
 
   // The one re-read of the counts and the device row, in one snapshot change and one notify (F5): used at
@@ -188,11 +196,17 @@ export function createSync({
     const mine = (readSeq += 1);
     const mineDevice = (deviceSeq += 1);
     try {
-      const [waiting, entries, device] = await Promise.all([repository.waitingCount(), repository.lookAtEntries(), repository.deviceSyncState()]);
+      const [waiting, entries, held, device] = await Promise.all([
+        repository.waitingCount(),
+        repository.lookAtEntries(),
+        guarded((pens) => repository.heldBehindDrafts({ openPens: pens })),
+        repository.deviceSyncState(),
+      ]);
       const patch = {};
       if (mine === readSeq) {
         patch.waiting = waiting;
         patch.lookAt = entries.length;
+        patch.held = held;
       }
       if (mineDevice === deviceSeq) {
         patch.lastSentAt = device?.lastSentAt ?? null;
@@ -207,7 +221,7 @@ export function createSync({
 
   async function recountOnChange() {
     try {
-      const counts = await readCounts();
+      const counts = await readCounts({ withHeld: false });
       if (counts) setState(counts);
     } catch {
       // As reread: the next store change or run end reads again.
@@ -561,14 +575,26 @@ export function createSync({
 
   if (channel) channel.onmessage = (event) => void takeRan(event?.data).catch(() => {});
 
-  // Held records whose pens have closed, outside a run: the provider calls the engine and never the repository for
-  // a pen's close, so the revision rises (K48).
+  // A pen's close lets its held change in, re-reads what is held (a hold can end with nothing landing, which raises no
+  // store change) and tells the other tabs, which re-read on the ran message (K48, quick 261218-t4l). The provider
+  // calls the engine and never the repository for a pen's close, so the revision rises.
   async function applyHeld() {
+    const before = state.held;
     const result = await guarded((pens) => repository.applyHeld({ openPens: pens }));
     const recipeIds = new Set();
     for (const ref of result?.applied ?? []) if (ref?.recipeId) recipeIds.add(ref.recipeId);
-    if ((result?.applied?.length ?? 0) === 0) return result;
-    setState({ applied: { revision: state.applied.revision + 1, recipeIds: [...recipeIds], keptRecipeIds: [], heldRecipeIds: [] } });
+    const landed = (result?.applied?.length ?? 0) > 0;
+    let counts = null;
+    try {
+      counts = await readCounts();
+    } catch {
+      // The counts could not be read now; the snapshot keeps them and the next read tries again.
+    }
+    const patch = counts ?? {};
+    if (landed) patch.applied = { revision: state.applied.revision + 1, recipeIds: [...recipeIds], keptRecipeIds: [], heldRecipeIds: [] };
+    setState(patch);
+    if (landed) channel?.postMessage({ type: 'ran', applied: { recipeIds: [...recipeIds], keptRecipeIds: [], heldRecipeIds: [] } });
+    else if (counts === null || !same(before, state.held)) channel?.postMessage({ type: 'ran' });
     return result;
   }
 

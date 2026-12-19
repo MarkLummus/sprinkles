@@ -332,11 +332,11 @@ describe('useSyncNotice, the clash and the lists together', () => {
 
 // ---- the recipe page --------------------------------------------------------------------------------------------
 
-async function mountPage() {
+async function mountPage(path = PAGE_PATH) {
   const entry = await mountInto(
     <FakeDevice>
       <CatalogProvider initialCatalog={catalog}>
-        <MemoryRouter initialEntries={[PAGE_PATH]}>
+        <MemoryRouter initialEntries={[path]}>
           <Routes>
             <Route element={<Outlet context={0} />}>
               <Route path="/notebook/:recipeId/:versionId" element={<RecipePageForRoute />} />
@@ -404,11 +404,13 @@ async function openPen(entry) {
 }
 
 describe('the recipe page, a pen open', () => {
-  it('registers its version while the pen is open; a change to the recipe leaves what was typed, says nothing, and shows after Cancel', async () => {
+  it('registers the key of its version (261218-ppi: versions:<id>, no bare id, no recipe) while the pen is open; a change to the recipe leaves what was typed, says nothing, and shows after Cancel', async () => {
     const entry = await mountPage();
-    expect(openPenVersionIds().has(VERSION_ID)).toBe(false);
+    expect(openPenVersionIds().has(`versions:${VERSION_ID}`)).toBe(false);
     await openPen(entry);
-    expect(openPenVersionIds().has(VERSION_ID)).toBe(true);
+    expect(openPenVersionIds().has(`versions:${VERSION_ID}`)).toBe(true);
+    expect(openPenVersionIds().has(VERSION_ID)).toBe(false);
+    expect(openPenVersionIds().has(`recipes:${RECIPE_ID}`)).toBe(false);
     await type(field(entry.container, 'Version name'), 'less milk');
 
     const before = nameOf(entry);
@@ -425,8 +427,24 @@ describe('the recipe page, a pen open', () => {
     expect(penOf(entry)).toBeNull();
     expect(nameOf(entry)).toBe('Standard base, changed under the pen');
     expect(noticeOf(entry)).toBe(UPDATED_NOTICE);
-    await settle(() => !openPenVersionIds().has(VERSION_ID));
-    expect(openPenVersionIds().has(VERSION_ID)).toBe(false);
+    await settle(() => !openPenVersionIds().has(`versions:${VERSION_ID}`));
+    expect(openPenVersionIds().has(`versions:${VERSION_ID}`)).toBe(false);
+  });
+
+  it('an amend pen (Correct) registers the key of its batch and no version key, and lets it go after Cancel (261218-ppi)', async () => {
+    const entry = await mountPage('/notebook/coconut/coconut-v1');
+    await settle(() => entry.container.querySelector('.batch-row__correct') !== null);
+    expect(openPenVersionIds().size).toBe(0);
+    await click(entry.container.querySelector('.batch-row__correct'));
+    await settle(() => openPenVersionIds().size > 0);
+    expect(openPenVersionIds().has('batches:coconut-v1-batch-01')).toBe(true);
+    expect(openPenVersionIds().has('versions:coconut-v1')).toBe(false);
+    expect(openPenVersionIds().has('coconut-v1')).toBe(false);
+    expect(openPenVersionIds().has('coconut-v1-batch-01')).toBe(false);
+
+    await click(buttonByText(entry.container.querySelector('.batch-margin--pen'), 'Cancel'));
+    await settle(() => openPenVersionIds().size === 0);
+    expect(openPenVersionIds().has('batches:coconut-v1-batch-01')).toBe(false);
   });
 
   it('a change held for the pen says the pen sentence in the page\'s one notice and the page is not re-mounted', async () => {
@@ -442,7 +460,7 @@ describe('the recipe page, a pen open', () => {
   it('the pen closed by Cancel while its close is still writing: the registration is released after the write settles, not before (Q5)', async () => {
     const entry = await mountPage();
     await openPen(entry);
-    expect(openPenVersionIds().has(VERSION_ID)).toBe(true);
+    expect(openPenVersionIds().has(`versions:${VERSION_ID}`)).toBe(true);
 
     let finish = null;
     flushControl.impl = () =>
@@ -455,11 +473,11 @@ describe('the recipe page, a pen open', () => {
     // The close has not settled: the version is still held.
     await settle(() => false, 5);
     expect(finish).not.toBeNull();
-    expect(openPenVersionIds().has(VERSION_ID)).toBe(true);
+    expect(openPenVersionIds().has(`versions:${VERSION_ID}`)).toBe(true);
 
     await act(async () => finish());
-    await settle(() => !openPenVersionIds().has(VERSION_ID));
-    expect(openPenVersionIds().has(VERSION_ID)).toBe(false);
+    await settle(() => !openPenVersionIds().has(`versions:${VERSION_ID}`));
+    expect(openPenVersionIds().has(`versions:${VERSION_ID}`)).toBe(false);
   });
 });
 
@@ -467,11 +485,13 @@ describe('the recipe page, Rename open', () => {
   const renameOf = (entry) => entry.container.querySelector('.notebook-recipe');
   const nameField = (entry) => renameOf(entry).querySelector('textarea[aria-label="Recipe name"]');
 
-  it('a change to the recipe leaves the half-typed name, registers the version, and shows once Rename closes (K64, T-17-61)', async () => {
+  it('a change to the recipe leaves the half-typed name, registers the recipe and not the version (261218-ppi: recipes:<id>), and shows once Rename closes (K64, T-17-61)', async () => {
     const entry = await mountPage();
     await click(buttonByText(renameOf(entry), 'Rename'));
     await settle(() => nameField(entry) !== null);
-    expect(openPenVersionIds().has(VERSION_ID)).toBe(true);
+    expect(openPenVersionIds().has(`recipes:${RECIPE_ID}`)).toBe(true);
+    expect(openPenVersionIds().has(`versions:${VERSION_ID}`)).toBe(false);
+    expect(openPenVersionIds().has(VERSION_ID)).toBe(false);
     await type(nameField(entry), 'Half typed na');
 
     await renamedElsewhere('Standard base, changed under Rename');
@@ -485,8 +505,8 @@ describe('the recipe page, Rename open', () => {
     expect(nameField(entry)).toBeNull();
     expect(nameOf(entry)).toBe('Standard base, changed under Rename');
     expect(noticeOf(entry)).toBe(UPDATED_NOTICE);
-    await settle(() => !openPenVersionIds().has(VERSION_ID));
-    expect(openPenVersionIds().has(VERSION_ID)).toBe(false);
+    await settle(() => !openPenVersionIds().has(`recipes:${RECIPE_ID}`));
+    expect(openPenVersionIds().has(`recipes:${RECIPE_ID}`)).toBe(false);
   });
 
   it('Rename closed with nothing pulled: the page is not re-mounted and nothing is said', async () => {
@@ -523,6 +543,16 @@ describe('the recipe page over a real engine and a second device', () => {
     const engine = createSync({ repository: other.repository, client: other.client, sleep: async () => {}, locks: null, channel: null });
     const recipe = await other.repository.getRecipe(RECIPE_ID);
     await other.repository.saveRecipe({ ...recipe, name }, { expected: recipe });
+    expect((await engine.run('other')).end).toBe('ok');
+    engine.dispose();
+  }
+
+  // The same, for the version: its sheet title changes and goes out as a checked save (the seeded v2 has no batch and
+  // no child, so the store takes it).
+  async function otherDeviceRetitles(other, sheetTitle) {
+    const engine = createSync({ repository: other.repository, client: other.client, sleep: async () => {}, locks: null, channel: null });
+    const version = await other.repository.getVersion(VERSION_ID);
+    await other.repository.saveVersion({ ...version, sheetTitle }, { expected: version });
     expect((await engine.run('other')).end).toBe('ok');
     engine.dispose();
   }
@@ -589,12 +619,37 @@ describe('the recipe page over a real engine and a second device', () => {
     expect(noticeOf(entry)).toBe(UPDATED_NOTICE);
   });
 
-  it('a pen closed by Cancel while its draft delete is still out: the held rename lands only after the delete has landed (Q5)', async () => {
+  it('a Next version pen open: the pulled rename is applied to the store at once, the typed words stay, no pen sentence is said, and Cancel shows the new name (261218-ppi)', async () => {
     const central = fakeCentral();
     const device = await joinedDevice(central);
     const other = await joinedDevice(central);
     const entry = await mountJoinedPage(device);
     await otherDeviceRenames(other, 'Renamed on the other device');
+    const before = nameOf(entry);
+    await openPen(entry);
+    await type(field(entry.container, 'Version name'), 'less milk');
+
+    await act(async () => {
+      await seen.value.run('test');
+    });
+    await settle(() => false, 20);
+    expect((await box.repo.getRecipe(RECIPE_ID)).name).toBe('Renamed on the other device');
+    expect(field(entry.container, 'Version name').value).toBe('less milk');
+    expect(noticeOf(entry)).toBe('');
+    expect(nameOf(entry)).toBe(before);
+
+    await click(buttonByText(penOf(entry), 'Cancel'));
+    await settle(() => nameOf(entry) === 'Renamed on the other device');
+    expect(nameOf(entry)).toBe('Renamed on the other device');
+    expect(noticeOf(entry)).toBe(UPDATED_NOTICE);
+  });
+
+  it('a pen closed by Cancel while its draft delete is still out: the held change to the version lands only after the delete has landed (Q5, 261218-ppi)', async () => {
+    const central = fakeCentral();
+    const device = await joinedDevice(central);
+    const other = await joinedDevice(central);
+    const entry = await mountJoinedPage(device);
+    await otherDeviceRetitles(other, 'Retitled on the other device');
     await openPen(entry);
     await type(field(entry.container, 'Version name'), 'less milk');
     // The pen's draft is written after its debounce.
@@ -607,7 +662,7 @@ describe('the recipe page over a real engine and a second device', () => {
     await settle(() => noticeOf(entry) === PEN_NOTICE);
     expect(noticeOf(entry)).toBe(PEN_NOTICE);
 
-    // The draft delete takes a while; the held rename must not be applied before it has landed.
+    // The draft delete takes a while; the held change must not be applied before it has landed.
     const order = [];
     const realDelete = box.repo.deleteDraft.bind(box.repo);
     const realApplyHeld = box.repo.applyHeld.bind(box.repo);
@@ -622,8 +677,9 @@ describe('the recipe page over a real engine and a second device', () => {
       return realApplyHeld(...args);
     };
     await click(buttonByText(penOf(entry), 'Cancel'));
-    await settle(() => nameOf(entry) === 'Renamed on the other device', 120);
-    expect(nameOf(entry)).toBe('Renamed on the other device');
+    await settle(() => order.includes('held applied'), 120);
+    await settle(() => noticeOf(entry) === UPDATED_NOTICE, 120);
+    expect((await box.repo.getVersion(VERSION_ID)).sheetTitle).toBe('Retitled on the other device');
     expect(order.filter((step) => step === 'draft deleted')).toHaveLength(1);
     expect(order.indexOf('draft deleted')).toBeLessThan(order.indexOf('held applied'));
     expect(noticeOf(entry)).toBe(UPDATED_NOTICE);

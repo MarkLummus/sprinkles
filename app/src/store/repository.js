@@ -111,6 +111,19 @@ async function inTransaction(db, storeNames, work) {
   }
 }
 
+// The records a kept draft edits, as syncMeta keys (`tbl:id`): an amend its batch; an edit its version and its recipe,
+// the two its Save writes; every other row, an unknown kind or an amend row without a batch id included, its version.
+// A create row names a version that is not stored and cannot arrive, so it guards nothing (SYNC-06, WR-02).
+function draftGuardKeys(draft, versions) {
+  if (draft.kind === 'amend' && isString(draft.amendingBatchId)) return [metaKey('batches', draft.amendingBatchId)];
+  const keys = [metaKey('versions', draft.versionId)];
+  if (draft.kind === 'edit') {
+    const recipeId = versions.find((version) => version.id === draft.versionId)?.recipeId;
+    if (isString(recipeId)) keys.push(metaKey('recipes', recipeId));
+  }
+  return keys;
+}
+
 // What one sync transaction reads: the three record stores, the bases, the notes, the kept copies and the
 // drafts, held in maps that the writes below keep current, so a later record of the same call sees an earlier one.
 async function readSyncContext(tx, queued, openPens) {
@@ -119,15 +132,15 @@ async function readSyncContext(tx, queued, openPens) {
   );
   // The pens that guard a record are read where the record is decided, not here: openPens may be a function (A25), and
   // the repository calls it in the same step as the write that decision queues, so a pen registered after the
-  // caller's own read of the pens, and before the write, holds the record. A list or a Set is taken as it is. A kept
-  // draft guards its version either way.
-  const draftVersionIds = new Set(drafts.map((draft) => draft.versionId));
+  // caller's own read of the pens, and before the write, holds the record. A list or a Set is taken as it is. Pens and
+  // drafts both carry record keys (`tbl:id`); a kept draft guards the records its kind edits, not its whole version.
+  const draftKeys = new Set(drafts.flatMap((draft) => draftGuardKeys(draft, versions)));
   const penSource = openPens ?? [];
-  const staticGuard = typeof penSource === 'function' ? null : new Set([...penSource, ...draftVersionIds]);
+  const staticGuard = typeof penSource === 'function' ? null : new Set([...penSource, ...draftKeys]);
   return {
     tx,
     queued,
-    guardNow: () => staticGuard ?? new Set([...(penSource() ?? []), ...draftVersionIds]),
+    guardNow: () => staticGuard ?? new Set([...(penSource() ?? []), ...draftKeys]),
     records: {
       recipes: new Map(recipes.map((record) => [record.id, record])),
       versions: new Map(versions.map((record) => [record.id, record])),
@@ -169,17 +182,13 @@ function withoutField(row, field) {
   return rest;
 }
 
-// A record is guarded when an open pen or a kept draft is on its version: a version by its id, a batch by its
-// versionId, a recipe when any of its versions is (SYNC-06).
+// A record is guarded when an open pen or a kept draft edits that very record, by its `tbl:id` key: a plan or record
+// draft its version, an amend its batch, an edit its version and its recipe, a Rename its recipe. Nothing else is held
+// behind them: a new batch and a rename of another record land at once (SYNC-06, WR-02; Mark, 2026-12-18).
 function isGuarded(ctx, tbl, body) {
   if (!isObject(body)) return false;
   const guard = ctx.guardNow();
-  if (tbl === 'versions') return guard.has(body.id);
-  if (tbl === 'batches') return guard.has(body.versionId);
-  if (tbl === 'recipes') {
-    for (const version of ctx.records.versions.values()) if (version.recipeId === body.id && guard.has(version.id)) return true;
-  }
-  return false;
+  return guard.has(metaKey(tbl, body.id));
 }
 
 // The refused record's body is the body its unsent note holds, and the refusal depends on the body alone (K37).

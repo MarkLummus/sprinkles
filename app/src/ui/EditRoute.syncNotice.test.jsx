@@ -155,16 +155,19 @@ afterEach(async () => {
   delete Element.prototype.scrollIntoView;
 });
 
-describe('the edit route holds its version (SYNC-06)', () => {
-  it('registers its versionId while mounted and unregisters on unmount', async () => {
-    expect(openPenVersionIds().has(VERSION_ID)).toBe(false);
+describe('the edit route holds its version and its recipe (SYNC-06, 261218-ppi)', () => {
+  it('registers versions:<id> and recipes:<id> while mounted, no bare id, and lets both go on unmount (261218-ppi)', async () => {
+    expect(openPenVersionIds().has(`versions:${VERSION_ID}`)).toBe(false);
     const entry = await mountRoute();
-    expect(openPenVersionIds().has(VERSION_ID)).toBe(true);
+    expect(openPenVersionIds().has(`versions:${VERSION_ID}`)).toBe(true);
+    expect(openPenVersionIds().has(`recipes:${RECIPE_ID}`)).toBe(true);
+    expect(openPenVersionIds().has(VERSION_ID)).toBe(false);
     await act(async () => entry.root.unmount());
     mounted = mounted.filter((other) => other !== entry);
     entry.container.remove();
-    await settle(() => !openPenVersionIds().has(VERSION_ID));
-    expect(openPenVersionIds().has(VERSION_ID)).toBe(false);
+    await settle(() => !openPenVersionIds().has(`versions:${VERSION_ID}`) && !openPenVersionIds().has(`recipes:${RECIPE_ID}`));
+    expect(openPenVersionIds().has(`versions:${VERSION_ID}`)).toBe(false);
+    expect(openPenVersionIds().has(`recipes:${RECIPE_ID}`)).toBe(false);
   });
 });
 

@@ -1,14 +1,20 @@
 // Phase 17 (SYNC-06, K50, A25): the pens this device has open. A pen (a version's editing form, a batch's amend
-// form) registers its version's id while it is open, so a change pulled from another device for that version waits
-// until the pen closes instead of landing under it.
+// form, the Rename form) registers the key of the record it edits while it is open (`versions:<id>`, `batches:<id>`,
+// `recipes:<id>`, see penKey), so a change pulled from another device for that record waits until the pen closes
+// instead of landing under it. The registry never reads a key; it only keeps them.
 //
 // Two answers: openPenVersionIds() is this tab's set, read at the moment it is called (the repository calls it at
 // each record's decision, so a pen opened an instant before a write is held); devicePenVersionIds() also asks the
-// Web Locks of every tab of the device, so a pen open in another tab holds its version here too. The module
+// Web Locks of every tab of the device, so a pen open in another tab holds its record here too. The module
 // imports nothing, so the pens reach the engine through the provider, never through the central code.
 const LOCK_PREFIX = 'sprinkles-pen:';
 
-// versionId -> { count, release }: how many pens hold the id in this tab, and the call that lets go of its lock.
+// The key of a record, in the form of the repository's syncMeta key (metaKey in store/repository.js), which its guard reads.
+export function penKey(tbl, id) {
+  return `${tbl}:${id}`;
+}
+
+// key -> { count, release }: how many pens hold the key in this tab, and the call that lets go of its lock.
 const open = new Map();
 const listeners = new Set();
 
@@ -23,9 +29,9 @@ const locksNow = () => globalThis.navigator?.locks ?? null;
 // asked for only after every let-go request here has settled (devicePenVersionIds).
 const myLocks = new Set();
 
-// Asks for the id's shared lock and holds it until `release` is called. A refused request is no pen the other tabs
-// can see; this tab's set still holds the id, and the kept draft guards it from its first keystroke written.
-function holdLock(versionId) {
+// Asks for the key's shared lock and holds it until `release` is called. A refused request is no pen the other tabs
+// can see; this tab's set still holds the key, and the kept draft guards it from its first keystroke written.
+function holdLock(key) {
   const locks = locksNow();
   if (!locks || typeof locks.request !== 'function') return () => {};
   const mine = { released: false, settled: Promise.resolve() };
@@ -37,7 +43,7 @@ function holdLock(versionId) {
     myLocks.delete(mine);
   };
   try {
-    mine.settled = Promise.resolve(locks.request(LOCK_PREFIX + versionId, { mode: 'shared' }, () => held)).then(
+    mine.settled = Promise.resolve(locks.request(LOCK_PREFIX + key, { mode: 'shared' }, () => held)).then(
       forget,
       forget,
     );
@@ -51,36 +57,36 @@ function holdLock(versionId) {
   };
 }
 
-// Registers an open pen for a version and returns its own unregister. The id is in this tab's set before the
+// Registers an open pen for a record key and returns its own unregister. The key is in this tab's set before the
 // function returns and before the lock is asked for (A25).
-export function registerOpenPen(versionId) {
-  let entry = open.get(versionId);
+export function registerOpenPen(key) {
+  let entry = open.get(key);
   if (entry) {
     entry.count += 1;
   } else {
     entry = { count: 1, release: () => {} };
-    open.set(versionId, entry);
+    open.set(key, entry);
   }
   tellListeners();
-  if (entry.count === 1) entry.release = holdLock(versionId);
+  if (entry.count === 1) entry.release = holdLock(key);
   let done = false;
   return function unregisterOpenPen() {
     if (done) return;
     done = true;
     entry.count -= 1;
     if (entry.count > 0) return;
-    if (open.get(versionId) === entry) open.delete(versionId);
+    if (open.get(key) === entry) open.delete(key);
     entry.release();
     tellListeners();
   };
 }
 
-// The version ids of the pens open in this tab now.
+// The record keys of the pens open in this tab now.
 export function openPenVersionIds() {
   return new Set(open.keys());
 }
 
-// The version ids of the pens open in any tab of this device: this tab's set joined with every held sprinkles-pen
+// The record keys of the pens open in any tab of this device: this tab's set joined with every held sprinkles-pen
 // lock. With no Web Locks it is this tab's set (K50).
 export async function devicePenVersionIds() {
   const ids = openPenVersionIds();

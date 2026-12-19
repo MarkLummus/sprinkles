@@ -324,9 +324,11 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
     };
   }, [mode, amendingBatchId, penDraft, version, draft, amendBaseline]);
 
-  // The Shell refuses Import while this is true.
+  // The Shell refuses Import while this is true. The router also learns which batch an amend pen edits, so it holds
+  // that batch and not the whole version (SYNC-06).
   useEffect(() => {
-    onPenOpenChange(derivePenState({ mode, amendingBatchId }).openPen !== null);
+    const shellOpenPen = derivePenState({ mode, amendingBatchId }).openPen;
+    onPenOpenChange(shellOpenPen !== null, shellOpenPen === 'amend' ? amendingBatchId : null);
   }, [mode, amendingBatchId, onPenOpenChange]);
 
   // The folds at every width (sketch 011 decisions 18/19 and 33, 03.5-15/16):

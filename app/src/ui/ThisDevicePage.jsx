@@ -23,7 +23,9 @@
 // that is not on this device) and Clear, which puts the entry away and deletes nothing (D-05, D-07, D-08). A
 // Clear moves focus to the next row's first link, the previous row's when the row was the last of several, and
 // to the State block's Lead when the last entry goes and the section with it (the library's rule,
-// ComponentsPieces.jsx). The foot is the link to the policy page. The board's Sign-in section with Sign out is
+// ComponentsPieces.jsx). Under To look at, "Not shown yet" lists the records a draft or an open pen holds back
+// (sync.held, the list the bar counts), each with Go to draft to the page whose draft holds it, no Clear (sketch 021
+// decisions 19 to 22, change-held-behind-draft.html). The foot is the link to the policy page. The board's Sign-in section with Sign out is
 // not built: Sign out is Phase 18's. Below 724 a device that is behind says where Update shows and offers the
 // page's own Update once a build waits (D-16, this-device-under-724.html).
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -39,7 +41,8 @@ import { PageNotice, usePageNotice } from './PageNotice.jsx';
 import { useDeviceState } from './deviceStateContext.js';
 import { useShellUpdate } from './shellUpdate.js';
 import { useBelow724 } from './useBelowDesktop.js';
-import { entryWords, pageBlock, resultLine } from '../domain/syncState.js';
+import { entryWords, heldWords, pageBlock, resultLine } from '../domain/syncState.js';
+import { editPath, notebookPath } from './notebookPaths.js';
 
 // The board's words, character for character.
 const DETAIL_WITH_BUILD =
@@ -66,6 +69,19 @@ function openPath(route) {
   return route.batchId ? `${version}/batch/${encodeURIComponent(route.batchId)}` : version;
 }
 
+// The page whose draft holds a held record: a plan or record draft its version's page, an amend draft its batch's page,
+// an edit draft the Edit route of its version, and a hold with no draft (a pen with nothing typed, a Rename form,
+// another tab's pen) the recipe's page. None when this device does not hold the record's recipe.
+function draftPath(entry) {
+  const recipeId = entry.route?.recipeId;
+  if (!recipeId) return null;
+  const { kind, versionId, amendingBatchId } = entry.holder ?? {};
+  if (kind === 'pen' || !versionId) return openPath({ recipeId });
+  if (kind === 'edit') return editPath(recipeId, versionId);
+  if (kind === 'amend' && typeof amendingBatchId === 'string') return notebookPath(recipeId, versionId, amendingBatchId);
+  return notebookPath(recipeId, versionId);
+}
+
 const rowId = (entry) => `${entry.source}:${entry.key}`;
 
 export function ThisDevicePage() {
@@ -82,6 +98,10 @@ export function ThisDevicePage() {
   const rowFocusRef = useRef({});
   const nextFocusRef = useRef(null);
   const syncShown = !behind && known && Boolean(sync);
+  const held = syncShown && Array.isArray(sync?.held) ? sync.held : [];
+  const heldLinksRef = useRef({});
+  const heldFocusRef = useRef(null);
+  const heldKeys = held.map((entry) => entry.key).join('\n');
 
   useEffect(() => {
     titleRef.current?.focus();
@@ -117,6 +137,24 @@ export function ThisDevicePage() {
     nextFocusRef.current = null;
     (target === 'lead' ? leadRef.current : rowFocusRef.current[target])?.focus();
   }, [entries]);
+
+  // A held row's link that has focus when its row leaves (the draft was saved or cancelled): focus goes to the State
+  // block's Lead, as after the last Clear. A removed element fires no blur everywhere, so the row that last took
+  // focus is kept from focusin, and checked when the list of held keys changes.
+  useEffect(() => {
+    const onFocusIn = (event) => {
+      heldFocusRef.current = Object.keys(heldLinksRef.current).find((key) => heldLinksRef.current[key] === event.target) ?? null;
+    };
+    document.addEventListener('focusin', onFocusIn);
+    return () => document.removeEventListener('focusin', onFocusIn);
+  }, []);
+  useEffect(() => {
+    const key = heldFocusRef.current;
+    if (key === null || heldKeys.split('\n').includes(key)) return;
+    heldFocusRef.current = null;
+    const active = document.activeElement;
+    if (!active || active === document.body || !document.contains(active)) leadRef.current?.focus();
+  }, [heldKeys]);
 
   // Clear puts an entry away and deletes nothing; the entry leaves the list at once.
   function clear(entry) {
@@ -184,6 +222,7 @@ export function ThisDevicePage() {
       offline: sync.offline,
       sending: sync.sending,
       waiting: sync.waiting,
+      held: held.length,
       sendingCount: sync.sendingCount,
       lastSentAt: sync.lastSentAt,
       lastCheckedAt: sync.lastCheckedAt,
@@ -237,6 +276,34 @@ export function ThisDevicePage() {
                           Clear
                         </Button>
                       </>
+                    }
+                  />
+                );
+              })}
+            </EntryList>
+          </Section>
+        ) : null}
+        {held.length > 0 ? (
+          <Section title="Not shown yet">
+            <EntryList>
+              {held.map((entry) => {
+                const words = heldWords(entry);
+                const to = draftPath(entry);
+                const remember = (element) => {
+                  if (element) heldLinksRef.current[entry.key] = element;
+                  else delete heldLinksRef.current[entry.key];
+                };
+                return (
+                  <EntryRow
+                    key={entry.key}
+                    what={words.what}
+                    happened={words.happened}
+                    actions={
+                      to ? (
+                        <TextLink to={to} ref={remember}>
+                          {words.open}
+                        </TextLink>
+                      ) : null
                     }
                   />
                 );

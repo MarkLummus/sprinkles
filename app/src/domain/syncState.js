@@ -106,7 +106,7 @@ export function barLine(input) {
 }
 
 /**
- * pageBlock({ signedOut, failed, lookAt, offline, sending, waiting, sendingCount, lastSentAt, lastCheckedAt, now })
+ * pageBlock({ signedOut, failed, lookAt, offline, sending, waiting, held, sendingCount, lastSentAt, lastCheckedAt, now })
  *   -> { mark, lead, detail, label, variant, busy }
  * The This device page's State block (this-device-page.html's Notes table). `mark` is the StatusMark kind of
  * the same phrase, `variant` the button's look by state (never read from waiting), `busy` true only while
@@ -116,9 +116,9 @@ export function barLine(input) {
  * null) and `now` the present time (ms); both are given, the module reads no clock. They matter only to
  * Couldn't check, whose line ends with when the last check went through (plan 17-18).
  */
-export function pageBlock({ signedOut, failed, lookAt, offline, sending, waiting, sendingCount, lastSentAt, lastCheckedAt, now }) {
+export function pageBlock({ signedOut, failed, lookAt, offline, sending, waiting, held, sendingCount, lastSentAt, lastCheckedAt, now }) {
   const upLine = lastSentAt == null ? 'Nothing to send.' : `Last sent ${clockTime(lastSentAt)}.`;
-  const state = whichState({ behind: false, signedOut, failed, lookAt, offline, sending, waiting });
+  const state = whichState({ behind: false, signedOut, failed, lookAt, offline, sending, waiting, held });
   switch (state) {
     case 'signin':
       return {
@@ -185,6 +185,15 @@ export function pageBlock({ signedOut, failed, lookAt, offline, sending, waiting
         variant: 'filled',
         busy: false,
       };
+    case 'held':
+      return {
+        mark: 'waiting',
+        lead: `${changes(held)} not shown`,
+        detail: held === 1 ? 'Nothing is lost. It shows once you save or cancel your draft.' : 'Nothing is lost. Each shows once you save or cancel its draft.',
+        label: 'Send now',
+        variant: 'outline',
+        busy: false,
+      };
     default:
       return { mark: 'up-to-date', lead: 'Up to date', detail: upLine, label: 'Send now', variant: 'outline', busy: false };
   }
@@ -203,6 +212,25 @@ export function resultLine({ kind, count, at }) {
 
 const OPEN = { recipes: 'Open recipe', versions: 'Open version', batches: 'Open batch' };
 
+// How an entry names its record, for To look at and for the records a draft holds back.
+function recordName({ tbl, recipeName, versionLabel, ordinal, churnDate }) {
+  if (tbl === 'batches') {
+    const day = `Batch ${dayMonthWords(churnDate)}`;
+    return recipeName ? `${day}, ${recipeName}` : day;
+  }
+  if (tbl === 'versions') return recipeName && ordinal ? `${recipeName}, version ${ordinal}` : versionLabel;
+  return recipeName;
+}
+
+/**
+ * heldWords({ tbl, recipeName, versionLabel, ordinal, churnDate }) -> { what, happened, open }
+ * One Not shown yet row (sketch 021 decision 19): the record named as To look at names it, what happened, and the
+ * words of its one link, to the draft that holds it.
+ */
+export function heldWords(facts) {
+  return { what: recordName(facts), happened: 'Changed on another device.', open: 'Go to draft' };
+}
+
 /**
  * entryWords({ kind, tbl, lock, recipeName, versionLabel, ordinal, churnDate }) -> { what, happened, open }
  * One To look at entry. `kind` is clash, late, unsent or setAside; `tbl` the record's table (recipes, versions
@@ -214,15 +242,7 @@ const OPEN = { recipes: 'Open recipe', versions: 'Open version', batches: 'Open 
  */
 export function entryWords({ kind, tbl, lock, recipeName, versionLabel, ordinal, churnDate }) {
   const versionName = ordinal ? `Version ${ordinal}` : versionLabel;
-  let what;
-  if (tbl === 'batches') {
-    const day = `Batch ${dayMonthWords(churnDate)}`;
-    what = recipeName ? `${day}, ${recipeName}` : day;
-  } else if (tbl === 'versions') {
-    what = recipeName && ordinal ? `${recipeName}, version ${ordinal}` : versionLabel;
-  } else {
-    what = recipeName;
-  }
+  const what = recordName({ tbl, recipeName, versionLabel, ordinal, churnDate });
 
   let happened;
   if (kind === 'clash') {
@@ -253,15 +273,23 @@ const spoken = (line) => (line.second ? `${line.first} · ${line.second}.` : `${
  * kept by the caller: Sending, never said, does not stand between Up to date and the line it follows, so when
  * `previous` is a Sending line the Up to date rule reads `beforeSending`, and Offline, Sending, Up to date is
  * answered 'Up to date.' as Offline, Up to date is (five-states.html Notes, 'Said aloud';
- * bug-sync-up-to-date-not-said-after-slow-send).
+ * bug-sync-up-to-date-not-said-after-slow-send). A held line (quick 261218-t4l) is said once when the words become
+ * it, but not on a first render, and not after a Sending line that follows the same words; and Up to date is never
+ * said when a hold ends, whatever visibleWait says (change-held-behind-draft.html, 'Said aloud').
  */
 export function spokenLine(previous, next, { visibleWait, beforeSending = null }) {
   if (next.state === 'sending') return null;
   const words = spoken(next);
   if (previous && words === spoken(previous)) return null;
+  if (next.state === 'held') {
+    if (!previous || (previous.state === 'sending' && !beforeSending)) return null;
+    const followed = previous.state === 'sending' ? beforeSending : previous;
+    return spoken(followed) === words ? null : words;
+  }
   if (next.state === 'up-to-date') {
     if (!previous) return null;
     const followed = previous.state === 'sending' && beforeSending ? beforeSending : previous;
+    if (followed.state === 'held') return null;
     const mattered = followed.state === 'offline' || followed.state === 'attention' || visibleWait;
     return mattered ? words : null;
   }

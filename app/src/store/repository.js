@@ -150,6 +150,7 @@ async function readSyncContext(tx, queued, openPens) {
     notes: new Map(notes.map((note) => [note.key, note])),
     kept: new Map(kept.map((row) => [row.keptId, row])),
     scales,
+    drafts,
   };
 }
 
@@ -285,6 +286,25 @@ function checkItems(ctx, items) {
   return problems;
 }
 
+// What decidePulled answers for one incoming record on this device: landItems writes by it, and heldBehindDrafts reads
+// by it, so the list of what is held back can never differ from what the writer holds.
+function decideItem(ctx, item, problems) {
+  const { tbl, id } = item;
+  const row = ctx.meta.get(metaKey(tbl, id));
+  const local = ctx.records[tbl]?.get(id) ?? null;
+  return decidePulled({
+    local,
+    base: hasBase(row) ? row.base : null,
+    baseRev: hasBase(row) ? row.rev : 0,
+    incoming: { rev: item.rev, seq: item.seq, body: item.body },
+    guarded: isGuarded(ctx, tbl, local ?? item.body),
+    waitingBatchOnVersion: tbl === 'versions' && waitingBatchOnVersion(ctx, id),
+    problems,
+    sent: row?.sent?.body ?? null,
+    answer: item.answer === true,
+  });
+}
+
 // What one incoming record does on this device, by decidePulled (plan 17-01), and the writes of that action.
 // `source` is 'pull' (a page), 'retry' (a set-aside note's incoming) or 'held' (a syncMeta incoming):
 //   apply   write the record and its base; adopt writes the base only; both drop a held incoming at or below the new
@@ -300,17 +320,7 @@ function landItems(ctx, items, { source, now }) {
     const row = ctx.meta.get(key);
     const local = ctx.records[tbl]?.get(id) ?? null;
     const problems = problemsByItem.get(item);
-    const { action, heldFor } = decidePulled({
-      local,
-      base: hasBase(row) ? row.base : null,
-      baseRev: hasBase(row) ? row.rev : 0,
-      incoming: { rev: item.rev, seq: item.seq, body: item.body },
-      guarded: isGuarded(ctx, tbl, local ?? item.body),
-      waitingBatchOnVersion: tbl === 'versions' && waitingBatchOnVersion(ctx, id),
-      problems,
-      sent: row?.sent?.body ?? null,
-      answer: item.answer === true,
-    });
+    const { action, heldFor } = decideItem(ctx, item, problems);
     const noteKey = `setAside:${key}`;
 
     if (action === 'apply' || action === 'adopt') {
@@ -1337,6 +1347,49 @@ export function createRepository() {
       });
       if (wrote) changed();
       return result;
+    },
+    // The records a kept draft or an open pen holds back, for the bar and This device (quick 261218-t4l, sketch 021
+    // decisions 19 to 22): a row holds when its incoming is decided as a guard hold by the writer's own rule and its body
+    // is not what the device shows; a hold for the device's own waiting change or waiting batch is in no list. Each entry
+    // names the record as a To look at entry does and what holds it (a kept draft, else a pen); entries run by the held
+    // change's seq, an edit's version and recipe together at the earlier of their seqs, the version first.
+    async heldBehindDrafts({ openPens } = {}) {
+      const db = await dbPromise;
+      // Most of the time nothing is held: one small read of the bases' rows says so, and no other store is touched.
+      const probe = db.transaction('syncMeta', 'readonly');
+      const [metaRows] = await Promise.all([probe.objectStore('syncMeta').getAll(), probe.done]);
+      if (!metaRows.some((row) => isObject(row.incoming))) return [];
+      const tx = db.transaction(['recipes', 'versions', 'batches', 'syncMeta', 'drafts', 'syncNotes', 'kept', 'scales'], 'readonly');
+      const ctx = await readSyncContext(tx, [], openPens);
+      await tx.done;
+      const holderOf = (key) => {
+        for (const draft of ctx.drafts) {
+          if (!draftGuardKeys(draft, [...ctx.records.versions.values()]).includes(key)) continue;
+          const amendingBatchId = draft.kind === 'amend' && isString(draft.amendingBatchId) ? draft.amendingBatchId : null;
+          return { kind: draft.kind, versionId: draft.versionId, amendingBatchId };
+        }
+        return { kind: 'pen', versionId: null, amendingBatchId: null };
+      };
+      const rows = [];
+      for (const row of ctx.meta.values()) {
+        if (!isObject(row.incoming) || !SYNC_TABLES.includes(row.tbl)) continue;
+        const item = { tbl: row.tbl, id: row.id, rev: row.incoming.rev, seq: row.incoming.seq, body: row.incoming.body, answer: row.incoming.answer === true };
+        if (decideItem(ctx, item, []).heldFor !== 'guard') continue;
+        if (sameRecord(item.body, ctx.records[row.tbl].get(row.id))) continue;
+        const key = metaKey(row.tbl, row.id);
+        const holder = holderOf(key);
+        rows.push({ key, tbl: row.tbl, id: row.id, holder, seq: row.incoming.seq, ...entryFacts(ctx.records, row.tbl, row.id) });
+      }
+      // One edit draft holds a version and its recipe: they stand together, at the earlier seq of the two.
+      const isEdit = (row) => row.holder.kind === 'edit';
+      const place = (row) => (isEdit(row) ? Math.min(...rows.filter((other) => isEdit(other) && other.holder.versionId === row.holder.versionId).map((other) => other.seq)) : row.seq);
+      const order = (row) => [place(row), isEdit(row) && row.tbl === 'recipes' ? 1 : 0, row.seq];
+      return rows
+        .sort((a, b) => {
+          const [left, right] = [order(a), order(b)];
+          return left[0] - right[0] || left[1] - right[1] || left[2] - right[2];
+        })
+        .map(({ seq: _seq, ...entry }) => entry);
     },
     // A held incoming is decided again with every input applyPulled gives decidePulled, and answer true for a store
     // answer applySent held: apply writes the record and base and clears incoming, adopt writes the base and clears

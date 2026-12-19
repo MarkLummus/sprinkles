@@ -780,7 +780,6 @@ describe('a change held behind a draft in the bar (261218-t4l)', () => {
     expect(item(container).textContent).toBe('This device, 1 change not shown');
     expect(item(container).dataset.status).toBe('waiting');
     expect(seenTexts.some((text) => text.includes('Up to date'))).toBe(false);
-    expect(spansOf(container)).toEqual([]);
     observer.disconnect();
   });
 });

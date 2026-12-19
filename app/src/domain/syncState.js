@@ -8,8 +8,10 @@
 // side between phrases.
 //
 // The order, first to last: Sign in again, Update needed, Couldn't send (changes waiting) or Couldn't check
-// (nothing waiting; couldnt-check.html, plan 17-18), N things to look at, Offline, Sending, N changes waiting, Up
-// to date. A failed run never reads Up to date.
+// (nothing waiting; couldnt-check.html, plan 17-18), N things to look at, Offline, Sending, N changes waiting, N
+// changes not shown (a change from another device that a draft or an open pen holds back, in Up to date's place,
+// sketch 021 decision 22, quick 261218-t4l), Up to date. A failed run never reads Up to date, and neither does a
+// device that holds a change back.
 //
 // Counts are given in full, never capped or rounded; 1 reads change and thing, every other number changes and
 // things. Every function returns plain strings; the page renders them as text (T-17-05).
@@ -54,8 +56,9 @@ function checkedWhen(checkedAt, now) {
 // again, Couldn't send and Couldn't check cannot be known, so offline hides all three. A failed run takes one
 // slot, worded by what waits: Couldn't send with something waiting, Couldn't check with nothing waiting (plan
 // 17-18), so a run that failed never reads Up to date, and Couldn't check comes before N things to look at and
-// before Sending.
-function whichState({ behind, signedOut, failed, lookAt, offline, sending, waiting }) {
+// before Sending. A held change (held above 0, left out reads 0) takes Up to date's place only: every other line wins
+// over it (sketch 021 decision 22).
+function whichState({ behind, signedOut, failed, lookAt, offline, sending, waiting, held }) {
   if (signedOut && !offline) return 'signin';
   if (behind) return 'behind';
   if (failed && !offline) return waiting > 0 ? 'failed' : 'checkFailed';
@@ -63,17 +66,20 @@ function whichState({ behind, signedOut, failed, lookAt, offline, sending, waiti
   if (offline) return 'offline';
   if (sending) return 'sending';
   if (waiting > 0) return 'waiting';
+  if (held > 0) return 'held';
   return 'up';
 }
 
 /**
- * barLine({ behind, signedOut, failed, lookAt, offline, sending, waiting }) -> { state, first, second }
- * `state` is one of the BarStatusItem's states, `first` its words, `second` the optional second phrase. The
+ * barLine({ behind, signedOut, failed, lookAt, offline, sending, waiting, held }) -> { state, first, second }
+ * `state` is one of the BarStatusItem's states, or 'held', which the Shell draws as the library's waiting kind (the
+ * ring); `first` its words, `second` the optional second phrase. `held` is the count of changes a draft or an open
+ * pen holds back. The
  * second phrase, 'N waiting', rides only after Sign in again, Update needed, Couldn't send, N things to look
  * at and Offline, and only when something waits; Couldn't check never has one (nothing waits when it is said).
  */
 export function barLine(input) {
-  const { lookAt, waiting } = input;
+  const { lookAt, waiting, held } = input;
   const second = waiting > 0 ? `${waiting} waiting` : null;
   switch (whichState(input)) {
     case 'signin':
@@ -92,6 +98,8 @@ export function barLine(input) {
       return { state: 'sending', first: 'Sending', second: null };
     case 'waiting':
       return { state: 'waiting', first: `${changes(waiting)} waiting`, second: null };
+    case 'held':
+      return { state: 'held', first: `${changes(held)} not shown`, second: null };
     default:
       return { state: 'up-to-date', first: 'Up to date', second: null };
   }

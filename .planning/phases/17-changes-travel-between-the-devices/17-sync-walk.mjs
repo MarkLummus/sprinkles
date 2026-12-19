@@ -32,11 +32,13 @@
 //   --late             B records a batch from a seed version offline, A saves over that version offline, both come
 //                      online: the version is as B made it on both and A's edit is an Edit arrived late entry (CLASH-03)
 //   --pens             a Next version pen open on B with typed words when A's change arrives: the pen notice, the
-//                      words kept, Cancel shows the change; a second round ends with Save, which wins at the store
-//                      (SYNC-06)
+//                      words kept, B's bar reads "1 change not shown" (said once) until Cancel shows the change and
+//                      the bar reads "Up to date" without saying it; a kept-draft round walks a draft left on Home
+//                      through the bar, This device (the block, Send now, Not shown yet) and Go to draft; a last
+//                      round ends with Save, which wins at the store (SYNC-06)
 //   --two-tabs         two pages of one context are two tabs of one device: a Save in tab 1 shows in tab 2's bar
 //                      with no request from tab 2, the runs never overlap, and a pen open in tab 2 holds a change
-//                      tab 1 pulls (K76)
+//                      tab 1 pulls, both tabs' bars reading "1 change not shown" until Cancel in tab 2 (K76)
 //   --signin           the entry restarted with DEV_SIGNED_OUT: a run ends Sign in again; its button writes the
 //                      kept drafts and leaves for the sign-in address; restarted signed in, the return sends what
 //                      waited (SIGN-04)
@@ -1023,12 +1025,16 @@ async function twoTabsEngine(engine, launcher, launchOptions) {
     check((await why.inputValue()) === 'walk two tabs words', tag('the words typed in tab 2 are kept'), await why.inputValue());
     check((await gramsShown(tab2)) === '70', tag('and the pen\'s own figure is not moved by the pulled change'), String(await gramsShown(tab2)));
     check(log.slice(tab2Before).filter((note) => note.tab === 'A-2').length === 0, tag('tab 2 made no request to hold it'));
+    const heldTabs = await Promise.all([tab1, tab2].map((tab) => waitBar(tab, '1 change not shown', 15000)));
+    check(heldTabs.every((got) => got.ok), tag('both tabs\' bars read "1 change not shown"'), JSON.stringify(heldTabs.map((got) => got.value)));
     await tab2.getByRole('button', { name: 'Cancel', exact: true }).first().click();
     const shown = await poll(() => sucroseOnPage(tab2), (rows) => rows.some((row) => /71/.test(row)), 20000);
     if (!shown.ok) await shot(tab2, `${engine}-two-tabs-cancel`);
     check(shown.ok, tag('after Cancel in tab 2 the page shows B\'s change (sucrose 71 g)'), JSON.stringify(shown.value));
     const after = await poll(() => readNotice(tab2), (text) => text === UPDATED_NOTICE, 10000, 100);
     check(after.ok, tag('and says "Updated from another device."'), JSON.stringify(after.value));
+    const endedTabs = await Promise.all([tab1, tab2].map((tab) => waitBar(tab, 'Up to date', 15000)));
+    check(endedTabs.every((got) => got.ok), tag('and both tabs\' bars read "Up to date" (tab 1 hears the end from tab 2\'s ran message)'), JSON.stringify(endedTabs.map((got) => got.value)));
     await a.context.close();
     await b.context.close();
   });
@@ -1091,6 +1097,7 @@ async function signinEngine(engine, launcher, launchOptions) {
 
 const PEN_WORDS_ONE = 'walk pen words one';
 const PEN_WORDS_TWO = 'walk pen words two';
+const PEN_WORDS_KEPT = 'walk pen words kept';
 
 // What the pen's Cancel is meant to do for a held change (plan 17-09: "a pen that closes applies what it held"): the
 // page shows the change at once. If it does not within a few seconds the walk reports it, then asks for a run (the
@@ -1120,12 +1127,68 @@ async function pensEngine(engine, launcher, launchOptions) {
     await sleep(700);
     await saveOverWithGrams(a.page, base, 71);
     check((await waitBar(a.page, 'Up to date', 20000)).ok, tag('A saves over the version and its change is sent'), JSON.stringify(await readBar(a.page)));
+    await markSeen(b.page, 'pen-held');
     await nudge(b.page);
     const held = await poll(() => readNotice(b.page), (text) => text === PEN_NOTICE, 20000, 100);
     check(held.ok, tag('B\'s notice says "Changed on another device. What you typed is kept; the change shows once you save or cancel."'), JSON.stringify(held.value));
+    const heldBar = await waitBar(b.page, '1 change not shown', 15000);
+    check(heldBar.ok && heldBar.value.state === 'waiting' && heldBar.value.name === 'This device, 1 change not shown', tag('and B\'s bar reads "1 change not shown", the waiting kind, named "This device, 1 change not shown"'), JSON.stringify(heldBar.value));
+    await sleep(1000);
+    const saidHeld = afterMark(await regionWordsSeen(b.page), 'pen-held').filter((words) => words.includes('1 change not shown.'));
+    check(saidHeld.length === 1, tag('and the region says "1 change not shown." once'), JSON.stringify(afterMark(await regionWordsSeen(b.page), 'pen-held')));
     check((await why.inputValue()) === PEN_WORDS_ONE, tag('and the words typed in the pen stay'), await why.inputValue());
     check((await gramsShown(b.page)) === '70', tag('the pen\'s own figure is as it was (70)'), String(await gramsShown(b.page)));
+    await markSeen(b.page, 'pen-end');
     await cancelShowsChange(b.page, tag, base, '71');
+    check((await waitBar(b.page, 'Up to date', 20000)).ok, tag('with the pen closed B\'s bar reads "Up to date"'), JSON.stringify(await readBar(b.page)));
+    await sleep(2000);
+    check(!afterMark(await regionWordsSeen(b.page), 'pen-end').some((words) => words.includes('Up to date.')), tag('and the region does not say "Up to date." when the hold ends'), JSON.stringify(afterMark(await regionWordsSeen(b.page), 'pen-end')));
+
+    // A kept draft left on Home: B's pen with typed words is left by the wordmark, A saves over again (75), B pulls it.
+    await openPen(b.page, base);
+    await b.page.locator(WHY).click();
+    await b.page.keyboard.type(PEN_WORDS_KEPT);
+    await sleep(700);
+    await b.page.locator('.shell__brand a').click();
+    await poll(() => b.page.evaluate(() => location.pathname), (where) => where === '/', 10000, 100);
+    await markSeen(b.page, 'kept-held');
+    await saveOverWithGrams(a.page, base, 75);
+    check((await waitBar(a.page, 'Up to date', 20000)).ok, tag('kept draft: A saves over again (75) and its change is sent'), JSON.stringify(await readBar(a.page)));
+    await nudge(b.page);
+    const keptBar = await waitBar(b.page, '1 change not shown', 20000);
+    check(keptBar.ok && keptBar.value.state === 'waiting' && (await b.page.evaluate(() => location.pathname)) === '/', tag('kept draft: B\'s bar reads "1 change not shown" on Home'), JSON.stringify(keptBar.value));
+    await sleep(1000);
+    const saidKept = afterMark(await regionWordsSeen(b.page), 'kept-held').filter((words) => words.includes('1 change not shown.'));
+    check(saidKept.length === 1, tag('kept draft: the region says "1 change not shown." once'), JSON.stringify(afterMark(await regionWordsSeen(b.page), 'kept-held')));
+    await goThisDevice(b.page);
+    const keptBlock = await poll(() => readBlock(b.page), (block) => block !== null && block.lead === '1 change not shown', 10000);
+    check(keptBlock.ok && keptBlock.value.detail === 'Nothing is lost. It shows once you save or cancel your draft.' && keptBlock.value.button === 'Send now' && /sc-btn--outline/.test(keptBlock.value.variant ?? ''), tag('kept draft: This device reads "1 change not shown" over "Nothing is lost. It shows once you save or cancel your draft." with the outline button "Send now"'), JSON.stringify(keptBlock.value));
+    const notShown = await b.page.evaluate(() => {
+      const section = [...document.querySelectorAll('.sc-section')].find((el) => el.querySelector(':scope > .sc-h2')?.textContent.trim() === 'Not shown yet');
+      if (!section) return null;
+      return [...section.querySelectorAll('li.sc-entry')].map((li) => ({
+        what: li.querySelector('.sc-entry__what')?.textContent ?? null,
+        line: li.querySelector('.sc-body--quiet')?.textContent ?? null,
+        links: [...li.querySelectorAll('a')].map((a) => ({ text: a.textContent.trim(), href: a.getAttribute('href') })),
+        buttons: li.querySelectorAll('button').length,
+      }));
+    });
+    check(JSON.stringify(notShown) === JSON.stringify([{ what: 'Standard Base, version 2', line: 'Changed on another device.', links: [{ text: 'Go to draft', href: '/notebook/standard-base/standard-base-v2' }], buttons: 0 }]), tag('kept draft: under "Not shown yet" one row names the version, says "Changed on another device." and has the link "Go to draft" and no button'), JSON.stringify(notShown));
+    await b.page.getByRole('button', { name: 'Send now', exact: true }).click();
+    const pressed = await poll(() => readBlock(b.page), (block) => block !== null && /^Nothing to send\. Checked \d{1,2}:\d{2}\.$/.test(block.result ?? ''), 15000);
+    check(pressed.ok && pressed.value.lead === '1 change not shown', tag('kept draft: Send now answers "Nothing to send. Checked HH:MM." and the hold stands'), JSON.stringify(pressed.value));
+    await b.page.getByRole('link', { name: 'Go to draft', exact: true }).click();
+    const landed = await poll(() => b.page.evaluate(() => location.pathname), (where) => where === '/notebook/standard-base/standard-base-v2', 10000, 100);
+    check(landed.ok, tag('kept draft: Go to draft opens the version\'s page'), JSON.stringify(landed.value));
+    const wordsBack = await poll(() => b.page.locator(WHY).inputValue(), (value) => value === PEN_WORDS_KEPT, 10000, 100);
+    check(wordsBack.ok, tag('kept draft: the typed words are back in Why'), JSON.stringify(wordsBack.value));
+    const stillHeld = await waitBar(b.page, '1 change not shown', 5000);
+    check(stillHeld.ok, tag('kept draft: the bar still reads "1 change not shown"'), JSON.stringify(stillHeld.value));
+    await markSeen(b.page, 'kept-end');
+    await cancelShowsChange(b.page, tag, base, '75');
+    check((await waitBar(b.page, 'Up to date', 20000)).ok, tag('kept draft: after Cancel B\'s bar reads "Up to date"'), JSON.stringify(await readBar(b.page)));
+    await sleep(2000);
+    check(!afterMark(await regionWordsSeen(b.page), 'kept-end').some((words) => words.includes('Up to date.')), tag('kept draft: the region does not say "Up to date." when the hold ends'), JSON.stringify(afterMark(await regionWordsSeen(b.page), 'kept-end')));
 
     // Round 2: the pen ends with Save, which goes through and wins at the store.
     await openPen(b.page, base);

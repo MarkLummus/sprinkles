@@ -42,7 +42,7 @@ import { chromium, webkit } from '../../../app/node_modules/playwright-core/inde
 import { DIST, makeBuildB, hasUpdate, waitForUpdate } from '../15-sprinkles-opens-with-no-connection/15-offline-walk.mjs';
 import { joinDevice } from '../16-the-central-store-and-each-device-s-first-copy/16-api-fake.mjs';
 import { SEED_RECORDS } from '../../../app/worker/seed.generated.js';
-import { VIEWPORT, amendBatch, bodyText, check, fail, failedApi, freePort, goThisDevice, holdApi, holdSyncLock, holderPage, nudge, offlineApi, openDevice, openPen, openRecipe, pass, poll, readBar, readBlock, readNotice, readRegion, renameRecipe, restartEntry, saveOverWithGrams, settled, sleep, startEntry, stopEntry, tally, waitBar, within, writeD1 } from './17-sync-walk.mjs';
+import { VIEWPORT, amendBatch, bodyText, check, fail, failedApi, freePort, goThisDevice, holdApi, holdSyncLock, holderPage, nudge, offlineApi, openDevice, openPen, openRecipe, pass, poll, readBar, readBlock, readDb, readNotice, readRegion, renameRecipe, restartEntry, saveOverWithGrams, settled, sleep, startEntry, stopEntry, tally, waitBar, within, writeD1 } from './17-sync-walk.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '..', '..', '..');
@@ -327,11 +327,18 @@ const CELLS = [
   C('couldnt-check', 'fb2', 'checkedEarlier', 'block', 'device'), C('couldnt-check', 'fb3', 'checkedNever', 'block', 'device'),
   C('couldnt-check', 'fb4', 'pressedFailed', 'block', 'device'), C('couldnt-check', 'fb5', 'pressedThrough', 'block', 'device'),
   C('couldnt-check', 'fbb', 'couldntCheck', 'block', 'device'),
+  // change-held-behind-draft.html (quick 261218-t4l; sketch 021 decisions 19 to 22): the bar and This device with a change held behind a draft or a pen.
+  // hl2 is the page notice with the pen open and the item held, measured in the notices stage beside not2; every frame draws the policy foot.
+  C('change-held-behind-draft', 'hb1', 'held1'), C('change-held-behind-draft', 'hp1', 'held1', 'all', 'device'),
+  C('change-held-behind-draft', 'hn600', 'held1', 'all', 'device'), C('change-held-behind-draft', 'hl1', 'heldLanding', 'head+notice'),
+  C('change-held-behind-draft', 'hl2', 'notice2', 'head+notice'), C('change-held-behind-draft', 'hp2', 'held4look', 'all', 'device'),
+  C('change-held-behind-draft', 'hk4', 'held4', 'block', 'device'), C('change-held-behind-draft', 'hb3', 'held3'),
+  C('change-held-behind-draft', 'hn678', 'held3'), C('change-held-behind-draft', 'hn375', 'held3'),
 ];
 // The boards' cells this check does not hold, and why (named in INFO lines): u0, p0 and a1024/a724 draw the bar as
 // built before Phase 17 or with no change (not targets); b* draw the bar with Search, Import and Export where
 // "for comparison, not a target" (README, Option C); fc2's sibling fb0 is held.
-console.log('INFO cells-not-held u0, p0, a1024, a724 (the bar as built before Phase 17 or with no change) and b10240 to b7241 ("for comparison, not a target", README Option C): named here, not measured');
+console.log('INFO cells-not-held u0, p0, a1024, a724 (the bar as built before Phase 17 or with no change) and b10240 to b7241 ("for comparison, not a target", README Option C), ht0 (change-held-behind-draft: the bar before this is built, not a target), hw724l (change-held-behind-draft: for comparison, not a target) and hw724 (change-held-behind-draft, OWED: Update offered at 724 is made only in the update stage, on another entry, and is not measured here): named here, not measured');
 const cellsFor = (state) => CELLS.filter((cell) => cell.state === state && (!ONLY_CELLS || ONLY_CELLS.includes(cell.id))).sort((x, y) => Number(Boolean(x.nav)) - Number(Boolean(y.nav)));
 
 const ensureThisDevice = async (app) => {
@@ -353,11 +360,15 @@ async function measureCell(ctx, cell) {
       const root = document.querySelector(sel);
       const shell = root.querySelector('.shell') ?? root.querySelector('.sc-state');
       const box = shell.getBoundingClientRect();
-      return { width: Math.round(box.width), height: Math.round(box.height) };
+      // A frame that sets a tall shell in a shorter clipped window (the held-change board's hl1 and hl2: 2098 in 500) draws the page
+      // notice at the window's foot, where the app's fixed notice stands in a viewport of the window's height; the notices board's
+      // own frames have a window as tall as the shell, so they read the same height as before.
+      const win = shell.closest('.lb-win')?.getBoundingClientRect();
+      return { width: Math.round(box.width), height: Math.round(box.height), windowHeight: win ? Math.round(win.height) : null };
     }, `[data-measure="${cell.id}"]`);
     // A standalone block is read in the page at 1366, where the block is 640 wide as the board draws it.
     if (cell.scope === 'block') await app.setViewportSize({ width: 1366, height: 1024 });
-    else await app.setViewportSize({ width: size.width, height: cell.scope === 'head' ? 1024 : Math.max(size.height, 300) });
+    else await app.setViewportSize({ width: size.width, height: cell.scope === 'head' ? 1024 : Math.max(cell.scope === 'head+notice' ? (size.windowHeight ?? size.height) : size.height, 300) });
     if (cell.nav === 'device') await ensureThisDevice(app);
     else if ((await app.evaluate(() => location.pathname)) === '/this-device') await go(app, '/notebook');
     // The title takes focus on arrival. A board that draws the title with its ring gets focus on the title in the app;
@@ -759,6 +770,8 @@ async function stageNotices(ctx) {
   const got1 = await noticeText(a.page);
   check(got1.ok && got1.value === 'Updated from another device.', tag('the notice says "Updated from another device."'), JSON.stringify(got1.value));
   await measureState(ctx, 'notice1');
+  // The held-change board is a 531 KB file and the page notice lasts about five seconds: it is opened before the notice is raised (hl2).
+  if (cellsFor('notice2').some((cell) => cell.board === 'change-held-behind-draft')) ctx.boardPages['change-held-behind-draft'] ??= await openBoard(ctx.boardContext, 'change-held-behind-draft');
   // A pen open on A when B's change arrives: "Changed on another device..." (the pen's typed words are kept).
   await openPen(a.page, base);
   await saveOver(b.page, base, 72);
@@ -921,6 +934,108 @@ const readDbRows = async (page) => {
   return got;
 };
 
+// ---- device A: a change held behind a draft or an open pen (sketch 021, change-held-behind-draft.html) --------------------------------
+
+async function stageHeld(ctx) {
+  const { engine, entry, b } = ctx;
+  const tag = (line) => `${line} (${engine})`;
+  const app = ctx.app;
+  const base = entry.base;
+  const WHY = 'textarea[aria-label="Why"]';
+  ctx.boardPages['change-held-behind-draft'] ??= await openBoard(ctx.boardContext, 'change-held-behind-draft');
+  // stageLook leaves every entry cleared.
+  if (!(await expectBar(ctx, 'Up to date', tag, 40000))) return;
+  // A real kept draft: the version's pen opened, words typed in Why, left for Home.
+  await openPen(app, base);
+  await app.locator(WHY).click();
+  await app.keyboard.type('Held words for the conform.');
+  await sleep(700);
+  await go(app, '/');
+  const drafted = await poll(() => readDb(app, ['drafts']), (got) => (got.stores.drafts ?? []).some((row) => row.versionId === 'standard-base-v2'), 15000, 200);
+  check(drafted.ok, tag('the pen left a kept draft for standard-base-v2'), JSON.stringify(drafted.value));
+  if (!drafted.ok) return;
+  // B saves over that version; its bar settles (it may still list the clash from the notices stage).
+  await saveOver(b.page, base, 76);
+  await poll(() => readBar(b.page), (bar) => bar !== null && !/waiting|^Sending/.test(bar.words), 30000);
+  await nudge(app);
+  if (!(await expectBar(ctx, '1 change not shown', tag, 40000))) {
+    if (!(await recover(ctx, tag, '1 change not shown'))) return;
+  } else await regionCheck(ctx, tag, '1 change not shown');
+  await measureState(ctx, 'held1');
+
+  // Three more held records and three To look at rows, written as stageLook writes its rows.
+  const rows = (await readDb(app, ['syncMeta', 'drafts', 'recipes', 'versions', 'batches'])).stores;
+  const meta = (key) => (rows.syncMeta ?? []).find((row) => row.key === key);
+  const real = meta('versions:standard-base-v2');
+  const draft = (rows.drafts ?? []).find((row) => row.versionId === 'standard-base-v2');
+  if (!real?.incoming || !draft) {
+    fail(tag(`the held record and its draft could not be read: meta ${JSON.stringify(real)}, draft ${JSON.stringify(draft)}`));
+    return;
+  }
+  const own = (tbl, id) => rows[tbl].find((record) => record.id === id);
+  const BATCH = 'pineapple-v1-batch-01';
+  const keys = { batch: `batches:${BATCH}`, version: 'versions:olive-oil-ice-cream-v1', recipe: 'recipes:olive-oil-ice-cream' };
+  const before = Object.fromEntries(Object.entries(keys).map(([name, key]) => [name, meta(key)]));
+  if (Object.values(before).some((row) => !row) || !own('batches', BATCH) || !own('versions', 'olive-oil-ice-cream-v1') || !own('recipes', 'olive-oil-ice-cream')) {
+    fail(tag(`the batch, the olive version or the olive recipe is not on the device: ${JSON.stringify(Object.fromEntries(Object.entries(before).map(([name, row]) => [name, Boolean(row)])))}`));
+    return;
+  }
+  const incoming = (row, offset, body) => ({ ...row, incoming: { rev: row.rev + 1, seq: real.incoming.seq + offset, body } });
+  const bodies = {
+    batch: { ...own('batches', BATCH), recordedAt: '2025-01-12T14:38:00.000Z' },
+    version: { ...own('versions', 'olive-oil-ice-cream-v1'), versionLabel: `${own('versions', 'olive-oil-ice-cream-v1').versionLabel} held` },
+    recipe: { ...own('recipes', 'olive-oil-ice-cream'), name: `${own('recipes', 'olive-oil-ice-cream').name} held` },
+  };
+  const now = Date.now();
+  await idbPutAll(app, 'drafts', [
+    { ...draft, versionId: 'pineapple-v1', kind: 'amend', amendingBatchId: BATCH },
+    { ...Object.fromEntries(Object.entries(draft).filter(([name]) => name !== 'amendingBatchId')), versionId: 'olive-oil-ice-cream-v1', kind: 'edit' },
+  ]);
+  await idbPutAll(app, 'syncMeta', [incoming(before.batch, 1, bodies.batch), incoming(before.version, 2, bodies.version), incoming(before.recipe, 3, bodies.recipe)]);
+  await idbPutAll(app, 'kept', [
+    { keptId: 'conform-held-clash', tbl: 'batches', id: BATCH, why: 'clash', seq: 1, body: {}, clearedAt: null, keptAt: now + 30000 },
+    { keptId: 'conform-held-late', tbl: 'versions', id: 'standard-base-v2', why: 'late-batch', seq: 1, body: {}, clearedAt: null, keptAt: now + 20000 },
+  ]);
+  await idbPutAll(app, 'syncNotes', [{ key: 'unsent:conform-held', kind: 'unsent', tbl: 'batches', id: 'mexican-chocolate-v3-batch-01', reason: 'refused', body: {}, cleared: false, createdAt: now + 10000 }]);
+  await app.reload({ waitUntil: 'load' });
+  if (await expectBar(ctx, '3 things to look at', tag, 40000)) await measureState(ctx, 'held4look');
+  await idbDelete(app, 'kept', 'conform-held-clash');
+  await idbDelete(app, 'kept', 'conform-held-late');
+  await idbDelete(app, 'syncNotes', 'unsent:conform-held');
+  await app.reload({ waitUntil: 'load' });
+  if (await expectBar(ctx, '4 changes not shown', tag, 40000)) {
+    await go(app, '/notebook');
+    await measureState(ctx, 'held4');
+  }
+  // The amend draft goes and its batch's hold with it: three held records.
+  await idbPutAll(app, 'syncMeta', [before.batch]);
+  await idbDelete(app, 'drafts', 'pineapple-v1');
+  await app.reload({ waitUntil: 'load' });
+  if (await expectBar(ctx, '3 changes not shown', tag, 40000)) {
+    await go(app, '/notebook');
+    await measureState(ctx, 'held3');
+  }
+  // The edit draft goes and the olive pair with it: one held record again.
+  await idbPutAll(app, 'syncMeta', [before.version, before.recipe]);
+  await idbDelete(app, 'drafts', 'olive-oil-ice-cream-v1');
+  await app.reload({ waitUntil: 'load' });
+  if (!(await expectBar(ctx, '1 change not shown', tag, 40000))) return;
+  // Go to draft: the version's page with the draft kept (hl1), at once, since the notice lasts about five seconds.
+  await goThisDevice(app);
+  await app.getByRole('link', { name: 'Go to draft', exact: true }).click();
+  const landed = await poll(() => readNotice(app), (text) => text === 'Draft kept. Cancel discards it.', 15000, 100);
+  check(landed.ok, tag('Go to draft opens the draft with the notice "Draft kept. Cancel discards it."'), JSON.stringify(landed.value));
+  if (landed.ok) await measureState(ctx, 'heldLanding');
+  // Cancel in the pen ends the hold: the page says what arrived and the bar is Up to date.
+  await app.getByRole('button', { name: 'Cancel', exact: true }).first().click();
+  const arrived = await poll(() => readNotice(app), (text) => text === 'Updated from another device.', 15000, 100);
+  check(arrived.ok, tag('Cancel in the pen: the notice says "Updated from another device."'), JSON.stringify(arrived.value));
+  await expectBar(ctx, 'Up to date', tag, 40000);
+  const left = await readDb(app, ['drafts', 'syncMeta', 'kept', 'syncNotes']);
+  const open = [...(left.stores.drafts ?? []), ...(left.stores.syncMeta ?? []).filter((row) => row.incoming), ...(left.stores.kept ?? []).filter((row) => !row.clearedAt), ...(left.stores.syncNotes ?? []).filter((row) => !row.cleared)];
+  check(open.length === 0, tag('the stage leaves the device with no drafts, no held change and nothing to look at'), JSON.stringify(open.map((row) => row.versionId ?? row.key ?? row.keptId)));
+}
+
 // ---- device A: behind, with no new build waiting -------------------------------------------------------------------------------
 
 async function setDataVersion(entry, version) {
@@ -1066,6 +1181,7 @@ async function conformEngine(engine, launcher, launchOptions) {
     await stage(ctx, 'checks', () => stageChecks(ctx));
     await stage(ctx, 'notices', () => stageNotices(ctx));
     await stage(ctx, 'look', () => stageLook(ctx));
+    await stage(ctx, 'held', () => stageHeld(ctx));
     await stage(ctx, 'behind', () => stageBehind(ctx));
     await stage(ctx, 'update', () => stageUpdate(ctx));
     void [bodyText, amendBatch, failedApi, hasUpdate, makeBuildB, openPen, poll, readBar, readBlock, readNotice, readRegion, saveOverWithGrams, waitForUpdate, idbDelete, idbPatchDevice, idbPutAll, setAside, openRecipe];

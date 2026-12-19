@@ -351,7 +351,7 @@ Plans:
   4. The central store decides the order, never a device's clock, and two devices saving the same content is not a clash; when two devices change different parts of one batch offline both changes land, and when they change the same part the save that reaches the store last wins, the other copy is kept and the app tells the maker, with no new screen; a version that has a batch or a child stays unchanged on every device, and a late edit to it is kept as a copy, not applied over it
   5. Export works from the device's own copy at any time; imported records are sent on as changes, and an import never deletes anything
 
-**Plans:** 18/19 plans executed in 11 waves (revised 2026-12-15 against the cross-AI review, 17-REVIEWS.md; 17-17 added for the has-child guard; 17-18 and 17-19 added 2026-12-16 as follow-ups to built plans, in wave 3 and run before wave 4, 17-HOLD.md)
+**Plans:** 19/19 plans executed in 11 waves (revised 2026-12-15 against the cross-AI review, 17-REVIEWS.md; 17-17 added for the has-child guard; 17-18 and 17-19 added 2026-12-16 as follow-ups to built plans, in wave 3 and run before wave 4, 17-HOLD.md)
 Plans:
 **Wave 1**
 - [x] 17-01-PLAN.md — the merge rule as pure functions: canonical moved out, decideChange (every row of the decision table, D-01, D-02, D-09, D-11, D-17), sendOrder, decidePulled
@@ -392,7 +392,7 @@ Plans:
 - [x] 17-15-PLAN.md — the side-by-side check against six sketch 021 boards in WebKit and Chrome; Phase 16's conform pins moved
 
 **Wave 11** *(blocked on Wave 10 completion)*
-- [ ] 17-16-PLAN.md — 17-check.sh to PHASE17 PASS, /api/changes in the deploy's outside check, Mark's rows before the deploy, the deploy, the CPU readings, the record
+- [x] 17-16-PLAN.md — 17-check.sh to PHASE17 PASS, /api/changes in the deploy's outside check, Mark's rows before the deploy, the deploy, the CPU readings, the record
 **Design gate**: Round 4. The sync state in the app chrome with its five states (SYNC-05) and Send now (SYNC-04); Sign in again (SIGN-04); the notice that the page was updated from another device (SYNC-06); a record set aside and reported (SYNC-08); the notice that a copy was kept (CLASH-02, with no new screen). At 1366. Not drawn yet. Also the bar from 724 to 1099 wide holding both Update and the sync state: Update pushes Search, Import and Export between 724 and about 775 today, and with the status item added the bar stops fitting below about 1033, which catches the iPad's 1024 portrait; Sid draws it and Mark picks how the tools give way (Mark, 2026-12-07, decide-bar-between-724-and-775; 15-UI-REVIEW.md P2).
 **UI hint**: yes
 **Spikes**: the cost of finding what changed on the iPad with real record counts; whether Safari supports the lock that keeps one sync running at a time across tabs; the test ladder's unreliable transport (a reply lost after the store committed, a send delivered twice, out of order, refused as out of date, or refused because the session ran out).
@@ -426,7 +426,7 @@ Phases execute in numeric order: 13 → 14 → 15 → 16 → 17 → 18. Phase 14
 | 14. The hosted address behind the login | v2.1 | 8/8 | Complete    | 2026-12-03 |
 | 15. Sprinkles opens with no connection | v2.1 | 13/13 | Complete    | 2026-12-07 |
 | 16. The central store and each device's first copy | v2.1 | 20/20 | Complete    | 2026-12-13 |
-| 17. Changes travel between the devices | v2.1 | 18/19 | In Progress | - |
+| 17. Changes travel between the devices | v2.1 | 19/19 | In Progress | - |
 | 18. Leaving a device, and the proof on Mark's devices | v2.1 | 0/TBD | Not started | - |
 
 ## Later

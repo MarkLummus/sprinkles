@@ -4,7 +4,43 @@ Written by plan 17-16, Task 1, on 2026-12-17 (UTC, read from the clock). Task 3 
 
 Updated by quick item 261216-tsz on 2026-12-17T03:30:58Z (read from the clock). "## Automated" now starts with the run of `17-check.sh` after quick batch 261216-tst; the earlier run stays below it, unchanged. Nothing is deployed.
 
+Updated by the orchestrator on 2026-12-19T13:54:00Z (read from the clock). "## Automated" now starts with the run of `17-check.sh` on main at ea17f678, after quick tasks 261218-ppi and 261218-t4l; the runs below it stay unchanged. Nothing is deployed.
+
 ## Automated
+
+### Run on main after quick tasks 261218-ppi and 261218-t4l (2026-12-19T13:52:42Z, commit ea17f678)
+
+`TMPDIR=/private/tmp/claude-501/s/552133796283/scratchpad/p17-gate sh .planning/phases/17-changes-travel-between-the-devices/17-check.sh` ran once to its last line, from 2026-12-19T13:28:18Z to 2026-12-19T13:52:42Z (read from the clock), from a clean tree at commit ea17f678f93623ac6f2f12f5a068a1c27e7191f1 (`git rev-parse HEAD` at the start), main's HEAD. Every walk ran in Playwright WebKit and desktop Chrome on the Mac against the local dev entry. The output is in the session scratchpad, not the repo: `/private/tmp/claude-501/s/552133796283/scratchpad/p17-gate/17-check.out`, and each step's in `.../p17-gate/sprinkles-17-check/check-NAME.txt`. Its last line, with exit code 0:
+
+PHASE17 PASS
+
+**The automated gate stands at PHASE17 PASS on main's HEAD. This is the automated gate only, not acceptance; nothing is deployed.** The output carries 122 NOTE lines, the same kinds as the run below (board notTarget and skip notes, the sprinkl.es word substitution, selftest hover notes) and the closing device-unverified NOTE.
+
+#### Per-step results (run at ea17f678)
+
+Only the counts that moved since the run at 75bb92e0 are named; every other step reads as in the table below it.
+
+| Step | Result | Last line |
+| --- | --- | --- |
+| suite-app | PASS | Test Files 205 passed; Tests 7029 passed (was 6964) |
+| suite-worker | PASS | Test Files 8 passed; Tests 210 passed |
+| sync-pens | PASS | `WALK PASS 58 checks` (was 26) |
+| sync-two-tabs | PASS | `WALK PASS 40 checks` (was 36) |
+| conform17 | PASS | `CONFORM PASS 336 checks` (was 292) |
+| rows17 | PASS | `ROWS PASS 16 rows` (was 14: rows 15 and 16 of `17-device-checks.md`) |
+| every other step | PASS | the same last line as the run at 75bb92e0 |
+
+Both vitest projects together: 213 files, 7239 tests, all passing.
+
+The `sync-recount` step's own lines, verbatim (the dirty-marker follow-up, K77, still stands):
+
+```text
+INFO recount-ms webkit 30.0 (store change to the bar's count at 539 records: 37.0 ms median of 46.0, 37.0, 36.0; at the seed's 39: 7.0 ms median of 7.0, 7.0, 8.0; the figure is the difference)
+RECOUNT OVER 25: webkit 30.0 ms for 500 records
+INFO recount-ms chrome 45.3 (store change to the bar's count at 539 records: 67.8 ms median of 72.5, 67.3, 67.8; at the seed's 39: 22.5 ms median of 21.7, 23.3, 22.5; the figure is the difference)
+```
+
+Owed from 261218-t4l and still not measured here: the conform frame `hw724` (the bar at 724 with Update offered).
 
 ### Run after quick batch 261216-tst (2026-12-17T03:30:58Z, commit 75bb92e0)
 
@@ -279,6 +315,7 @@ The phase is accepted only when the rows are answered and the checks above pass.
   - Couldn't check is undrawn below 1366 and has no iPad row (the walk makes it with a 503 on the pull; `--couldnt-check`, both engines).
 - Known open items on Mark's List that no check asserts as wanted: `bug-p17-second-tab-keeps-old-offline-or-signin`, `bug-p17-this-device-block-lags-bar-offline`, `bug-p17-stale-rename-over-own-unsent-save`.
 - The rows under "Before the deploy" in `17-device-checks.md`, by id, to be answered before the deploy: `look-sync-entry-words`, `look-sync-narrow-entry-list` (not on the list yet: it needs the walk's `--serve-lan` entry up for the iPad), `look-sync-page-without-signin`, `decide-sync-refused-end-state`, `decide-sync-sending-a-check`, `decide-sync-unreadable-pull-item`. Mark answered on 2026-12-18: `decide-sync-refused-end-state`, `decide-sync-sending-a-check` and `decide-sync-unreadable-pull-item` all `as-built` (no app change), and `decide-sync-change-held-behind-kept-draft` `narrow-and-say` (quick 261218-ppi narrows the guard; the words for the bar and This device wait for Sid's board). The rows under "After the deploy" (`check-sync-mac-ipad` and the seven after it) are written once the deploy has passed.
+- Added 2026-12-19: `look-sync-narrow-entry-list` is on Mark's List as a look at two pictures (Playwright WebKit at 393 and 375, main at ea17f678), not on the iPad over the LAN entry: Mark's answer of 2026-12-19, "pictures now, iPad later". The iPad look at the narrow To look at list comes after the deploy, once check-sync-clash-two-devices has made a real entry. Mark also said the deploy does not wait for `bug-sync-held-line-stays-after-draft-dropped` (answered Fix, parked).
 
 ## Deploy
 

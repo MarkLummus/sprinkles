@@ -6,10 +6,10 @@ current_phase: 17
 current_phase_name: Changes travel between the devices
 status: executing
 stopped_at: Phase 17 context gathered
-last_updated: "2026-12-16T16:49:36.975Z"
+last_updated: "2026-12-19T00:11:30.495Z"
 last_activity: 2026-12-16
 last_activity_desc: Phase 17 execution resumed (wave continue)
-state_head: 309bdcede9d3f5143ecd8e6b7aecbece38511c10
+state_head: 57a66d40aeb1aa0f245e84e3b505359e117491f3
 progress:
   total_phases: 7
   completed_phases: 4
@@ -32,7 +32,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 Phase: 17 (Changes travel between the devices) — EXECUTING
 Plan: 1 of 17
 Status: Executing Phase 17
-Last activity: 2026-12-16 — Phase 17 execution resumed (wave continue)
+Last activity: 2026-12-18 - Completed quick task 261218-ppi: Narrow the sync guard to the record a kept draft or open pen edits
 
 Progress: [██████░░░░] 57% (3 of 7 v2.1 phases)
 
@@ -339,6 +339,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 261216-tsx | Fix bug-sync-upgrade-walk-webkit-syncs-on-open: the upgrade walk holds the sync lock while it reads the new build | 2026-12-16 | 65d6fdbe | .planning/quick/261216-tsx-fix-bug-sync-upgrade-walk-webkit-syncs-on-open-mark-answered |
 | 261216-tsy | Close bug-sync-clear-tap-area-past-row-narrow as not a bug: the narrow walk lets a link's tap area reach past its row | 2026-12-16 | 8c19124d | .planning/quick/261216-tsy-close-bug-sync-clear-tap-area-past-row-narrow-as-mark-answer |
 | 261216-tsz | Run 17-check.sh on main after the five fixes (PHASE17 PASS at 75bb92e0) and update 17-RECORD.md | 2026-12-16 | 9bd7575f | .planning/quick/261216-tsz-after-the-other-five-items-of-this-batch-are-merged-run-plan |
+| 261218-ppi | Narrow the sync guard to the record a kept draft or open pen edits (Mark's answer narrow-and-say on decide-sync-change-held-behind-kept-draft) | 2026-12-18 | 57a66d40 | [261218-ppi-narrow-the-sync-guard-to-the-record-a-ke](./quick/261218-ppi-narrow-the-sync-guard-to-the-record-a-ke/) |
 
 ### Roadmap Evolution
 

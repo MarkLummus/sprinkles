@@ -159,6 +159,17 @@ and the recipe's name, and the bar reads Up to date meanwhile; confirmed; needs 
 must be settled before the deploy is Mark's to say. IN-01 and IN-04 have no row. The review gate at the phase's
 end need only cover what changes after f3a767f3.
 
+Added 2026-12-18. Mark answered the four decide rows: `decide-sync-refused-end-state`, `decide-sync-sending-a-check` and
+`decide-sync-unreadable-pull-item` as built, and `decide-sync-change-held-behind-kept-draft` `narrow-and-say`. Quick 261218-ppi
+(merge 57a66d40; 213 test files, 7189 tests, build passes) narrowed the guard to the record a draft or pen edits: plan and
+record hold their version, amend its batch, edit its version and recipe, an open Rename form its recipe. The "say so" half is
+not built: Sid drew it (sketch 021 decision 18, boards `change-held-behind-draft.html` and its picks board), and it waits on
+`look-held-change-board`, `decide-held-change-own-state-or-look-at`, `decide-held-change-words` and
+`decide-held-change-place-in-order` on Mark's List. Whether the deploy waits for that build is Mark's to say; he has not said.
+On main at 57a66d40 the walk's `--pens` (26 checks) and `--two-tabs` (36 checks) pass in WebKit and Chrome; the whole of
+`17-check.sh` has not been run from main since this merge, and "## Automated" in `17-RECORD.md` still describes 75bb92e0.
+`17-device-checks.md` gained row 15, `check-sync-pen-lets-rename-and-batch-in`, not yet walked in WebKit.
+
 What is left of 17-16, all the orchestrator's until Task 3:
 
 1. Mark's answers to the five gating bug rows and the "Before the deploy" rows; each fix through `/gsd-quick` or

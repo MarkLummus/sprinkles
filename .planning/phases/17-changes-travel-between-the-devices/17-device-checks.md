@@ -360,6 +360,38 @@ Expect: no This device item and no bar.
 Pass: the pages show the Sheet only.
 ```
 
+## 15. check-sync-pen-lets-rename-and-batch-in
+
+- id: `check-sync-pen-lets-rename-and-batch-in`
+- kind: `check`
+- owner: `mark`
+- needs: `hands`
+- phase: `17`
+- title: A rename and a new batch from the Mac arrive while a pen is open on the iPad
+- where.label: Safari on the iPad, with the Mac making the other change
+- source: Quick 261218-ppi (Mark's answer `narrow-and-say` on `decide-sync-change-held-behind-kept-draft`, 2026-12-18), the two human checks of `261218-ppi-VERIFICATION.md`. NOT walked in WebKit yet, unlike the rows above: no walk mode covers a rename or a new batch under a pen. Walk these steps in WebKit with two devices, and correct them, before this row is written to Mark's List.
+
+detail:
+
+```text
+Set-up: both devices Up to date. Pick a recipe whose first version has no batch.
+1. On the iPad open that version and tap Next version. Type a few words into Why.
+2. On the Mac open the same recipe, rename it, and save.
+Expect: the Mac's bar reaches Up to date.
+3. On the iPad, switch away from the Sprinkles tab and back.
+Expect: the words you typed stay, and the page does not say "Changed on another device...".
+4. On the iPad tap Cancel.
+Expect: the page shows the new name and says Updated from another device.
+5. On the iPad open Edit on that first version and change one word.
+6. On the Mac record a batch of that version and save it.
+Expect: the Mac's bar reaches Up to date.
+7. On the iPad, switch away and back, then tap Save.
+Expect: Save is refused, and the page says the version has a batch. Write the exact words in your reply.
+8. On the iPad tap Cancel.
+Expect: the version shows the Mac's batch.
+Pass: the rename and the batch arrive without waiting for the pen, and the Edit says why it cannot be saved.
+```
+
 ## Open at UAT
 
 - Couldn't check has no iPad row. A device that cannot check, with nothing waiting, reads Couldn't check only when the central store answers badly, which the iPad cannot be made to do; the walk makes it by answering GET /api/changes with status 503 (`--couldnt-check`, both engines) and Mark answered the words on 2026-12-16. It stands in the walk alone.

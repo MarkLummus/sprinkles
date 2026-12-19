@@ -10,7 +10,7 @@ import { notebookPath } from './notebookPaths.js';
 import { useCatalog } from './CatalogContext.jsx';
 import { CreationPage } from './CreationPage.jsx';
 import { RecipeNotFound } from './RecipePage.jsx';
-import { registerOpenPen } from './openPens.js';
+import { penKey, registerOpenPen } from './openPens.js';
 import { flushAllKeptDrafts } from './useKeptDraft.js';
 import { PageNoticeContext } from './PageNotice.jsx';
 import { useSyncNotice } from './useSyncNotice.js';
@@ -43,15 +43,22 @@ export function EditRoute() {
   const { catalog } = useCatalog();
   const [found, setFound] = useState(null);
 
-  // The edit is a pen for as long as the route is mounted: a change pulled from another device for this version, its
-  // recipe or its batches waits until the route closes (SYNC-06). The registration is let go after the close has
-  // finished writing, so the held change never meets the Cancel's draft delete still out (Q5).
+  // The edit is a pen for as long as the route is mounted: a change pulled from another device for this version or its
+  // recipe, the two records its Save writes, waits until the route closes (SYNC-06). A batch of the version is not
+  // held, so a new batch that lands makes Save refused with the existing EDIT_HAS_BATCH words (Mark, 2026-12-18). The
+  // registration is let go after the close has finished writing, so the held change never meets the Cancel's draft
+  // delete still out (Q5).
   useEffect(() => {
-    const unregister = registerOpenPen(versionId);
+    const unregisterVersion = registerOpenPen(penKey('versions', versionId));
+    const unregisterRecipe = registerOpenPen(penKey('recipes', recipeId));
+    const unregister = () => {
+      unregisterVersion();
+      unregisterRecipe();
+    };
     return () => {
       flushAllKeptDrafts().then(unregister, unregister);
     };
-  }, [versionId]);
+  }, [recipeId, versionId]);
 
   // The route speaks through CreationPage's own notice, the one the edit route has, so no second notice is drawn:
   // CreationPage registers its announce here, this keeps it in a ref and hands it on to the Shell's registrar (the

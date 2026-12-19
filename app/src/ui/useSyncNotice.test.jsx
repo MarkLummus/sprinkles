@@ -442,7 +442,7 @@ describe('the recipe page, a pen open', () => {
     expect(openPenVersionIds().has('coconut-v1')).toBe(false);
     expect(openPenVersionIds().has('coconut-v1-batch-01')).toBe(false);
 
-    await click(buttonByText(entry.container.querySelector('form'), 'Cancel'));
+    await click(buttonByText(entry.container.querySelector('.batch-margin--pen'), 'Cancel'));
     await settle(() => openPenVersionIds().size === 0);
     expect(openPenVersionIds().has('batches:coconut-v1-batch-01')).toBe(false);
   });

@@ -51,6 +51,12 @@ export function RecipePageForRoute() {
   const [pageStatus, setPageStatus] = useState('');
   const pageStatusTimerRef = useRef(null);
   const [penOpen, setPenOpen] = useState(false);
+  // The batch an open amend pen edits, or null for any other pen: an amend holds its batch, not its version.
+  const [amendingBatchId, setAmendingBatchId] = useState(null);
+  const onPenOpenChange = useCallback((open, amendedBatchId = null) => {
+    setPenOpen(open);
+    setAmendingBatchId(open ? amendedBatchId : null);
+  }, []);
   // A Rename is no pen (the Import guard stays on penOpen), but a pulled change must not land over what is typed in it.
   const [renaming, setRenaming] = useState(false);
   const guardImport = useContext(ImportGuardContext);
@@ -85,18 +91,19 @@ export function RecipePageForRoute() {
     return guardImport(announcePageStatus);
   }, [penOpen, guardImport, announcePageStatus]);
 
-  // An open pen holds the version it edits and Rename holds the recipe, each by its `tbl:id` key, so a pulled change to
-  // that very record waits (SYNC-06, K64); a new batch or another record lands at once. The registration is let go only
+  // An open pen holds the record it edits (an amend pen its batch, any other pen its version) and Rename holds the
+  // recipe, each by its `tbl:id` key, so a pulled change to that very record waits (SYNC-06, K64); a new batch or
+  // another record lands at once. The registration is let go only
   // after the close has finished writing (a Cancel's draft delete included), so the held change never meets the
   // deleted draft still there (Q5).
   const holding = penOpen || renaming;
   useEffect(() => {
     if (!penOpen) return undefined;
-    const unregister = registerOpenPen(penKey('versions', versionId));
+    const unregister = registerOpenPen(amendingBatchId ? penKey('batches', amendingBatchId) : penKey('versions', versionId));
     return () => {
       flushAllKeptDrafts().then(unregister, unregister);
     };
-  }, [penOpen, versionId]);
+  }, [penOpen, versionId, amendingBatchId]);
   useEffect(() => {
     if (!renaming) return undefined;
     const unregister = registerOpenPen(penKey('recipes', recipeId));
@@ -144,7 +151,7 @@ export function RecipePageForRoute() {
       <RecipePage
         key={`${recipeId}::${versionId}::${batchId ?? ''}::${pageRevision}`}
         onPageStatus={announcePageStatus}
-        onPenOpenChange={setPenOpen}
+        onPenOpenChange={onPenOpenChange}
         onRenamingChange={setRenaming}
       />
     </>

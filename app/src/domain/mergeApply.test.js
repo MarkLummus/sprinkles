@@ -72,7 +72,7 @@ describe('decidePulled: a guarded record holds (SYNC-06, K05)', () => {
     expect(decided({ guarded: true, local: LOCAL_EDIT })).toEqual({ action: 'hold', heldFor: 'guard' });
   });
 
-  it('holds a record the device lacks when it is guarded (a new batch for a version with an open pen)', () => {
+  it('holds a record the device lacks when it is guarded', () => {
     expect(decided({ guarded: true, local: null, base: null })).toEqual({ action: 'hold', heldFor: 'guard' });
   });
 

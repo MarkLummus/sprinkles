@@ -13,7 +13,7 @@ import { sameRecord } from './canonical.js';
  *   base                   the body the device last had from the store, or null
  *   baseRev                the rev of that base (the seq is not read: the rev alone orders pages)
  *   incoming               { rev, seq, body } as the store holds it now
- *   guarded                an open pen or a kept draft is on the record's version
+ *   guarded                an open pen or a kept draft edits this very record
  *   waitingBatchOnVersion  a waiting local batch was made from this version, so the
  *                          batch's madeFrom must stay the body it was made from
  *   problems               this device's check messages for the incoming record

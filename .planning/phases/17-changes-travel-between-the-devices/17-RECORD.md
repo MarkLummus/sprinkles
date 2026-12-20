@@ -337,6 +337,8 @@ The deploy passed (see "## Deploy"). Mark approved the narrow list from the WebK
 
 Open and not on Mark's List: row 15 of `17-device-checks.md`, `check-sync-pen-lets-rename-and-batch-in`. Its own source says its steps must be walked in WebKit with two devices first, and nobody has walked them, so it was not written. It stays open here until that walk is done.
 
+Update 2026-12-20: row 15 was walked in Playwright WebKit with two devices (a scratch walk, `WALK PASS 12 checks`, not Chrome), its steps were corrected in `17-device-checks.md`, and it is now on Mark's List as `check-sync-pen-lets-rename-and-batch-in`.
+
 Also open: `bug-sync-held-line-stays-after-draft-dropped` (answered Fix, parked; Mark said the deploy does not wait for it) and the three `bug-p17-` rows named above. The conform frame `hw724` (the bar at 724 with Update offered) is still not measured.
 
 ## Deploy

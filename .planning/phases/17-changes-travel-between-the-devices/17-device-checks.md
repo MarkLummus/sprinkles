@@ -375,26 +375,26 @@ Pass: the pages show the Sheet only.
 - phase: `17`
 - title: A rename and a new batch from the Mac arrive while a pen is open on the iPad
 - where.label: Safari on the iPad, with the Mac making the other change
-- source: Quick 261218-ppi (Mark's answer `narrow-and-say` on `decide-sync-change-held-behind-kept-draft`, 2026-12-18), the two human checks of `261218-ppi-VERIFICATION.md`. NOT walked in WebKit yet, unlike the rows above: no walk mode covers a rename or a new batch under a pen. Walk these steps in WebKit with two devices, and correct them, before this row is written to Mark's List.
+- source: Quick 261218-ppi (Mark's answer `narrow-and-say` on `decide-sync-change-held-behind-kept-draft`, 2026-12-18), the two human checks of `261218-ppi-VERIFICATION.md`. Walked in Playwright WebKit on 2026-12-20 with two contexts as two devices (a scratch walk, `WALK PASS 12 checks`, main at 6ff95bbe, the app unchanged since the deployed ea17f678); not walked in Chrome. No seeded recipe offers Edit (each first version has a batch or a later version), so the walk wrote a one-version recipe into the local D1 first; the set-up below says so. The walk corrected the steps: Version name is the field Edit offers to change, the refusal's words are quoted, and the page keeps the old name while the pen is open.
 
 detail:
 
 ```text
-Set-up: both devices Up to date. Pick a recipe whose first version has no batch.
-1. On the iPad open that version and tap Next version. Type a few words into Why.
-2. On the Mac open the same recipe, rename it, and save.
+Set-up: both devices Up to date. You need a recipe with one version, no batch and no later version: only such a page offers Edit, beside Next version. If you have none, make one on the Mac with New recipe. A device checks for changes when you open Sprinkles, come back to its tab, go back online, save, or press Send now; it does not check on a timer.
+1. On the iPad open that recipe's version and tap Next version. Type a few words into Why.
+2. On the Mac open the same recipe, click Rename, change the name, and click Save.
 Expect: the Mac's bar reaches Up to date.
-3. On the iPad, switch away from the Sprinkles tab and back.
-Expect: the words you typed stay, and the page does not say "Changed on another device...".
+3. On the iPad, go to the Home Screen, then open Safari again.
+Expect: the words you typed stay, the page does not say "Changed on another device...", and the bar reads Up to date. The name on the page may still be the old one.
 4. On the iPad tap Cancel.
 Expect: the page shows the new name and says Updated from another device.
-5. On the iPad open Edit on that first version and change one word.
-6. On the Mac record a batch of that version and save it.
+5. On the iPad tap Edit, beside Next version, and add a word to Version name.
+6. On the Mac, on the same version, click Record batch, fill in the date and a line under At the machine, and click Save batch.
 Expect: the Mac's bar reaches Up to date.
-7. On the iPad, switch away and back, then tap Save.
-Expect: Save is refused, and the page says the version has a batch. Write the exact words in your reply.
+7. On the iPad, go to the Home Screen, then open Safari again, and tap Save.
+Expect: Save is refused with "This version has a batch now and can no longer be edited."
 8. On the iPad tap Cancel.
-Expect: the version shows the Mac's batch.
+Expect: the version page shows the Mac's batch, and the version name is as it was.
 Pass: the rename and the batch arrive without waiting for the pen, and the Edit says why it cannot be saved.
 ```
 

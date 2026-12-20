@@ -147,6 +147,8 @@ The other choice steps past the item and lists it under To look at. Later items 
 
 ## After the deploy
 
+Step wording corrected 2026-12-20 to name what makes each device check for changes (there is no sync timer); Mark's List holds the same text.
+
 ## 7. check-sync-mac-ipad
 
 - id: `check-sync-mac-ipad`
@@ -161,14 +163,14 @@ The other choice steps past the item and lists it under To look at. Later items 
 detail:
 
 ```text
-Set-up: Sprinkles open on both, on a recipe's page, each bar reading Up to date.
+Set-up: Sprinkles open on both, on the same recipe's page, each bar reading Up to date. A device checks for changes when you open Sprinkles, come back to its tab, go back online, save, or press Send now; it does not check on a timer.
 1. On the iPad, tap Rename on the recipe and add the word iPad to the end of its name. Tap Save.
 Expect: the bar says 1 change waiting, then Up to date within a few seconds.
-2. On the Mac, switch to the Sprinkles tab.
+2. On the Mac, press Command-T to open a new Safari tab, then Command-W to close it and come back to Sprinkles.
 Expect: the recipe's name ends with iPad, and the page says Updated from another device.
-3. On the Mac, tap Rename and add the word Mac to the end of the name. Tap Save.
+3. On the Mac, click Rename and add the word Mac to the end of the name. Click Save.
 Expect: the Mac's bar reaches Up to date.
-4. On the iPad, switch to the Sprinkles tab again.
+4. On the iPad, go to the Home Screen, then open Safari again.
 Expect: the name ends with iPad Mac, and the page says Updated from another device.
 Pass: both devices show the same name, and both bars read Up to date.
 ```
@@ -187,20 +189,22 @@ Pass: both devices show the same name, and both bars read Up to date.
 detail:
 
 ```text
-Set-up: both devices signed in and Up to date, each on the same batch's page. Pick a batch with a note under Next time.
+Set-up: both devices signed in and Up to date, each on the same batch's page. Pick a batch with a note under Next time. A device checks for changes when you open Sprinkles, come back to its tab, go back online, save, or press Send now; it does not check on a timer.
 1. Turn off Wi-Fi on the Mac and Airplane Mode on the iPad.
-2. On each device tap Correct on the batch, write a different Next time note, and tap Save batch.
+2. On each device choose Correct on the batch, write a different Next time note, and choose Save batch.
 Expect: each bar says Offline · 1 waiting.
 3. Turn the Mac's Wi-Fi on, and wait for its bar to say Up to date.
 4. Turn off Airplane Mode on the iPad.
-Expect: the iPad's bar says 1 thing to look at, and then the Mac's bar says it too after you switch back to its tab.
-5. On either device tap This device in the bar.
+Expect: the iPad's bar says 1 thing to look at.
+5. On the Mac, press Command-T for a new tab, then Command-W to come back to Sprinkles.
+Expect: the Mac's bar says 1 thing to look at too.
+6. On either device choose This device in the bar.
 Expect: under To look at, the batch with "Changed on two devices. The last change was kept; the other is saved as a copy." and the links Open batch and Clear.
-6. Tap Clear on the Mac.
+7. On the Mac, click Clear.
 Expect: the entry goes at once and the Mac's bar says Up to date.
-7. Switch to the iPad and open This device.
+8. On the iPad, go to the Home Screen, then open Safari again, and open This device.
 Expect: the entry has gone from the iPad too.
-Pass: one note stands on both devices, the other is gone with the entry, and both bars read Up to date.
+Pass: one note stands on both devices, the other is gone with the entry, and both bars read Up to date. Do look-sync-narrow-entry-list-ipad at step 6, before Clear.
 ```
 
 ## 9. check-sync-pen-open-ipad
@@ -217,17 +221,19 @@ Pass: one note stands on both devices, the other is gone with the entry, and bot
 detail:
 
 ```text
-Set-up: both devices Up to date. On the iPad open a recipe version that has no batch.
+Set-up: both devices Up to date. On the iPad open a recipe version that has no batch. A device checks for changes when you open Sprinkles, come back to its tab, go back online, save, or press Send now; it does not check on a timer.
 1. On the iPad tap Next version, and type a few words into Why.
-2. On the Mac open the same version and tap Next version. Change the Sucrose grams by 1, give it a version name, and tap Save over this version.
+2. On the Mac open the same version and click Next version. Change the Sucrose grams by 1, give it a version name, and click Save over this version.
 Expect: the Mac's bar reaches Up to date.
-3. On the iPad, return to the Sprinkles tab if you left it.
+3. On the iPad, go to the Home Screen, then open Safari again.
 Expect: the iPad's page says "Changed on another device. What you typed is kept; the change shows once you save or cancel." The words you typed stay, and the pen's own grams do not change.
 4. On the iPad tap Cancel.
-Expect: the page shows the Mac's grams and says Updated from another device. If it does not within a few seconds, switch away and back, and say so in your reply.
+Expect: the page shows the Mac's grams and says Updated from another device. If it does not within a few seconds, go to the Home Screen and back, and say so in your reply.
 5. On the iPad tap Next version again and type a few words into Why.
 6. On the Mac save over the same version again with a different Sucrose.
-7. On the iPad, when the page says "Changed on another device...", change the Sucrose grams, give it a version name, and tap Save over this version.
+7. On the iPad, go to the Home Screen, then open Safari again.
+Expect: the page says "Changed on another device..." and your words stay.
+8. On the iPad change the Sucrose grams, give it a version name, and tap Save over this version.
 Expect: the iPad's page says "Changed on two devices. The last change was kept; the other is saved as a copy." Its bar says 1 thing to look at.
 Pass: the iPad's grams stand on both devices, and the Mac's change is the entry under To look at.
 ```

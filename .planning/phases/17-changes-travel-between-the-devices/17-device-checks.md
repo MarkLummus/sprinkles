@@ -235,7 +235,7 @@ Expect: the page shows the Mac's grams and says Updated from another device. If 
 Expect: the page says "Changed on another device..." and your words stay.
 8. On the iPad change the Sucrose grams, give it a version name, and tap Save over this version.
 Expect: the iPad's page says "Changed on two devices. The last change was kept; the other is saved as a copy." Its bar says 1 thing to look at.
-Pass: the iPad's grams stand on both devices, and the Mac's change is the entry under To look at.
+Pass: both devices show the Sucrose grams the iPad saved, and This device lists one entry for that version saying "Changed on two devices. The last change was kept; the other is saved as a copy."
 ```
 
 ## 10. check-sync-two-tabs-ipad

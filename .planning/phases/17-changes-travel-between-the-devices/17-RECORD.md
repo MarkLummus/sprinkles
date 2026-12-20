@@ -395,7 +395,12 @@ What the lines show:
 Written by plan 17-16, Task 3, on 2026-12-19T14:46:00Z (read from the clock).
 
 - Local harness (plan 17-05, `17-cpu-harness.mjs`, local isolate CPU, median of five on a warm isolate, three runs): a pull page of 25 (`CPU changes-get`) 2.01, 2.30 and 2.44 ms; a send of 10 edits (`CPU changes-post`) 4.18, 5.75 and 5.33 ms. Cloudflare has read about 2.1 to 2.3 times this kind of local figure, so a warm pull page is about 4 to 6 ms and a send of 10 about 9 to 13 ms there. These are the figures already under "Readings carried from the summaries"; they were not run again for this section.
-- Cloudflare reading: after check-sync-mac-ipad. The orchestrator reads Workers CPU time for the sprinkles Worker through the read-only Cloudflare MCP for the window since the deploy (2026-12-19T14:42:43Z), once Mark has answered that row, split by route only where the reading has it. Not read yet.
+- Cloudflare reading: after check-sync-mac-ipad. The orchestrator reads Workers CPU time for the sprinkles Worker through the read-only Cloudflare MCP for the window since the deploy (2026-12-19T14:42:43Z), once Mark has answered that row, split by route only where the reading has it.
+  - Read 2026-12-20T21:02Z (clock), window 2026-12-19T14:42:43Z to 2026-12-20T21:02:22Z, after Mark passed check-sync-mac-ipad (resolved 2026-12-20T20:58:40Z) and while the other after-deploy rows were being walked. Source: GraphQL `workersInvocationsAdaptive` (CPU in microseconds) for the totals, Workers Observability events (`cpuTimeMs`, whole milliseconds) for the split by route.
+  - Whole Worker: 77 requests, 0 errors. CPU p50 1.16 ms, p90 7.01 ms, p99 and max 11.26 ms.
+  - Over 10 ms: three requests. `GET /api/state` 11.26 ms at 2026-12-20T19:53:33Z; `GET /api/changes` 10.76 ms at 20:43:33Z and 10.34 ms at 19:59:04Z.
+  - By route (events, whole ms): `GET /api/changes` 23 requests, p50 2, max 10 (the 10.76 and 10.34 above); `GET /api/state` 8, p50 5, max 11; `POST /api/changes` 4, p50 5, max 7; static files (`/`, `/index.html`, `/sw.js`, assets, icons) 42, max 1.
+  - Against the local harness: the warm pull page (estimated 4 to 6 ms on Cloudflare) holds at the median, 2 ms; the tail reaches 10.8 ms, and the send of up to 10 edits stayed at 7 ms or under. A request over 10 ms is real on this deploy, as Phase 16 found (22.82 ms then, 11.26 ms now). Not gated here (D-14); recorded for Phase 18's plan decision.
 - The 10 ms free limit is recorded for Phase 18 (D-14: the paid plan is Phase 18's decision), not gated here. Phase 16 read 22.82 ms on one request (bug-worker-cpu-over-10ms), so a reading over 10 ms is already known to be possible.
 
 ## Remote read-back

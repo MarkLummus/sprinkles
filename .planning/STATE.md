@@ -6,10 +6,10 @@ current_phase: 17
 current_phase_name: Changes travel between the devices
 status: executing
 stopped_at: Phase 17 context gathered
-last_updated: "2026-12-19T03:26:30.478Z"
+last_updated: "2026-12-20T21:00:16.057Z"
 last_activity: 2026-12-19
 last_activity_desc: Phase 17 execution resumed (wave continue)
-state_head: 8400cbc3d3c6d4d8f889f0ac2c73c135be0e86e8
+state_head: 677cb68e2ab6c16896f3e1591a002839f8426823
 progress:
   total_phases: 7
   completed_phases: 4
@@ -341,6 +341,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 261218-ppi | Narrow the sync guard to the record a kept draft or open pen edits (Mark's answer narrow-and-say on decide-sync-change-held-behind-kept-draft) | 2026-12-18 | 57a66d40 | [261218-ppi-narrow-the-sync-guard-to-the-record-a-ke](./quick/261218-ppi-narrow-the-sync-guard-to-the-record-a-ke/) |
 | 45 | Add Neon to the default plan-review lanes (Mark's answer on decide-review-default-lanes) | 2026-12-18 | e9fcc620 | — |
 | 46 | Say in the bar and on This device when a change is held behind a draft (261218-t4l; board R4_Held approved 2026-12-19) | 2026-12-18 | 8400cbc3 | — |
+| 47 | Phase 17 device-check record: steps name what makes each device check for changes | 2026-12-20 | 677cb68e | — |
 
 ### Roadmap Evolution
 

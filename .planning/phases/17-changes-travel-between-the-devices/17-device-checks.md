@@ -247,22 +247,26 @@ Pass: both devices show the Sucrose grams the iPad saved, and This device lists 
 - phase: `17`
 - title: Two Safari tabs on the iPad stay in step
 - where.label: Two Safari tabs of Sprinkles on the iPad
-- source: Plan 17-14, walk mode `--two-tabs`; review K76. Walked in WebKit with two pages of one device. Known open items on the walk: a Save in one tab does not show in the other tab's list or bar until that tab's next run (the other tab's lists refresh on its own events), and the other tab keeps an old Offline or Sign in again until its next run. Neither is asserted as wanted.
+- source: Plan 17-14, walk mode `--two-tabs` (the Mac's Save over is device B's, which tab 1 pulls, as the walk does; steps corrected 2026-12-20 after Mark found step 4 could not be done from tab 1); review K76. Walked in WebKit with two pages of one device. Known open items on the walk: a Save in one tab does not show in the other tab's list or bar until that tab's next run (the other tab's lists refresh on its own events), and the other tab keeps an old Offline or Sign in again until its next run. Neither is asserted as wanted.
 
 detail:
 
 ```text
-Set-up: two Safari tabs of Sprinkles on the iPad, both on the same recipe's page, both bars Up to date.
+Set-up: two Safari tabs of Sprinkles on the iPad and Sprinkles on the Mac, all on the same version's page, all bars Up to date. Pick the latest version of a recipe, with no batch: only such a version offers Save over this version. A device checks for changes when you open Sprinkles, come back to its tab, go back online, save, or press Send now; it does not check on a timer.
 1. In tab 1 tap Rename, change the name, and tap Save.
 Expect: tab 1's bar says 1 change waiting, then Up to date.
 2. Switch to tab 2.
 Expect: the bar says Up to date. Say in your reply whether the name has changed yet.
 3. In tab 2 tap Next version and type a few words into Why.
-4. In tab 1 save a change to the same version from the Mac, or on the iPad in tab 1 through Next version and Save over this version.
-5. Switch to tab 2.
-Expect: the page says "Changed on another device. What you typed is kept; the change shows once you save or cancel." The words you typed stay.
-6. In tab 2 tap Cancel.
-Pass: the words in the pen were kept until Cancel, and tab 2 made no second copy of the change.
+4. On the Mac open the same version and click Next version. Change the Sucrose grams by 1, give it a version name, and click Save over this version.
+Expect: the Mac's bar reaches Up to date.
+5. On the iPad switch to tab 1.
+Expect: tab 1's bar says 1 change not shown.
+6. Switch to tab 2.
+Expect: the page says "Changed on another device. What you typed is kept; the change shows once you save or cancel." The words you typed stay, and the bar says 1 change not shown.
+7. In tab 2 tap Cancel.
+Expect: the page shows the Mac's Sucrose grams and says Updated from another device. The bar reads Up to date.
+Pass: the words in the pen were kept until Cancel, the Mac's grams show in both tabs after it, and This device has nothing under To look at.
 ```
 
 ## 11. check-sync-sign-in-again

@@ -73,6 +73,9 @@ export function VersionRow({
   onSaveOverVersion,
   onToggleShowChanges = () => {},
   focusVersionOnMount = false,
+  // The page sets this when a re-read after a change from another device found no control to give focus back to;
+  // the identity heading then takes focus (Mark's answer on decide-sync-focus-when-control-gone, 2026-12-21).
+  focusVersionAfterReread = false,
   // The Version name field's own blocked-save state (03.5-04 Task 3,
   // moved whole from Headnote.jsx): versionLineBlockedAttempt is an
   // attempt counter (WR-01's pattern) so a second consecutive block still
@@ -186,6 +189,10 @@ export function VersionRow({
     versionIdentityRef.current?.focus();
     setLandingFocusVisible(true);
   }, [focusVersionOnMount, mode]);
+
+  useEffect(() => {
+    if (focusVersionAfterReread) versionIdentityRef.current?.focus();
+  }, [focusVersionAfterReread]);
 
   // Focus-return for the Version name field's own blocked save (03.5-04
   // Task 3, moved whole from Headnote.jsx): must sit above the
@@ -375,7 +382,7 @@ export function VersionRow({
         <h2
           ref={versionIdentityRef}
           className={`notebook-version__identity${landingFocusVisible ? ' is-landing-focus' : ''}`}
-          tabIndex={focusVersionOnMount ? -1 : undefined}
+          tabIndex={focusVersionOnMount || focusVersionAfterReread ? -1 : undefined}
           onBlur={() => setLandingFocusVisible(false)}
         >
           {versionIdentity(ordered, version)}

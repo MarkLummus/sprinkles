@@ -220,15 +220,16 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
   }, [recipeName]);
 
   // A page read again after a change from another device (router.jsx) is mounted afresh; the control that had focus
-  // is given back once, when the reads have landed and the page is drawn. A control no longer on the page is not
-  // replaced: focus stays where the mount leaves it. Child effects (the landing focus) have run first.
+  // is given back once, when the reads have landed and the page is drawn. A control no longer on the page is
+  // replaced by the version heading (decide-sync-focus-when-control-gone). Child effects (the landing focus) have run first.
   const rootRef = useRef(null);
   const focusReturnedRef = useRef(false);
+  const [focusVersionAfterReread, setFocusVersionAfterReread] = useState(false);
   useEffect(() => {
     if (!keepFocus || focusReturnedRef.current) return;
     if (editState === 'loading' || !recipe || !rootRef.current) return;
     focusReturnedRef.current = true;
-    returnFocus(rootRef.current, keepFocus);
+    if (!returnFocus(rootRef.current, keepFocus)) setFocusVersionAfterReread(true);
   }, [keepFocus, editState, recipe]);
 
   // The window's phone cut (724), read once here, above the early returns, like
@@ -494,6 +495,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
             onSaveOverVersion={handleSaveOverVersion}
             onToggleShowChanges={handleToggleShowChanges}
             focusVersionOnMount={focusVersionOnMount}
+            focusVersionAfterReread={focusVersionAfterReread}
             versionLineBlockedAttempt={blockedTarget?.kind === 'versionLine' ? blockedTarget.attempt : null}
             versionLineError={blockedTarget?.kind === 'versionLine' ? blockedMessage : null}
             foldsOpen={!belowDesktop}

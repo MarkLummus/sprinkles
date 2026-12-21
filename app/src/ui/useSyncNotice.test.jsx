@@ -945,8 +945,9 @@ describe('Save as new version from a pen holding a change (bug-sync-version-save
       return realApplyHeld(...args);
     };
     await click(buttonByText(penOf(entry), 'Save as new version'));
-    await settle(() => noticeOf(entry) === VERSION_SAVED_STATUS && penOf(entry) === null);
+    await settle(() => noticeOf(entry) === VERSION_SAVED_STATUS && entry.container.querySelector('.notebook-version__identity') !== null);
     expect(noticeOf(entry)).toBe(VERSION_SAVED_STATUS);
+    expect(penOf(entry)).toBeNull();
     const heading = entry.container.querySelector('.notebook-version__identity');
     expect(heading).not.toBeNull();
     const revisionBefore = seen.value.sync.applied.revision;

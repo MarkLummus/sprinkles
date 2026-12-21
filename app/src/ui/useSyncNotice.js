@@ -14,6 +14,11 @@
 // under a pen the change only marks the page, and the page is read again once, with its sentence, when the pen
 // closes.
 //
+// A pen that held a change and is left for another version (Save as new version) lets the change land on the old
+// version after the page has moved on. That landing reads the page again, with no sentence: "Version saved." is the
+// true one on the new version's page, and the pen sentence already told the maker the change shows once they save or
+// cancel. A pen that closes on the same version (Cancel) still says "Updated from another device." (K28).
+//
 // A page read again is mounted afresh (the route keys it by this revision), so keyboard focus would fall to the
 // body. Every re-read goes through one step that first calls the caller's onReread(next), where the route notes the
 // control that has focus (focusPlace) and hands it to the page that mounts (returnFocus), so focus stays where it was.
@@ -60,8 +65,9 @@ export function returnFocus(root, place) {
 
 // Returns the page revision: a number the page puts in its key, so it is read again from the store when it rises.
 // `announce(message)` is the page's own notice; `penOpen` is true while a pen or a Rename holds the page.
-// `onReread(next)`, when given, is called just before the revision rises to `next`.
-export function useSyncNotice({ recipeId, penOpen, announce, onReread }) {
+// `onReread(next)`, when given, is called just before the revision rises to `next`. `versionId` is the version on
+// screen and `holdKey` the `tbl:id` key the route's open pen or Rename holds (null when none).
+export function useSyncNotice({ recipeId, versionId, holdKey = null, penOpen, announce, onReread }) {
   const { sync } = useDeviceState();
   const applied = sync?.applied ?? null;
   const revision = applied?.revision ?? 0;
@@ -90,6 +96,35 @@ export function useSyncNotice({ recipeId, penOpen, announce, onReread }) {
   recipeIdRef.current = recipeId;
   // The recipe whose page was marked to be read again when the pen closes, or null.
   const staleRef = useRef(null);
+  const versionIdRef = useRef(versionId);
+  versionIdRef.current = versionId;
+  // Set when a hold that had a change held ends: the key and the version the page showed while it held. The first
+  // rise that names the recipe spends it. Read under the rise, so it is not cleared by the held list changing.
+  const leftHoldRef = useRef(null);
+  const heldRef = useRef(sync?.held);
+  heldRef.current = sync?.held;
+  const holdRef = useRef({ key: holdKey, versionId });
+
+  // The hold changed from K to K2. A new hold (K2) clears the mark first; then a K that had a change held leaves the
+  // mark. The route can pass the new version's key for one render before the pen closes: that key was never held and
+  // cannot end the mark, so the order is clear, then set, and the version kept for K is the one shown when K began.
+  useEffect(() => {
+    const before = holdRef.current;
+    if (before.key === holdKey) return;
+    if (holdKey !== null) leftHoldRef.current = null;
+    if (before.key !== null && Array.isArray(heldRef.current) && heldRef.current.some((entry) => entry.key === before.key)) {
+      leftHoldRef.current = { key: before.key, versionId: before.versionId };
+    }
+    holdRef.current = { key: holdKey, versionId };
+    // Only the key's change is an event; the version is read at that render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [holdKey]);
+
+  const lastRecipeRef = useRef(recipeId);
+  useEffect(() => {
+    if (lastRecipeRef.current !== recipeId) leftHoldRef.current = null;
+    lastRecipeRef.current = recipeId;
+  }, [recipeId]);
 
   useEffect(() => {
     if (revision <= seenRef.current) {
@@ -103,10 +138,12 @@ export function useSyncNotice({ recipeId, penOpen, announce, onReread }) {
     const listed = applied.recipeIds?.includes(recipeId) === true;
     if (!kept && !held && !listed) return;
     const open = penOpenRef.current;
+    const left = leftHoldRef.current;
+    leftHoldRef.current = null;
 
     if (kept) announceRef.current(CLASH_NOTICE);
     else if (held) announceRef.current(PEN_NOTICE);
-    else if (!open) announceRef.current(UPDATED_NOTICE);
+    else if (!open && !(left && left.versionId !== versionIdRef.current)) announceRef.current(UPDATED_NOTICE);
 
     if (open) {
       if (listed) staleRef.current = recipeId;

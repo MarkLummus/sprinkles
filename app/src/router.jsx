@@ -128,7 +128,17 @@ export function RecipePageForRoute() {
     },
     [recipeId, versionId, batchId],
   );
-  const pageRevision = useSyncNotice({ recipeId, penOpen: holding, announce: announcePageStatus, onReread });
+  // The key the open pen or Rename holds (the same ones registered above) lets the hook tell a pen left for another
+  // version (Save as new version) from one closed on the same version, so the change landing later says nothing on
+  // the new version's page, where "Version saved." is the true sentence.
+  const holdKey = penOpen
+    ? amendingBatchId
+      ? penKey('batches', amendingBatchId)
+      : penKey('versions', versionId)
+    : renaming
+      ? penKey('recipes', recipeId)
+      : null;
+  const pageRevision = useSyncNotice({ recipeId, versionId, holdKey, penOpen: holding, announce: announcePageStatus, onReread });
   const pageKey = pageKeyOf(recipeId, versionId, batchId, pageRevision);
   useEffect(() => {
     setKeptFocus((kept) => (kept && kept.key !== pageKey ? null : kept));

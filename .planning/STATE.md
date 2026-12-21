@@ -346,6 +346,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 261220-pyg | A sync that ends Offline tries again by itself; Send now answers for the run it joined; a signed-out reload shows Sign in again (bug-sync-airplane-off-does-not-send, bug-sync-send-now-says-nothing-to-send, bug-sync-signed-out-reload-flashes-up-to-date) | 2026-12-20 | 85e76459 | .planning/quick/261220-pyg-a-sync-that-ends-offline-tries-again-by-itself-bug-sync-airp |
 | 261220-pyh | A Clear made during a sync is sent by the next run; a Save no longer drops a held read (two Phase 17 sync bugs) | 2026-12-20 | aaceb329 | .planning/quick/261220-pyh-held-change-and-clear-timing-in-the-sync-engine-bug-sync-cle |
 | 261220-pyi | This device's Result line, focus across a re-read, and Version saved keep their words true (three Phase 17 sync bugs) | 2026-12-20 | c713b390 | .planning/quick/261220-pyi-this-device-and-the-recipe-page-keep-their-words-true-bug-sy |
+| 261220-pyf | Tabs of one device stay in step: saves and Clears reach the other tabs; stale Rename keeps a copy; a closed window lets the held change in (five Phase 17 sync bugs) | 2026-12-20 | df3a745e | .planning/quick/261220-pyf-tabs-of-one-device-stay-in-step-phase-17-sync-bugs-bug-sync |
 
 ### Roadmap Evolution
 

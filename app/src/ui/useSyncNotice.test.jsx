@@ -676,6 +676,21 @@ describe('focus across a re-read (bug-sync-update-from-other-device-drops-focus)
     expect(document.activeElement).toBe(entry.container.querySelector('h2.notebook-version__identity'));
   });
 
+  it('focus on the body when a change from another device reads the page again: no control had focus, so focus is not moved to the version heading', async () => {
+    const entry = await mountPage();
+    await settle(() => nextVersion(entry) !== null);
+    if (document.activeElement !== document.body) document.activeElement.blur();
+    expect(document.activeElement).toBe(document.body);
+
+    await renamedElsewhere('Standard base, changed with focus on the body');
+    await rise({ recipeIds: [RECIPE_ID] });
+    await settle(() => nameOf(entry) === 'Standard base, changed with focus on the body');
+    await settle(() => false, 10);
+
+    expect(nameOf(entry)).toBe('Standard base, changed with focus on the body');
+    expect(document.activeElement).toBe(document.body);
+  });
+
   describe('the helpers', () => {
     const build = (labels) => {
       const root = document.createElement('div');

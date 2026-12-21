@@ -265,6 +265,15 @@ const detail = (container) => container.querySelector('.sc-state .sc-body')?.tex
 const resultText = (container) => container.querySelector('.sc-state .sc-result')?.textContent ?? null;
 const notice = (container) => container.querySelector('.page-status')?.textContent;
 const stateButton = (container) => container.querySelector('.sc-state button');
+// What a maker sees: the text with every visually hidden element taken out.
+const seenText = (container) => {
+  const copy = container.cloneNode(true);
+  copy.querySelectorAll('.visually-hidden').forEach((element) => element.remove());
+  return copy.textContent;
+};
+const politeWith = (container, words) => [...container.querySelectorAll('[aria-live="polite"]')].filter((element) => element.textContent.includes(words));
+const NOTHING_WORDS = /Nothing to send\./g;
+const timesSeen = (container) => (seenText(container).match(NOTHING_WORDS) ?? []).length;
 
 // Three changes waiting that no send can call late: two renames and an edit of a version with no batch.
 async function saveThree(repository) {
@@ -343,7 +352,7 @@ describe('Send now on a joined device that is not behind (SYNC-04, SYNC-05; sket
     expect(resultText(container)).toBe('Sent 1 change.');
   });
 
-  it('a press with nothing waiting says "Nothing to send. Checked HH:MM." and the block keeps "Nothing to send."', async () => {
+  it('a never-sent device, Send now with nothing waiting: the Result line says it once, no line and no card (nothing-to-send-once)', async () => {
     const repository = await joinedDevice(fakeCentral());
     const { transport } = controlled(fakeCentral());
     const container = await mountOnDevice({ repository, transport });
@@ -353,9 +362,13 @@ describe('Send now on a joined device that is not behind (SYNC-04, SYNC-05; sket
     await settled(() => resultText(container) !== null);
     expect(resultText(container)).toMatch(/^Nothing to send\. Checked \d\d:\d\d\.$/);
     expect(lead(container).textContent).toBe('Up to date');
-    expect(detail(container)).toBe('Nothing to send.');
     expect(document.activeElement).toBe(lead(container));
-    expect(notice(container)).toMatch(/^Nothing to send\. Checked \d\d:\d\d\.$/);
+    expect(detail(container) ?? '').toBe('');
+    expect(timesSeen(container)).toBe(1);
+    expect(container.querySelector('.page-status')).toBeNull();
+    const heard = politeWith(container, resultText(container));
+    expect(heard.length).toBe(1);
+    expect(heard[0].matches('.page-status-anchor > p.visually-hidden[role="status"]')).toBe(true);
   });
 
   it('a run held open past the delay reads "Sending" over "Sending 3 changes." until it is released (sendingCount is passed)', async () => {
@@ -474,7 +487,7 @@ describe("Couldn't check on This device (Mark's decision of 2026-12-16; couldnt-
     expect(stateButton(container).getAttribute('aria-busy')).toBeNull();
   });
 
-  it('a press whose run goes through gives "Nothing to send. Checked HH:MM." and the block reads Up to date with Send now, outline', async () => {
+  it('a press whose run goes through gives "Nothing to send. Checked HH:MM." and the block reads Up to date with Send now, outline, the words once (nothing-to-send-once)', async () => {
     const { central, repository } = await failedDevice({ checkedAt: Date.now() - 3600000 });
     const { transport } = controlled(central);
     const container = await mountOnDevice({ repository, transport, held: true }); // plan 17-13 moved this test: a stored failed state read at open
@@ -483,7 +496,9 @@ describe("Couldn't check on This device (Mark's decision of 2026-12-16; couldnt-
     await act(async () => stateButton(container).click());
     await settled(() => lead(container).textContent === 'Up to date');
     expect(resultText(container)).toMatch(/^Nothing to send\. Checked \d\d:\d\d\.$/);
-    expect(detail(container)).toBe('Nothing to send.');
+    expect(detail(container) ?? '').toBe('');
+    expect(timesSeen(container)).toBe(1);
+    expect(container.querySelector('.page-status')).toBeNull();
     expect(stateButton(container).textContent).toBe('Send now');
     expect(stateButton(container).className).toBe('sc-ring sc-btn sc-btn--outline');
     expect(document.activeElement).toBe(lead(container));
@@ -556,6 +571,40 @@ describe('the Result line follows the State block (bug-sync-result-line-outlives
     });
     await settled(() => lead(container).textContent === 'Up to date');
     expect(resultText(container)).toBeNull();
+  });
+
+  it('a device that has sent: the nothing answer stands under Last sent HH:MM. and the card still says it (nothing-to-send-once)', async () => {
+    const { repository, container } = await readyDevice();
+    const [recipe] = await repository.listRecipes();
+    await repository.saveRecipe({ ...recipe, name: 'One recipe renamed on this device' });
+    await act(async () => stateButton(container).click());
+    await settled(() => resultText(container) === 'Sent 1 change.');
+    await act(async () => stateButton(container).click());
+    await settled(() => /^Nothing to send\./.test(resultText(container) ?? ''));
+    expect(detail(container)).toMatch(/^Last sent \d\d:\d\d\.$/);
+    expect(notice(container)).toBe(resultText(container));
+  });
+
+  it('a never-sent device: the Result line leaves within the notice\'s five seconds and no card shows; back at Up to date the line says it once (nothing-to-send-once)', async () => {
+    const { control, container } = await readyDevice();
+    await act(async () => stateButton(container).click());
+    await settled(() => /^Nothing to send\./.test(resultText(container) ?? ''));
+
+    control.failPull = true;
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+    });
+    await settled(() => lead(container).textContent === "Couldn't check for changes");
+    expect(resultText(container)).toBeNull();
+    expect(seenText(container)).not.toContain('Nothing to send.');
+
+    control.failPull = false;
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+    });
+    await settled(() => lead(container).textContent === 'Up to date');
+    expect(detail(container)).toBe('Nothing to send.');
+    expect(timesSeen(container)).toBe(1);
   });
 
   it('a press that went through keeps its Result line while the Lead has not changed', async () => {

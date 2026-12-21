@@ -250,6 +250,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 - [2026-11-30] [general] Remove Save ceremony buttons from bottom of sheet — [todo file](.planning/todos/pending/2026-11-29-remove-save-ceremony-buttons-from-bottom-of-sheet.md)
 - [2026-12-20] [ui] Add an About with the software version and last-updated times — [todo file](.planning/todos/pending/2026-12-20-add-an-about-with-the-software-version-and-last-updated-time.md)
 - [2026-12-20] [general] Scale a recipe up, when saving or when printing — [todo file](.planning/todos/pending/2026-12-20-scale-a-recipe-up-when-saving-or-when-printing.md)
+- [2026-12-21] [ui] Add and reorder steps and ingredients in the next-version pen — [todo file](.planning/todos/pending/2026-12-21-add-and-reorder-steps-and-ingredients-in-the-next-version-pen.md)
 
 ### Blockers/Concerns
 

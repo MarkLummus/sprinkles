@@ -349,6 +349,8 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 261220-pyi | This device's Result line, focus across a re-read, and Version saved keep their words true (three Phase 17 sync bugs) | 2026-12-20 | c713b390 | .planning/quick/261220-pyi-this-device-and-the-recipe-page-keep-their-words-true-bug-sy |
 | 261220-pyf | Tabs of one device stay in step: saves and Clears reach the other tabs; stale Rename keeps a copy; a closed window lets the held change in (five Phase 17 sync bugs) | 2026-12-20 | df3a745e | .planning/quick/261220-pyf-tabs-of-one-device-stay-in-step-phase-17-sync-bugs-bug-sync |
 | 52 | Record the Balance and batch size milestone and the both-ways scaling decision (Mark's List, 2026-12-21) | 2026-12-21 | 8dd60bf4 | — |
+| 261221-jte | Focus goes to the version heading when a change from another device takes away the focused control (decide-sync-focus-when-control-gone) | 2026-12-21 | 05aa8859 | .planning/quick/261221-jte-decide-sync-focus-when-control-gone-answer-version-heading-w |
+| 261221-jtf | Nothing to send said once, in the Result line, on a device that has never sent (decide-sync-nothing-to-send-three-times) | 2026-12-21 | b1c5fae3 | .planning/quick/261221-jtf-decide-sync-nothing-to-send-three-times-answer-result-line-o |
 
 ### Roadmap Evolution
 

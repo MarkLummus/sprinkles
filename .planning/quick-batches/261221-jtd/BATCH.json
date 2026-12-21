@@ -1,0 +1,59 @@
+{
+  "schema_version": 2,
+  "batch_id": "261221-jtd",
+  "created_at": "2026-12-21T19:16:03.035Z",
+  "options": {},
+  "base_revision": "a1b5464cfffe7f02ed6bccd95ac1711fd0fa56be",
+  "head_revision": "feeabbc3a3b8bea7b6da36c502092aacb1f1895a",
+  "items": [
+    {
+      "quick_id": "261221-jte",
+      "client_id": null,
+      "description": "decide-sync-focus-when-control-gone, answer version-heading: when a change from another device rereads the recipe page and the control focus was on is no longer on the page, focus goes to the version heading (not the page body). Today focus returns to the control it was on (quick 261220-pyi, commit 9af4470e) and falls to the page body when that control is gone. See app/src/ui/useSyncNotice.js (returnFocus) and RecipePage. Test: a change that removes the focused control leaves focus on the version heading.",
+      "status": "complete",
+      "depends_on": [],
+      "planned_files": [
+        "app/src/ui/useSyncNotice.test.jsx",
+        "app/src/ui/RecipePage.jsx",
+        "app/src/ui/VersionRow.jsx"
+      ],
+      "directory": null,
+      "worktree": null,
+      "dispatched_worktree": null,
+      "dispatched_branch": null,
+      "dispatched_base": null,
+      "wave": 0,
+      "commit": "05aa8859",
+      "failure_reason": null,
+      "planned": true,
+      "merged": false,
+      "merge_in_flight": null,
+      "verifier_status": null
+    },
+    {
+      "quick_id": "261221-jtf",
+      "client_id": null,
+      "description": "decide-sync-nothing-to-send-three-times, answer result-line-only: on a device that has never sent, Send now with nothing waiting says \"Nothing to send.\" once, in the Result line only (Nothing to send. Checked HH:MM.). It must not also show in the State block's line or the ink notice card at the page foot. Source: 17-UI-REVIEW.md finding 3. Leave the card's behaviour for other Send now answers unchanged: that is still open on decide-sync-press-answer-shown-twice. Test: the words appear exactly once on This device in that case.",
+      "status": "complete",
+      "depends_on": [],
+      "planned_files": [
+        "app/src/ui/PageNotice.jsx",
+        "app/src/ui/PageNotice.test.jsx",
+        "app/src/ui/ThisDevicePage.jsx",
+        "app/src/ui/ThisDevicePage.test.jsx"
+      ],
+      "directory": null,
+      "worktree": null,
+      "dispatched_worktree": null,
+      "dispatched_branch": null,
+      "dispatched_base": null,
+      "wave": 0,
+      "commit": "b1c5fae3",
+      "failure_reason": null,
+      "planned": true,
+      "merged": false,
+      "merge_in_flight": null,
+      "verifier_status": null
+    }
+  ]
+}

@@ -7,6 +7,7 @@ import { describe, it, beforeEach, expect, vi } from 'vitest';
 import { createRepository } from './repository.js';
 import { seedRecipeGroups } from '../data/seed-recipes.js';
 import { codeFromVersionId } from '../domain/sheetCode.js';
+import { SEED_CATALOG } from '../data/seed-catalog.js';
 
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory();
@@ -124,7 +125,7 @@ describe('bug-sync-clear-not-told-to-other-tab: a maker write is told to the dev
     await flush();
     expect(heardB).toHaveBeenCalledTimes(1);
     expect(heardB).toHaveBeenCalledWith({ otherTab: true, recipeIds: [] });
-    await tabA.importAll(await tabA.exportAll());
+    await tabA.importAll({ recipes: [structuredClone(R1)], versions: [], batches: [], library: [], ...structuredClone(SEED_CATALOG) });
     await flush();
     expect(heardB).toHaveBeenLastCalledWith({ otherTab: true, recipeIds: null });
   });

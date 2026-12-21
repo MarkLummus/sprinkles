@@ -208,6 +208,8 @@ export function DeviceStateProvider({ repository = appRepository, client, sleep,
   // The events after the first: the online event, the page becoming visible, a second after a store change, and
   // another tab's run. The engine's own writes during a run raise the store's change signal too, so a change that
   // comes while a run is in progress starts no debounce (T-17-36); what such a run left unsent is its end's newWork.
+  // A change another tab of the device saved (an event with otherTab true) starts no debounce here: that tab runs for
+  // its own save, and this tab only reads again (the engine's counts and the page's lists subscribe on their own).
   useEffect(() => {
     runner.hold();
     const go = (reason) => runner.start(reason).catch(() => {});
@@ -222,7 +224,8 @@ export function DeviceStateProvider({ repository = appRepository, client, sleep,
     window.addEventListener('online', onOnline);
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pageshow', onPageShow);
-    const stopChange = repository.subscribeStoreChange(() => {
+    const stopChange = repository.subscribeStoreChange((event) => {
+      if (event?.otherTab === true) return;
       if (!engine.getState().running) runner.schedule();
     });
     const stopRan = engine.subscribeRan(() => {

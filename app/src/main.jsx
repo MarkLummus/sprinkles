@@ -48,6 +48,9 @@ repository.onBlocked(() => {
 // written before this tab closes its connection and reloads onto the new build.
 repository.beforeStepAside(flushAllKeptDrafts);
 
+// A build with the central store tells the device's other tabs of each Save and Clear, ids only, so their pages read again.
+if (__CENTRAL_STORE__ && typeof BroadcastChannel === 'function') repository.connectOtherTabs(new BroadcastChannel('sprinkles-store'));
+
 let lists;
 let joined = true;
 try {

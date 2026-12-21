@@ -446,21 +446,55 @@ export function createRepository() {
   // The store's change signal (D-08): a revision number and the listeners of
   // this repository, so a screen can recount what waits after a Save. Raised
   // after a transaction over recipes, versions or batches has completed, never
-  // on a failed one, a draft write or a reference-table write. It reaches this
-  // tab only: Phase 17 sends changes between tabs and devices. A listener that
-  // throws must not turn a committed write into a rejected one, so each is
-  // called on its own.
+  // on a failed one, a draft write or a reference-table write. A maker write
+  // (a Save, a Clear, an import) is also told to the device's other tabs
+  // through connectOtherTabs: their listeners are called with { otherTab: true,
+  // recipeIds } where this tab's are called with no argument. recipeIds names
+  // the recipes the write concerns: null means every recipe, [] means none (a
+  // Clear). The engine's own writes are not told this way (their news reaches
+  // the other tabs by the engine's own message). A listener that throws must
+  // not turn a committed write into a rejected one, so each is called on its
+  // own.
   let revision = 0;
   const listeners = new Set();
-  function changed() {
+  function changed(event) {
     revision += 1;
     for (const listener of [...listeners]) {
       try {
-        listener();
+        if (event === undefined) listener();
+        else listener(event);
       } catch {
         // The write is committed; a failing listener is the listener's own.
       }
     }
+  }
+  // The channel to the device's other tabs (main.jsx makes it), or null. Only ids go over it.
+  let otherTabs = null;
+  function tellOtherTabs(recipeIds) {
+    if (otherTabs === null) return;
+    try {
+      otherTabs.postMessage({ type: 'saved', recipeIds });
+    } catch {
+      // A closed channel never turns a committed write into a rejected one.
+    }
+  }
+  // A maker write: this tab's listeners, then the other tabs.
+  function savedHere(recipeIds) {
+    changed();
+    tellOtherTabs(recipeIds);
+  }
+  // A batch is told by the recipe of its version, read after the write and only with a channel to tell.
+  async function batchSavedHere(db, batch) {
+    changed();
+    if (otherTabs === null) return;
+    let recipeIds = [];
+    try {
+      const version = await db.get('versions', batch.versionId);
+      if (version) recipeIds = [version.recipeId];
+    } catch {
+      // No version read: the other tabs are told that no recipe is named.
+    }
+    tellOtherTabs(recipeIds);
   }
 
   async function seedTable(storeName, records) {
@@ -498,6 +532,21 @@ export function createRepository() {
     beforeStepAside(hook) {
       stepAsideHook = hook;
     },
+    // The channel to the other tabs of this device (261220-pyf). A maker write here is posted on it as
+    // { type: 'saved', recipeIds }, and a message from another tab calls this repository's listeners with
+    // { otherTab: true, recipeIds }, so a page re-reads the store; nothing is written for it. A second call lets go of
+    // the first channel.
+    connectOtherTabs(channel) {
+      if (otherTabs !== null) otherTabs.onmessage = null;
+      otherTabs = channel;
+      channel.onmessage = (message) => {
+        const data = message?.data;
+        if (data === null || typeof data !== 'object' || data.type !== 'saved') return;
+        const ids = data.recipeIds;
+        const recipeIds = Array.isArray(ids) && ids.every((id) => typeof id === 'string') ? [...ids] : null;
+        changed({ otherTab: true, recipeIds });
+      };
+    },
     async listVersions() {
       const db = await dbPromise;
       return db.getAll('versions');
@@ -516,8 +565,8 @@ export function createRepository() {
     // also checks that the version is still that record and has no batch, and
     // throws a VersionChangedError ('gone', 'has-batch' or 'changed') writing
     // nothing: another tab's edit route or record pen can save between the
-    // pen's read and its Save over, and no live cross-tab refresh is built, so
-    // the transaction is the guard (T-11-63). It throws where
+    // pen's read and its Save over, and a page already open is not read again for
+    // it, so the transaction is the guard (T-11-63). It throws where
     // saveFirstVersionOver resolves its refusals on purpose: saveVersion
     // already throws a SheetCodeError for a refused code, and every caller and
     // page-test stub reads its resolve as saved, so a resolved refusal would
@@ -525,7 +574,7 @@ export function createRepository() {
     // (the store's tests and fixtures) it writes as it always did.
     async saveVersion(version, { expected } = {}) {
       await putVersionChecked(await dbPromise, version, expected ?? null);
-      changed();
+      savedHere([version.recipeId]);
     },
     // A new version is stored the same way. IndexedDB serialises the
     // transaction against any other versions transaction, so two tabs creating
@@ -538,7 +587,7 @@ export function createRepository() {
         throw new TypeError(`version ${version?.id} needs a sheetCode in the form XXXX-XXXX`);
       }
       await putVersionChecked(await dbPromise, version);
-      changed();
+      savedHere([version.recipeId]);
     },
     // A creation's Save (MAKE-10): the recipe, its root version and the removal
     // of the version's create draft are ONE readwrite transaction over recipes,
@@ -575,7 +624,7 @@ export function createRepository() {
         for (const request of [...queued, done]) request.catch(() => {});
         throw error;
       }
-      changed();
+      savedHere([recipe.id]);
     },
     // Save over a first version (STRUCT-04, D-03, D-06): the recipe, the version
     // and the removal of the kept edit draft are ONE readwrite transaction, and
@@ -627,7 +676,7 @@ export function createRepository() {
         queued.push(tx.objectStore('versions').put(version));
         if (draft && draft.kind === 'edit') queued.push(tx.objectStore('drafts').delete(version.id));
         await Promise.all([...queued, done]);
-        changed();
+        savedHere([recipe.id]);
         return { saved: true };
       } catch (error) {
         try {
@@ -648,7 +697,7 @@ export function createRepository() {
       const tx = db.transaction('versions', 'readwrite');
       await Promise.all(versions.map((version) => tx.store.put(version)));
       await tx.done;
-      changed();
+      savedHere(null);
     },
     async listBatchesForVersion(versionId) {
       const db = await dbPromise;
@@ -670,7 +719,7 @@ export function createRepository() {
       const db = await dbPromise;
       if (!expected) {
         const key = await db.put('batches', batch);
-        changed();
+        await batchSavedHere(db, batch);
         return key;
       }
       const { result: key, wrote } = await inTransaction(db, ['batches', 'syncMeta'], async (tx, queued) => {
@@ -688,7 +737,7 @@ export function createRepository() {
         }
         return batch.id;
       });
-      if (wrote) changed();
+      if (wrote) await batchSavedHere(db, batch);
       return key;
     },
     async getAllBatches() {
@@ -700,7 +749,7 @@ export function createRepository() {
       const tx = db.transaction('batches', 'readwrite');
       await Promise.all(batches.map((batch) => tx.store.put(batch)));
       await tx.done;
-      changed();
+      savedHere(null);
     },
     async listRecipes() {
       const db = await dbPromise;
@@ -725,7 +774,7 @@ export function createRepository() {
       const db = await dbPromise;
       if (!expected) {
         const key = await db.put('recipes', recipe);
-        changed();
+        savedHere([recipe.id]);
         return key;
       }
       const { result: key, wrote } = await inTransaction(db, ['recipes', 'syncMeta'], async (tx, queued) => {
@@ -744,7 +793,7 @@ export function createRepository() {
         }
         return recipe.id;
       });
-      if (wrote) changed();
+      if (wrote) savedHere([recipe.id]);
       return key;
     },
     async putAllRecipes(recipes) {
@@ -752,7 +801,7 @@ export function createRepository() {
       const tx = db.transaction('recipes', 'readwrite');
       await Promise.all(recipes.map((recipe) => tx.store.put(recipe)));
       await tx.done;
-      changed();
+      savedHere(null);
     },
     // A library record is `{ id, entry }`, `id` being the data/library.js key
     // and `entry` that entry unchanged (Phase 6 D-02). getLibraryEntry returns
@@ -873,7 +922,7 @@ export function createRepository() {
         for (const request of [...queued, done]) request.catch(() => {});
         throw error;
       }
-      changed();
+      savedHere(null);
     },
     // D-07a: an export reads the eight stores it carries, and the kept copies,
     // in one readonly transaction, so a second tab writing mid-export cannot
@@ -1489,7 +1538,7 @@ export function createRepository() {
           queued.push(tx.objectStore(store).put({ ...row, cleared: true }));
         }
       });
-      if (wrote) changed();
+      if (wrote) savedHere([]);
     },
     // The kept ids whose Clear waits to be sent (D-07).
     async pendingClears() {

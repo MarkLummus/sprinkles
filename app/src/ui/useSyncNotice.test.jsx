@@ -30,6 +30,7 @@ import { seedIfEmpty } from '../store/seed.js';
 import { loadCatalog } from '../store/catalog.js';
 import { RecipePageForRoute } from '../router.jsx';
 import { CatalogProvider } from './CatalogContext.jsx';
+import { VERSION_SAVED_STATUS } from './RecipePage.jsx';
 import { DeviceStateContext } from './deviceStateContext.js';
 import { openPenVersionIds } from './openPens.js';
 import { createClient } from '../central/client.js';
@@ -51,11 +52,13 @@ const NOTHING = { revision: 0, recipeIds: [], keptRecipeIds: [], heldRecipeIds: 
 
 // The device state's value with an applied state the test moves: `rise({ recipeIds: [...] })` raises the revision
 // by one and names the recipes in the lists given.
-const control = { set: null, applied: NOTHING };
-function FakeDevice({ start = NOTHING, children }) {
+const control = { set: null, applied: NOTHING, setHeld: null };
+function FakeDevice({ start = NOTHING, held: startHeld = [], children }) {
   const [applied, setApplied] = useState(start);
+  const [held, setHeld] = useState(startHeld);
   control.set = setApplied;
-  const value = useMemo(() => ({ behind: false, waiting: 0, known: true, sync: { applied }, run: () => {} }), [applied]);
+  control.setHeld = setHeld;
+  const value = useMemo(() => ({ behind: false, waiting: 0, known: true, sync: { applied, held }, run: () => {} }), [applied, held]);
   return <DeviceStateContext value={value}>{children}</DeviceStateContext>;
 }
 
@@ -125,6 +128,7 @@ afterEach(async () => {
   }
   mounted = [];
   control.set = null;
+  control.setHeld = null;
   if (originalMatchMedia === undefined) delete window.matchMedia;
   else window.matchMedia = originalMatchMedia;
   originalMatchMedia = null;
@@ -328,6 +332,83 @@ describe('useSyncNotice, the clash and the lists together', () => {
     const entry = await mountInto(<Harness />);
     expect(said).toEqual([]);
     expect(revisionOf(entry)).toBe(0);
+  });
+});
+
+// ---- a hold that ends with the page on another version --------------------------------------------------------------
+
+describe('useSyncNotice, a pen that held a change is left for another version (bug-sync-version-saved-replaced-by-updated)', () => {
+  const V = 'version-v';
+  const W = 'version-w';
+  const holdControl = { set: null };
+  function HoldHarness() {
+    const [place, setPlace] = useState({ versionId: V, holdKey: `versions:${V}` });
+    holdControl.set = setPlace;
+    const revision = useSyncNotice({
+      recipeId: RECIPE_ID,
+      versionId: place.versionId,
+      holdKey: place.holdKey,
+      penOpen: place.holdKey !== null,
+      announce: (message) => said.push(message),
+    });
+    return <p data-revision>{revision}</p>;
+  }
+  const move = (place) => act(async () => holdControl.set(place));
+  const heldOnV = [{ key: `versions:${V}` }];
+
+  async function mountHold({ held = heldOnV } = {}) {
+    said.length = 0;
+    return mountInto(
+      <FakeDevice held={held}>
+        <HoldHarness />
+      </FakeDevice>,
+    );
+  }
+
+  it('the pen leaves for another version with the change held, then the change lands: the page is read again and nothing is said', async () => {
+    const entry = await mountHold();
+    await move({ versionId: W, holdKey: null });
+    await act(async () => control.setHeld([]));
+    await rise({ recipeIds: [RECIPE_ID] });
+    expect(said).toEqual([]);
+    expect(revisionOf(entry)).toBe(1);
+  });
+
+  it('the pen closes on the same version (Cancel): the change lands with "Updated from another device." once (K28)', async () => {
+    const entry = await mountHold();
+    await move({ versionId: V, holdKey: null });
+    await act(async () => control.setHeld([]));
+    await rise({ recipeIds: [RECIPE_ID] });
+    expect(said).toEqual([UPDATED_NOTICE]);
+    expect(revisionOf(entry)).toBe(1);
+  });
+
+  it('the pen leaves for another version with nothing held: the next change says "Updated from another device." once', async () => {
+    const entry = await mountHold({ held: [] });
+    await move({ versionId: W, holdKey: null });
+    await rise({ recipeIds: [RECIPE_ID] });
+    expect(said).toEqual([UPDATED_NOTICE]);
+    expect(revisionOf(entry)).toBe(1);
+  });
+
+  it('the mark is spent by the landing: a later change from another device is said as before', async () => {
+    const entry = await mountHold();
+    await move({ versionId: W, holdKey: null });
+    await act(async () => control.setHeld([]));
+    await rise({ recipeIds: [RECIPE_ID] });
+    expect(said).toEqual([]);
+    await rise({ recipeIds: [RECIPE_ID] });
+    expect(said).toEqual([UPDATED_NOTICE]);
+    expect(revisionOf(entry)).toBe(2);
+  });
+
+  it('the route holds the new version for one render before the pen closes: the mark is the version that held the change', async () => {
+    const entry = await mountHold();
+    await move({ versionId: W, holdKey: `versions:${W}` });
+    await move({ versionId: W, holdKey: null });
+    await rise({ recipeIds: [RECIPE_ID] });
+    expect(said).toEqual([]);
+    expect(revisionOf(entry)).toBe(1);
   });
 });
 
@@ -797,5 +878,89 @@ describe('the recipe page over a real engine and a second device', () => {
     expect(order.filter((step) => step === 'draft deleted')).toHaveLength(1);
     expect(order.indexOf('draft deleted')).toBeLessThan(order.indexOf('held applied'));
     expect(noticeOf(entry)).toBe(UPDATED_NOTICE);
+  });
+});
+
+describe('Save as new version from a pen holding a change (bug-sync-version-saved-replaced-by-updated)', () => {
+  const seen = { value: null };
+  function Probe() {
+    seen.value = useDeviceState();
+    return null;
+  }
+
+  async function joinedDevice(central) {
+    globalThis.indexedDB = new IDBFactory();
+    const device = createRepository();
+    await seedIfEmpty(device);
+    const client = createClient({ transport: central, timeoutMs: 1000 });
+    expect(await runFirstCopy({ repository: device, client, secureContext: false })).toEqual({ end: 'ready', offline: false });
+    return { repository: device, client };
+  }
+
+  it('the page lands on the new version with "Version saved.", the held change lands on the old version, the new page is read again and the notice stays', async () => {
+    const central = fakeCentral();
+    const device = await joinedDevice(central);
+    const other = await joinedDevice(central);
+    box.repo = device.repository;
+    const entry = await mountInto(
+      <DeviceStateProvider repository={device.repository} client={device.client}>
+        <Probe />
+        <CatalogProvider initialCatalog={catalog}>
+          <MemoryRouter initialEntries={[PAGE_PATH]}>
+            <Routes>
+              <Route element={<Outlet context={0} />}>
+                <Route path="/notebook/:recipeId/:versionId" element={<RecipePageForRoute />} />
+              </Route>
+            </Routes>
+          </MemoryRouter>
+        </CatalogProvider>
+      </DeviceStateProvider>,
+    );
+    await settle(() => entry.container.querySelector('.notebook-recipe__name') !== null && seen.value?.known === true);
+    // The other device retitles the version and sends it.
+    const engine = createSync({ repository: other.repository, client: other.client, sleep: async () => {}, locks: null, channel: null });
+    const version = await other.repository.getVersion(VERSION_ID);
+    await other.repository.saveVersion({ ...version, sheetTitle: 'Retitled on the other device' }, { expected: version });
+    expect((await engine.run('other')).end).toBe('ok');
+    engine.dispose();
+
+    await openPen(entry);
+    await type(field(entry.container, 'Version name'), 'less milk');
+    await settle(() => false, 40);
+    expect(await box.repo.getDraft(VERSION_ID)).not.toBeNull();
+    await act(async () => {
+      await seen.value.run('test');
+    });
+    await settle(() => noticeOf(entry) === PEN_NOTICE);
+    expect(noticeOf(entry)).toBe(PEN_NOTICE);
+
+    // The held change waits on a gate, so the landing comes after the page has moved to the new version.
+    let openGate;
+    const gate = new Promise((resolve) => {
+      openGate = resolve;
+    });
+    const realApplyHeld = box.repo.applyHeld.bind(box.repo);
+    box.repo.applyHeld = async (...args) => {
+      await gate;
+      return realApplyHeld(...args);
+    };
+    await click(buttonByText(penOf(entry), 'Save as new version'));
+    await settle(() => noticeOf(entry) === VERSION_SAVED_STATUS && penOf(entry) === null);
+    expect(noticeOf(entry)).toBe(VERSION_SAVED_STATUS);
+    const heading = entry.container.querySelector('.notebook-version__identity');
+    expect(heading).not.toBeNull();
+    const revisionBefore = seen.value.sync.applied.revision;
+
+    openGate();
+    await settle(() => seen.value.sync.applied.revision > revisionBefore);
+    await settle(() => false, 20);
+
+    expect((await box.repo.getVersion(VERSION_ID)).sheetTitle).toBe('Retitled on the other device');
+    expect(seen.value.sync.applied.revision).toBeGreaterThan(revisionBefore);
+    expect(noticeOf(entry)).toBe(VERSION_SAVED_STATUS);
+    const headingAfter = entry.container.querySelector('.notebook-version__identity');
+    expect(headingAfter).not.toBeNull();
+    expect(headingAfter).not.toBe(heading);
+    expect(document.activeElement).not.toBe(document.body);
   });
 });

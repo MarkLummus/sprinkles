@@ -26,6 +26,11 @@ vi.mock('./useKeptDraft.js', async (importOriginal) => {
 });
 
 import { createRepository } from '../store/repository.js';
+import { createRecipe } from '../domain/newRecipe.js';
+import { rowFromLibraryRecord } from '../domain/versionRow.js';
+import { createBatch } from '../domain/batch.js';
+import { library } from '../data/library.js';
+import { SEED_CATALOG } from '../data/seed-catalog.js';
 import { seedIfEmpty } from '../store/seed.js';
 import { loadCatalog } from '../store/catalog.js';
 import { RecipePageForRoute } from '../router.jsx';
@@ -639,6 +644,51 @@ describe('focus across a re-read (bug-sync-update-from-other-device-drops-focus)
     expect(penOf(entry)).toBeNull();
     expect(document.activeElement).not.toBe(document.body);
     expect(document.activeElement).toBe(nextVersion(entry));
+  });
+
+  it('a change from another device that takes away the control focus was on: focus is on the version heading after the page is read again (decide-sync-focus-when-control-gone)', async () => {
+    const now = '2026-12-21T09:00:00.000Z';
+    const rows = [
+      rowFromLibraryRecord({ id: 'wholeMilk', entry: library.wholeMilk }, { id: 'row-a', grams: 500 }),
+      rowFromLibraryRecord({ id: 'sucrose', entry: library.sucrose }, { id: 'row-b', grams: 100 }),
+    ];
+    const { recipe, version } = createRecipe(
+      { name: 'Focus recipe', versionLabel: 'Version 1', rows },
+      { recipeId: 'r-focus', versionId: 'v-focus', now },
+    );
+    await box.repo.createRecipeWithVersion({ recipe, version });
+
+    const entry = await mountPage('/notebook/r-focus/v-focus');
+    await settle(() => buttonByText(entry.container, 'Edit') !== null);
+    const edit = buttonByText(entry.container, 'Edit');
+    expect(edit).not.toBeNull();
+    edit.focus();
+    expect(document.activeElement).toBe(edit);
+
+    // Another device records a batch for this version, which takes Edit off the page.
+    await box.repo.saveBatch(createBatch(version, { churnDate: '2026-12-20' }, null, { id: 'b-focus', now, catalog: SEED_CATALOG }));
+    await rise({ recipeIds: ['r-focus'] });
+    await settle(() => buttonByText(entry.container, 'Edit') === null);
+    await settle(() => false, 10);
+
+    expect(buttonByText(entry.container, 'Edit')).toBeNull();
+    expect(document.activeElement).not.toBe(document.body);
+    expect(document.activeElement).toBe(entry.container.querySelector('h2.notebook-version__identity'));
+  });
+
+  it('focus on the body when a change from another device reads the page again: no control had focus, so focus is not moved to the version heading', async () => {
+    const entry = await mountPage();
+    await settle(() => nextVersion(entry) !== null);
+    if (document.activeElement !== document.body) document.activeElement.blur();
+    expect(document.activeElement).toBe(document.body);
+
+    await renamedElsewhere('Standard base, changed with focus on the body');
+    await rise({ recipeIds: [RECIPE_ID] });
+    await settle(() => nameOf(entry) === 'Standard base, changed with focus on the body');
+    await settle(() => false, 10);
+
+    expect(nameOf(entry)).toBe('Standard base, changed with focus on the body');
+    expect(document.activeElement).toBe(document.body);
   });
 
   describe('the helpers', () => {

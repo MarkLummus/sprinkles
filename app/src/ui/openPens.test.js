@@ -258,8 +258,10 @@ describe('bug-sync-closed-window-pen-keeps-change-held: the tab lock', () => {
     expect(await pens.whenAnotherTabCloses()).toBe(false);
   });
 
+  // Node's lock manager keeps an aborted request in query().pending until the lock it waited on is let go (a browser
+  // drops it at once), so the list is read after the other tab has let go; the aborted request never ran its callback.
   it('aborted through its signal it resolves false and leaves no sprinkles-tab: request pending', async () => {
-    holdAsOtherTab(nameFor());
+    const letGo = holdAsOtherTab(nameFor());
     await tick();
     const controller = new AbortController();
     const answer = pens.whenAnotherTabCloses({ signal: controller.signal });
@@ -267,7 +269,10 @@ describe('bug-sync-closed-window-pen-keeps-change-held: the tab lock', () => {
     expect((await navigator.locks.query()).pending.filter((lock) => lock.name.startsWith('sprinkles-tab:'))).not.toHaveLength(0);
     controller.abort();
     expect(await answer).toBe(false);
+    await letGo();
+    await tick();
     expect((await navigator.locks.query()).pending.filter((lock) => lock.name.startsWith('sprinkles-tab:'))).toHaveLength(0);
+    expect(await tabLocks()).toHaveLength(0);
   });
 
   it('with no Web Locks holdTabLock does nothing and whenAnotherTabCloses resolves false', async () => {

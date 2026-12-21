@@ -165,7 +165,7 @@ describe('bug-sync-closed-window-pen-keeps-change-held: a window that goes lets 
     await writer.repository.saveVersion(titled(VERSION, 'From the other device'));
     expect((await writer.engine.run('writer')).end).toBe('ok');
 
-    windowTwo(VERSION.id);
+    const closeWindowTwo = windowTwo(VERSION.id);
     await new Promise((resolve) => setTimeout(resolve, 20));
     const entry = await mountProvider({ repository, client });
     await settled(() => seen.value?.known === true);
@@ -180,6 +180,9 @@ describe('bug-sync-closed-window-pen-keeps-change-held: a window that goes lets 
     await act(async () => entry.root.unmount());
     mounted = mounted.filter((item) => item !== entry);
     entry.container.remove();
+    // Node's lock manager keeps an aborted request in query().pending until the lock it waited on is let go (a browser
+    // drops it at once), so window 2 goes before the list is read; the aborted request never took the lock.
+    await closeWindowTwo();
     await new Promise((resolve) => setTimeout(resolve, 30));
     expect(await tabRequestsPending()).toEqual([]);
     expect(await tabLocksHeld()).toEqual([]);

@@ -16,6 +16,10 @@
 // skipped because another tab held the lock runs once more, debounced, when that tab's `ran` message comes and
 // something still waits here (E28).
 //
+// A held change is let in when this tab's pen for it closes, and when the window that held it goes (the tab-lock
+// watch: another window's life lock is let go, 261220-pyf). Neither starts a run or makes a request. A Save or a Clear
+// made in another tab of the device starts no run here either: that tab runs for it, and this one only reads again.
+//
 // src/main.jsx is the one module that imports this file, and mounts it only in a build with the central
 // store and only on a device that has joined, so a default build never asks /api/state (review round 2 F8,
 // A27, F9). The Shell and the This device page read the value through deviceStateContext.js, which imports
@@ -35,7 +39,7 @@ import { checkOnOpen } from '../central/deviceState.js';
 import { createSync } from '../central/sync.js';
 import { repository as appRepository } from '../store/repository.js';
 import { DeviceStateContext } from './deviceStateContext.js';
-import { devicePenVersionIds, openPenVersionIds, subscribeOpenPens } from './openPens.js';
+import { devicePenVersionIds, holdTabLock, openPenVersionIds, subscribeOpenPens, whenAnotherTabCloses } from './openPens.js';
 import { withSignin } from './signinAddress.js';
 import { flushAllKeptDrafts } from './useKeptDraft.js';
 
@@ -265,6 +269,31 @@ export function DeviceStateProvider({ repository = appRepository, client, sleep,
       if (closed) engine.applyHeld().catch(() => {});
     });
   }, [engine]);
+
+  // This tab's life lock, for the provider's life, so another window can tell that this one has gone. Under
+  // StrictMode's double effect the same name is let go and taken again.
+  useEffect(() => holdTabLock(), []);
+
+  // A pen held by another tab's window holds a change here too, and that window can go without its pen ever closing in
+  // this one (a closed window). While the held list names a pen this tab does not hold itself, wait for another tab's
+  // life lock to be let go, then let in what is no longer held. Only a real close ends the wait; a changed held list
+  // starts it over and unmount aborts it. This starts no run and makes no request.
+  const heldNames = sync.held;
+  useEffect(() => {
+    const mine = openPenVersionIds();
+    const foreign = (heldNames ?? []).some((entry) => entry?.holder?.kind === 'pen' && !mine.has(entry.key));
+    if (!foreign) return undefined;
+    const controller = new AbortController();
+    (async () => {
+      while (!controller.signal.aborted) {
+        // eslint-disable-next-line no-await-in-loop
+        if (!(await whenAnotherTabCloses({ signal: controller.signal }))) return;
+        // eslint-disable-next-line no-await-in-loop
+        await engine.applyHeld().catch(() => {});
+      }
+    })();
+    return () => controller.abort();
+  }, [engine, heldNames]);
 
   // Every run asked for through the value (Send now, Check now) goes through the runner, so it clears a waiting debounce.
   const run = useCallback((reason) => runner.start(reason), [runner]);

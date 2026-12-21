@@ -8,6 +8,8 @@
 // Web Locks of every tab of the device, so a pen open in another tab holds its record here too. The module
 // imports nothing, so the pens reach the engine through the provider, never through the central code.
 const LOCK_PREFIX = 'sprinkles-pen:';
+// A tab's life lock (261220-pyf): held for as long as the tab lives, so another tab can learn that it has gone.
+const TAB_PREFIX = 'sprinkles-tab:';
 
 // The key of a record, in the form of the repository's syncMeta key (metaKey in store/repository.js), which its guard reads.
 export function penKey(tbl, id) {
@@ -104,6 +106,72 @@ export async function devicePenVersionIds() {
     // The lock list could not be read; this tab's set stands.
   }
   return ids;
+}
+
+// This tab's name for its life lock, made on the first call: a random string from Math.random and the clock, because
+// crypto.randomUUID is missing outside a secure context (the LAN preview). One tab has one name.
+let tabName = null;
+
+// Holds this tab's life lock, exclusive, until the returned call. A pen's lock says a record is held; this one says the
+// tab is there. With no Web Locks it does nothing.
+export function holdTabLock() {
+  const locks = locksNow();
+  if (!locks || typeof locks.request !== 'function') return () => {};
+  tabName ??= `${TAB_PREFIX}${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
+  let letGo = () => {};
+  const held = new Promise((resolve) => {
+    letGo = resolve;
+  });
+  try {
+    Promise.resolve(locks.request(tabName, { mode: 'exclusive' }, () => held)).catch(() => {});
+  } catch {
+    // The request was refused at once: this tab leaves no sign for the others.
+  }
+  return () => letGo();
+}
+
+// Resolves true when another tab of this device has gone (one of the life locks held now is let go), and false at
+// once with no Web Locks, with no other tab's lock held, or when `signal` is aborted; false too if every request ends
+// without a grant. It waits only on life locks, so no pen lock and no other work ever queues behind it, and an abort
+// leaves no request pending.
+export async function whenAnotherTabCloses({ signal } = {}) {
+  const locks = locksNow();
+  if (!locks || typeof locks.request !== 'function' || typeof locks.query !== 'function' || signal?.aborted) return false;
+  let names;
+  try {
+    const snapshot = await locks.query();
+    names = (snapshot?.held ?? []).map((lock) => lock?.name).filter((name) => typeof name === 'string' && name.startsWith(TAB_PREFIX) && name !== tabName);
+  } catch {
+    return false;
+  }
+  if (names.length === 0 || signal?.aborted) return false;
+  const inner = new AbortController();
+  const stop = () => inner.abort();
+  signal?.addEventListener('abort', stop, { once: true });
+  try {
+    return await new Promise((resolve) => {
+      let ended = 0;
+      const end = () => {
+        ended += 1;
+        if (ended === names.length) resolve(false);
+      };
+      for (const name of names) {
+        try {
+          Promise.resolve(locks.request(name, { mode: 'exclusive', signal: inner.signal }, () => true)).then((granted) => {
+            if (granted === true) {
+              resolve(true);
+              inner.abort();
+            } else end();
+          }, end);
+        } catch {
+          end();
+        }
+      }
+    });
+  } finally {
+    signal?.removeEventListener('abort', stop);
+    inner.abort();
+  }
 }
 
 // Calls the listener after each change to this tab's set; returns the unsubscribe.

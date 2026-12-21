@@ -1,0 +1,57 @@
+{
+  "schema_version": 2,
+  "batch_id": "261221-m78",
+  "created_at": "2026-12-21T20:59:05.879Z",
+  "options": {},
+  "base_revision": "50ee8686e824d51a39a78b7deed43d03f3efc82b",
+  "head_revision": "26a6335e2d596773be38151513ab8b1dbd3a4b95",
+  "items": [
+    {
+      "quick_id": "261221-m79",
+      "client_id": null,
+      "description": "After any Send now, Check now or Sign in again press on This device, the answer shows only in the State block's Result line: no card at the foot of the page, for every answer and not only the never-sent one; a hidden polite line (PageNotice's unseen mode) still says it once. The sign-in refused notice, which is not a Result line, keeps its card. Mark's answer hidden-line on decide-sync-press-answer-shown-twice, 2026-12-21. Files: app/src/ui/ThisDevicePage.jsx, its test, and the header comment that says the decision is still open.",
+      "status": "complete",
+      "depends_on": [],
+      "planned_files": [
+        "app/src/ui/ThisDevicePage.jsx",
+        "app/src/ui/ThisDevicePage.test.jsx",
+        ".planning/phases/17-changes-travel-between-the-devices/17-sync-conform.mjs"
+      ],
+      "directory": null,
+      "worktree": null,
+      "dispatched_worktree": null,
+      "dispatched_branch": null,
+      "dispatched_base": null,
+      "wave": 0,
+      "commit": "6125cc12",
+      "failure_reason": null,
+      "planned": true,
+      "merged": false,
+      "merge_in_flight": null,
+      "verifier_status": null
+    },
+    {
+      "quick_id": "261221-m7a",
+      "client_id": null,
+      "description": "A set-aside version on This device is named by recipe and the version's label, for example \"Pineapple, audit aside\", when the recipe's name is known; the label alone stands only when the recipe's name is not known. Entries whose version number can be counted keep \"Recipe, version N\". Mark's answer recipe-and-label on decide-sync-set-aside-version-name, 2026-12-21. Files: recordName in app/src/domain/syncState.js and its test; app/src/ui/ThisDevicePage.test.jsx only if an existing assertion holds the old words.",
+      "status": "complete",
+      "depends_on": [],
+      "planned_files": [
+        "app/src/domain/syncState.js",
+        "app/src/domain/syncState.test.js"
+      ],
+      "directory": null,
+      "worktree": null,
+      "dispatched_worktree": null,
+      "dispatched_branch": null,
+      "dispatched_base": null,
+      "wave": 0,
+      "commit": "4ff81c29",
+      "failure_reason": null,
+      "planned": true,
+      "merged": false,
+      "merge_in_flight": null,
+      "verifier_status": null
+    }
+  ]
+}

@@ -5,11 +5,11 @@ milestone_name: Central storage and hosting on Cloudflare
 current_phase: 17
 current_phase_name: Changes travel between the devices
 status: executing
-stopped_at: "Paused after Mark's List follow-ups: deploy waits on decide-deploy-sync-fixes"
-last_updated: "2026-12-21T20:50:03.206Z"
+stopped_at: Session resumed, proceeding to resume
+last_updated: "2026-12-21T21:17:14.686Z"
 last_activity: 2026-12-19
 last_activity_desc: Phase 17 execution resumed (wave continue)
-state_head: a11b0464ebee17897fb7854d219123c24aa0b416
+state_head: 26a6335e2d596773be38151513ab8b1dbd3a4b95
 progress:
   total_phases: 7
   completed_phases: 4
@@ -351,6 +351,8 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 52 | Record the Balance and batch size milestone and the both-ways scaling decision (Mark's List, 2026-12-21) | 2026-12-21 | 8dd60bf4 | — |
 | 261221-jte | Focus goes to the version heading when a change from another device takes away the focused control (decide-sync-focus-when-control-gone) | 2026-12-21 | 05aa8859 | .planning/quick/261221-jte-decide-sync-focus-when-control-gone-answer-version-heading-w |
 | 261221-jtf | Nothing to send said once, in the Result line, on a device that has never sent (decide-sync-nothing-to-send-three-times) | 2026-12-21 | b1c5fae3 | .planning/quick/261221-jtf-decide-sync-nothing-to-send-three-times-answer-result-line-o |
+| 261221-m79 | After any Send now, Check now or Sign in again press on This device, the answer shows only in the State block's Result line: no card at the foot of the page, for every answer and not only the never-sent one; a hidden polite line (PageNotice's unseen mode) still says it once. The sign-in refused notice, which is not a Result line, keeps its card. Mark's answer hidden-line on decide-sync-press-answer-shown-twice, 2026-12-21. Files: app/src/ui/ThisDevicePage.jsx, its test, and the header comment that says the decision is still open. | 2026-12-21 | 6125cc12 | /Users/mark/Documents/projects/sprinkles/.planning/quick/261221-m79-after-any-send-now-check-now-or-sign-in-again-press-on-this |
+| 261221-m7a | A set-aside version on This device is named by recipe and the version's label, for example "Pineapple, audit aside", when the recipe's name is known; the label alone stands only when the recipe's name is not known. Entries whose version number can be counted keep "Recipe, version N". Mark's answer recipe-and-label on decide-sync-set-aside-version-name, 2026-12-21. Files: recordName in app/src/domain/syncState.js and its test; app/src/ui/ThisDevicePage.test.jsx only if an existing assertion holds the old words. | 2026-12-21 | 4ff81c29 | /Users/mark/Documents/projects/sprinkles/.planning/quick/261221-m7a-a-set-aside-version-on-this-device-is-named-by-recipe-and-th |
 
 ### Roadmap Evolution
 
@@ -395,8 +397,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-21T20:50:02.707Z
-Stopped at: Paused after Mark's List follow-ups: deploy waits on decide-deploy-sync-fixes
+Last session: 2026-12-21T21:17:14.169Z
+Stopped at: Session resumed, proceeding to resume
 Resume file: .planning/phases/17-changes-travel-between-the-devices/17-CONTEXT.md
 
 ## Operator Next Steps

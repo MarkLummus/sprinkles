@@ -654,7 +654,7 @@ async function stageBar(ctx) {
   await expectBar(ctx, 'Up to date', tag, 40000);
 
   // Send now (K59): two changes made offline, the connection back with the lock held across the online event, then the press.
-  // Focus goes to the Lead and the page's notice says the Result line.
+  // Focus goes to the Lead, the page's hidden polite line says the Result line, and no card shows (Mark 2026-12-21).
   const holder2 = await holderPage(a.context, entry.base);
   const release2 = await holdSyncLock(holder2);
   await off.on();
@@ -666,9 +666,10 @@ async function stageBar(ctx) {
   await press(app, 'Send now');
   const result = await poll(() => readBlock(app), (block) => Boolean(block?.result), 20000, 150);
   const focused = await app.evaluate(() => ({ lead: document.activeElement?.classList.contains('sc-lead') ?? false, tag: document.activeElement?.tagName }));
-  const notice = await readNotice(app);
+  const card = await readNotice(app);
+  const heard = await app.evaluate(() => document.querySelector('.page-status-anchor > .visually-hidden[role="status"]')?.textContent ?? '');
   check(result.ok && focused.lead, tag('after Send now focus goes to the Lead'), JSON.stringify({ focused, result: result.value }));
-  check(result.ok && notice === result.value.result, tag('and the page notice says the Result line'), JSON.stringify({ notice, result: result.value?.result }));
+  check(result.ok && card === '' && heard === result.value.result, tag('and the hidden polite line says the Result line, with no notice card'), JSON.stringify({ card, heard, result: result.value?.result }));
   await go(app, '/notebook');
   await expectBar(ctx, 'Up to date', tag, 40000);
 

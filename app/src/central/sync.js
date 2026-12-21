@@ -147,10 +147,13 @@ export function createSync({
   const listeners = new Set();
   const ranListeners = new Set();
   let disposed = false;
-  // Two sequences, so a newer read of one part does not drop an older read of the other: a run's end re-counts what
-  // waits (readSeq) and must not throw away a re-read's answer about the device row (deviceSeq), as it did once the
-  // provider's open run could end busy before the first re-read landed (plan 17-13).
+  // Three sequences, so a newer read of one part does not drop an older read of another: the counts (readSeq), the
+  // held list (heldSeq) and the device row (deviceSeq) each have their own. A run's end re-counts what waits and must
+  // not throw away a re-read's answer about the device row, as it did once the provider's open run could end busy
+  // before the first re-read landed (plan 17-13); a counts-only recount after a store change of this tab no longer
+  // throws away a held read that is out (bug-sync-held-line-stale-after-save-during-read).
   let readSeq = 0;
+  let heldSeq = 0;
   let deviceSeq = 0;
   // One run at a time in this tab: a run asked for while one is in progress is the one in progress, and asks for one
   // more run after it (coalesced).
@@ -180,18 +183,25 @@ export function createSync({
   // ---- reading the device -------------------------------------------------------------------------------------
 
   // The repository's counts and the list of what a draft or a pen holds back (quick 261218-t4l), the list read under
-  // every tab's pens as a pull's hold is. A read that a later one has overtaken is dropped, so an old answer never lands
-  // over a newer one. A store change of this tab (recountOnChange) leaves the held list as it stands: a save never
-  // makes or ends a hold, a pull or a pen's close does, and each of those reads it.
+  // every tab's pens as a pull's hold is. A read that a later read of the same part has overtaken is dropped, part by
+  // part, so an old answer never lands over a newer one. A store change of this tab (recountOnChange) re-counts with no
+  // held read and leaves the held list, and any held read that is out, as they stand: a save never makes or ends a
+  // hold, a pull or a pen's close does, and each of those reads it.
   async function readCounts({ withHeld = true } = {}) {
     const mine = (readSeq += 1);
+    const mineHeld = withHeld ? (heldSeq += 1) : null;
     const [waiting, entries, held] = await Promise.all([
       repository.waitingCount(),
       repository.lookAtEntries(),
       withHeld ? guarded((pens) => repository.heldBehindDrafts({ openPens: pens })) : null,
     ]);
-    if (mine !== readSeq) return null;
-    return withHeld ? { waiting, lookAt: entries.length, held } : { waiting, lookAt: entries.length };
+    const answer = {};
+    if (mine === readSeq) {
+      answer.waiting = waiting;
+      answer.lookAt = entries.length;
+    }
+    if (withHeld && mineHeld === heldSeq) answer.held = held;
+    return Object.keys(answer).length > 0 ? answer : null;
   }
 
   // The one re-read of the counts and the device row, in one snapshot change and one notify (F5): used at
@@ -201,6 +211,7 @@ export function createSync({
   // (bug-p17-second-tab-keeps-old-offline-or-signin stays parked).
   async function reread({ opening = false } = {}) {
     const mine = (readSeq += 1);
+    const mineHeld = (heldSeq += 1);
     const mineDevice = (deviceSeq += 1);
     try {
       const [waiting, entries, held, device] = await Promise.all([
@@ -213,8 +224,8 @@ export function createSync({
       if (mine === readSeq) {
         patch.waiting = waiting;
         patch.lookAt = entries.length;
-        patch.held = held;
       }
+      if (mineHeld === heldSeq) patch.held = held;
       if (mineDevice === deviceSeq) {
         patch.lastSentAt = device?.lastSentAt ?? null;
         patch.lastCheckedAt = device?.lastCheckedAt ?? null;

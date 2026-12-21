@@ -8,7 +8,7 @@
 // opening (once per mount, after the engine's first read of the device), the browser's online event, the page
 // becoming visible again (visibilitychange to visible, and pageshow from the back-forward cache), one second after
 // the last store change, and the press of Send now. The offline event starts nothing (the Shell redraws on it). A run
-// that ends ok with a change it had not sent is followed by one debounced run, so a Save made during a run goes out.
+// that ends ok with a change or a Clear it had not sent is followed by one debounced run, so a Save or a Clear made during a run goes out.
 // A run that ends Offline while changes wait and the page is visible is followed by one timer that tries again, at
 // RETRY_WAITS_MS, until a run goes through, the page is hidden, nothing waits, or a run ends any other way than
 // Offline; Mark accepted it on 2026-12-20 (bug-sync-airplane-off-does-not-send), amending D-13 for an Offline end

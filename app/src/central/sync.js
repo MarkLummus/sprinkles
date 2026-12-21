@@ -302,6 +302,7 @@ export function createSync({
   async function execute() {
     const acc = { wrote: false, touched: false, recipeIds: new Set(), keptRecipeIds: new Set(), heldRecipeIds: new Set() };
     const sentKeys = new Set();
+    const sentClears = new Set();
     const progress = { sentCount: 0, sentChanges: 0 };
     let displayTimer = null;
     let displayStarted = false;
@@ -418,6 +419,7 @@ export function createSync({
         progress.sentChanges += tooBig.length;
       }
       const clears = await repository.pendingClears();
+      for (const keptId of clears) sentClears.add(keptId);
       const sends = cutSends(entries);
       let storeWrote = false;
       if (entries.length > 0) setState({ sendingCount: entries.length });
@@ -434,11 +436,11 @@ export function createSync({
     } finally {
       if (displayTimer !== null) clearTimeout(displayTimer);
     }
-    return { end, acc, sentKeys, progress };
+    return { end, acc, sentKeys, sentClears, progress };
   }
 
   // What the run's end leaves on the device row and in the snapshot.
-  async function settle({ end, acc, sentKeys, progress }) {
+  async function settle({ end, acc, sentKeys, sentClears, progress }) {
     let row = null;
     try {
       if (end === 'ok') {
@@ -458,10 +460,14 @@ export function createSync({
     }
     const failedChanged = row !== null && (row.failed === true) !== state.failed;
 
+    // A change or a Clear that this run did not send (one made while it ran) asks for one more run
+    // (bug-sync-clear-during-sync-waits).
     let newWork = false;
     if (end === 'ok') {
       try {
-        newWork = (await repository.waitingChanges()).some((change) => !sentKeys.has(bodyKey(change)));
+        newWork =
+          (await repository.waitingChanges()).some((change) => !sentKeys.has(bodyKey(change))) ||
+          (await repository.pendingClears()).some((keptId) => !sentClears.has(keptId));
       } catch {
         newWork = false;
       }
@@ -530,11 +536,11 @@ export function createSync({
   async function runOnce() {
     if (state.behind) {
       // A device that is behind makes no request (N39).
-      return settle({ end: 'tooOld', acc: { wrote: false, recipeIds: new Set(), keptRecipeIds: new Set(), heldRecipeIds: new Set() }, sentKeys: new Set(), progress: { sentCount: 0, sentChanges: 0 } });
+      return settle({ end: 'tooOld', acc: { wrote: false, recipeIds: new Set(), keptRecipeIds: new Set(), heldRecipeIds: new Set() }, sentKeys: new Set(), sentClears: new Set(), progress: { sentCount: 0, sentChanges: 0 } });
     }
     const outcome = await withLock(execute);
     if (outcome === BUSY) {
-      return settle({ end: 'busy', acc: { wrote: false, recipeIds: new Set(), keptRecipeIds: new Set(), heldRecipeIds: new Set() }, sentKeys: new Set(), progress: { sentCount: 0, sentChanges: 0 } });
+      return settle({ end: 'busy', acc: { wrote: false, recipeIds: new Set(), keptRecipeIds: new Set(), heldRecipeIds: new Set() }, sentKeys: new Set(), sentClears: new Set(), progress: { sentCount: 0, sentChanges: 0 } });
     }
     return settle(outcome);
   }

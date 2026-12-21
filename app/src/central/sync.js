@@ -156,6 +156,9 @@ export function createSync({
   // more run after it (coalesced).
   let current = null;
   let again = false;
+  // The changes the runs of the chain in progress have sent, so a run joined while one is out answers for both
+  // (bug-sync-send-now-says-nothing-to-send).
+  let chainSent = 0;
 
   const same = (a, b) => (a !== null && b !== null && typeof a === 'object' && typeof b === 'object' ? canonical(a) === canonical(b) : Object.is(a, b));
 
@@ -192,8 +195,11 @@ export function createSync({
   }
 
   // The one re-read of the counts and the device row, in one snapshot change and one notify (F5): used at
-  // createSync and when another tab's run is taken in (plan 17-13, F3).
-  async function reread() {
+  // createSync and when another tab's run is taken in (plan 17-13, F3). Only the provider's opening read ({ opening:
+  // true }) also takes the sign-in state the last run found, so a reload while signed out shows Sign in again from the
+  // first known state; a re-read on another tab's ran message leaves signedOut alone
+  // (bug-p17-second-tab-keeps-old-offline-or-signin stays parked).
+  async function reread({ opening = false } = {}) {
     const mine = (readSeq += 1);
     const mineDevice = (deviceSeq += 1);
     try {
@@ -213,6 +219,7 @@ export function createSync({
         patch.lastSentAt = device?.lastSentAt ?? null;
         patch.lastCheckedAt = device?.lastCheckedAt ?? null;
         patch.failed = device?.failed === true;
+        if (opening) patch.signedOut = device?.signedOut === true;
       }
       setState(patch);
     } catch {
@@ -439,9 +446,12 @@ export function createSync({
           lastCheckedAt: now(),
           ...(progress.sentCount > 0 ? { lastSentAt: now() } : {}),
           failed: false,
+          signedOut: false,
         });
       } else if ((end === 'failed' || end === 'updating') && state.failed !== true) {
         row = await repository.recordSyncOutcome({ failed: true });
+      } else if (end === 'signedOut') {
+        row = await repository.recordSyncOutcome({ signedOut: true });
       }
     } catch {
       row = null;
@@ -464,10 +474,11 @@ export function createSync({
       counts = null;
     }
 
+    chainSent += progress.sentCount;
     let lastResult = null;
     if (end === 'ok') {
-      if (progress.sentChanges === 0) lastResult = { kind: 'nothing', at: now() };
-      else if (progress.sentCount > 0) lastResult = { kind: 'sent', count: progress.sentCount };
+      if (chainSent > 0) lastResult = { kind: 'sent', count: chainSent };
+      else if (progress.sentChanges === 0) lastResult = { kind: 'nothing', at: now() };
     } else if (end === 'offline') {
       lastResult = { kind: 'offline' };
     }
@@ -534,6 +545,7 @@ export function createSync({
       again = true;
       return current;
     }
+    chainSent = 0;
     current = (async () => {
       try {
         let result;
@@ -619,7 +631,8 @@ export function createSync({
         listeners.delete(listener);
       };
     },
-    // The one re-read of the counts and the device row (taken when another tab's ran message arrives, plan 17-13).
+    // The one re-read of the counts and the device row (taken when another tab's ran message arrives, plan 17-13). With
+    // { opening: true }, the provider's opening read, it also takes the stored sign-in state.
     reread,
     // Called after another tab's ran message has been taken in; the provider starts one more run when its own last run
     // ended busy and something still waits (E28). Returns its unsubscribe.

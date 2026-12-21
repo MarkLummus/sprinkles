@@ -138,6 +138,13 @@ export function DeviceStateProvider({ repository = appRepository, client, sleep,
   // repository at each record's decision (tabPens, A25).
   const engineRef = useRef(null);
   const firstStateRef = useRef(null);
+  // Whether the page was loaded at the return from the sign-in page (the signin marker). Read in this first render and
+  // not in an effect, because SigninOff, a child, takes the marker off the address in its own effect, and React runs
+  // child effects before the parent's.
+  const returnedFromSigninRef = useRef(null);
+  if (returnedFromSigninRef.current === null) {
+    returnedFromSigninRef.current = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('signin');
+  }
   if (engineRef.current === null) {
     const config = { repository, openPens: devicePenVersionIds, tabPens: openPenVersionIds };
     if (client) config.client = client;
@@ -173,7 +180,9 @@ export function DeviceStateProvider({ repository = appRepository, client, sleep,
   }, []);
 
   // The engine's first read of the counts, the device row's stored failed state and its times: the one that makes
-  // the value known. The engine makes its own read when it is made; this one lands over it.
+  // the value known. The engine makes its own read when it is made; this one lands over it. The opening read also
+  // takes the sign-in state the last run found, so a reload while signed out shows Sign in again from the first known
+  // state, except on the return from the sign-in page, which must not show it before its open run has ended.
   // The app opening is the first event that starts a run (SYNC-03, D-13): one run per mount, shared under
   // StrictMode's second effect by a ref, so what waits on a joined device is sent with no press (plan 17-13). It
   // starts once that first read has landed: a run's end re-counts what waits, and a re-read it overtook would
@@ -181,7 +190,7 @@ export function DeviceStateProvider({ repository = appRepository, client, sleep,
   const openRunRef = useRef(false);
   useEffect(() => {
     let live = true;
-    engine.reread().then(
+    engine.reread({ opening: !returnedFromSigninRef.current }).then(
       () => {
         if (!live) return;
         setCounted(true);

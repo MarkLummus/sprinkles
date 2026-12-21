@@ -1055,11 +1055,11 @@ export function createRepository() {
       }
     },
     // Phase 17 (plan 17-08): what the sync engine keeps on the device's one sync row (key 'device'): when the last
-    // send and the last successful check were, whether the last check failed, and whether the kept-copies pass has
-    // been made. The fields given are merged into the row and the row as it stands is returned (null on a device
-    // that has not joined, which writes nothing). It writes syncState only and never calls changed(), which is for
+    // send and the last successful check were, whether the last check failed, whether the last run found the sign-in
+    // run out, and whether the kept-copies pass has been made. The fields given are merged into the row and the row as
+    // it stands is returned (null on a device that has not joined, which writes nothing). It writes syncState only and never calls changed(), which is for
     // the record stores, so an outcome write cannot start the next debounced run (R16).
-    async recordSyncOutcome({ lastSentAt, lastCheckedAt, keptPulled, failed } = {}) {
+    async recordSyncOutcome({ lastSentAt, lastCheckedAt, keptPulled, failed, signedOut } = {}) {
       const db = await dbPromise;
       const { result } = await inTransaction(db, ['syncState'], async (tx, queued) => {
         const row = await tx.objectStore('syncState').get('device');
@@ -1069,6 +1069,7 @@ export function createRepository() {
         if (lastCheckedAt !== undefined) next.lastCheckedAt = lastCheckedAt;
         if (keptPulled !== undefined) next.keptPulled = keptPulled;
         if (failed !== undefined) next.failed = failed;
+        if (signedOut !== undefined) next.signedOut = signedOut;
         queued.push(tx.objectStore('syncState').put(next));
         return next;
       });

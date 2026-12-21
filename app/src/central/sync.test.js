@@ -250,6 +250,27 @@ describe('two runs at once, and the lock', () => {
     expect(a.engine.getState().running).toBe(false);
   });
 
+  it('a run asked for while one is sending answers for both: the joined press reads Sent 1 change, not Nothing to send (bug-sync-send-now-says-nothing-to-send)', async () => {
+    const central = fakeCentral();
+    const a = await device(central, { now: () => 4242 });
+    await a.repository.saveVersion(titled(V1, 'Edited'));
+    const release = a.gate.holdNext(2); // the kept pass, the pull, then the POST
+
+    const first = a.engine.run('return');
+    await vi.waitFor(() => expect(a.gate.log).toHaveLength(3));
+    const second = a.engine.run('send-now');
+    expect(second).toBe(first);
+    release();
+
+    expect(await second).toEqual({ end: 'ok', newWork: false });
+    expect(a.engine.getState().lastResult).toEqual({ kind: 'sent', count: 1 });
+    expect(posts(a.gate)).toHaveLength(1);
+
+    // A later lone run starts a new chain at 0.
+    await a.engine.run('alone');
+    expect(a.engine.getState().lastResult).toEqual({ kind: 'nothing', at: 4242 });
+  });
+
   it('a lock already held makes run return busy with no request', async () => {
     const central = fakeCentral();
     const held = { request: async (name, options, callback) => callback(null) };
@@ -360,7 +381,7 @@ describe('the tries and the ends', () => {
     expect(await a.repository.waitingCount()).toBe(1);
   });
 
-  it('signedOut ends the run at once: one request, no sleep, nothing written', async () => {
+  it('signedOut ends the run at once: one request, no sleep, nothing written but the sign-in state on the device row', async () => {
     const central = fakeCentral();
     const a = await device(central);
     await a.repository.saveVersion(titled(V1, 'Edited'));
@@ -371,7 +392,7 @@ describe('the tries and the ends', () => {
 
     expect(a.gate.log).toHaveLength(1);
     expect(a.sleeps).toEqual([]);
-    expect(await snapshot(a.factory)).toEqual(before);
+    expect(await snapshot(a.factory)).toEqual({ ...before, syncState: before.syncState.map((row) => (row.key === 'device' ? { ...row, signedOut: true } : row)) });
     expect(a.engine.getState()).toMatchObject({ signedOut: true, offline: false, failed: false, waiting: 1, lastResult: null });
     expect(a.channel.posted).toEqual([]);
   });
@@ -424,6 +445,39 @@ async function otherDeviceChanges(central, edit) {
 }
 
 describe('the failed state, the stuck page and the updating answer', () => {
+  it('a signedOut end is kept on the device row for the opening read; an ok end clears it; offline and busy ends leave it; a plain re-read never takes it (bug-sync-signed-out-reload-flashes-up-to-date)', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    await a.repository.saveVersion(titled(V1, 'Edited'));
+    const another = async (options = {}) => {
+      const engine = createSync({ repository: a.repository, client: a.client, now: () => 1_000_000, sleep: async () => {}, locks: fakeLocks(), channel: fakeChannel(), ...options });
+      await engine.reread();
+      return engine;
+    };
+    a.gate.fail('signedOut');
+    expect((await a.engine.run('out')).end).toBe('signedOut');
+    expect((await a.repository.deviceSyncState()).signedOut).toBe(true);
+
+    const second = await another();
+    await second.reread({ opening: true });
+    expect(second.getState().signedOut).toBe(true);
+    const third = await another();
+    expect(third.getState().signedOut).toBe(false);
+
+    a.gate.fail('offline', 3);
+    expect((await a.engine.run('offline')).end).toBe('offline');
+    expect((await a.repository.deviceSyncState()).signedOut).toBe(true);
+    const busy = await another({ locks: { request: async (name, options, callback) => callback(null) } });
+    expect((await busy.run('busy')).end).toBe('busy');
+    expect((await a.repository.deviceSyncState()).signedOut).toBe(true);
+
+    expect((await a.engine.run('ok')).end).toBe('ok');
+    expect((await a.repository.deviceSyncState()).signedOut).toBe(false);
+    const fresh = await another();
+    await fresh.reread({ opening: true });
+    expect(fresh.getState().signedOut).toBe(false);
+  });
+
   it('the real client over a page with one item whose rev is a string and one sound item: three tries, failed, no POST, nothing written, the change still waits, the next run asks after the same cursor', async () => {
     const central = fakeCentral();
     const a = await device(central);

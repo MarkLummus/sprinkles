@@ -18,6 +18,7 @@ import { DATA_VERSION } from '../domain/dataVersion.js';
 import { barLine } from '../domain/syncState.js';
 import { createClient } from '../central/client.js';
 import { runFirstCopy } from '../central/firstCopy.js';
+import { createSync } from '../central/sync.js';
 import { fakeCentral } from '../../tests/fake-central.js';
 import { DeviceStateProvider } from './DeviceState.jsx';
 import { useDeviceState } from './deviceStateContext.js';
@@ -766,6 +767,105 @@ describe('the try again after an Offline end (bug-sync-airplane-off-does-not-sen
       await advance(1);
       await pumpUntil(() => requests.length === 9);
     });
+  });
+});
+
+describe('the sign-in state at the opening read (bug-sync-signed-out-reload-flashes-up-to-date)', () => {
+  const recorded = [];
+  function Recorder() {
+    const value = useDeviceState();
+    useEffect(() => {
+      recorded.push(value);
+    });
+    return <p>recorder</p>;
+  }
+
+  const signedOutAnswer = () => ({ type: 'opaqueredirect', status: 0, ok: false, headers: new Headers() });
+  // The fake central with a mode in front of it ('signedOut' answers a sign-in that ran out), and a gate that keeps
+  // every /api/changes request until the test lets it go (the open check on /api/state is not held).
+  const inFront = (central, mode, gate) => async (path, init) => {
+    if (gate.promise && path.startsWith('/api/changes')) await gate.promise;
+    if (mode.value === 'signedOut') return signedOutAnswer();
+    return central(path, init);
+  };
+  const barOf = (value) =>
+    barLine({
+      behind: value.behind,
+      signedOut: value.sync.signedOut,
+      failed: value.sync.failed,
+      lookAt: value.sync.lookAt,
+      offline: value.sync.offline,
+      sending: value.sync.sending,
+      waiting: value.waiting,
+      held: Array.isArray(value.sync.held) ? value.sync.held.length : 0,
+    });
+
+  // A device whose last run ended signed out, then a provider mounted over it with the mode and the gate.
+  async function reloadedWhileSignedOut(mode) {
+    const central = fakeCentral();
+    const { repository } = await joinedDevice(central);
+    const earlier = createSync({
+      repository,
+      client: createClient({ transport: async () => signedOutAnswer(), timeoutMs: 1000 }),
+      sleep: async () => {},
+      locks: null,
+      channel: null,
+    });
+    await earlier.reread();
+    expect((await earlier.run('earlier')).end).toBe('signedOut');
+    earlier.dispose();
+
+    let release;
+    const gate = { promise: new Promise((resolve) => (release = resolve)) };
+    const watch = watched(inFront(central, mode, gate));
+    recorded.length = 0;
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    mounted.push({ root, container });
+    await act(async () => {
+      root.render(
+        <DeviceStateProvider repository={repository} client={watch.client} sleep={async () => {}}>
+          <Recorder />
+        </DeviceStateProvider>,
+      );
+    });
+    await settled(() => recorded.at(-1)?.known === true);
+    return { repository, release: () => release(), ...watch };
+  }
+  const known = () => recorded.filter((value) => value.known === true);
+
+  it('P1: a reload while signed out reads Sign in again from the first known value, never Up to date or a waiting line', async () => {
+    const mode = { value: 'signedOut' };
+    const { release, requests } = await reloadedWhileSignedOut(mode);
+    expect(known().length).toBeGreaterThan(0);
+    for (const value of known()) {
+      expect(value.sync.signedOut).toBe(true);
+      expect(barOf(value).first).toBe('Sign in again');
+    }
+    release();
+    await settled(() => requests.some((request) => request.startsWith('GET /api/changes')) && recorded.at(-1).sync.running === false);
+    for (const value of known()) expect(barOf(value).first).toBe('Sign in again');
+    expect(recorded.at(-1).sync.signedOut).toBe(true);
+  });
+
+  it('P2: on the return from the sign-in page (?signin) the opening read does not take the stored state, and the open run ending ok clears it', async () => {
+    window.history.replaceState({}, '', '/this-device?signin');
+    try {
+      const mode = { value: 'passes' };
+      const { repository, release, requests } = await reloadedWhileSignedOut(mode);
+      expect(known().length).toBeGreaterThan(0);
+      for (const value of known()) {
+        expect(value.sync.signedOut).toBe(false);
+        expect(barOf(value).first).not.toBe('Sign in again');
+      }
+      release();
+      await settled(() => requests.some((request) => request.startsWith('GET /api/changes')) && recorded.at(-1).sync.running === false && recorded.at(-1).sync.lastCheckedAt !== null);
+      expect(recorded.at(-1).sync.signedOut).toBe(false);
+      expect((await repository.deviceSyncState()).signedOut).toBeFalsy();
+    } finally {
+      window.history.replaceState({}, '', '/');
+    }
   });
 });
 

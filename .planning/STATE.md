@@ -6,10 +6,10 @@ current_phase: 17
 current_phase_name: Changes travel between the devices
 status: executing
 stopped_at: Phase 17 context gathered
-last_updated: "2026-12-20T21:00:16.057Z"
+last_updated: "2026-12-21T19:15:23.095Z"
 last_activity: 2026-12-19
 last_activity_desc: Phase 17 execution resumed (wave continue)
-state_head: 677cb68e2ab6c16896f3e1591a002839f8426823
+state_head: 8dd60bf417b89954d2018c64f5cec5648ebaa1be
 progress:
   total_phases: 7
   completed_phases: 4
@@ -348,6 +348,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 261220-pyh | A Clear made during a sync is sent by the next run; a Save no longer drops a held read (two Phase 17 sync bugs) | 2026-12-20 | aaceb329 | .planning/quick/261220-pyh-held-change-and-clear-timing-in-the-sync-engine-bug-sync-cle |
 | 261220-pyi | This device's Result line, focus across a re-read, and Version saved keep their words true (three Phase 17 sync bugs) | 2026-12-20 | c713b390 | .planning/quick/261220-pyi-this-device-and-the-recipe-page-keep-their-words-true-bug-sy |
 | 261220-pyf | Tabs of one device stay in step: saves and Clears reach the other tabs; stale Rename keeps a copy; a closed window lets the held change in (five Phase 17 sync bugs) | 2026-12-20 | df3a745e | .planning/quick/261220-pyf-tabs-of-one-device-stay-in-step-phase-17-sync-bugs-bug-sync |
+| 52 | Record the Balance and batch size milestone and the both-ways scaling decision (Mark's List, 2026-12-21) | 2026-12-21 | 8dd60bf4 | — |
 
 ### Roadmap Evolution
 

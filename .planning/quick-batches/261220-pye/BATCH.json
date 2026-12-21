@@ -4,7 +4,7 @@
   "created_at": "2026-12-20T23:41:16.778Z",
   "options": {},
   "base_revision": "5e462a6b54e690b5db1aebebef73f69ddd503c8a",
-  "head_revision": "c4c9f63638ec5275daa6d94a849c031eef6b3891",
+  "head_revision": "53156cb56dedfc465db1084d6a2127dce1645cb8",
   "items": [
     {
       "quick_id": "261220-pyf",
@@ -71,7 +71,7 @@
       "quick_id": "261220-pyh",
       "client_id": null,
       "description": "Held-change and Clear timing in the sync engine (bug-sync-clear-during-sync-waits, bug-sync-held-line-stale-after-save-during-read): a Clear pressed while a sync is sending is sent by that sync or the next one started at once, not left until some later event; 1 change not shown never stays after the hold ends when a Save lands in the same moment as the read. Details in the same file under these ids. Each fix gets a test that fails before it. Edits app/src/central/sync.js: order it after the Offline retry item.",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [
         "261220-pyg"
       ],
@@ -87,7 +87,7 @@
       "dispatched_branch": null,
       "dispatched_base": null,
       "wave": 1,
-      "commit": null,
+      "commit": "aaceb329",
       "failure_reason": null,
       "planned": true,
       "merged": false,

@@ -344,6 +344,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 46 | Say in the bar and on This device when a change is held behind a draft (261218-t4l; board R4_Held approved 2026-12-19) | 2026-12-18 | 8400cbc3 | — |
 | 47 | Phase 17 device-check record: steps name what makes each device check for changes | 2026-12-20 | 677cb68e | — |
 | 261220-pyg | A sync that ends Offline tries again by itself; Send now answers for the run it joined; a signed-out reload shows Sign in again (bug-sync-airplane-off-does-not-send, bug-sync-send-now-says-nothing-to-send, bug-sync-signed-out-reload-flashes-up-to-date) | 2026-12-20 | 85e76459 | .planning/quick/261220-pyg-a-sync-that-ends-offline-tries-again-by-itself-bug-sync-airp |
+| 261220-pyh | A Clear made during a sync is sent by the next run; a Save no longer drops a held read (two Phase 17 sync bugs) | 2026-12-20 | aaceb329 | .planning/quick/261220-pyh-held-change-and-clear-timing-in-the-sync-engine-bug-sync-cle |
 
 ### Roadmap Evolution
 

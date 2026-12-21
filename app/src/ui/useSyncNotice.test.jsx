@@ -39,6 +39,7 @@ import { fakeCentral } from '../../tests/fake-central.js';
 import { DeviceStateProvider } from './DeviceState.jsx';
 import { useDeviceState } from './deviceStateContext.js';
 import { CLASH_NOTICE, PEN_NOTICE, UPDATED_NOTICE, useSyncNotice } from './useSyncNotice.js';
+import * as syncNotice from './useSyncNotice.js';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -516,6 +517,119 @@ describe('the recipe page, Rename open', () => {
     await click(buttonByText(renameOf(entry), 'Cancel'));
     await settle(() => nameField(entry) === null);
     expect(noticeOf(entry)).toBe('');
+  });
+});
+
+// ---- focus across a re-read -------------------------------------------------------------------------------------
+
+describe('focus across a re-read (bug-sync-update-from-other-device-drops-focus)', () => {
+  const nextVersion = (entry) => buttonByText(entry.container, 'Next version');
+
+  it('with nothing open, focus on Next version stays on Next version when a change from another device reads the page again', async () => {
+    const entry = await mountPage();
+    await settle(() => nextVersion(entry) !== null);
+    const before = nextVersion(entry);
+    before.focus();
+    expect(document.activeElement).toBe(before);
+
+    await renamedElsewhere('Standard base, changed while focused');
+    await rise({ recipeIds: [RECIPE_ID] });
+    await settle(() => nameOf(entry) === 'Standard base, changed while focused');
+    await settle(() => false, 10);
+
+    expect(nameOf(entry)).toBe('Standard base, changed while focused');
+    expect(nextVersion(entry)).not.toBe(before);
+    expect(document.activeElement).not.toBe(document.body);
+    expect(document.activeElement).toBe(nextVersion(entry));
+  });
+
+  it('a pen closed by Cancel onto a marked page: focus is on Next version after the page is read again', async () => {
+    const entry = await mountPage();
+    await openPen(entry);
+    await type(field(entry.container, 'Version name'), 'less milk');
+    await renamedElsewhere('Standard base, changed under the pen');
+    await rise({ recipeIds: [RECIPE_ID] });
+    await settle();
+
+    await click(buttonByText(penOf(entry), 'Cancel'));
+    await settle(() => nameOf(entry) === 'Standard base, changed under the pen');
+    await settle(() => false, 10);
+
+    expect(penOf(entry)).toBeNull();
+    expect(document.activeElement).not.toBe(document.body);
+    expect(document.activeElement).toBe(nextVersion(entry));
+  });
+
+  describe('the helpers', () => {
+    const build = (labels) => {
+      const root = document.createElement('div');
+      for (const label of labels) {
+        const button = document.createElement('button');
+        button.textContent = label;
+        root.appendChild(button);
+      }
+      document.body.appendChild(root);
+      return root;
+    };
+    let roots = [];
+    const make = (labels) => {
+      const root = build(labels);
+      roots.push(root);
+      return root;
+    };
+    afterEach(() => {
+      for (const root of roots) root.remove();
+      roots = [];
+    });
+
+    it('the second of three buttons with the same words is found again, with the DOM rebuilt the same and with another control before them', () => {
+      const first = make(['Edit', 'Edit', 'Edit']);
+      first.querySelectorAll('button')[1].focus();
+      const place = syncNotice.focusPlace(first);
+      expect(place).not.toBeNull();
+      first.remove();
+
+      const same = make(['Edit', 'Edit', 'Edit']);
+      expect(syncNotice.returnFocus(same, place)).toBe(true);
+      expect(document.activeElement).toBe(same.querySelectorAll('button')[1]);
+
+      const inserted = make(['Other', 'Edit', 'Edit', 'Edit']);
+      expect(syncNotice.returnFocus(inserted, place)).toBe(true);
+      expect(document.activeElement).toBe(inserted.querySelectorAll('button')[2]);
+    });
+
+    it('a control whose words changed with the same number of controls is found by its position', () => {
+      const before = make(['One', 'Two', 'Three']);
+      before.querySelectorAll('button')[1].focus();
+      const place = syncNotice.focusPlace(before);
+      before.remove();
+
+      const after = make(['One', 'Two, changed', 'Three']);
+      expect(syncNotice.returnFocus(after, place)).toBe(true);
+      expect(document.activeElement).toBe(after.querySelectorAll('button')[1]);
+    });
+
+    it('a control that is gone with the count changed is not replaced and focus is not moved', () => {
+      const before = make(['One', 'Two', 'Three']);
+      before.querySelectorAll('button')[1].focus();
+      const place = syncNotice.focusPlace(before);
+      before.remove();
+
+      const after = make(['One', 'Three']);
+      expect(syncNotice.returnFocus(after, place)).toBe(false);
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it('focus outside the root, on the body, or no root: no place', () => {
+      const root = make(['One', 'Two']);
+      const outside = make(['Elsewhere']);
+      outside.querySelector('button').focus();
+      expect(syncNotice.focusPlace(root)).toBeNull();
+      outside.querySelector('button').blur();
+      expect(document.activeElement).toBe(document.body);
+      expect(syncNotice.focusPlace(root)).toBeNull();
+      expect(syncNotice.focusPlace(null)).toBeNull();
+    });
   });
 });
 

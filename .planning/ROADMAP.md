@@ -6,6 +6,7 @@
 - ✅ **v1.1 Groundwork for creation** — Phases 5-7 (shipped 2026-10-15). The code is made ready for recipe creation; no creation UI ships and no screen changes. Archive: `milestones/v1.1-ROADMAP.md`; audit: `milestones/v1.1-MILESTONE-AUDIT.md`.
 - ✅ **v2.0 Recipe creation** — Phases 8-12 (shipped 2026-11-28). A maker creates a new recipe from scratch in the Notebook, authors every section of it from a real ingredient library, and makes it from a printed sheet. Archive: `milestones/v2.0-ROADMAP.md`; audit: `milestones/v2.0-MILESTONE-AUDIT.md`.
 - 🚧 **v2.1 Central storage and hosting on Cloudflare** — Phases 13-18 (in progress). One Sprinkles at one address, with one set of data across the Mac, iPad and iPhone, that still works with no connection, and every new page built from shared components that own their look.
+- 📋 **Balance and batch size** — planned after v2.1 (decided 2026-12-21, decide-balance-and-batch-size-home). Batch size (SCALE-01, D10) and the Balance with the freezing goal (Guelph method, `.planning/notes/2026-10-18-balance-and-process-decisions.md`), which gives PAC its band. Scope: `.impeccable/proposals/2026-12-21-old-calculator-feedback.md`.
 
 ## Phases
 

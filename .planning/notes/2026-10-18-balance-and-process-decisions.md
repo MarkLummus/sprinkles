@@ -14,6 +14,8 @@ Adopt Guelph's freezing calculation: convert the sweeteners to sucrose equivalen
 
 ## The goal-and-guardrails Balance lands in v2.1 (`decide-balance-tiers-milestone`: v2-1)
 
+Superseded 2026-12-21 (`decide-balance-and-batch-size-home`): v2.1 became central storage; the Balance and batch size land in a new milestone after v2.1.
+
 After creation ships. The three tiers: the goal (% frozen at the recipe's serving temperature), the guardrails (solids floor and ceiling, the sugar ceiling, lactose to water, the structural fat floor), and the reference bands (the current gauges, read as convention). Per-style metric roles (goal, guardrail, defining, minor, n/a; the "Which numbers matter for each style" table) are stored on the styles table. It arrives as a styles-table update under D-12 (no reset) with a sketch 010 and 011 redraw by Sid. Two of the table's six styles, frozen yogurt and sherbet, are not seeded styles (`todo-custom-ice-cream-type`); the table puts overrun with the batch record, so the redesign decides whether the per-style overrun band stays.
 
 ## The fixed-stage process model is decided at Phase 11 (`decide-process-stage-model`: discuss-at-phase-11)

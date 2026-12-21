@@ -4,7 +4,7 @@
   "created_at": "2026-12-20T23:41:16.778Z",
   "options": {},
   "base_revision": "5e462a6b54e690b5db1aebebef73f69ddd503c8a",
-  "head_revision": "53156cb56dedfc465db1084d6a2127dce1645cb8",
+  "head_revision": "db4e54c8292dde52e7b77eaeea93f2cc5121d6d9",
   "items": [
     {
       "quick_id": "261220-pyf",
@@ -98,7 +98,7 @@
       "quick_id": "261220-pyi",
       "client_id": null,
       "description": "This device and the recipe page keep their words true (bug-sync-result-line-outlives-its-state, bug-sync-update-from-other-device-drops-focus, bug-sync-version-saved-replaced-by-updated): This device's Result line goes when the state it answered changes (app/src/ui/ThisDevicePage.jsx around lines 110-115 and 175, cause agreed by Sid's UI review); a change arriving for the recipe on screen leaves keyboard focus where it was; Save as new version from a pen holding a change keeps its Version saved notice instead of having it replaced at once by Updated from another device. Details in the same file under these ids. Each fix gets a test that fails before it.",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [
         "261220-pyh"
       ],
@@ -116,7 +116,7 @@
       "dispatched_branch": null,
       "dispatched_base": null,
       "wave": 2,
-      "commit": null,
+      "commit": "c713b390",
       "failure_reason": null,
       "planned": true,
       "merged": false,

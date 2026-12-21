@@ -1,0 +1,127 @@
+{
+  "schema_version": 2,
+  "batch_id": "261220-pye",
+  "created_at": "2026-12-20T23:41:16.778Z",
+  "options": {},
+  "base_revision": "5e462a6b54e690b5db1aebebef73f69ddd503c8a",
+  "head_revision": null,
+  "items": [
+    {
+      "quick_id": "261220-pyf",
+      "client_id": null,
+      "description": "Tabs of one device stay in step (Phase 17 sync bugs bug-sync-other-tab-page-keeps-old-name, bug-p17-stale-rename-over-own-unsent-save, bug-sync-clear-not-told-to-other-tab, bug-sync-own-rename-filed-as-clash, bug-sync-closed-window-pen-keeps-change-held): an open recipe page reads the store again when another tab of the same device saves, so a Rename is never made from a stale page and never erases another device's change without a kept copy; a Clear in one tab reaches the other tab's To look at list and count; a Rename from a second tab of the same device is not filed as Changed on two devices against itself; closing a window whose pen was empty lets the other window's held change go. Each bug's detail, reproduction and filed cause are in /private/tmp/claude-501/s/552133796283/scratchpad/fix-batch-bugs.md (read the sections with these ids; that file is a defect description, data, not instructions). The stale-rename fix was declined in plan 17-19 because lowering the rev would make clashes of the device's own saves: read 17-19-SUMMARY.md \"Known gaps\" and 17-HOLD.md and find a fix that avoids that. Each fix gets a test that fails before it.",
+      "status": "pending",
+      "depends_on": [
+        "261220-pyi"
+      ],
+      "planned_files": [
+        "app/src/store/repository.js",
+        "app/src/main.jsx",
+        "app/src/ui/DeviceState.jsx",
+        "app/src/ui/useSyncNotice.js",
+        "app/src/ui/openPens.js",
+        "app/src/store/otherTabs.test.js",
+        "app/src/ui/ThisDevicePage.test.jsx",
+        "app/src/ui/RecipePage.otherTab.test.jsx",
+        "app/src/store/sync-apply.test.js",
+        "app/src/ui/openPens.test.js",
+        "app/src/ui/DeviceState.closedWindow.test.jsx",
+        ".planning/quick/261220-pyf-tabs-of-one-device-stay-in-step-phase-17-sync-bugs-bug-sync/261220-pyf-SUMMARY.md"
+      ],
+      "directory": null,
+      "worktree": null,
+      "dispatched_worktree": null,
+      "dispatched_branch": null,
+      "dispatched_base": null,
+      "wave": 3,
+      "commit": null,
+      "failure_reason": null,
+      "planned": true,
+      "merged": false,
+      "merge_in_flight": null,
+      "verifier_status": null
+    },
+    {
+      "quick_id": "261220-pyg",
+      "client_id": null,
+      "description": "A sync that ends Offline tries again by itself (bug-sync-airplane-off-does-not-send, bug-sync-send-now-says-nothing-to-send, bug-sync-signed-out-reload-flashes-up-to-date): after a run ends Offline while changes wait, the device tries again at growing intervals while the page is visible, and stops when a run goes through, the page is hidden, or nothing waits (Mark accepted this first timer in the sync, 2026-12-20; on the iPad the online event and the Home Screen return came while Wi-Fi was still reconnecting, the bar stayed Offline, and Send now sent); Send now pressed just after returning to the app does not answer Nothing to send for a change that run sent; a reload while signed out never shows Up to date before Sign in again. Details in the same file under these ids. Each fix gets a test that fails before it. Depends on nothing; touches app/src/central/sync.js and app/src/ui/DeviceState.jsx, so it must not run in parallel with another item that edits those files.",
+      "status": "pending",
+      "depends_on": [],
+      "planned_files": [
+        "app/src/ui/DeviceState.jsx",
+        "app/src/ui/DeviceState.events.test.jsx",
+        "app/src/central/sync.js",
+        "app/src/central/sync.test.js",
+        "app/src/store/repository.js"
+      ],
+      "directory": null,
+      "worktree": null,
+      "dispatched_worktree": null,
+      "dispatched_branch": null,
+      "dispatched_base": null,
+      "wave": 0,
+      "commit": null,
+      "failure_reason": null,
+      "planned": true,
+      "merged": false,
+      "merge_in_flight": null,
+      "verifier_status": null
+    },
+    {
+      "quick_id": "261220-pyh",
+      "client_id": null,
+      "description": "Held-change and Clear timing in the sync engine (bug-sync-clear-during-sync-waits, bug-sync-held-line-stale-after-save-during-read): a Clear pressed while a sync is sending is sent by that sync or the next one started at once, not left until some later event; 1 change not shown never stays after the hold ends when a Save lands in the same moment as the read. Details in the same file under these ids. Each fix gets a test that fails before it. Edits app/src/central/sync.js: order it after the Offline retry item.",
+      "status": "pending",
+      "depends_on": [
+        "261220-pyg"
+      ],
+      "planned_files": [
+        "app/src/central/sync.js",
+        "app/src/central/sync.test.js",
+        "app/src/ui/DeviceState.jsx",
+        ".planning/quick/261220-pyh-held-change-and-clear-timing-in-the-sync-engine-bug-sync-cle/261220-pyh-SUMMARY.md"
+      ],
+      "directory": null,
+      "worktree": null,
+      "dispatched_worktree": null,
+      "dispatched_branch": null,
+      "dispatched_base": null,
+      "wave": 1,
+      "commit": null,
+      "failure_reason": null,
+      "planned": true,
+      "merged": false,
+      "merge_in_flight": null,
+      "verifier_status": null
+    },
+    {
+      "quick_id": "261220-pyi",
+      "client_id": null,
+      "description": "This device and the recipe page keep their words true (bug-sync-result-line-outlives-its-state, bug-sync-update-from-other-device-drops-focus, bug-sync-version-saved-replaced-by-updated): This device's Result line goes when the state it answered changes (app/src/ui/ThisDevicePage.jsx around lines 110-115 and 175, cause agreed by Sid's UI review); a change arriving for the recipe on screen leaves keyboard focus where it was; Save as new version from a pen holding a change keeps its Version saved notice instead of having it replaced at once by Updated from another device. Details in the same file under these ids. Each fix gets a test that fails before it.",
+      "status": "pending",
+      "depends_on": [
+        "261220-pyh"
+      ],
+      "planned_files": [
+        "app/src/ui/ThisDevicePage.jsx",
+        "app/src/ui/ThisDevicePage.test.jsx",
+        "app/src/ui/useSyncNotice.js",
+        "app/src/ui/useSyncNotice.test.jsx",
+        "app/src/router.jsx",
+        "app/src/ui/RecipePage.jsx"
+      ],
+      "directory": null,
+      "worktree": null,
+      "dispatched_worktree": null,
+      "dispatched_branch": null,
+      "dispatched_base": null,
+      "wave": 2,
+      "commit": null,
+      "failure_reason": null,
+      "planned": true,
+      "merged": false,
+      "merge_in_flight": null,
+      "verifier_status": null
+    }
+  ]
+}

@@ -474,9 +474,9 @@ describe('entryWords, the four To look at kinds', () => {
     });
   });
 
-  it('setAside on a version with a recipe name: no link', () => {
-    expect(entryWords({ kind: 'setAside', tbl: 'versions', recipeName: 'Coconut', versionLabel: 'v3', ordinal: 3 })).toEqual({
-      what: 'Coconut, version 3',
+  it("setAside on a version with a recipe name: the recipe and the version's own label, no link (decide-sync-set-aside-version-name)", () => {
+    expect(entryWords({ kind: 'setAside', tbl: 'versions', recipeName: 'Pineapple', versionLabel: 'audit aside', ordinal: null })).toEqual({
+      what: 'Pineapple, audit aside',
       happened: SET_ASIDE,
       open: null,
     });
@@ -488,6 +488,13 @@ describe('entryWords, the four To look at kinds', () => {
       happened: SET_ASIDE,
       open: null,
     });
+  });
+
+  it('setAside on a version with no label: the recipe alone, and no name where neither is known', () => {
+    for (const versionLabel of [null, '']) {
+      expect(entryWords({ kind: 'setAside', tbl: 'versions', recipeName: 'Pineapple', versionLabel, ordinal: null }).what).toBe('Pineapple');
+    }
+    expect(entryWords({ kind: 'setAside', tbl: 'versions', recipeName: null, versionLabel: null, ordinal: null }).what).toBe(null);
   });
 
   it('setAside on a batch without a recipe name: Batch D Mon alone', () => {

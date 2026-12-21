@@ -59,6 +59,24 @@ describe('PageNotice', () => {
     expect(status.textContent).toBe('');
   });
 
+  it('unseen: the same polite region holds the message, drawn visually hidden, with no card (nothing-to-send-once)', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    mounted = { container, root };
+    await act(async () => root.render(<PageNotice message="Said once." unseen />));
+    const hidden = container.querySelector('div.page-status-anchor > p.visually-hidden');
+    expect(hidden.getAttribute('role')).toBe('status');
+    expect(hidden.getAttribute('aria-live')).toBe('polite');
+    expect(hidden.textContent).toBe('Said once.');
+    expect(container.querySelector('.page-status')).toBeNull();
+    await act(async () => root.render(<PageNotice message="Said once." />));
+    const shown = container.querySelector('div.page-status-anchor > p');
+    expect(shown).toBe(hidden);
+    expect(shown.classList.contains('page-status')).toBe(true);
+    expect(shown.textContent).toBe('Said once.');
+  });
+
   it('clears a message after 5 s, but keeps a persisted one', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     await mount();

@@ -212,13 +212,20 @@ export function resultLine({ kind, count, at }) {
 
 const OPEN = { recipes: 'Open recipe', versions: 'Open version', batches: 'Open batch' };
 
-// How an entry names its record, for To look at and for the records a draft holds back.
+// How an entry names its record, for To look at and for the records a draft holds back. A version is named by its
+// recipe and its number; one with no number here (a set-aside version, which cannot be counted) by its recipe and
+// its own label (decide-sync-set-aside-version-name, 2026-12-21), by the recipe alone when it has no label, and by
+// the label alone when the recipe's name is not known.
 function recordName({ tbl, recipeName, versionLabel, ordinal, churnDate }) {
   if (tbl === 'batches') {
     const day = `Batch ${dayMonthWords(churnDate)}`;
     return recipeName ? `${day}, ${recipeName}` : day;
   }
-  if (tbl === 'versions') return recipeName && ordinal ? `${recipeName}, version ${ordinal}` : versionLabel;
+  if (tbl === 'versions') {
+    if (!recipeName) return versionLabel;
+    if (ordinal) return `${recipeName}, version ${ordinal}`;
+    return versionLabel ? `${recipeName}, ${versionLabel}` : recipeName;
+  }
   return recipeName;
 }
 
@@ -235,10 +242,11 @@ export function heldWords(facts) {
  * entryWords({ kind, tbl, lock, recipeName, versionLabel, ordinal, churnDate }) -> { what, happened, open }
  * One To look at entry. `kind` is clash, late, unsent or setAside; `tbl` the record's table (recipes, versions
  * or batches); `lock` batch or child for a late edit. `ordinal` is the version's number among its recipe's
- * versions as versionIdentity counts it (plan 17-06's lookAtEntries supplies it), or null when the recipe is not
- * on this device, and the version's own label then stands in both places (K13). A record whose recipe is not on
- * this device is named without the recipe. `open` is the link's words, null for a set-aside record (it is not
- * on this device).
+ * versions as versionIdentity counts it (plan 17-06's lookAtEntries supplies it), or null when the version cannot
+ * be counted here, because its recipe is not on this device or because the record is set aside; what then stands
+ * in the name is recordName's rule, and in a late edit's line it is the version's own label (K13). A record whose
+ * recipe is not on this device is named without the recipe. `open` is the link's words, null for a set-aside
+ * record (it is not on this device).
  */
 export function entryWords({ kind, tbl, lock, recipeName, versionLabel, ordinal, churnDate }) {
   const versionName = ordinal ? `Version ${ordinal}` : versionLabel;

@@ -354,8 +354,14 @@ ENTRIES = [  # (what, happened, link words or None)
     ('Batch 12 Nov, Pineapple', 'Changed on two devices. The last change was kept; the other is saved as a copy.', 'Open batch'),
     ('Pineapple, version 2', 'Edit arrived late. Version 2 has a batch, so it stays as it was. The edit is saved as a copy.', 'Open version'),
     ('Batch 9 Nov, Mexican Chocolate', 'Could not be sent. Everything else went. It is still on this device.', 'Open batch'),
-    ('Coconut, version 3', 'Came from another device but could not be added here. Everything else came.', None),
+    ('Coconut, less sugar', 'Came from another device but could not be added here. Everything else came.', None),
 ]
+# 2026-12-21, two answers of Mark's from the Phase 17 review (17-UI-REVIEW findings 4 and 2; sketch 021 decisions 23 and 24); both boards redrawn for them only.
+#   decide-sync-set-aside-version-name, recipe-and-label: a version set aside is named by its recipe and its own label ("Coconut, less sugar"), since a version that is not on
+#   this device has no number to count. It read "Coconut, version 3". Every other entry keeps the recipe and the version's number.
+#   decide-sync-press-answer-shown-twice, hidden-line: the answer to a press shows in the Result line only; a hidden polite line says it; no card shows.
+NAMED = 'A version set aside is named by its recipe and its label (what the maker typed as Version name), because a version that is not on this device has no number here to count. Every other entry keeps its number: "Pineapple, version 2".'
+SAID = 'The answer shows in the Result line and nowhere else. A hidden polite line says the same words once. No card shows at the foot of the page.'
 def entry_rows(rows=ENTRIES): return entries(*[entry(w, h, (link(l) if l else '') + btn('Clear', 'word')) for w, h, l in rows])
 def signin_closed(): return section('Sign-in', body(f'Signed in as {EMAIL}'), f'<div class="sc-acts">{btn("Sign out", "outline")}</div>')
 def policy_p(): return '<p class="sc-body" style="margin-top:32px">' + link(POLICY, '/privacy') + '</p>'
@@ -372,15 +378,15 @@ def cur(k): w, s = BAR_FOR[k]; return (w, s, None, True)
 def build_page():
     every = sec('The page, on an ordinary day', '"%s" (working name, decide-p16-device-page-name), reached only from the status item, which reads current here. A Reading layout with no date (proposed decision 44): the Page title, the State block with Send now, the Sign-in section, and the policy link. "To look at" is left out of the markup while it is empty.' % PAGE_TITLE,
                 bleed(window(head(cur('up')), device_page('up'), 0, 560, 'page1')))
-    looks = sec('With things to look at', 'The status item reads "3 things to look at"; the page lists each, newest first. Open goes to the record; Clear puts the notice away and deletes nothing (sketch 018 decision 14). When the last is cleared the section goes and focus moves to the State block\'s Lead.',
+    looks = sec('With things to look at', 'The status item reads "3 things to look at"; the page lists each, newest first. The last one, a version set aside, is named by its recipe and its label. Open goes to the record; Clear puts the notice away and deletes nothing (sketch 018 decision 14). When the last is cleared the section goes and focus moves to the State block\'s Lead.',
                 bleed(window(head(cur('look')), device_page('look', ENTRIES), 0, 900, 'page2')))
     cells = [cell(t, frag(f'<div style="width:640px">{sblock(k, r, f, d)}</div>'), say) for t, k, r, f, d, say in [
         ('Up to date · Send now outline', 'up', None, False, None, None),
         ('Changes waiting · Send now filled', 'waiting', None, False, None, 'Filled when changes wait or a send failed.'),
         ('Pressed · Sending (busy)', 'sending', None, False, None, 'The pressed look held, the label changed (decision 9).'),
-        ('After the press · the Lead has focus', 'up', SENT, True, None, 'The Result line answers; the announcer says it.'),
-        ('Nothing waiting, pressed', 'up', NOTHING, True, 'Last sent 13:40.', 'A check runs anyway: changes from other devices come too (SYNC-04).'),
-        ('Offline, pressed', 'offline', NOCONN, True, None, None),
+        ('After the press · the Lead has focus', 'up', SENT, True, None, 'The Result line answers. A hidden polite line says the same words once. No card shows.'),
+        ('Nothing waiting, pressed', 'up', NOTHING, True, 'Last sent 13:40.', 'A check runs anyway: changes from other devices come too (SYNC-04). Said the same way: no card.'),
+        ('Offline, pressed', 'offline', NOCONN, True, None, 'Said the same way: no card.'),
         ('Couldn\'t send', 'failed', None, False, None, 'A send refused or failed for a reason other than the connection.')]]
     send = sec('Send now, state by state (SYNC-04)', 'The State block\'s one button. Send now is always there and never greyed out (no disabled state, decision 8). It sends what waits and checks for what came from other devices.', *[row(c) for c in cells])
     sig = sec('Sign in again (SIGN-04)', 'The sign-in has run out; it reads differently from Offline (its own mark, its own words, the ink outline). The button leaves for the sign-in page (Cloudflare\'s, not drawn) and comes back here, where the waiting changes send. Nothing waiting is lost, and kept drafts stay where they were.',
@@ -388,17 +394,20 @@ def build_page():
               bleed(window(head(('Sending', 'sending', None, True)), device_page('sending'), 0, 300, 'page4'), 28), cap('Back from signing in, on this page: Sending, then Up to date.'))
     notes = sec('Notes', 'The words and what was measured.',
                 tbox('The words (they ship with Mark\'s approval)', tbl(['State', 'Lead', 'Line', 'Button'], [[k, SB[k][1], SB[k][2], SB[k][3]] for k in SB]),
-                     tbl(['After a press', 'Result line'], [['Sent', SENT], ['Nothing waiting', NOTHING], ['No connection', NOCONN]]),
+                     tbl(['After a press', 'Result line (shown)', 'Hidden polite line (said once)', 'Card'], [[a, w, w, 'none'] for a, w in (('Sent', SENT), ('Nothing waiting', NOTHING), ('No connection', NOCONN))]),
                      tbl(['To look at', 'What', 'Line', 'Link'], [[str(i + 1), w, h, l or '(none: the record is not on this device)'] for i, (w, h, l) in enumerate(ENTRIES)])),
                 box('How it behaves', [
                     'Every control is the library\'s: State block, Button (Filled, Outline, Word), Standalone link, Section heading, Entry row, Body. No native field, so no iPad Tab hole.',
                     'On arrival the Page title takes focus (decision 30). After Send now the Lead takes focus and the Result line answers.',
+                    f'<b>One answer, shown once</b> (Mark, 2026-12-21, decide-sync-press-answer-shown-twice: hidden-line). {SAID} This holds for every answer in the table above, under Send now, Check now and after Sign in again. A press that fails has no Result line: the Lead says it.',
+                    'The card at the foot of the page is for something else: a change that arrives from another device (R4_Notices), or a Sign in again that cannot start because a version is open in another tab.',
+                    f'<b>Names in To look at</b> (Mark, 2026-12-21, decide-sync-set-aside-version-name: recipe-and-label). {NAMED}',
                     'Never printed; nothing here is on the Sheet.',
                     'Open on an entry for a copy kept goes to the record that won; where the other copy is kept is Phase 17\'s to settle (ROADMAP Phase 17 notes). The fourth entry has no link: that record is not on this device.']),
                 box('Measured (the board as a plain page, 1366, coarse pointer; WebKit, Chrome in brackets where it differs)', [
                     'The State block %s; the title to it %s.' % (both('page1.state'), both('page1.titleGap', '%spx')),
-                    'Not verified: nothing on the iPad; no screen reader run; nothing is built.']))
-    return board('This device: Send now, Sign in again, To look at', SUB('Part B, for Mark\'s look: the page the status item leads to, with Send now (SYNC-04), Sign in again (SIGN-04) and To look at (SYNC-08, CLASH-02, CLASH-03).'), every, looks, send, sig, notes)
+                    'Not verified: nothing on the iPad; no screen reader run. The two rules of 2026-12-21 were not yet built when this was redrawn.']))
+    return board('This device: Send now, Sign in again, To look at', SUB('Part B, approved 2026-12-13: the page the status item leads to, with Send now (SYNC-04), Sign in again (SIGN-04) and To look at (SYNC-08, CLASH-02, CLASH-03). Redrawn 2026-12-21 for two answers of Mark\'s: the name of a version set aside, and no card after a press.').replace('Not approved.', 'The redraw waits on Mark\'s look.'), every, looks, send, sig, notes)
 
 UPDATED = 'Updated from another device.'
 # 2026-12-19 (sketch 021 decisions 19 to 22; Mark approved this redraw on look-held-change-board): while the open pen holds the change back the bar reads "1 change not shown"
@@ -421,13 +430,15 @@ def build_notices():
             row(cell('The entry on %s' % PAGE_TITLE, frag(f'<div style="width:640px">{entry_rows([ENTRIES[2]])}</div>')), cell('From another device', frag(f'<div style="width:640px">{entry_rows([ENTRIES[3]])}</div>'))))
     notes = sec('Notes', 'The words and what was measured.',
                 box('The words (they ship with Mark\'s approval)', [f'Nothing open: "{UPDATED}"', f'A pen or a kept draft open: "{UPDATED_PEN}"', f'A copy kept, on its page: "{KEPT}"',
-                    'Said aloud: the notice is the existing polite status region; the bar\'s change is said once ("1 thing to look at.").']),
+                    'Said aloud: the notice is the existing polite status region; the bar\'s change is said once ("1 thing to look at.").',
+                    'Not a notice: the answer to Send now on This device. It shows in the State block\'s Result line only, and a hidden polite line says it; no card shows (R4_Page; Mark, 2026-12-21, decide-sync-press-answer-shown-twice).',
+                    NAMED]),
                 box('Where', ['The page notice as built: same card, same place, same 5 seconds (no Staying variant; the library has none). A reason goes there, never in the bar (R3_UpdateWhy).',
                     'With a pen open the notice is said once when the change arrives; after Save or Cancel the page shows the newer record and says "%s" again.' % UPDATED]),
                 box('Measured (the board as a plain page, 1366, coarse pointer; WebKit, Chrome in brackets where it differs)', [
                     'The notice: %s, %s and %s; its foot %s above the window\'s.' % (both('not1.notice'), both('not2.notice'), both('not3.notice'), both('not1.foot', '%spx')),
-                    'Not verified: nothing on the iPad; no screen reader run; nothing arrives (nothing is built).']))
-    return board('Updated from another device, a copy kept, a record set aside', SUB('Part B, for Mark\'s look: what the maker is told when a change arrives (SYNC-06), a copy is kept (CLASH-02) or a record is set aside (SYNC-08), with no new screen.'), a, b, c, d, notes)
+                    'Not verified: nothing on the iPad; no screen reader run; nothing arrives on this board. The name of 2026-12-21 was not yet built when this was redrawn.']))
+    return board('Updated from another device, a copy kept, a record set aside', SUB('Part B, approved 2026-12-13: what the maker is told when a change arrives (SYNC-06), a copy is kept (CLASH-02) or a record is set aside (SYNC-08), with no new screen. Redrawn 2026-12-21: the name of the version set aside, and in Notes who says the answer to Send now.').replace('Not approved.', 'The redraw waits on Mark\'s look.'), a, b, c, d, notes)
 
 # The bar from 724 to 1099: the fly-out bar is the same from 724 to 1589 (shell.css), so the 1366 stylesheet draws it at any width in that range; only the room changes.
 OPT_CSS = """
@@ -522,8 +533,8 @@ TITLES = {'R4_Place': 'v2.1 round 4 · A1 · Where the sync state lives in the b
           'R4_Copy': 'v2.1 round 4 · A3 · Getting your copy and its ready end · 1366 (for Mark\'s look)',
           'R4_Behind': 'v2.1 round 4 · A4 · Update needed: the message and what still works · 1366 (for Mark\'s look)',
           'R4_Library': 'v2.1 round 4 · A5 · Library amendment: a page with no date · 1366 (for Mark\'s look)',
-          'R4_Page': 'v2.1 round 4 · B1 · This device: Send now, Sign in again, To look at · 1366 (for Mark\'s look)',
-          'R4_Notices': 'v2.1 round 4 · B2 · Updated from another device, a copy kept, set aside · 1366 (for Mark\'s look)',
+          'R4_Page': 'v2.1 round 4 · B1 · This device: Send now, Sign in again, To look at · 1366 (redrawn 2026-12-21, for Mark\'s look)',
+          'R4_Notices': 'v2.1 round 4 · B2 · Updated from another device, a copy kept, set aside · 1366 (redrawn 2026-12-21, for Mark\'s look)',
           'R4_Narrow': 'v2.1 round 4 · B3 · The bar from 724 to 1099: how the tools give way (for Mark\'s pick)',
           'R4_SignOut': 'v2.1 round 4 · B4 · Sign out: the warning and the keep-or-remove choice · 1366 (for Mark\'s look)'}
 BUILD_A = (('R4_Place', build_place), ('R4_States', build_states), ('R4_Copy', build_copy), ('R4_Behind', build_behind), ('R4_Library', build_library))

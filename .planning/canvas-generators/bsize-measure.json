@@ -2,7 +2,8 @@
  "webkit": {
   "heights": {
    "BS_Pen": 7295,
-   "BS_Print": 4494
+   "BS_Print": 4494,
+   "BS_Record": 6604
   },
   "p0": {
    "box": "1366 by 540"
@@ -65,12 +66,58 @@
   },
   "q3": {
    "box": "1366 by 230"
-  }
+  },
+  "rec0": {
+   "box": "1366 by 860"
+  },
+  "rec1": {
+   "box": "1366 by 500"
+  },
+  "recLine": {
+   "box": "528 by 22.5"
+  },
+  "rec2": {
+   "box": "1366 by 860"
+  },
+  "recPanel": {
+   "box": "528 by 402.2"
+  },
+  "recPanelField": {
+   "box": "95.9 by 64.2"
+  },
+  "recTotal": {
+   "box": "528 by 348.5"
+  },
+  "recTotalField": {
+   "box": "79.3 by 64.2"
+  },
+  "rec3": {
+   "box": "1366 by 860"
+  },
+  "recScaled": {
+   "box": "528 by 22.5"
+  },
+  "rec4": {
+   "box": "1366 by 700"
+  },
+  "recSaved": {
+   "box": "528 by 22.5"
+  },
+  "recMeta": {
+   "box": "18.2 by 14.1"
+  },
+  "recTable": {
+   "box": "528 by 624.4"
+  },
+  "totalGap": 10,
+  "totalAsBuilt": 0.7,
+  "recOverflow": "none"
  },
  "chromium": {
   "heights": {
    "BS_Pen": 7297,
-   "BS_Print": 4494
+   "BS_Print": 4494,
+   "BS_Record": 6547
   },
   "p0": {
    "box": "1366 by 540"
@@ -133,6 +180,51 @@
   },
   "q3": {
    "box": "1366 by 230"
-  }
+  },
+  "rec0": {
+   "box": "1366 by 860"
+  },
+  "rec1": {
+   "box": "1366 by 500"
+  },
+  "recLine": {
+   "box": "528 by 22.5"
+  },
+  "rec2": {
+   "box": "1366 by 860"
+  },
+  "recPanel": {
+   "box": "528 by 402.2"
+  },
+  "recPanelField": {
+   "box": "94.5 by 64.2"
+  },
+  "recTotal": {
+   "box": "528 by 348.5"
+  },
+  "recTotalField": {
+   "box": "78.2 by 64.2"
+  },
+  "rec3": {
+   "box": "1366 by 860"
+  },
+  "recScaled": {
+   "box": "528 by 22.5"
+  },
+  "rec4": {
+   "box": "1366 by 700"
+  },
+  "recSaved": {
+   "box": "528 by 22.5"
+  },
+  "recMeta": {
+   "box": "17.2 by 14"
+  },
+  "recTable": {
+   "box": "528 by 624.4"
+  },
+  "totalGap": 14.8,
+  "totalAsBuilt": 9.9,
+  "recOverflow": "none"
  }
 }

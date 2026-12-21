@@ -24,5 +24,12 @@ function scaled(factor) {
 const can = rows.find((r) => /Coconut Milk/.test(r.ingredientName));
 const out = { version: coconutV2.id, mass, balance: pick(computeBalance(rows)), equipment: coconutV2.equipment, overrun: coconutV2.iceEd.overrunPercent,
   byIngredient: { name: can.ingredientName, now: rowGrams(can), to: 400, ...scaled(400 / rowGrams(can)) }, byTotal: { to: 1500, ...scaled(1500 / mass) } };
+// 2026-12-21, for BS_Record (decide-bsize-batch-from-scaled-print): how often what the Sheet prints gives back every amount it printed. For each whole total from half the mix to three times it, the
+// print is scaled to that total and rounded; then the batch is scaled from the printed Total (one decimal), or from the printed factor (two decimals), and the rounded amounts are compared.
+const grams = rows.map(rowGrams); const amounts = (f) => grams.map((g) => round(g * f)); const same = (a, b) => a.every((x, i) => Math.abs(x - b[i]) < 1e-9);
+const back = { totals: 0, fromPrintedTotal: 0, fromPrintedFactor: 0, worstFromTotalG: 0, worstFromFactorG: 0 }; const gap = (a, b) => Math.max(...a.map((x, i) => Math.abs(x - b[i])));
+for (let t = Math.ceil(mass / 2); t <= mass * 3; t += 1) { const p = amounts(t / mass); const T = Math.round(p.reduce((x, y) => x + y, 0) * 10) / 10; const a = amounts(T / mass); const b = amounts(Math.round((t / mass) * 100) / 100);
+  back.totals += 1; if (same(p, a)) back.fromPrintedTotal += 1; if (same(p, b)) back.fromPrintedFactor += 1; back.worstFromTotalG = Math.max(back.worstFromTotalG, r3(gap(p, a))); back.worstFromFactorG = Math.max(back.worstFromFactorG, r3(gap(p, b))); }
+out.readBack = back;
 await writeFile(path.join(HERE, 'bsize-figures.json'), JSON.stringify(out, null, 1));
 console.log(JSON.stringify({ mass, balance: out.balance, ing: [out.byIngredient.factor, out.byIngredient.roundedTotal], tot: [out.byTotal.factor, out.byTotal.roundedTotal, out.byTotal.rows.map((r) => [r.name, r.exact, r.rounded])], bR: out.byTotal.balanceRounded }, null, 0));

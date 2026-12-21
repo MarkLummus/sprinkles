@@ -223,5 +223,12 @@
    "sugar": 16.124,
    "solids": 38.507
   }
+ },
+ "readBack": {
+  "totals": 2001,
+  "fromPrintedTotal": 1436,
+  "fromPrintedFactor": 449,
+  "worstFromTotalG": 1,
+  "worstFromFactorG": 2
  }
 }

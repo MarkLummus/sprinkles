@@ -1,12 +1,12 @@
 {
- "at": "2026-12-15T00:46:41.413Z",
+ "at": "2026-12-21T21:01:27.794Z",
  "webkit": {
   "heights": {
    "R4_Behind": 6341,
    "R4_Copy": 3878,
    "R4_Library": 1216,
-   "R4_Notices": 4828,
-   "R4_Page": 5676,
+   "R4_Notices": 4930,
+   "R4_Page": 5839,
    "R4_Place": 2490,
    "R4_SignOut": 4786,
    "R4_States": 3312
@@ -447,17 +447,17 @@
   "not2": {
    "width": 1366,
    "status": {
-    "x": 796.7,
+    "x": 736.3,
     "y": 6,
-    "w": 133.8,
+    "w": 194.2,
     "h": 44,
-    "wh": "133.8 by 44"
+    "wh": "194.2 by 44"
    },
    "lead": "158 by 44",
    "toolsX": "950.5, 1081.4, 1209.8",
    "toolsSame": true,
-   "toolsStart": 796.7,
-   "clear": 590.7,
+   "toolsStart": 736.3,
+   "clear": 530.3,
    "rightGutter": 48,
    "notice": "634.8 by 74",
    "foot": 20,
@@ -467,7 +467,7 @@
    "barHeight": 57,
    "brandLink": true,
    "places": true,
-   "stops": "Places, Sprinkles, Up to date, Search, Import, Export, Rename, Version, Hide details, Step 1, done differently, Step 2, done differently, Step 3, done differently, Step 4, done differently, Step 5, done differently, Step 6, done differently, Step 7, done differently, Step 8, done differently, Step 9, done differently, Step 10, done differently, Balance, Hide, Watch for, Hide, Add tasting, Cancel, Save batch, Add tasting, Cancel, Save batch"
+   "stops": "Places, Sprinkles, 1 change not shown, Search, Import, Export, Rename, Version, Hide details, Step 1, done differently, Step 2, done differently, Step 3, done differently, Step 4, done differently, Step 5, done differently, Step 6, done differently, Step 7, done differently, Step 8, done differently, Step 9, done differently, Step 10, done differently, Balance, Hide, Watch for, Hide, Add tasting, Cancel, Save batch, Add tasting, Cancel, Save batch"
   },
   "not3": {
    "width": 1366,
@@ -1126,8 +1126,8 @@
    "R4_Behind": 6328,
    "R4_Copy": 3822,
    "R4_Library": 1215,
-   "R4_Notices": 4828,
-   "R4_Page": 5657,
+   "R4_Notices": 4930,
+   "R4_Page": 5804,
    "R4_Place": 2471,
    "R4_SignOut": 4786,
    "R4_States": 3312
@@ -1568,17 +1568,17 @@
   "not2": {
    "width": 1366,
    "status": {
-    "x": 801.6,
+    "x": 740.9,
     "y": 6,
-    "w": 132.4,
+    "w": 193.1,
     "h": 44,
-    "wh": "132.4 by 44"
+    "wh": "193.1 by 44"
    },
    "lead": "158 by 44",
    "toolsX": "954, 1083.8, 1210.8",
    "toolsSame": true,
-   "toolsStart": 801.6,
-   "clear": 595.6,
+   "toolsStart": 740.9,
+   "clear": 534.9,
    "rightGutter": 48,
    "notice": "578.2 by 74",
    "foot": 20,
@@ -1588,7 +1588,7 @@
    "barHeight": 57,
    "brandLink": true,
    "places": true,
-   "stops": "Places, Sprinkles, Up to date, Search, Import, Export, Rename, Version, Hide details, Step 1, done differently, Step 2, done differently, Step 3, done differently, Step 4, done differently, Step 5, done differently, Step 6, done differently, Step 7, done differently, Step 8, done differently, Step 9, done differently, Step 10, done differently, Balance, Hide, Watch for, Hide, Add tasting, Cancel, Save batch, Add tasting, Cancel, Save batch"
+   "stops": "Places, Sprinkles, 1 change not shown, Search, Import, Export, Rename, Version, Hide details, Step 1, done differently, Step 2, done differently, Step 3, done differently, Step 4, done differently, Step 5, done differently, Step 6, done differently, Step 7, done differently, Step 8, done differently, Step 9, done differently, Step 10, done differently, Balance, Hide, Watch for, Hide, Add tasting, Cancel, Save batch, Add tasting, Cancel, Save batch"
   },
   "not3": {
    "width": 1366,

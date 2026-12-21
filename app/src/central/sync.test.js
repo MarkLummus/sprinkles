@@ -1119,6 +1119,39 @@ describe('newWork', () => {
     expect(await running).toEqual({ end: 'ok', newWork: true });
     expect(await c.repository.waitingCount()).toBe(1);
   });
+
+  it("a Clear made while the run's send is out makes the run end with newWork true, and the next run sends it (bug-sync-clear-during-sync-waits)", async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    // Two clashes on a: two things to look at.
+    for (const recipe of [standard.recipe, coconut.recipe]) await b.repository.saveRecipe({ ...structuredClone(recipe), description: 'From B' });
+    await b.engine.run('b');
+    for (const recipe of [standard.recipe, coconut.recipe]) await a.repository.saveRecipe({ ...structuredClone(recipe), description: 'From A' });
+    expect((await a.engine.run('a')).end).toBe('ok');
+    expect(a.engine.getState().lookAt).toBe(2);
+    const [first, second] = await a.repository.lookAtEntries();
+    await a.repository.clearEntry(first);
+
+    // The run reads its pending clears before the send; the second Clear comes while the POST is held.
+    const mark = a.gate.count;
+    const release = a.gate.holdNext(1); // the pull, then the POST
+    const running = a.engine.run('clear-first');
+    await vi.waitFor(() => expect(posts(a.gate, mark)).toHaveLength(1));
+    await a.repository.clearEntry(second);
+    release();
+
+    expect(await running).toMatchObject({ end: 'ok', newWork: true });
+    expect(await a.repository.pendingClears()).toEqual([second.key]);
+    expect((await b.engine.run('b2')).end).toBe('ok');
+    expect(b.engine.getState().lookAt).toBe(1);
+
+    // The follow-up run the provider starts sends the second Clear and asks for nothing more.
+    expect(await a.engine.run('follow-up')).toMatchObject({ end: 'ok', newWork: false });
+    expect(await a.repository.pendingClears()).toEqual([]);
+    expect((await b.engine.run('b3')).end).toBe('ok');
+    expect(b.engine.getState().lookAt).toBe(0);
+  });
 });
 
 describe('held records, the revision and the lists', () => {

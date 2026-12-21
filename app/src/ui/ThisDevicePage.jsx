@@ -13,7 +13,11 @@
 // these words itself. The button is the same press whatever it reads: run('send-now'). While the run lasts past
 // SENDING_DELAY_MS the block reads Sending. When the run ends the Result line answers (resultLine of the
 // engine's lastResult, none for a run that did not go through), the State block's Lead takes focus and the
-// page's own notice says the Result line's words once, as the board's Notes say (K59). The Result line stands
+// page's own notice says the Result line's words once, as the board's Notes say (K59). On a device that has never
+// sent, a press answered with nothing to send keeps the words in the Result line only: the block's line is left out
+// while that Result line stands, and the notice says them unseen (decide-sync-nothing-to-send-three-times, Mark
+// 2026-12-21). The card for every other answer is unchanged and still open on decide-sync-press-answer-shown-twice.
+// The Result line stands
 // only while the block's Lead is the one the press ended in: when the state changes it leaves, and it does not come
 // back when that Lead returns. That block stands only
 // once the device state is known (the open-time check has answered and the counts are read); before that, and in
@@ -94,6 +98,7 @@ export function ThisDevicePage() {
   const below724 = useBelow724();
   const [notice, announce] = usePageNotice();
   const [result, setResult] = useState(null);
+  const [unseenLine, setUnseenLine] = useState(null);
   const [ended, setEnded] = useState(0);
   const pressingRef = useRef(false);
   const [entries, setEntries] = useState([]);
@@ -123,6 +128,8 @@ export function ThisDevicePage() {
         })
       : null;
   const currentLead = behind ? 'Update needed' : (sentWords?.lead ?? null);
+  // The answer said once: nothing to send, on a block whose line is the never-sent words.
+  const saidOnce = (kind) => kind === 'nothing' && sentWords?.mark === 'up-to-date' && sync?.lastSentAt == null;
 
   useEffect(() => {
     titleRef.current?.focus();
@@ -133,7 +140,8 @@ export function ThisDevicePage() {
   useEffect(() => {
     if (ended === 0) return;
     const line = sync?.lastResult ? resultLine(sync.lastResult) : null;
-    setResult(line ? { line, lead: currentLead } : null);
+    setResult(line ? { line, lead: currentLead, kind: sync.lastResult.kind } : null);
+    setUnseenLine(line && saidOnce(sync.lastResult.kind) ? line : null);
     if (line) announce(line);
     leadRef.current?.focus();
     // Once per end; the snapshot read is this render's.
@@ -243,13 +251,14 @@ export function ThisDevicePage() {
     );
   } else if (known && sync) {
     const words = sentWords;
+    const shown = result && result.lead === words.lead ? result : null;
     block = (
       <StateBlock
         mark={words.mark}
         lead={words.lead}
         leadRef={leadRef}
-        detail={words.detail}
-        result={result && result.lead === words.lead ? result.line : null}
+        detail={shown && saidOnce(shown.kind) ? null : words.detail}
+        result={shown ? shown.line : null}
         action={
           <Button variant={words.variant} busy={words.busy} onClick={() => press(sync.signedOut && !sync.offline)}>
             {words.label}
@@ -261,7 +270,7 @@ export function ThisDevicePage() {
 
   return (
     <>
-      <PageNotice message={notice} />
+      <PageNotice message={notice} unseen={notice !== '' && notice === unseenLine} />
       <ReadingLayout title="This device" titleRef={titleRef}>
         {block}
         {syncShown && entries.length > 0 ? (

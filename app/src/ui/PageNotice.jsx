@@ -46,11 +46,13 @@ export function usePageNotice() {
 }
 
 // Rendered before the page's own root, never inside it, so the notice sits in
-// the same place on every branch of the page.
-export function PageNotice({ message }) {
+// the same place on every branch of the page. An unseen notice is heard and not
+// drawn: the same polite paragraph, visually hidden instead of the card, so the
+// live region is never re-inserted already holding text.
+export function PageNotice({ message, unseen = false }) {
   return (
     <div className="page-status-anchor">
-      <p className="page-status" role="status" aria-live="polite">
+      <p className={unseen ? 'visually-hidden' : 'page-status'} role="status" aria-live="polite">
         {message}
       </p>
     </div>

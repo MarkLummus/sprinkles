@@ -274,6 +274,15 @@ const seenText = (container) => {
 const politeWith = (container, words) => [...container.querySelectorAll('[aria-live="polite"]')].filter((element) => element.textContent.includes(words));
 const NOTHING_WORDS = /Nothing to send\./g;
 const timesSeen = (container) => (seenText(container).match(NOTHING_WORDS) ?? []).length;
+// A press's answer: seen once, in the Result line, and heard once from the page's unseen notice, with no card.
+const expectAnswerOnce = (container) => {
+  const words = resultText(container);
+  expect(seenText(container).split(words)).toHaveLength(2);
+  expect(container.querySelector('.page-status')).toBeNull();
+  const heard = politeWith(container, words);
+  expect(heard).toHaveLength(1);
+  expect(heard[0].matches('.page-status-anchor > p.visually-hidden[role="status"]')).toBe(true);
+};
 
 // Three changes waiting that no send can call late: two renames and an edit of a version with no batch.
 async function saveThree(repository) {
@@ -314,7 +323,7 @@ describe('Send now on a joined device that is not behind (SYNC-04, SYNC-05; sket
     expect(stateButton(container).className).toBe('sc-ring sc-btn');
   });
 
-  it('a press sends what waits: "Sent 3 changes.", the block Up to date with "Last sent HH:MM.", the Lead has focus and the notice says it once', async () => {
+  it('a press sends what waits: "Sent 3 changes.", the block Up to date with "Last sent HH:MM.", the Lead has focus and the hidden line says it once, with no card (press-answer-once)', async () => {
     const central = fakeCentral();
     const repository = await joinedDevice(central);
     const { transport } = controlled(central);
@@ -334,7 +343,7 @@ describe('Send now on a joined device that is not behind (SYNC-04, SYNC-05; sket
     expect(stateButton(container).textContent).toBe('Send now');
     expect(stateButton(container).className).toBe('sc-ring sc-btn sc-btn--outline');
     expect(document.activeElement).toBe(lead(container));
-    expect(notice(container)).toBe('Sent 3 changes.');
+    expectAnswerOnce(container);
   });
 
   it('a press with 1 change waiting says "Sent 1 change." (singular)', async () => {
@@ -534,13 +543,14 @@ describe('the Result line follows the State block (bug-sync-result-line-outlives
     return { repository, control, container };
   }
 
-  it('offline, Send now: Offline over the no-connection line; once a run goes through the block reads Up to date with no Result line', async () => {
+  it('offline, Send now: Offline over the no-connection line; once a run goes through the block reads Up to date with no Result line and no card (press-answer-once)', async () => {
     const { control, container } = await readyDevice();
     control.offline = true;
     await act(async () => stateButton(container).click());
     await settled(() => lead(container).textContent === 'Offline');
     await settled(() => resultText(container) !== null);
     expect(resultText(container)).toBe(NO_CONNECTION);
+    expectAnswerOnce(container);
 
     control.offline = false;
     await act(async () => {
@@ -549,6 +559,7 @@ describe('the Result line follows the State block (bug-sync-result-line-outlives
     await settled(() => lead(container).textContent === 'Up to date');
     expect(resultText(container)).toBeNull();
     expect(container.querySelector('.sc-state .sc-result')).toBeNull();
+    expect(seenText(container)).not.toContain(NO_CONNECTION);
   });
 
   it('a press that went through, then a run that ends Couldn\'t check for changes: no Result line', async () => {
@@ -573,7 +584,7 @@ describe('the Result line follows the State block (bug-sync-result-line-outlives
     expect(resultText(container)).toBeNull();
   });
 
-  it('a device that has sent: the nothing answer stands under Last sent HH:MM. and the card still says it (nothing-to-send-once)', async () => {
+  it('a device that has sent: the nothing answer stands under Last sent HH:MM., with no card (press-answer-once)', async () => {
     const { repository, container } = await readyDevice();
     const [recipe] = await repository.listRecipes();
     await repository.saveRecipe({ ...recipe, name: 'One recipe renamed on this device' });
@@ -582,7 +593,19 @@ describe('the Result line follows the State block (bug-sync-result-line-outlives
     await act(async () => stateButton(container).click());
     await settled(() => /^Nothing to send\./.test(resultText(container) ?? ''));
     expect(detail(container)).toMatch(/^Last sent \d\d:\d\d\.$/);
-    expect(notice(container)).toBe(resultText(container));
+    expectAnswerOnce(container);
+  });
+
+  it('a press that goes through, then a press whose run fails within five seconds: no Result line and the first answer does not come back as a card (press-answer-once)', async () => {
+    const { control, container } = await readyDevice();
+    await act(async () => stateButton(container).click());
+    await settled(() => /^Nothing to send\./.test(resultText(container) ?? ''));
+
+    control.failPull = true;
+    await act(async () => stateButton(container).click());
+    await settled(() => lead(container).textContent === "Couldn't check for changes" && document.activeElement === lead(container));
+    expect(resultText(container)).toBeNull();
+    expect(seenText(container)).not.toContain('Nothing to send.');
   });
 
   it('a never-sent device: the Result line leaves within the notice\'s five seconds and no card shows; back at Up to date the line says it once (nothing-to-send-once)', async () => {
@@ -1033,7 +1056,7 @@ describe('Sign in again on This device (SIGN-04; this-device-page.html, K57, N29
     expect(resultText(container)).toBe('No connection. Changes stay on this device.');
   });
 
-  it('the press with the sign-in back runs and sends what waits', async () => {
+  it('the press with the sign-in back runs and sends what waits: the answer in the Result line only (press-answer-once)', async () => {
     const { repository, control, container, navigate } = await signedOutDevice();
     control.redirect = false;
     await act(async () => stateButton(container).click());
@@ -1041,6 +1064,7 @@ describe('Sign in again on This device (SIGN-04; this-device-page.html, K57, N29
     expect(navigate).not.toHaveBeenCalled();
     expect(await repository.waitingCount()).toBe(0);
     expect(resultText(container)).toBe('Sent 3 changes.');
+    expectAnswerOnce(container);
     expect(stateButton(container).textContent).toBe('Send now');
   });
 

@@ -2,6 +2,7 @@
 // navigator.locks stands for the browser's, and a second import of the module for a second tab.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { devicePenVersionIds, openPenVersionIds, registerOpenPen, subscribeOpenPens } from './openPens.js';
+import * as pens from './openPens.js';
 
 // A shared-mode Web Locks object: a request is granted on a later tick when `grantLate` is set, held until its
 // callback's promise settles, and listed by query() while held.
@@ -197,5 +198,91 @@ describe('every tab of the device (K50)', () => {
     expect((await devicePenVersionIds()).has('v-real-lock')).toBe(true);
     close();
     expect((await devicePenVersionIds()).has('v-real-lock')).toBe(false);
+  });
+});
+
+// 261220-pyf (bug-sync-closed-window-pen-keeps-change-held): each tab holds a life lock, and a window whose held list
+// has a pen it does not hold itself waits on the other tabs' life locks. Over Node's real lock manager; every lock a
+// test takes is let go in afterEach and every name is unique to its test.
+describe('bug-sync-closed-window-pen-keeps-change-held: the tab lock', () => {
+  let releasers = [];
+  let counter = 0;
+  const nameFor = () => `sprinkles-tab:other-${process.pid}-${(counter += 1)}-${Date.now()}`;
+  // Holds a lock as another tab would, until the returned call.
+  function holdAsOtherTab(name) {
+    let letGo = () => {};
+    const held = new Promise((resolve) => {
+      letGo = resolve;
+    });
+    const request = navigator.locks.request(name, () => held);
+    request.catch(() => {});
+    releasers.push(letGo);
+    return async () => {
+      letGo();
+      await request;
+    };
+  }
+  const tabLocks = async () => (await navigator.locks.query()).held.filter((lock) => lock.name.startsWith('sprinkles-tab:'));
+  const tick = (ms = 20) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  afterEach(async () => {
+    for (const letGo of releasers) letGo();
+    releasers = [];
+    await tick(5);
+  });
+
+  it('holdTabLock holds one lock whose name starts sprinkles-tab:, and its release lets it go', async () => {
+    const release = pens.holdTabLock();
+    releasers.push(release);
+    await tick();
+    expect(await tabLocks()).toHaveLength(1);
+    release();
+    await tick();
+    expect(await tabLocks()).toHaveLength(0);
+  });
+
+  it('whenAnotherTabCloses stays pending while another tab\'s lock is held, and resolves true once it is let go', async () => {
+    const name = nameFor();
+    const letGo = holdAsOtherTab(name);
+    await tick();
+    const answer = pens.whenAnotherTabCloses();
+    const state = await Promise.race([answer, tick(40).then(() => 'pending')]);
+    expect(state).toBe('pending');
+    await letGo();
+    expect(await answer).toBe(true);
+  });
+
+  it('with no other tab\'s lock held it resolves false at once, and this tab\'s own lock is not another tab\'s', async () => {
+    releasers.push(pens.holdTabLock());
+    await tick();
+    expect(await pens.whenAnotherTabCloses()).toBe(false);
+  });
+
+  it('aborted through its signal it resolves false and leaves no sprinkles-tab: request pending', async () => {
+    holdAsOtherTab(nameFor());
+    await tick();
+    const controller = new AbortController();
+    const answer = pens.whenAnotherTabCloses({ signal: controller.signal });
+    await tick();
+    expect((await navigator.locks.query()).pending.filter((lock) => lock.name.startsWith('sprinkles-tab:'))).not.toHaveLength(0);
+    controller.abort();
+    expect(await answer).toBe(false);
+    expect((await navigator.locks.query()).pending.filter((lock) => lock.name.startsWith('sprinkles-tab:'))).toHaveLength(0);
+  });
+
+  it('with no Web Locks holdTabLock does nothing and whenAnotherTabCloses resolves false', async () => {
+    vi.stubGlobal('navigator', {});
+    const release = pens.holdTabLock();
+    expect(typeof release).toBe('function');
+    release();
+    expect(await pens.whenAnotherTabCloses()).toBe(false);
+  });
+
+  it('devicePenVersionIds lists no tab lock', async () => {
+    releasers.push(pens.holdTabLock());
+    holdAsOtherTab(nameFor());
+    await tick();
+    const ids = await devicePenVersionIds();
+    expect([...ids].filter((id) => id.startsWith('sprinkles-tab:') || id.includes('other-'))).toEqual([]);
   });
 });

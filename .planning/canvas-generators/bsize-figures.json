@@ -1,0 +1,227 @@
+{
+ "version": "coconut-v2",
+ "mass": 800.5,
+ "balance": {
+  "mass": 800.5,
+  "pac": 31.255,
+  "pod": 14.47,
+  "fat": 13.805,
+  "milkfat": 9.583,
+  "addedFat": 4.222,
+  "msnf": 7.755,
+  "sugar": 16.125,
+  "solids": 38.512
+ },
+ "equipment": {
+  "scale": "Kitchen scale",
+  "scaleResolutionG": 1,
+  "precisionScaleResolutionG": 0.01,
+  "batchesAhead": 4,
+  "machine": "Whynter",
+  "minFillG": 700,
+  "maxFillG": null
+ },
+ "overrun": 0.3,
+ "byIngredient": {
+  "name": "Coconut Milk, Trader Joe's",
+  "now": 200,
+  "to": 400,
+  "factor": 2,
+  "rows": [
+   {
+    "name": "Cream, heavy",
+    "now": 190,
+    "exact": 380,
+    "rounded": 380,
+    "changed": false
+   },
+   {
+    "name": "Sucrose",
+    "now": 37,
+    "exact": 74,
+    "rounded": 74,
+    "changed": false
+   },
+   {
+    "name": "Dextrose",
+    "now": 81,
+    "exact": 162,
+    "rounded": 162,
+    "changed": false
+   },
+   {
+    "name": "Fructose",
+    "now": 8,
+    "exact": 16,
+    "rounded": 16,
+    "changed": false
+   },
+   {
+    "name": "Lecithin",
+    "now": 2,
+    "exact": 4,
+    "rounded": 4,
+    "changed": false
+   },
+   {
+    "name": "Guar",
+    "now": 0.5,
+    "exact": 1,
+    "rounded": 1,
+    "changed": false
+   },
+   {
+    "name": "Salt",
+    "now": 1,
+    "exact": 2,
+    "rounded": 2,
+    "changed": false
+   },
+   {
+    "name": "Coconut Milk, Trader Joe's",
+    "now": 200,
+    "exact": 400,
+    "rounded": 400,
+    "changed": false
+   },
+   {
+    "name": "Whole Milk 3.3%",
+    "now": 250,
+    "exact": 500,
+    "rounded": 500,
+    "changed": false
+   },
+   {
+    "name": "Dried Skimmed Milk Powder",
+    "now": 31,
+    "exact": 62,
+    "rounded": 62,
+    "changed": false
+   }
+  ],
+  "exactTotal": 1601,
+  "roundedTotal": 1601,
+  "balanceExact": {
+   "mass": 1601,
+   "pac": 31.255,
+   "pod": 14.47,
+   "fat": 13.805,
+   "milkfat": 9.583,
+   "addedFat": 4.222,
+   "msnf": 7.755,
+   "sugar": 16.125,
+   "solids": 38.512
+  },
+  "balanceRounded": {
+   "mass": 1601,
+   "pac": 31.255,
+   "pod": 14.47,
+   "fat": 13.805,
+   "milkfat": 9.583,
+   "addedFat": 4.222,
+   "msnf": 7.755,
+   "sugar": 16.125,
+   "solids": 38.512
+  }
+ },
+ "byTotal": {
+  "to": 1500,
+  "factor": 1.8738288569643973,
+  "rows": [
+   {
+    "name": "Cream, heavy",
+    "now": 190,
+    "exact": 356.027,
+    "rounded": 356,
+    "changed": true
+   },
+   {
+    "name": "Sucrose",
+    "now": 37,
+    "exact": 69.332,
+    "rounded": 69,
+    "changed": true
+   },
+   {
+    "name": "Dextrose",
+    "now": 81,
+    "exact": 151.78,
+    "rounded": 152,
+    "changed": true
+   },
+   {
+    "name": "Fructose",
+    "now": 8,
+    "exact": 14.991,
+    "rounded": 15,
+    "changed": true
+   },
+   {
+    "name": "Lecithin",
+    "now": 2,
+    "exact": 3.748,
+    "rounded": 3.7,
+    "changed": true
+   },
+   {
+    "name": "Guar",
+    "now": 0.5,
+    "exact": 0.937,
+    "rounded": 0.9,
+    "changed": true
+   },
+   {
+    "name": "Salt",
+    "now": 1,
+    "exact": 1.874,
+    "rounded": 1.9,
+    "changed": true
+   },
+   {
+    "name": "Coconut Milk, Trader Joe's",
+    "now": 200,
+    "exact": 374.766,
+    "rounded": 375,
+    "changed": true
+   },
+   {
+    "name": "Whole Milk 3.3%",
+    "now": 250,
+    "exact": 468.457,
+    "rounded": 468,
+    "changed": true
+   },
+   {
+    "name": "Dried Skimmed Milk Powder",
+    "now": 31,
+    "exact": 58.089,
+    "rounded": 58,
+    "changed": true
+   }
+  ],
+  "exactTotal": 1500,
+  "roundedTotal": 1499.5,
+  "balanceExact": {
+   "mass": 1500,
+   "pac": 31.255,
+   "pod": 14.47,
+   "fat": 13.805,
+   "milkfat": 9.583,
+   "addedFat": 4.222,
+   "msnf": 7.755,
+   "sugar": 16.125,
+   "solids": 38.512
+  },
+  "balanceRounded": {
+   "mass": 1499.5,
+   "pac": 31.278,
+   "pod": 14.464,
+   "fat": 13.811,
+   "milkfat": 9.584,
+   "addedFat": 4.226,
+   "msnf": 7.749,
+   "sugar": 16.124,
+   "solids": 38.507
+  }
+ }
+}

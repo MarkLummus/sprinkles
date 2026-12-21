@@ -1514,4 +1514,41 @@ describe('the held list in the snapshot (261218-t4l)', () => {
     await vi.waitFor(() => expect(tabB.getState().held).toEqual([]));
     tabB.dispose();
   });
+
+  it.each([
+    ['a pen close', (engine) => engine.applyHeld()],
+    ["a run's end", (engine) => engine.run('ends the hold')],
+    ["another tab's ran message", (engine) => engine.reread()],
+  ])('a held read that is out while this tab saves still lands its list: %s (bug-sync-held-line-stale-after-save-during-read)', async (_name, startRead) => {
+    const central = fakeCentral();
+    const pens = new Set([`versions:${V1.id}`]);
+    const a = await device(central, { openPens: () => [...pens] });
+    const b = await device(central);
+    await b.repository.saveVersion(titled(V1, 'From B'));
+    await b.engine.run('b');
+    await a.engine.run('test');
+    expect(heldKeys(a.engine)).toEqual([`versions:${V1.id}`]);
+
+    pens.clear();
+    // The first held read after this point waits until the test lets it go.
+    let calls = 0;
+    let open;
+    const gate = new Promise((resolve) => (open = resolve));
+    const original = a.repository.heldBehindDrafts.bind(a.repository);
+    a.repository.heldBehindDrafts = async (...args) => {
+      calls += 1;
+      if (calls === 1) await gate;
+      return original(...args);
+    };
+    const reading = startRead(a.engine);
+    await vi.waitFor(() => expect(calls).toBe(1));
+
+    await a.repository.saveBatch(tasted(B1, 'Saved in the same moment'));
+    await vi.waitFor(() => expect(a.engine.getState().waiting).toBe(1));
+    open();
+    await reading;
+
+    expect(a.engine.getState().held).toEqual([]);
+    expect(a.engine.getState().waiting).toBe(1);
+  });
 });

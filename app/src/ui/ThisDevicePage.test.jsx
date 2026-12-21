@@ -760,6 +760,38 @@ describe('To look at on This device (CLASH-02, CLASH-03, SYNC-08; this-device-pa
     const container = await mount({ behind: true, shown: true });
     expect(container.querySelector('a')).toBeNull();
   });
+
+  // 261220-pyf: two tabs of one device. Tab 1 is a second repository over the same database, linked to tab 2's as
+  // BroadcastChannel links two tabs.
+  it('bug-sync-clear-not-told-to-other-tab: a Clear in another tab drops the entry and the count here, and starts no run here', async () => {
+    const central = fakeCentral();
+    const tab2 = await joinedDevice(central);
+    const tab1 = createRepository();
+    const link = (to) => (data) => {
+      const copy = structuredClone(data);
+      queueMicrotask(() => to.onmessage?.({ data: copy }));
+    };
+    const end1 = { onmessage: null };
+    const end2 = { onmessage: null };
+    end1.postMessage = link(end2);
+    end2.postMessage = link(end1);
+    tab1.connectOtherTabs?.(end1);
+    tab2.connectOtherTabs?.(end2);
+    await makeEntries(tab2, ['clash', 'late']);
+    const { control, transport } = controlled(central);
+    const container = await mountOnDevice({ repository: tab2, transport, held: true });
+    await settled(() => rows(container).length === 2);
+    expect(lead(container).textContent).toBe('2 things to look at');
+    await tab2.releaseSyncLease(OTHER_TAB);
+    const requests = control.requests.length;
+
+    await tab1.clearEntry((await tab1.lookAtEntries())[0]);
+    await settled(() => rows(container).length === 1);
+    await settled(() => lead(container).textContent === '1 thing to look at');
+
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 1300)));
+    expect(control.requests.length).toBe(requests);
+  });
 });
 
 describe('the library rules this page needs (K60, K62, sketch 018 decision 47)', () => {

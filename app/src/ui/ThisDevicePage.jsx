@@ -13,7 +13,9 @@
 // these words itself. The button is the same press whatever it reads: run('send-now'). While the run lasts past
 // SENDING_DELAY_MS the block reads Sending. When the run ends the Result line answers (resultLine of the
 // engine's lastResult, none for a run that did not go through), the State block's Lead takes focus and the
-// page's own notice says the Result line's words once, as the board's Notes say (K59). That block stands only
+// page's own notice says the Result line's words once, as the board's Notes say (K59). The Result line stands
+// only while the block's Lead is the one the press ended in: when the state changes it leaves, and it does not come
+// back when that Lead returns. That block stands only
 // once the device state is known (the open-time check has answered and the counts are read); before that, and in
 // a build without the central store, the page shows the Page title only. The title takes focus on arrival
 // (sketch 018 decision 30).
@@ -102,6 +104,25 @@ export function ThisDevicePage() {
   const heldLinksRef = useRef({});
   const heldFocusRef = useRef(null);
   const heldKeys = held.map((entry) => entry.key).join('\n');
+  // What the State block says now on a joined device that is not behind (pageBlock is pure). Its Lead names the
+  // state the Result line answered, so the line is kept with it.
+  const sentWords =
+    !behind && known && sync
+      ? pageBlock({
+          signedOut: sync.signedOut,
+          failed: sync.failed,
+          lookAt: sync.lookAt,
+          offline: sync.offline,
+          sending: sync.sending,
+          waiting: sync.waiting,
+          held: held.length,
+          sendingCount: sync.sendingCount,
+          lastSentAt: sync.lastSentAt,
+          lastCheckedAt: sync.lastCheckedAt,
+          now: Date.now(),
+        })
+      : null;
+  const currentLead = behind ? 'Update needed' : (sentWords?.lead ?? null);
 
   useEffect(() => {
     titleRef.current?.focus();
@@ -112,12 +133,18 @@ export function ThisDevicePage() {
   useEffect(() => {
     if (ended === 0) return;
     const line = sync?.lastResult ? resultLine(sync.lastResult) : null;
-    setResult(line);
+    setResult(line ? { line, lead: currentLead } : null);
     if (line) announce(line);
     leadRef.current?.focus();
     // Once per end; the snapshot read is this render's.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ended]);
+
+  // The Result line answers the state the press ended in: when the block's Lead changes, the line is dropped for
+  // good (declared after the ended effect, so a line stored in this very render is kept with this render's Lead).
+  useEffect(() => {
+    setResult((kept) => (kept && kept.lead !== currentLead ? null : kept));
+  }, [currentLead]);
 
   // The To look at entries, read again on every change to the store (a pull, a send, a Save, a Clear in another
   // tab), only while the sync block stands.
@@ -215,26 +242,14 @@ export function ThisDevicePage() {
       />
     );
   } else if (known && sync) {
-    const words = pageBlock({
-      signedOut: sync.signedOut,
-      failed: sync.failed,
-      lookAt: sync.lookAt,
-      offline: sync.offline,
-      sending: sync.sending,
-      waiting: sync.waiting,
-      held: held.length,
-      sendingCount: sync.sendingCount,
-      lastSentAt: sync.lastSentAt,
-      lastCheckedAt: sync.lastCheckedAt,
-      now: Date.now(),
-    });
+    const words = sentWords;
     block = (
       <StateBlock
         mark={words.mark}
         lead={words.lead}
         leadRef={leadRef}
         detail={words.detail}
-        result={result}
+        result={result && result.lead === words.lead ? result.line : null}
         action={
           <Button variant={words.variant} busy={words.busy} onClick={() => press(sync.signedOut && !sync.offline)}>
             {words.label}

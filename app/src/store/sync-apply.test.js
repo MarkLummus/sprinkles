@@ -1388,6 +1388,62 @@ describe('saveRecipe checked against what its form read (plan 17-19, F1, D-09)',
     expect(row.rev).toBe(0);
     expect(row.base).toEqual(described(R1, 'Yet another description'));
   });
+
+  // 261220-pyf: a Rename form filled before a pull, saved after another tab's unsent Rename.
+  it('bug-p17-stale-rename-over-own-unsent-save: a stale Rename over the other tab\'s unsent Rename keeps the other device\'s recipe as a copy', async () => {
+    const { repository, pulled } = await pulledOver();
+    await repository.saveRecipe(renamed(pulled, 'Renamed in the other tab'), { expected: pulled });
+    const form = renamed(R1, 'Renamed from a stale form');
+    await repository.saveRecipe(form, { expected: R1 });
+    expect(await repository.getRecipe(R1.id)).toEqual(form);
+    expect(await repository.waitingChanges()).toEqual([{ tbl: 'recipes', id: R1.id, baseRev: 1, body: form }]);
+    const row = await metaRow('recipes', R1.id);
+    expect(row.incoming).toEqual({ rev: 2, seq: 70, body: pulled });
+    expect(row.pulled).toBeUndefined();
+    const [listed] = await repository.waitingChanges();
+    const decided = decideChange({ change: { ...listed, size: JSON.stringify(listed.body).length }, current: { rev: 2, seq: 70, body: pulled }, links: {} });
+    expect(decided.outcome).toBe('clash');
+    expect(decided.body).toEqual(form);
+    expect(decided.keep).toMatchObject({ why: 'clash', body: pulled });
+  });
+
+  it('bug-p17-stale-rename-over-own-unsent-save: guard, the base is this device\'s own sent save: the stale Rename leaves the row and goes out at the row\'s rev', async () => {
+    const repository = await joinedDevice();
+    const sent = renamed(R1, 'Sent from this device');
+    await repository.saveRecipe(sent);
+    await repository.applySent([change('recipes', sent, 'op')], [result('op', 'applied', 2, 60)], { openPens: new Set() });
+    await repository.saveRecipe(renamed(R1, 'Unsent from the other tab'), { expected: sent });
+    const row = await rawRead('syncMeta');
+    await repository.saveRecipe(renamed(R1, 'Renamed from a stale form'), { expected: R1 });
+    expect(await rawRead('syncMeta')).toEqual(row);
+    expect((await metaRow('recipes', R1.id)).incoming).toBeUndefined();
+    expect((await repository.waitingChanges())[0]).toMatchObject({ id: R1.id, baseRev: 2 });
+  });
+
+  it('bug-p17-stale-rename-over-own-unsent-save: guard, the form read the pulled recipe: the row is left and the Rename goes out at the row\'s rev', async () => {
+    const { repository, pulled } = await pulledOver();
+    await repository.saveRecipe(renamed(pulled, 'Renamed in the other tab'), { expected: pulled });
+    const row = await rawRead('syncMeta');
+    const form = renamed(pulled, 'Renamed from a form that read the pulled recipe');
+    await repository.saveRecipe(form, { expected: pulled });
+    expect(await repository.getRecipe(R1.id)).toEqual(form);
+    expect(await rawRead('syncMeta')).toEqual(row);
+    expect(await repository.waitingChanges()).toEqual([{ tbl: 'recipes', id: R1.id, baseRev: 2, body: form }]);
+  });
+
+  it('bug-p17-stale-rename-over-own-unsent-save: the pulled mark is on a recipe a pull applied, and off a version and an own sent save', async () => {
+    const { repository, pulled } = await pulledOver();
+    expect((await metaRow('recipes', R1.id)).pulled).toBe(true);
+    const mine = renamed(pulled, 'Mine');
+    await repository.saveRecipe(mine, { expected: pulled });
+    expect((await metaRow('recipes', R1.id)).pulled).toBe(true);
+    await repository.applySent([change('recipes', mine, 'op')], [result('op', 'applied', 3, 80)], { openPens: new Set() });
+    expect((await metaRow('recipes', R1.id)).pulled).toBeUndefined();
+
+    await repository.applyPulled(page([record('versions', titled(V1, 'Retitled elsewhere'), 2, 90)]));
+    expect((await metaRow('versions', V1.id)).pulled).toBeUndefined();
+    expect((await metaRow('versions', V1.id)).rev).toBe(2);
+  });
 });
 
 // ------------------------------------------------------------------------------------------------------------

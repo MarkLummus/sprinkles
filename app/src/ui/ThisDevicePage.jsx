@@ -13,11 +13,11 @@
 // these words itself. The button is the same press whatever it reads: run('send-now'). While the run lasts past
 // SENDING_DELAY_MS the block reads Sending. When the run ends the Result line answers (resultLine of the
 // engine's lastResult, none for a run that did not go through), the State block's Lead takes focus and the
-// page's own notice says the Result line's words once, as the board's Notes say (K59). On a device that has never
-// sent, a press answered with nothing to send keeps the words in the Result line only: the block's line is left out
-// while that Result line stands, and the notice says them unseen (decide-sync-nothing-to-send-three-times, Mark
-// 2026-12-21). The card for every other answer is unchanged and still open on decide-sync-press-answer-shown-twice.
-// The Result line stands
+// page's own notice says the Result line's words once (K59), unseen: a press's answer is seen in the Result line
+// only and draws no card (decide-sync-press-answer-shown-twice, Mark 2026-12-21). On a device that has never
+// sent, a press answered with nothing to send also leaves the block's line out while that Result line stands
+// (decide-sync-nothing-to-send-three-times, Mark 2026-12-21). What is not a press's answer, the sign-in refusal or
+// a message from the Shell, still draws the card. The Result line stands
 // only while the block's Lead is the one the press ended in: when the state changes it leaves, and it does not come
 // back when that Lead returns. That block stands only
 // once the device state is known (the open-time check has answered and the counts are read); before that, and in
@@ -128,7 +128,8 @@ export function ThisDevicePage() {
         })
       : null;
   const currentLead = behind ? 'Update needed' : (sentWords?.lead ?? null);
-  // The answer said once: nothing to send, on a block whose line is the never-sent words.
+  // The block's line is left out when the answer repeats it: nothing to send, on a block whose line is the
+  // never-sent words.
   const saidOnce = (kind) => kind === 'nothing' && sentWords?.mark === 'up-to-date' && sync?.lastSentAt == null;
 
   useEffect(() => {
@@ -141,8 +142,11 @@ export function ThisDevicePage() {
     if (ended === 0) return;
     const line = sync?.lastResult ? resultLine(sync.lastResult) : null;
     setResult(line ? { line, lead: currentLead, kind: sync.lastResult.kind } : null);
-    setUnseenLine(line && saidOnce(sync.lastResult.kind) ? line : null);
-    if (line) announce(line);
+    // A run with no answer keeps unseenLine: the notice can still hold the earlier press's words.
+    if (line) {
+      setUnseenLine(line);
+      announce(line);
+    }
     leadRef.current?.focus();
     // Once per end; the snapshot read is this render's.
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -505,6 +505,70 @@ describe("Couldn't check on This device (Mark's decision of 2026-12-16; couldnt-
   });
 });
 
+describe('the Result line follows the State block (bug-sync-result-line-outlives-its-state)', () => {
+  const NO_CONNECTION = 'No connection. Changes stay on this device.';
+
+  // A joined device whose open run has ended, so a press is its own run.
+  async function readyDevice() {
+    const central = fakeCentral();
+    const repository = await joinedDevice(central);
+    const { control, transport } = controlled(central);
+    const container = await mountOnDevice({ repository, transport });
+    await settled(() => lead(container));
+    await openRunEnded(repository);
+    return { repository, control, container };
+  }
+
+  it('offline, Send now: Offline over the no-connection line; once a run goes through the block reads Up to date with no Result line', async () => {
+    const { control, container } = await readyDevice();
+    control.offline = true;
+    await act(async () => stateButton(container).click());
+    await settled(() => lead(container).textContent === 'Offline');
+    await settled(() => resultText(container) !== null);
+    expect(resultText(container)).toBe(NO_CONNECTION);
+
+    control.offline = false;
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+    });
+    await settled(() => lead(container).textContent === 'Up to date');
+    expect(resultText(container)).toBeNull();
+    expect(container.querySelector('.sc-state .sc-result')).toBeNull();
+  });
+
+  it('a press that went through, then a run that ends Couldn\'t check for changes: no Result line', async () => {
+    const { control, container } = await readyDevice();
+    await act(async () => stateButton(container).click());
+    await settled(() => resultText(container) !== null);
+    expect(resultText(container)).toMatch(/^Nothing to send\. Checked \d\d:\d\d\.$/);
+
+    control.failPull = true;
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+    });
+    await settled(() => lead(container).textContent === "Couldn't check for changes");
+    expect(resultText(container)).toBeNull();
+
+    // Once gone it does not come back when the Lead returns.
+    control.failPull = false;
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+    });
+    await settled(() => lead(container).textContent === 'Up to date');
+    expect(resultText(container)).toBeNull();
+  });
+
+  it('a press that went through keeps its Result line while the Lead has not changed', async () => {
+    const { container } = await readyDevice();
+    await act(async () => stateButton(container).click());
+    await settled(() => resultText(container) !== null);
+    const line = resultText(container);
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 60)));
+    expect(lead(container).textContent).toBe('Up to date');
+    expect(resultText(container)).toBe(line);
+  });
+});
+
 // ---- Plan 17-11 task 2: To look at, the policy link, the words and Update below 724 ----------------------------
 
 const coconut = structuredClone(seedRecipeGroups.find((entry) => entry.recipe.id === 'coconut'));

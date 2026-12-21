@@ -4,7 +4,7 @@
   "created_at": "2026-12-20T23:41:16.778Z",
   "options": {},
   "base_revision": "5e462a6b54e690b5db1aebebef73f69ddd503c8a",
-  "head_revision": null,
+  "head_revision": "c4c9f63638ec5275daa6d94a849c031eef6b3891",
   "items": [
     {
       "quick_id": "261220-pyf",
@@ -45,7 +45,7 @@
       "quick_id": "261220-pyg",
       "client_id": null,
       "description": "A sync that ends Offline tries again by itself (bug-sync-airplane-off-does-not-send, bug-sync-send-now-says-nothing-to-send, bug-sync-signed-out-reload-flashes-up-to-date): after a run ends Offline while changes wait, the device tries again at growing intervals while the page is visible, and stops when a run goes through, the page is hidden, or nothing waits (Mark accepted this first timer in the sync, 2026-12-20; on the iPad the online event and the Home Screen return came while Wi-Fi was still reconnecting, the bar stayed Offline, and Send now sent); Send now pressed just after returning to the app does not answer Nothing to send for a change that run sent; a reload while signed out never shows Up to date before Sign in again. Details in the same file under these ids. Each fix gets a test that fails before it. Depends on nothing; touches app/src/central/sync.js and app/src/ui/DeviceState.jsx, so it must not run in parallel with another item that edits those files.",
-      "status": "pending",
+      "status": "complete",
       "depends_on": [],
       "planned_files": [
         "app/src/ui/DeviceState.jsx",
@@ -60,7 +60,7 @@
       "dispatched_branch": null,
       "dispatched_base": null,
       "wave": 0,
-      "commit": null,
+      "commit": "85e76459",
       "failure_reason": null,
       "planned": true,
       "merged": false,

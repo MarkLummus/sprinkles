@@ -1,0 +1,44 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-21T20:49:25.100Z",
+  "session_id": "d8ed7bbb-d86b-44da-abcd-3e8c98cd68de",
+  "role": null,
+  "role_id": null,
+  "phase": "17",
+  "phase_name": "Changes travel between the devices",
+  "phase_dir": ".planning/phases/17-changes-travel-between-the-devices",
+  "plan": null,
+  "task": null,
+  "total_tasks": null,
+  "status": "paused",
+  "completed_tasks": [
+    {"id": 1, "name": "Sid's old-calculator feedback proposal", "status": "done", "commit": "4733ab24"},
+    {"id": 2, "name": "Todo: add and reorder steps and ingredients in the next-version pen", "status": "done", "commit": "611ac39f"},
+    {"id": 3, "name": "Record decide-balance-and-batch-size-home and decide-scaled-batch-saves-as (gsd-fast)", "status": "done", "commit": "8dd60bf4"},
+    {"id": 4, "name": "Sid's batch size boards BS_Pen and BS_Print", "status": "done", "commit": "04db399a"},
+    {"id": 5, "name": "Quick 261221-jte: focus to version heading when control gone", "status": "done", "commit": "05aa8859"},
+    {"id": 6, "name": "Quick 261221-jtf: Nothing to send. said once on a never-sent device", "status": "done", "commit": "b1c5fae3"},
+    {"id": 7, "name": "Quick batch 261221-jtd records", "status": "done", "commit": "6fbf3335"},
+    {"id": 8, "name": "decide-bsize-words answered scale-both; Sid redrew boards with Scale", "status": "done", "commit": "a11b0464"}
+  ],
+  "remaining_tasks": [
+    {"id": 9, "name": "Deploy main to sprinkl.es once Mark answers decide-deploy-sync-fixes", "status": "not_started"},
+    {"id": 10, "name": "After deploy: walk jte and jtf device checks in WebKit, then add two check rows", "status": "not_started"},
+    {"id": 11, "name": "Push main to origin (11 commits ahead) before any worktree dispatch", "status": "not_started"}
+  ],
+  "blockers": [],
+  "async_jobs": [],
+  "human_actions_pending": [
+    {"action": "Answer decide-deploy-sync-fixes (on Mark's List)", "context": "Deploy is outward-facing; Claude runs node app/scripts/deploy.mjs on yes", "blocking": true},
+    {"action": "Answer look-bsize-scale-words: Scale everywhere, or Scale batch on the opener", "context": "Scale shows four times with the panel open; Mark's earlier note on look-bsize-boards asked for Scale batch", "blocking": false},
+    {"action": "Open rows: look-bsize-boards (has an unhandled Scale batch note), decide-bsize-batch-from-scaled-print, todo-next-version-steps-and-order, todo-scale-recipe-up, run-new-milestone-balance-and-batch-size, decide-sync-press-answer-shown-twice", "context": "All on Mark's List", "blocking": false}
+  ],
+  "decisions": [
+    {"decision": "Balance and batch size become a new milestone after v2.1", "rationale": "decide-balance-and-batch-size-home", "phase": "17"},
+    {"decision": "A scaled recipe can save as a new version or scale only the print", "rationale": "decide-scaled-batch-saves-as", "phase": "17"},
+    {"decision": "Scale opens and applies the scaling choice; no Batch size label", "rationale": "decide-bsize-words, Mark: I don't like Batch size", "phase": "Balance and batch size"}
+  ],
+  "uncommitted_files": [],
+  "next_action": "Read Mark's List touched rows; if decide-deploy-sync-fixes says deploy, run node app/scripts/deploy.mjs, then walk the jte and jtf checks in WebKit and add check rows.",
+  "context_notes": "Phase 17 itself is not being executed this session; work was follow-ups from Mark's List. look-bsize-boards carries Mark's note asking for Scale batch, which /marks-list has not handled; look-bsize-scale-words now asks the same question. A vite preview --host process (pid 14958) is not ours; leave it."
+}

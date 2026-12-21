@@ -5,16 +5,16 @@ milestone_name: Central storage and hosting on Cloudflare
 current_phase: 17
 current_phase_name: Changes travel between the devices
 status: executing
-stopped_at: Phase 17 context gathered
-last_updated: "2026-12-21T19:15:23.095Z"
+stopped_at: "Paused after Mark's List follow-ups: deploy waits on decide-deploy-sync-fixes"
+last_updated: "2026-12-21T20:50:03.206Z"
 last_activity: 2026-12-19
 last_activity_desc: Phase 17 execution resumed (wave continue)
-state_head: 8dd60bf417b89954d2018c64f5cec5648ebaa1be
+state_head: a11b0464ebee17897fb7854d219123c24aa0b416
 progress:
   total_phases: 7
   completed_phases: 4
   total_plans: 77
-  completed_plans: 66
+  completed_plans: 77
   percent: 57
 ---
 
@@ -395,8 +395,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-15T21:45:57.081Z
-Stopped at: Phase 17 context gathered
+Last session: 2026-12-21T20:50:02.707Z
+Stopped at: Paused after Mark's List follow-ups: deploy waits on decide-deploy-sync-fixes
 Resume file: .planning/phases/17-changes-travel-between-the-devices/17-CONTEXT.md
 
 ## Operator Next Steps

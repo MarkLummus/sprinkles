@@ -1,9 +1,9 @@
 {
- "dist": "/private/tmp/claude-501/s/195048199335/scratchpad/bs/dist",
- "commit": "a1b5464c",
+ "dist": "/private/tmp/claude-501/s/195048199335/scratchpad/bsdist",
+ "commit": "6fbf3335",
  "engine": "webkit",
  "viewport": "1366x1024 coarse",
- "at": "2026-12-21T19:17:45.994Z",
+ "at": "2026-12-21T20:42:57.247Z",
  "recipe": "coconut",
  "version": "coconut-v2",
  "coarse": true,

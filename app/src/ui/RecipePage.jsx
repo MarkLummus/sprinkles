@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { repository } from '../store/repository.js';
 import { versionsForRecipe } from '../domain/lineage.js';
@@ -23,6 +23,7 @@ import { useRecipeData } from './useRecipeData.js';
 import { sheetView } from './sheetView.js';
 import { useCatalog } from './CatalogContext.jsx';
 import { editPath } from './notebookPaths.js';
+import { returnFocus } from './useSyncNotice.js';
 
 export { VERSION_SAVED_STATUS, VERSION_SAVE_ERROR, VERSION_BLOCKED_STATUS } from './useVersionPen.js';
 
@@ -71,7 +72,7 @@ function PageLoadFailed() {
 // The brief's book spread, in semantic regions, each wearing its
 // plain-language name. The margin's derived-advisories block (FORM2-02)
 // renders nothing visible when the version has none — no placeholder text.
-export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}, onRenamingChange = () => {} }) {
+export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}, onRenamingChange = () => {}, keepFocus = null }) {
   const { recipeId, versionId, batchId } = useParams();
   const navigate = useNavigate();
   // The catalog (the core scales and problems the tables hold) is read here,
@@ -217,6 +218,18 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
       document.title = 'Sprinkles';
     };
   }, [recipeName]);
+
+  // A page read again after a change from another device (router.jsx) is mounted afresh; the control that had focus
+  // is given back once, when the reads have landed and the page is drawn. A control no longer on the page is not
+  // replaced: focus stays where the mount leaves it. Child effects (the landing focus) have run first.
+  const rootRef = useRef(null);
+  const focusReturnedRef = useRef(false);
+  useEffect(() => {
+    if (!keepFocus || focusReturnedRef.current) return;
+    if (editState === 'loading' || !recipe || !rootRef.current) return;
+    focusReturnedRef.current = true;
+    returnFocus(rootRef.current, keepFocus);
+  }, [keepFocus, editState, recipe]);
 
   // The window's phone cut (724), read once here, above the early returns, like
   // every hook: the kept-draft restore below needs it, and so do the band, the
@@ -455,7 +468,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
   }
 
   return (
-    <div className="notebook">
+    <div className="notebook" ref={rootRef}>
       <header className="notebook-band">
         <div className="notebook-band__grid">
           <RecipeBand recipe={recipe} onSave={handleSaveRecipe} onRenamingChange={onRenamingChange} />

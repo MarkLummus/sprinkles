@@ -13,6 +13,10 @@
 // recipeIds names it (or a kept copy's page must show the store's body), but only with no pen and no Rename open:
 // under a pen the change only marks the page, and the page is read again once, with its sentence, when the pen
 // closes.
+//
+// A page read again is mounted afresh (the route keys it by this revision), so keyboard focus would fall to the
+// body. Every re-read goes through one step that first calls the caller's onReread(next), where the route notes the
+// control that has focus (focusPlace) and hands it to the page that mounts (returnFocus), so focus stays where it was.
 import { useEffect, useRef, useState } from 'react';
 import { useDeviceState } from './deviceStateContext.js';
 
@@ -20,13 +24,59 @@ export const UPDATED_NOTICE = 'Updated from another device.';
 export const PEN_NOTICE = 'Changed on another device. What you typed is kept; the change shows once you save or cancel.';
 export const CLASH_NOTICE = 'Changed on two devices. The last change was kept; the other is saved as a copy.';
 
+const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [tabindex]';
+
+// What a control is, to find it again in a page built afresh: its tag, role, aria-label and words.
+function signatureOf(element) {
+  return [element.tagName, element.getAttribute('role') ?? '', element.getAttribute('aria-label') ?? '', (element.textContent ?? '').trim()].join('\u0000');
+}
+
+// The control inside `root` that has focus, as a plain object to find it again by; null when focus is on the body,
+// outside the root, or on something the list of focusable elements does not hold. Only reads the DOM.
+export function focusPlace(root) {
+  if (!root) return null;
+  const active = document.activeElement;
+  if (!active || active === document.body || !root.contains(active)) return null;
+  const list = [...root.querySelectorAll(FOCUSABLE)];
+  const index = list.indexOf(active);
+  if (index < 0) return null;
+  const signature = signatureOf(active);
+  const nth = list.slice(0, index).filter((element) => signatureOf(element) === signature).length;
+  return { signature, nth, index, length: list.length };
+}
+
+// Focus the control `place` names in `root`: the one with the same signature at the same place among its kind, else,
+// when the number of focusable elements is unchanged, the one at the same position. With no such control nothing is
+// done. Returns whether the control now has focus.
+export function returnFocus(root, place) {
+  if (!root || !place) return false;
+  const list = [...root.querySelectorAll(FOCUSABLE)];
+  let target = list.filter((element) => signatureOf(element) === place.signature)[place.nth];
+  if (!target && list.length === place.length) target = list[place.index];
+  if (!target) return false;
+  target.focus();
+  return document.activeElement === target;
+}
+
 // Returns the page revision: a number the page puts in its key, so it is read again from the store when it rises.
 // `announce(message)` is the page's own notice; `penOpen` is true while a pen or a Rename holds the page.
-export function useSyncNotice({ recipeId, penOpen, announce }) {
+// `onReread(next)`, when given, is called just before the revision rises to `next`.
+export function useSyncNotice({ recipeId, penOpen, announce, onReread }) {
   const { sync } = useDeviceState();
   const applied = sync?.applied ?? null;
   const revision = applied?.revision ?? 0;
   const [pageRevision, setPageRevision] = useState(0);
+  // The one step that reads the page again: the caller is told the revision about to be set, then it is set.
+  const revisionRef = useRef(0);
+  const onRereadRef = useRef(onReread);
+  onRereadRef.current = onReread;
+  const rereadRef = useRef(() => {});
+  rereadRef.current = () => {
+    const next = revisionRef.current + 1;
+    revisionRef.current = next;
+    onRereadRef.current?.(next);
+    setPageRevision(next);
+  };
 
   // The revision standing at mount raises nothing; a revision that falls (a new engine) is only taken as the new
   // standing one, so the next rise from it is seen.
@@ -61,7 +111,7 @@ export function useSyncNotice({ recipeId, penOpen, announce }) {
     if (open) {
       if (listed) staleRef.current = recipeId;
     } else if (kept || listed) {
-      setPageRevision((current) => current + 1);
+      rereadRef.current();
     }
     // The revision is the only trigger; the lists are read from the state that carried it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -74,7 +124,7 @@ export function useSyncNotice({ recipeId, penOpen, announce }) {
       const marked = staleRef.current;
       staleRef.current = null;
       if (marked === recipeIdRef.current) {
-        setPageRevision((current) => current + 1);
+        rereadRef.current();
         announceRef.current(UPDATED_NOTICE);
       }
     }

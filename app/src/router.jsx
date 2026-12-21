@@ -20,7 +20,10 @@ import { ThisDevicePage } from './ui/ThisDevicePage.jsx';
 import { NotFoundPage } from './ui/NotFoundPage.jsx';
 import { penKey, registerOpenPen } from './ui/openPens.js';
 import { flushAllKeptDrafts } from './ui/useKeptDraft.js';
-import { useSyncNotice } from './ui/useSyncNotice.js';
+import { focusPlace, useSyncNotice } from './ui/useSyncNotice.js';
+
+// The key of the recipe page: the route's own ids and the page revision, so a page read again is a fresh mount.
+const pageKeyOf = (recipeId, versionId, batchId, revision) => `${recipeId}::${versionId}::${batchId ?? ''}::${revision}`;
 
 // A different version, or a different batch of the same version, must be a
 // different page instance (one-pen-rule-leaks.md Evidence 8-9). React
@@ -114,7 +117,22 @@ export function RecipePageForRoute() {
 
   // A change pulled from another device is told on the page it concerns, and the page is read again with the
   // revision this raises, only with no pen and no Rename open (SYNC-06, CLASH-02).
-  const pageRevision = useSyncNotice({ recipeId, penOpen: holding, announce: announcePageStatus });
+  // The page is mounted afresh by its key, so the control that has focus is noted just before the revision rises and
+  // given to the page that mounts, which returns focus to it once its reads have landed. It is given to that page
+  // alone: a page reached by navigation has another key and never receives it.
+  const [keptFocus, setKeptFocus] = useState(null);
+  const onReread = useCallback(
+    (next) => {
+      const root = document.activeElement?.closest?.('.notebook') ?? null;
+      setKeptFocus({ key: pageKeyOf(recipeId, versionId, batchId, next), place: focusPlace(root) });
+    },
+    [recipeId, versionId, batchId],
+  );
+  const pageRevision = useSyncNotice({ recipeId, penOpen: holding, announce: announcePageStatus, onReread });
+  const pageKey = pageKeyOf(recipeId, versionId, batchId, pageRevision);
+  useEffect(() => {
+    setKeptFocus((kept) => (kept && kept.key !== pageKey ? null : kept));
+  }, [pageKey]);
 
   // The route's own notice receives a creation's import refusal (D-10a), so the
   // Shell's fallback notice is never drawn on a recipe route.
@@ -149,7 +167,8 @@ export function RecipePageForRoute() {
         <PageStatus message={pageStatus} />
       </div>
       <RecipePage
-        key={`${recipeId}::${versionId}::${batchId ?? ''}::${pageRevision}`}
+        key={pageKey}
+        keepFocus={keptFocus && keptFocus.key === pageKey ? keptFocus.place : null}
         onPageStatus={announcePageStatus}
         onPenOpenChange={onPenOpenChange}
         onRenamingChange={setRenaming}

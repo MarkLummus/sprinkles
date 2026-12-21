@@ -14,6 +14,11 @@
 // under a pen the change only marks the page, and the page is read again once, with its sentence, when the pen
 // closes.
 //
+// A Save made in another tab of this device (the device state's subscribeOtherTabs: ids only, from repository.js)
+// reads the page again when it names the recipe on screen, or every recipe, with no sentence: it was the maker's own
+// save, and the sentences above name another device. Under a pen or a Rename it only marks the page, and the page is
+// read again once, in silence, when that closes; the typed words are never touched.
+//
 // A pen that held a change and is left for another version (Save as new version) lets the change land on the old
 // version after the page has moved on. That landing reads the page again, with no sentence: "Version saved." is the
 // true one on the new version's page, and the pen sentence already told the maker the change shows once they save or
@@ -68,7 +73,7 @@ export function returnFocus(root, place) {
 // `onReread(next)`, when given, is called just before the revision rises to `next`. `versionId` is the version on
 // screen and `holdKey` the `tbl:id` key the route's open pen or Rename holds (null when none).
 export function useSyncNotice({ recipeId, versionId, holdKey = null, penOpen, announce, onReread }) {
-  const { sync } = useDeviceState();
+  const { sync, subscribeOtherTabs } = useDeviceState();
   const applied = sync?.applied ?? null;
   const revision = applied?.revision ?? 0;
   const [pageRevision, setPageRevision] = useState(0);
@@ -96,6 +101,8 @@ export function useSyncNotice({ recipeId, versionId, holdKey = null, penOpen, an
   recipeIdRef.current = recipeId;
   // The recipe whose page was marked to be read again when the pen closes, or null.
   const staleRef = useRef(null);
+  // The same, for a save made in another tab of this device: the page is read again then, with no sentence.
+  const ownStaleRef = useRef(null);
   const versionIdRef = useRef(versionId);
   versionIdRef.current = versionId;
   // Set when a hold that had a change held ends: the key and the version the page showed while it held. The first
@@ -122,7 +129,10 @@ export function useSyncNotice({ recipeId, versionId, holdKey = null, penOpen, an
 
   const lastRecipeRef = useRef(recipeId);
   useEffect(() => {
-    if (lastRecipeRef.current !== recipeId) leftHoldRef.current = null;
+    if (lastRecipeRef.current !== recipeId) {
+      leftHoldRef.current = null;
+      ownStaleRef.current = null;
+    }
     lastRecipeRef.current = recipeId;
   }, [recipeId]);
 
@@ -154,15 +164,30 @@ export function useSyncNotice({ recipeId, versionId, holdKey = null, penOpen, an
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revision]);
 
-  // A pen or Rename that closes with the page marked: the page is read again once and says so.
+  // Another tab of this device saved: a page that is not held reads again at once, a held one is marked.
+  useEffect(() => {
+    if (typeof subscribeOtherTabs !== 'function') return undefined;
+    return subscribeOtherTabs((event) => {
+      const shown = recipeIdRef.current;
+      if (!shown) return;
+      if (Array.isArray(event.recipeIds) && !event.recipeIds.includes(shown)) return;
+      if (penOpenRef.current) ownStaleRef.current = shown;
+      else rereadRef.current();
+    });
+  }, [subscribeOtherTabs]);
+
+  // A pen or Rename that closes with the page marked: the page is read again once, and says so when another device's
+  // change marked it (a save of this device's own, from another tab, says nothing).
   const wasOpenRef = useRef(penOpen);
   useEffect(() => {
-    if (wasOpenRef.current && !penOpen && staleRef.current !== null) {
+    if (wasOpenRef.current && !penOpen && (staleRef.current !== null || ownStaleRef.current !== null)) {
       const marked = staleRef.current;
+      const markedOwn = ownStaleRef.current;
       staleRef.current = null;
-      if (marked === recipeIdRef.current) {
+      ownStaleRef.current = null;
+      if (marked === recipeIdRef.current || markedOwn === recipeIdRef.current) {
         rereadRef.current();
-        announceRef.current(UPDATED_NOTICE);
+        if (marked === recipeIdRef.current) announceRef.current(UPDATED_NOTICE);
       }
     }
     wasOpenRef.current = penOpen;

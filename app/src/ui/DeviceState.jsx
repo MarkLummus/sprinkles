@@ -296,9 +296,21 @@ export function DeviceStateProvider({ repository = appRepository, client, sleep,
       signingInRef.current = false;
     }
   }, [client, runner, navigate]);
+  // What a recipe's page hears of the device's other tabs: each Save or Clear they make, as { otherTab: true,
+  // recipeIds } (repository.js). It starts no run; the page reads again (useSyncNotice.js). Absent with no provider.
+  const subscribeOtherTabs = useCallback(
+    (listener) =>
+      repository.subscribeStoreChange((event) => {
+        if (event?.otherTab === true) listener(event);
+      }),
+    [repository],
+  );
   const behind = openBehind || sync.behind;
   const waiting = sync.waiting;
   const known = checked && counted;
-  const value = useMemo(() => ({ behind, waiting, known, sync, run, signIn }), [behind, waiting, known, sync, run, signIn]);
+  const value = useMemo(
+    () => ({ behind, waiting, known, sync, run, signIn, subscribeOtherTabs }),
+    [behind, waiting, known, sync, run, signIn, subscribeOtherTabs],
+  );
   return <DeviceStateContext value={value}>{children}</DeviceStateContext>;
 }

@@ -326,6 +326,9 @@ function landItems(ctx, items, { source, now }) {
     if (action === 'apply' || action === 'adopt') {
       const next = { key, tbl, id, rev: item.rev, seq: item.seq, base: item.body };
       if (row?.incoming && row.incoming.rev > item.rev) next.incoming = row.incoming;
+      // A recipe's base that came from a pull, not from this device's own save or a store answer to it (saveRecipe's
+      // stale-form rule reads this; only a recipe row carries it).
+      if (action === 'apply' && tbl === 'recipes' && item.answer !== true) next.pulled = true;
       if (action === 'apply') {
         writeRecord(ctx, tbl, item.body);
         out.applied.push(reference(ctx, tbl, id, item.body));
@@ -767,9 +770,15 @@ export function createRepository() {
     // stored recipe equalled its syncMeta base and the row holds no sent mark, the row's base becomes expected and its
     // rev one below (never below 0), its seq and any held incoming left: the store decides a recipe by its baseRev
     // alone, so the next send is a clash at the store, the Rename stands and the other device's recipe is kept as a
-    // copy. With no held incoming, the stored recipe being written over is held at the row's old rev and seq, so a
-    // Rename taken back before any send lets applyHeld bring the other device's recipe in. A stored recipe that
-    // differs from its base (this device's own unsent save), or a row with a sent mark, leaves the row alone.
+    // copy. With no held incoming, the recipe the row's base holds (the one being written over) is held at the row's
+    // old rev and seq, so a Rename taken back before any send lets applyHeld bring the other device's recipe in. The
+    // rule also fires when the stored recipe differs from its base, but only when the base came from a pull (the row's
+    // `pulled` mark, written where a pull applies a recipe) and the form did not read that base: the stored recipe is
+    // then this device's own unsent save, made from another tab over the pulled recipe, and the form was filled before
+    // the pull, so without the rule the Rename would reach the store as an ordinary change and erase the other device's
+    // recipe with no copy. A base that is this device's own (its own send, or its first copy) never fires it, or two
+    // saves of this device would clash with each other (plan 17-19's known gap). A row with a sent mark, or a form that
+    // read the row's base, leaves the row alone.
     async saveRecipe(recipe, { expected } = {}) {
       const db = await dbPromise;
       if (!expected) {
@@ -786,9 +795,9 @@ export function createRepository() {
         }
         if (sameRecord(recipe, expected) || sameRecord(recipe, stored)) return recipe.id;
         queued.push(tx.objectStore('recipes').put(recipe));
-        if (hasBase(row) && !row.sent && sameRecord(stored, row.base)) {
-          const next = { ...row, base: expected, rev: Math.max(0, row.rev - 1) };
-          if (!row.incoming) next.incoming = { rev: row.rev, seq: row.seq, body: stored };
+        if (hasBase(row) && !row.sent && (sameRecord(stored, row.base) || (row.pulled === true && !sameRecord(expected, row.base)))) {
+          const next = { ...withoutField(row, 'pulled'), base: expected, rev: Math.max(0, row.rev - 1) };
+          if (!row.incoming) next.incoming = { rev: row.rev, seq: row.seq, body: row.base };
           queued.push(tx.objectStore('syncMeta').put(next));
         }
         return recipe.id;
@@ -1314,7 +1323,7 @@ export function createRepository() {
             if (isGuarded(ctx, tbl, local)) {
               const existing = row?.incoming;
               const incoming = existing && existing.seq > r.seq ? existing : { rev: r.rev, seq: r.seq, body: answerBody, answer: true };
-              writeMeta(ctx, { ...withoutField(row ?? blankMeta(tbl, id), 'sent'), base: sentBody, incoming });
+              writeMeta(ctx, { ...withoutField(withoutField(row ?? blankMeta(tbl, id), 'sent'), 'pulled'), base: sentBody, incoming });
               out.held.push(reference(ctx, tbl, id, local));
             } else {
               writeRecord(ctx, tbl, answerBody);

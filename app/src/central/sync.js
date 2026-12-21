@@ -1,6 +1,7 @@
 // Phase 17 (SYNC-03 to SYNC-08, CLASH-01 to CLASH-03, SIGN-04): the sync engine. One run pulls what other devices
 // wrote, sends what waits on this device, applies the store's answers and pulls once more, under a lock so two tabs
-// do not race, with a few quick tries on a failure and no timer between events (D-13, roadmap decision 7).
+// do not race, with a few quick tries on a failure. The engine keeps no timer between runs (D-13, roadmap decision 7);
+// the provider's one try again after an Offline end (DeviceState.jsx) is the only timer between events.
 //
 // The engine shows nothing itself: it answers a snapshot (getState) that the Shell and the This device page word
 // through domain/syncState.js. Every write to the device goes through the repository (the seam), every request

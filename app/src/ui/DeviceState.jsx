@@ -7,9 +7,12 @@
 // A run starts on these events and no others (SYNC-03 to SYNC-05, D-13, roadmap decision 7; plan 17-13): the app
 // opening (once per mount, after the engine's first read of the device), the browser's online event, the page
 // becoming visible again (visibilitychange to visible, and pageshow from the back-forward cache), one second after
-// the last store change, and the press of Send now. There is no timer between events and the offline event starts
-// nothing (the Shell redraws on it). A run that ends ok with a change it had not sent is followed by one debounced
-// run, so a Save made during a run goes out; a run that ends any other way is followed by none. A tab whose run was
+// the last store change, and the press of Send now. The offline event starts nothing (the Shell redraws on it). A run
+// that ends ok with a change it had not sent is followed by one debounced run, so a Save made during a run goes out.
+// A run that ends Offline while changes wait and the page is visible is followed by one timer that tries again, at
+// RETRY_WAITS_MS, until a run goes through, the page is hidden, nothing waits, or a run ends any other way than
+// Offline; Mark accepted it on 2026-12-20 (bug-sync-airplane-off-does-not-send), amending D-13 for an Offline end
+// only. A run that ends any other way is followed by no run. A tab whose run was
 // skipped because another tab held the lock runs once more, debounced, when that tab's `ran` message comes and
 // something still waits here (E28).
 //
@@ -42,17 +45,31 @@ const SIGNIN_RETURN_ADDRESS = '/this-device';
 // One second after the last store change.
 const DEBOUNCE_MS = 1000;
 
-// What starts runs for one engine: the one debounce timer, and the end of this tab's last run. Every run it starts
-// clears a debounce that waits, since that run sends what the debounce would. Nothing is scheduled once it has been
-// let go of (the provider unmounted).
+// The waits of the try again after a run ends Offline while changes wait, each counted from that run's end. A run's own
+// tries already cover the first 4 s or so after an event (0, 1 s, 3 s), so 5 s puts the first try about 9 s after the
+// event: the window Wi-Fi needs to come back. The waits double, so a connection that is back is found quickly and a
+// long outage stays cheap, and the last wait repeats: a device whose connection is back with someone looking at it
+// sends within about a minute. There is no limit on the number of tries, since a limit would bring back an Offline bar
+// with changes waiting and nothing trying; the series stops on a run that goes through, a hidden page, nothing waiting
+// and any end other than Offline. One timer serves this and the debounce, never two.
+const RETRY_WAITS_MS = [5000, 10000, 20000, 40000, 60000];
+
+// What starts runs for one engine: the one timer (the debounce, or the try again after an Offline end, never both),
+// and the end of this tab's last run. Every run it starts clears a timer that waits, since that run sends what the
+// debounce would and starts the try again series over. A debounce replaces a waiting try again. Nothing is scheduled
+// once it has been let go of (the provider unmounted).
 function makeRunner(engine) {
   let timer = null;
+  let retrying = false;
+  let step = 0;
   let active = false;
   let lastEnd = null;
   const clear = () => {
     if (timer !== null) clearTimeout(timer);
     timer = null;
+    retrying = false;
   };
+  const visible = () => typeof document === 'undefined' || document.visibilityState === 'visible';
   function schedule() {
     if (!active) return;
     clear();
@@ -61,11 +78,30 @@ function makeRunner(engine) {
       start('change').catch(() => {});
     }, DEBOUNCE_MS);
   }
+  // The try again: the next wait of the series, armed only when no timer waits.
+  function retryLater() {
+    if (!active || timer !== null) return;
+    const wait = RETRY_WAITS_MS[Math.min(step, RETRY_WAITS_MS.length - 1)];
+    step += 1;
+    retrying = true;
+    timer = setTimeout(() => {
+      timer = null;
+      retrying = false;
+      if (!visible() || engine.getState().waiting === 0) {
+        step = 0;
+        return;
+      }
+      start('retry').catch(() => {});
+    }, wait);
+  }
   function start(reason) {
     clear();
+    if (reason !== 'retry') step = 0;
     return engine.run(reason).then((result) => {
       lastEnd = result.end;
       if (result.newWork) schedule();
+      else if (result.end === 'offline' && visible() && engine.getState().waiting > 0) retryLater();
+      else step = 0;
       return result;
     });
   }
@@ -75,6 +111,12 @@ function makeRunner(engine) {
     endedBusy: () => lastEnd === 'busy',
     hold() {
       active = true;
+    },
+    // The page went hidden: a waiting try again goes (a screen lock hides the page); a waiting debounce stays.
+    hidden() {
+      if (!retrying) return;
+      clear();
+      step = 0;
     },
     release() {
       active = false;
@@ -163,6 +205,7 @@ export function DeviceStateProvider({ repository = appRepository, client, sleep,
     const onOnline = () => go('online');
     const onVisibility = () => {
       if (document.visibilityState === 'visible') go('visible');
+      else runner.hidden();
     };
     const onPageShow = (event) => {
       if (event.persisted) go('pageshow');

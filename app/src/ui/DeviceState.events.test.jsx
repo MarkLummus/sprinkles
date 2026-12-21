@@ -15,6 +15,7 @@ import { createRepository } from '../store/repository.js';
 import { seedIfEmpty } from '../store/seed.js';
 import { seedRecipeGroups } from '../data/seed-recipes.js';
 import { DATA_VERSION } from '../domain/dataVersion.js';
+import { barLine } from '../domain/syncState.js';
 import { createClient } from '../central/client.js';
 import { runFirstCopy } from '../central/firstCopy.js';
 import { fakeCentral } from '../../tests/fake-central.js';
@@ -361,7 +362,7 @@ describe('a second after a change (the debounce) and the rules around it', () =>
     });
   });
 
-  it('a run that ends offline with a record waiting is followed by none, until the next event (K41)', async () => {
+  it('a run that ends offline with a record waiting is followed by no debounced run, and nothing before the first try again 5 s later (K41)', async () => {
     const { repository, requests, control } = await openedDevice();
     await withFakeClock(async () => {
       control.offline = true;
@@ -370,7 +371,7 @@ describe('a second after a change (the debounce) and the rules around it', () =>
       await pumpUntil(() => seen.value.sync.offline === true && seen.value.sync.running === false);
       const made = requests.length;
       expect(made).toBeGreaterThan(0);
-      await advance(10000);
+      await advance(4999);
       await pump();
       expect(requests).toHaveLength(made);
       expect(seen.value.waiting).toBe(1);
@@ -510,7 +511,7 @@ describe('a second after a change (the debounce) and the rules around it', () =>
       const made = requests.length;
       await act(async () => otherTab.postMessage({ type: 'ran' }));
       await pump();
-      await advance(10000);
+      await advance(4999);
       await pump();
       expect(requests).toHaveLength(made);
     });
@@ -525,6 +526,246 @@ describe('a second after a change (the debounce) and the rules around it', () =>
     expect(seen.value.sync.applied.recipeIds).toEqual(['standard-base']);
     expect(requests).toEqual([]);
     void repository;
+  });
+});
+
+describe('the try again after an Offline end (bug-sync-airplane-off-does-not-send)', () => {
+  const WAITS = [5000, 10000, 20000, 40000, 60000, 60000];
+  const recorded = [];
+  function Recorder() {
+    const value = useDeviceState();
+    useEffect(() => {
+      recorded.push(value);
+    });
+    return <p>recorder</p>;
+  }
+
+  async function withFakeClock(work) {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      return await work();
+    } finally {
+      vi.useRealTimers();
+    }
+  }
+
+  // The fake central, with a mode of the test's own in front of it: 'signedOut' answers a sign-in that ran out, 'tooOld'
+  // the update answer, anything else passes.
+  const answering = (central, mode) => async (path, init) => {
+    if (mode.value === 'signedOut') return { type: 'opaqueredirect', status: 0, ok: false, headers: new Headers() };
+    if (mode.value === 'tooOld') {
+      return new Response(JSON.stringify({ error: 'update', dataVersion: 1e6 }), { status: 426, headers: { 'Content-Type': 'application/json' } });
+    }
+    return central(path, init);
+  };
+
+  // A joined device whose provider has mounted with a recording child and whose open run has ended; the request list is empty.
+  async function openedRecorded() {
+    const central = fakeCentral();
+    const { repository } = await joinedDevice(central);
+    const mode = { value: 'passes' };
+    const watch = watched(answering(central, mode));
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    mounted.push({ root, container });
+    await act(async () => {
+      root.render(
+        <DeviceStateProvider repository={repository} client={watch.client} sleep={async () => {}}>
+          <Recorder />
+        </DeviceStateProvider>,
+      );
+    });
+    await settled(() => recorded.at(-1)?.known === true && recorded.at(-1).sync.running === false && recorded.at(-1).sync.lastCheckedAt !== null);
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
+    watch.requests.length = 0;
+    recorded.length = 0;
+    return { repository, mode, ...watch };
+  }
+
+  const latest = () => recorded.at(-1);
+  const saveName = async (repository, name) => {
+    const [recipe] = await repository.listRecipes();
+    await act(async () => {
+      await repository.saveRecipe({ ...recipe, name });
+    });
+  };
+  // The Save with no connection: its debounced run, one second later, ends Offline with one change waiting.
+  async function endsOffline(repository, control) {
+    control.offline = true;
+    await saveName(repository, 'Saved with no connection');
+    await advance(1000);
+    await pumpUntil(() => latest().sync.offline === true && latest().sync.running === false);
+    await pump(4);
+  }
+  const barOf = (value) =>
+    barLine({
+      behind: value.behind,
+      signedOut: value.sync.signedOut,
+      failed: value.sync.failed,
+      lookAt: value.sync.lookAt,
+      offline: value.sync.offline,
+      sending: value.sync.sending,
+      waiting: value.waiting,
+      held: Array.isArray(value.sync.held) ? value.sync.held.length : 0,
+    });
+  const hide = () => {
+    showAs('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+  };
+  const show = () => {
+    showAs('visible');
+    document.dispatchEvent(new Event('visibilitychange'));
+  };
+
+  beforeEach(() => {
+    recorded.length = 0;
+  });
+
+  it('R1: an Offline end with one change waiting is followed by a try 5, 10, 20, 40, 60 and 60 s later; every value in between reads Offline, 1 waiting', async () => {
+    showAs('visible');
+    const { repository, requests, control } = await openedRecorded();
+    await withFakeClock(async () => {
+      await endsOffline(repository, control);
+      expect(requests).toHaveLength(3);
+      const from = recorded.length - 1;
+      for (const wait of WAITS) {
+        const before = requests.length;
+        await advance(wait - 1);
+        await pump();
+        expect(requests, `no request ${wait - 1} ms after the end`).toHaveLength(before);
+        await advance(1);
+        await pumpUntil(() => requests.length === before + 3);
+        await pumpUntil(() => latest().sync.running === false);
+        await pump(4);
+        expect(requests, `one run at ${wait} ms`).toHaveLength(before + 3);
+      }
+      for (const value of recorded.slice(from)) {
+        expect(value.sync.offline).toBe(true);
+        expect(value.waiting).toBe(1);
+        expect(value.sync.lastResult).toEqual({ kind: 'offline' });
+        const bar = barOf(value);
+        expect([bar.first, bar.second]).toEqual(['Offline', '1 waiting']);
+      }
+    });
+  });
+
+  it('R2: with the connection back before the first wait ends, the try at 5 s sends, the bar reads Up to date, and no timer is left', async () => {
+    showAs('visible');
+    const { repository, requests, control } = await openedRecorded();
+    await withFakeClock(async () => {
+      await endsOffline(repository, control);
+      control.offline = false;
+      await advance(4999);
+      await pump();
+      expect(posts(requests)).toHaveLength(0);
+      await advance(1);
+      await pumpUntil(() => posts(requests).length === 1);
+      await pumpUntil(() => latest().waiting === 0 && latest().sync.running === false);
+      expect(latest().sync.offline).toBe(false);
+      expect(latest().sync.lastResult).toEqual({ kind: 'sent', count: 1 });
+      const made = requests.length;
+      await advance(200000);
+      await pump();
+      expect(requests).toHaveLength(made);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+  });
+
+  it('R3: a hidden page leaves no timer and makes no request; the return runs at once and the next try comes 5 s after that run ends', async () => {
+    showAs('visible');
+    const { repository, requests, control } = await openedRecorded();
+    await withFakeClock(async () => {
+      await endsOffline(repository, control);
+      expect(vi.getTimerCount()).toBe(1);
+      await act(async () => hide());
+      expect(vi.getTimerCount()).toBe(0);
+      const made = requests.length;
+      await advance(200000);
+      await pump();
+      expect(requests).toHaveLength(made);
+
+      await act(async () => show());
+      await pumpUntil(() => requests.length === made + 3);
+      await pumpUntil(() => latest().sync.running === false);
+      await pump(4);
+      await advance(4999);
+      await pump();
+      expect(requests).toHaveLength(made + 3);
+      await advance(1);
+      await pumpUntil(() => requests.length === made + 6);
+    });
+  });
+
+  it('R4: with nothing waiting, an online event while offline runs once and leaves no timer', async () => {
+    showAs('visible');
+    const { requests, control } = await openedRecorded();
+    await withFakeClock(async () => {
+      control.offline = true;
+      await act(async () => window.dispatchEvent(new Event('online')));
+      await pumpUntil(() => latest().sync.offline === true && latest().sync.running === false);
+      await pump(4);
+      const made = requests.length;
+      expect(made).toBeGreaterThan(0);
+      expect(vi.getTimerCount()).toBe(0);
+      await advance(200000);
+      await pump();
+      expect(requests).toHaveLength(made);
+    });
+  });
+
+  it('R5: a try that ends signed out, and one that ends too old, end the series: one request, no timer, nothing in the next 200 s', async () => {
+    showAs('visible');
+    for (const [end, flag] of [
+      ['signedOut', 'signedOut'],
+      ['tooOld', 'behind'],
+    ]) {
+      // eslint-disable-next-line no-await-in-loop
+      const { repository, requests, control, mode } = await openedRecorded();
+      // eslint-disable-next-line no-await-in-loop
+      await withFakeClock(async () => {
+        await endsOffline(repository, control);
+        control.offline = false;
+        mode.value = end;
+        const before = requests.length;
+        await advance(5000);
+        await pump(20);
+        expect(requests, `the try at 5 s, ending ${end}`).toHaveLength(before + 1);
+        await pumpUntil(() => latest().sync[flag] === true && latest().sync.running === false);
+        await pump(4);
+        expect(vi.getTimerCount()).toBe(0);
+        await advance(200000);
+        await pump();
+        expect(requests).toHaveLength(before + 1);
+      });
+      const gone = mounted.pop();
+      // eslint-disable-next-line no-await-in-loop
+      await act(async () => gone.root.unmount());
+      gone.container.remove();
+    }
+  });
+
+  it('R6: never two timers: an event during the wait runs and moves the try to 5 s after that run, and the old due time runs nothing', async () => {
+    showAs('visible');
+    const { repository, requests, control } = await openedRecorded();
+    await withFakeClock(async () => {
+      await endsOffline(repository, control);
+      expect(vi.getTimerCount()).toBe(1);
+      await advance(3000);
+      await act(async () => window.dispatchEvent(new Event('online')));
+      await pumpUntil(() => requests.length === 6);
+      await pumpUntil(() => latest().sync.running === false);
+      await pump(4);
+      expect(vi.getTimerCount()).toBe(1);
+      await advance(2000); // the old due time
+      await pump();
+      expect(requests).toHaveLength(6);
+      await advance(2999);
+      await pump();
+      expect(requests).toHaveLength(6);
+      await advance(1);
+      await pumpUntil(() => requests.length === 9);
+    });
   });
 });
 

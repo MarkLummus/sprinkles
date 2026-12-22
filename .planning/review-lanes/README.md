@@ -406,3 +406,58 @@ added three doubtful calls on Phase 16 (one would take Kimi's unique MEDIUM ther
 (three would move a MEDIUM count by one, none moves a HIGH). Each lane had its own Bishop, scoring without
 the rubric. LOW concerns were counted and not checked. Nothing was run on a device. The default lanes are
 unchanged.
+
+## Results: Opus 5.6 replayed on Phases 15, 16 and 17, eleven lanes on three phases, 2026-12-21
+
+Mark asked for Claude Opus 5.6 on Phase 17 as a separate lane, run the way Fable is, and then on Phases 15 and
+16. It ran on the kept prompts (415,360, 397,784 and 373,101 bytes) at high effort, each in a checkout at the
+commit before that phase's first review (`3c2467fc`, `2558297c`, `fd079163`), with the Fable script unchanged:
+`FABLE_MODEL=claude-opus-5-6 .planning/review-lanes/fable-lane.sh <prompt> <output> <commit>`.
+Bishop scored each review with `briefs/score-lane.md`, severity rubric included, then matched the confirmed
+rows into each phase's ten-lane list. The lists are `2026-12-21-phase-15-clusters-eleven-lanes.md`,
+`2026-12-21-phase-16-clusters-eleven-lanes.md` and `2026-12-21-phase-17-clusters-eleven-lanes.md`.
+
+| Phase | Time | Confirmed | Partial | Refuted | Wrong citations | Unique HIGH | Unique MEDIUM | Unique LOW |
+|---|---|---|---|---|---|---|---|---|
+| 15 | 6 min | 16 | 5 | 0 | 0 | 0 | 2 | 1 |
+| 16 | 4 min | 16 | 6 | 0 | 0 | 0 | 1 | 0 |
+| 17 | 4 min | 15 | 8 | 0 | 0 | 0 | 2 | 0 |
+
+With eleven lanes the three phases hold 28 HIGH and 124 MEDIUM findings (119 before; Opus opened five). By
+script from the three lists; the script first reproduced the published ten-lane counts:
+
+| Lanes | HIGH (15 / 16 / 17) | HIGH of 28 | MEDIUM of 124 |
+|---|---|---|---|
+| Opus 5.6 | 6/7, 6/11, 4/10 | 16 | 26 |
+| Fable | 2/7, 5/11, 6/10 | 13 | 30 |
+| Astra 6.3 | 5/7, 9/11, 8/10 | 22 | 71 |
+| Astra 6.3 + Fable | 5/7, 11/11, 9/10 | 25 | 83 |
+| Astra 6.3 + Opus | 7/7, 11/11, 8/10 | 26 | 82 |
+| Astra 6.3 + DeepSeek + Neon + Fable (the default lanes) | 7/7, 11/11, 10/10 | 28 | 97 |
+| The defaults with Opus in place of Fable | 7/7, 11/11, 9/10 | 27 | 96 |
+| The defaults with Opus in place of DeepSeek | 7/7, 11/11, 10/10 | 28 | 100 |
+| The defaults + Opus | 7/7, 11/11, 10/10 | 28 | 103 |
+| The defaults + Carbon | 7/7, 11/11, 10/10 | 28 | 105 |
+| The defaults + Kimi | 7/7, 11/11, 10/10 | 28 | 107 |
+
+What it shows:
+
+- Opus found more HIGH than Fable alone (16 against 13) in less than half the time, with nothing refuted and
+  no wrong citation. It has no unique HIGH.
+- In the default set the two are close to interchangeable: swapping Fable for Opus loses one HIGH (Phase 17
+  K05) and one MEDIUM net. The defaults already cover every HIGH, so adding Opus adds MEDIUM only (6).
+- It over-rates: Bishop lowered 11 of the 21 concerns it rated HIGH, and raised one it had rated MEDIUM.
+- Bishop on Opus: it follows a rule through the plans and the real code to the second exchange, after the
+  planned tests stop. It often does not say when a plan already names the risk or would catch the fault.
+
+Checked against the built app on 2026-12-21 (`live-check.md` in the Phase 17 diagnostics folder): Phase 17's
+six HIGH data findings are all fixed in today's code. One MEDIUM is still there (a record that stops a new
+device's first copy) and is on Mark's List as `bug-first-copy-refused-by-one-record`.
+
+Limits: three phases, one run each. Opus was scored with the severity rubric and most other lanes without it, so
+their severities are not directly comparable. Existing cluster severities were left as they were; the highest-row
+rule used before would raise K10 and K11 on Phase 15 and K36 and K64 on Phase 17 to HIGH. Nine matches were
+judgment calls, most of which could move a MEDIUM count by one, and K71 on Phase 15 could be read as HIGH, which
+would give Opus one unique HIGH. The checkout shares the repository's git history: on Phase 16 Opus said it saw
+the titles of later commits and did not use them, a limit every replayed lane had. LOW concerns were counted and
+not checked. Nothing was run on a device. The default lanes are unchanged.

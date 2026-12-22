@@ -454,6 +454,13 @@ Checked against the built app on 2026-12-21 (`live-check.md` in the Phase 17 dia
 six HIGH data findings are all fixed in today's code. One MEDIUM is still there (a record that stops a new
 device's first copy) and is on Mark's List as `bug-first-copy-refused-by-one-record`.
 
+Phases 15 and 16 were checked the same way on 2026-12-22 (`live-check.md` in each phase's diagnostics folder). Of
+Phase 15's 21 findings, 6 are fixed, 14 no longer apply and 1 LOW is present. Of Phase 16's 22, 13 are fixed, 7 no
+longer apply and 2 are accepted by Mark's recorded decisions (whose copy a device holds; records saved before a
+first copy). The faults Bishop met while testing are on Mark's List: `bug-update-discards-rename-and-new-recipe-text`,
+`bug-home-screen-advice-out-of-date` and `bug-update-does-not-wait-for-pen-save`. None was in the review itself,
+apart from the LOW one, which is part of the second row.
+
 Limits: three phases, one run each. Opus was scored with the severity rubric and most other lanes without it, so
 their severities are not directly comparable. Existing cluster severities were left as they were; the highest-row
 rule used before would raise K10 and K11 on Phase 15 and K36 and K64 on Phase 17 to HIGH. Nine matches were

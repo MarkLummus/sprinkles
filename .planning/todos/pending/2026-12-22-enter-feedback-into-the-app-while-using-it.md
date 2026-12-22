@@ -13,21 +13,24 @@ Mark, later the same day: ""Enter feedback" is a simple way for me to add Todos 
 
 No earlier todo or list row covers this (searched 2026-12-22).
 
+Mark, later again: "For feedback, collect feedback into a table alongside other data; we'll create another mechanism for getting it into Mark's List".
+
 ## Decided (Mark, 2026-12-22)
 
 - It is for todos and bugs about Sprinkles, entered while using it.
-- They end up on Mark's List, until there is a better alternative.
+- Entries are collected in a table alongside the app's other data.
+- Getting them from that table onto Mark's List is a separate mechanism, made later. It is not part of this todo.
 - Each one records the page it was written on.
 - It works with no connection.
 
 ## Solution
 
-TBD. A proposal, not decided and not checked: the app keeps each entry on the device and sends it to the central store with the other changes, and Claude moves new entries onto Mark's List as todo and bug rows. The reason for the middle step: Mark's List lives in a claude.ai artifact, and the app calls only its own /api/ (app/src/central/client.js), so it is not expected to write to the List itself.
+TBD. Read as: a feedback table in the device's store that syncs to the central store as recipes, versions and batches do, so entries from every device end up in one place.
 
 Open before any build:
 
-- How entries get from the central store to the List, and when (at the start of a session, or in /marks-list).
 - Where the control stands in the app, and what it is called. It needs a board from Sid.
-- Whether Mark picks todo or bug, or Claude sorts them.
-- The policy page: an entry leaves the device and is copied to the List, so the page has to say so first.
-- The entries need a place in the device's store and the central one, so the change follows .planning/notes/2026-12-13-update-pattern.md.
+- Whether Mark picks todo or bug when he writes one.
+- Whether past entries can be seen, changed or removed in the app.
+- The policy page: an entry leaves the device, so the page has to say so first.
+- A new table changes the device's store and the central one, so the change follows .planning/notes/2026-12-13-update-pattern.md. Export and Import have to say whether they carry it.

@@ -18,14 +18,14 @@ Mark, later again: "For feedback, collect feedback into a table alongside other 
 ## Decided (Mark, 2026-12-22)
 
 - It is for todos and bugs about Sprinkles, entered while using it.
-- Entries are collected in a table alongside the app's other data.
+- Entries are collected in a table alongside the app's other data, and it syncs like recipes and batches do.
 - Getting them from that table onto Mark's List is a separate mechanism, made later. It is not part of this todo.
 - Each one records the page it was written on.
 - It works with no connection.
 
 ## Solution
 
-TBD. Read as: a feedback table in the device's store that syncs to the central store as recipes, versions and batches do, so entries from every device end up in one place.
+TBD. A feedback table in the device's store and the central one, so entries from every device end up in one place.
 
 Open before any build:
 

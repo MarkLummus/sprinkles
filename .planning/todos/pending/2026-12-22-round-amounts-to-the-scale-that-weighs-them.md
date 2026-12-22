@@ -24,6 +24,7 @@ What exists today (read in the code, 2026-12-22):
 - Micro ingredients: to 0.01 g.
 - Every other ingredient: whole grams.
 - Micro is a mark on the ingredient, not a limit on the amount.
+- Extracts, such as vanilla, carry the mark. Fructose does not.
 - Only amounts the app works out are rounded, such as scaled amounts. An amount Mark typed stays as typed, so amounts already in recipes stay too.
 - The totals and the Balance use the rounded amounts.
 
@@ -33,7 +34,8 @@ This replaces the rounding on the approved Scale boards (look-bsize-boards, 2026
 
 TBD. Open before any build:
 
-- Which ingredients carry the mark. Stabilizers, emulsifiers and salt are the clear cases in the seeded recipes (0.16 g to 4.5 g). Vanilla (5 to 7 g), cinnamon (about 2.6 g) and fructose (3 to 8 g) are Mark's to settle: unmarked, a scaled 4.48 g of fructose becomes 4 g.
+- Whether cinnamon carries the mark: Mark is not sure (about 2.6 g in Mexican chocolate; unmarked, a scaled 2.33 g becomes 2 g).
+- The rest of the marked list, for Mark to confirm. Proposed: stabilizers, emulsifiers and salt.
 - Whether Mark can change the mark in the app, and where.
 - Whether a typed amount the kitchen scale cannot weigh (77.4 g of cream) is pointed out. Proposed in the session, not answered.
 - How a split amount is rounded so its parts still add up.

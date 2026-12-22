@@ -254,6 +254,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 - [2026-12-22] [general] Enter feedback into the app while using it — [todo file](.planning/todos/pending/2026-12-22-enter-feedback-into-the-app-while-using-it.md)
 - [2026-12-22] [ui] Print preview the recipe while editing a version — [todo file](.planning/todos/pending/2026-12-22-print-preview-the-recipe-while-editing-a-version.md)
 - [2026-12-22] [ui] Reduce the print size, and remove the balance table when printing (parked) — [todo file](.planning/todos/pending/2026-12-22-reduce-the-print-size.md)
+- [2026-12-22] [general] Round amounts to the scale that weighs them — [todo file](.planning/todos/pending/2026-12-22-round-amounts-to-the-scale-that-weighs-them.md)
 
 ### Blockers/Concerns
 

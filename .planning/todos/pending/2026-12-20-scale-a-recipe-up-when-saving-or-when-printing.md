@@ -18,3 +18,5 @@ A maker needs to make a recipe in a larger amount than it was written for. Where
 Decided 2026-12-21 (`decide-scaled-batch-saves-as`): both. A maker can save a scaled recipe as a new version, or scale only the printed Sheet and leave the version as written. Sid draws batch size in the version pen; lands in the Balance and batch size milestone.
 
 TBD. Which of the two (or both), how the amount is chosen, and what a scaled print or version says about its scale are decisions for Mark and Sid before any build. A version stores its own rows' coefficients (a structuredClone of the library entry), so scaling changes amounts, not coefficients.
+
+Rounding changed 2026-12-22 (Mark): micro ingredients to 0.01 g, every other ingredient to whole grams. This replaces the rule on the approved Scale boards. See 2026-12-22-round-amounts-to-the-scale-that-weighs-them.md.

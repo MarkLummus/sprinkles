@@ -23,6 +23,9 @@ What exists today (read in the code, 2026-12-22):
 
 - Micro ingredients: to 0.01 g.
 - Every other ingredient: whole grams.
+- Micro is a mark on the ingredient, not a limit on the amount.
+- Only amounts the app works out are rounded, such as scaled amounts. An amount Mark typed stays as typed, so amounts already in recipes stay too.
+- The totals and the Balance use the rounded amounts.
 
 This replaces the rounding on the approved Scale boards (look-bsize-boards, 2026-12-21: whole grams, and 0.1 g under 10 g). That rule would print 0.16 g of lambda carrageenan as 0.2 g. The boards need redrawing before Scale is built.
 
@@ -30,9 +33,10 @@ This replaces the rounding on the approved Scale boards (look-bsize-boards, 2026
 
 TBD. Open before any build:
 
-- What makes an ingredient micro: a mark on the ingredient, or an amount under some limit. Stabilizers, emulsifiers and salt are the clear cases in the seeded recipes (0.16 g to 4.5 g). Vanilla (5 to 7 g), cinnamon (about 2.6 g) and fructose (3 to 8 g) are not clear: fructose at 4.48 g would become 4 g.
-- Where it applies: only to amounts the app works out (Scale), or also to amounts Mark types. The recipe page brief rules out rounding typed grams (.impeccable/surfaces/route-recipe-version.md).
-- What happens to seeded amounts that break the rule, such as 77.4 g of cream.
-- Whether the totals and the Balance are worked out from the rounded amounts, and how a split amount is rounded so its parts still add up.
+- Which ingredients carry the mark. Stabilizers, emulsifiers and salt are the clear cases in the seeded recipes (0.16 g to 4.5 g). Vanilla (5 to 7 g), cinnamon (about 2.6 g) and fructose (3 to 8 g) are Mark's to settle: unmarked, a scaled 4.48 g of fructose becomes 4 g.
+- Whether Mark can change the mark in the app, and where.
+- Whether a typed amount the kitchen scale cannot weigh (77.4 g of cream) is pointed out. Proposed in the session, not answered.
+- How a split amount is rounded so its parts still add up.
+- A saved version holds its own copy of each ingredient, so versions saved before the mark exists do not carry it. The build has to say where the mark is read from.
 
 Related: 2026-12-20-scale-a-recipe-up-when-saving-or-when-printing.md; the parked row todo-sub-scale-advisory-per-portion.

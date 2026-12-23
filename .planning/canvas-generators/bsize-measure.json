@@ -2,8 +2,8 @@
  "webkit": {
   "heights": {
    "BS_Pen": 7295,
-   "BS_Print": 4494,
-   "BS_Record": 6604
+   "BS_Print": 4716,
+   "BS_Record": 6764
   },
   "p0": {
    "box": "1366 by 540"
@@ -67,6 +67,16 @@
   "q3": {
    "box": "1366 by 230"
   },
+  "sheetOne": {
+   "box": "380 by 17"
+  },
+  "sheetTotal": {
+   "box": "380 by 34"
+  },
+  "sheetCol": 380,
+  "sheetTotalLines": 2,
+  "sheetRoom": 45,
+  "sheetCut": "nothing",
   "rec0": {
    "box": "1366 by 860"
   },
@@ -116,8 +126,8 @@
  "chromium": {
   "heights": {
    "BS_Pen": 7297,
-   "BS_Print": 4494,
-   "BS_Record": 6547
+   "BS_Print": 4659,
+   "BS_Record": 6707
   },
   "p0": {
    "box": "1366 by 540"
@@ -181,6 +191,16 @@
   "q3": {
    "box": "1366 by 230"
   },
+  "sheetOne": {
+   "box": "380 by 17"
+  },
+  "sheetTotal": {
+   "box": "380 by 34"
+  },
+  "sheetCol": 380,
+  "sheetTotalLines": 2,
+  "sheetRoom": 53,
+  "sheetCut": "nothing",
   "rec0": {
    "box": "1366 by 860"
   },

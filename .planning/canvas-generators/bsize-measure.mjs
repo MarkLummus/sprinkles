@@ -24,6 +24,13 @@ for (const [name, type, opts] of [['webkit', webkit, {}], ['chromium', chromium,
         if (cb.right > p.right + 0.5) bad.push('choice past its column ' + r1(cb.right - p.right));
         for (const k of c.querySelectorAll('.sc-field, .sc-body, .sc-acts, .sc-seg')) { const kb = k.getBoundingClientRect(); if (kb.right > cb.right + 0.5) bad.push(k.className + ' past the choice ' + r1(kb.right - cb.right)); } }
       for (const s of document.querySelectorAll('.sc-input--figure')) if (s.scrollWidth > s.clientWidth + 0.5) bad.push('figure text clipped ' + s.value);
+      // BS_Print: the Sheet's line at print size (the pictures are drawn at three quarters), its lines, and the room left on the page
+      const ls = [...document.querySelectorAll('.bs-pic .ps-scaled')]; if (ls.length) { const k = 0.75; const cut = [];
+        ls.forEach((l, i) => { const g = document.createRange(); g.selectNodeContents(l); const tr = g.getBoundingClientRect(); const c = l.closest('.ps-ingredients').getBoundingClientRect(); const fit = l.closest('.ps-fit').getBoundingClientRect(); const pic = l.closest('.bs-pic').getBoundingClientRect(); const pg = l.closest('.ps-page').getBoundingClientRect();
+          o[i ? 'sheetTotal' : 'sheetOne'] = { box: `${l.offsetWidth} by ${l.offsetHeight}` };
+          if (tr.right > c.right + 0.5) cut.push('line past its column'); if (pg.bottom > fit.bottom + 0.5) cut.push('content past the print area'); if (tr.bottom > pic.bottom || pg.bottom > pic.bottom) cut.push('past the picture');
+          if (i) { o.sheetCol = l.closest('.ps-ingredients').offsetWidth; o.sheetTotalLines = Math.round(l.offsetHeight / parseFloat(getComputedStyle(l).lineHeight)); o.sheetRoom = Math.round((fit.bottom - pg.bottom) / k); } });
+        o.sheetCut = cut.length ? cut.join('; ') : 'nothing'; }
       // BS_Record: the scale line inside the Ingredients column, and the As made fields as built
       const rt = document.querySelector('[data-measure="rec3"] .ingredient-table'); if (rt) o.recTable = { box: bx(rt) };
       // the saved Total's two figures: the room between them as drawn (the pen's live-total class) and as built (without it)

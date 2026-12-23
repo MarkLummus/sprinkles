@@ -229,6 +229,11 @@
   "fromPrintedTotal": 1436,
   "fromPrintedFactor": 449,
   "worstFromTotalG": 1,
-  "worstFromFactorG": 2
+  "worstFromFactorG": 2,
+  "otherRow": {
+   "tries": 4509,
+   "same": 928,
+   "worstG": 25
+  }
  }
 }

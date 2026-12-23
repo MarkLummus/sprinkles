@@ -8,7 +8,8 @@
 #   BS_Pen     (a) In the Next version pen: scale to a new total or to one ingredient's new amount (Mark's full can), the rounding shown, the scaled amounts saved as a new version.
 #   BS_Print   (b) On the print route: scale only the Sheet's amounts; the stored version is unchanged and the print says what it was scaled to.
 #   BS_Record  (c) Record batch for a batch made from a scaled print (2026-12-21, Mark's answer on decide-bsize-batch-from-scaled-print, record-knows-factor: "The batch records the factor, and
-#              its plan is the scaled amounts"). How the pen learns the factor is not decided: the board draws the maker saying it in the pen, an assumption (decide-bsize-record-factor-source).
+#              its plan is the scaled amounts"). The maker says it in the pen, with Scale, from a number on the Sheet (Mark, 2026-12-22, decide-bsize-record-factor-source,
+#              say-it-in-pen); so a print scaled by total also prints the total asked for (BS_Print, redrawn 2026-12-22), and the pen's first line by total points to it.
 #              Drawn over bsize-record-capture.mjs (a scratch build of main at 50ee8686: the recording pen, the same with every amount typed at twice the plan, and that batch saved).
 # As built: bsize-capture.mjs captures the pages from a scratch build of main (WebKit, 1366, coarse pointer, the seed's Coconut, version 2), and bsize-figures.mjs computes every scaled amount,
 # share and Balance figure with the app's own domain modules. The new parts are the library's pieces (sketch 018): the In-place choice, Block heading, Body, Actions and Button are built;
@@ -79,7 +80,8 @@ def BEFORE(exact, rounded):
     return f'{t} before rounding'
 AS_WRITTEN_LINE = f'As written: {g1(MASS)} of mix.'
 def SCALED_LINE(f, mass): return f'Scaled {fx(f)}: {g1(mass)} of mix. As written: {g1(MASS)}.'
-def SHEET_LINE(f, rounded): return f'Scaled {fx(f)} from {g1(MASS)}, the recipe as written.' + (' Rounded to whole grams, and under 10 g to 0.1 g.' if rounded else '')
+def SHEET_LINE(f, rounded, asked=None):      # asked: the new total typed, for a print scaled by total; one ingredient's asked amount is already in its row
+    return f'Scaled {fx(f)}' + (f' to a new total of {amt(asked)}' if asked else '') + f' from {g1(MASS)}, the recipe as written.' + (' Rounded to whole grams, and under 10 g to 0.1 g.' if rounded else '')
 def FOOT(f): return f' · {fx(f)}'
 
 # ---- the library's form controls, designed and not built: sketch 018's own CSS (form-controls.html), drawn inside .sc as that board draws them ------------------------------------------
@@ -232,6 +234,11 @@ def build_pen():
     return board('Scale in the version pen', SUB('Scale a version to a new total or to one ingredient\'s new amount, see the rounding, and save the scaled amounts as a new version.'),
                  open_, can, after, tot, mach, notes)
 
+# ---- 2026-12-22, for decide-bsize-record-factor-source: shared by BS_Print and BS_Record ------------------------------------------------------------------------------------------------------------
+_o = FIG['readBack']['otherRow']
+OTHER_ROW = f'Over whole gram amounts of {ING["name"]} from half to three times, a number typed from another row gives back every printed amount in {100 * _o["same"] / _o["tries"]:.0f}% of {_o["tries"]:,} tries, and is off by up to {_o["worstG"]:g} g in the rest.'
+SUPERSEDED = '<b>The rounding shown is superseded</b> (Mark, 2026-12-22: micro ingredients to 0.01 g, everything else whole grams) and will be redrawn.'
+
 # ---- the print route --------------------------------------------------------------------------------------------------------------------------------------------------------------------
 PRINT = CAP['printMain']['html']; SHEET1 = CAP['printSheet1']['html']
 H1_END = '</span></span></h1></div><button type="button" class="notebook-action" tabindex="0">Print</button></header>'
@@ -243,14 +250,14 @@ def print_main(line=None, words=(), panel_html=''):
         m = m.replace(H1_END, H1_END.replace('</h1></div>', f'</h1><p class="sc-body print-route__scale lb-new" data-measure="line">{line} {w}</p></div>'))
     if panel_html: m = m.replace('</header>', '</header>' + f'<div style="margin-bottom:20px">{panel_html}</div>', 1)
     return m
-def sheet(rows=None, total=None, f=None, rounded=False, msnf=None):
+def sheet(rows=None, total=None, f=None, rounded=False, msnf=None, asked=None):
     s = SHEET1
     if rows:
         for r in rows:
             i = s.index(f'<td class="ps-col-name">{r["name"]}'); g0 = s.rindex('<td class="ps-col-grams">', 0, i); g1_ = s.index('</td>', g0)
             s = s[:g0] + f'<td class="ps-col-grams">{amt(r["rounded"])}' + s[g1_:]
         s = s.replace(f'<td class="ps-col-grams">{g1(MASS)}</td>', f'<td class="ps-col-grams">{g1(total)}</td>')
-        s = s.replace('</tfoot></table>', f'</tfoot></table><p class="ps-scaled lb-new">{SHEET_LINE(f, rounded)}</p>', 1)
+        s = s.replace('</tfoot></table>', f'</tfoot></table><p class="ps-scaled lb-new">{SHEET_LINE(f, rounded, asked)}</p>', 1)
     if msnf:
         i = s.index('<span class="graduated-rule__label-word">Milk solids</span>'); j = s.index('<span class="graduated-rule__value">', i) + len('<span class="graduated-rule__value">'); k = s.index('</span>', j)
         s = s[:j] + msnf + s[k:]
@@ -277,10 +284,10 @@ def build_print():
                bleed(window(HEAD, print_main(SCALED_LINE(ING['factor'], ING['roundedTotal']), [word(False), btn(RESET, 'word')]), 0, 230, 'q3')),
                cap(f'"{SCALED_LINE(ING["factor"], ING["roundedTotal"])}" · "{OPEN}" · "{RESET}"'))
     sheets = sec('What the Sheet prints',
-                 'The amounts and the Total are the scaled ones; under the Total one line says the factor, what the recipe is written for and, when anything was rounded, how. The Balance prints the figures of the amounts printed, so the page agrees with itself. '
+                 'The amounts and the Total are the scaled ones; under the Total one line says the factor, what the recipe is written for and, when anything was rounded, how. Scaled by total, the line also says the new total asked for, since rounding can move the Total printed above it: Record batch asks for that number. The Balance prints the figures of the amounts printed, so the page agrees with itself. '
                  'The As made column stays blank for the maker\'s pen.',
-                 '<div class="bs-pics">' + pic(sheet(ING['rows'], ING['roundedTotal'], ING['factor'], False)) + pic(sheet(TOT['rows'], TOT['roundedTotal'], TOT['factor'], True, f1(BR['msnf']) + '%')) + '</div>',
-                 cap(f'Left: {fx(ING["factor"])}, the full can, nothing rounded. Right: {TOT["to"]:g} g asked, {fx(TOT["factor"])}, {len(ROUNDED)} amounts rounded, Total {g1(TOT["roundedTotal"])}, Milk solids {f1(BR["msnf"])}%. Both at three quarters size; the new line framed.'))
+                 '<div class="bs-pics">' + pic(sheet(ING['rows'], ING['roundedTotal'], ING['factor'], False)) + pic(sheet(TOT['rows'], TOT['roundedTotal'], TOT['factor'], True, f1(BR['msnf']) + '%', TOT['to'])) + '</div>',
+                 cap(f'Left: {fx(ING["factor"])}, the full can, nothing rounded. Right: {TOT["to"]:g} g asked, {fx(TOT["factor"])}, {len(ROUNDED)} amounts rounded, Total {g1(TOT["roundedTotal"])}, Milk solids {f1(BR["msnf"])}%; the line names the {amt(TOT["to"])}. Both at three quarters size; the new line framed.'))
     logs = sec('The log pages',
                'The Batch log and the Tasting log carry no amounts. Their foot line, which names the version and its Sheet code, adds the factor, so a filled-in log says which print it came from.',
                f'<div style="margin-top:16px">{foot()}</div>', cap('As built'), f'<div style="margin-top:16px">{foot(ING["factor"])}</div>', cap(f'Scaled: "…{FOOT(ING["factor"])} · Side 1 of 2"'))
@@ -289,22 +296,27 @@ def build_print():
                     ['Decided', f'"{OPEN}" opens the choice, heads it and applies it, as in the pen. Scaled, the line reads "{OPEN}" beside "{RESET}".'],
                     ['Line, as written', f'"{AS_WRITTEN_LINE}"'], ['Line, scaled', f'"{SCALED_LINE(ING["factor"], ING["roundedTotal"])}"'],
                     ['Words on the line', f'"{OPEN}" · "{RESET}" (scaled only)'], ['The choice', 'as in the pen (BS_Pen), word for word'],
-                    ['Sheet, under the Total', f'"{SHEET_LINE(ING["factor"], False)}" · "{SHEET_LINE(TOT["factor"], True)}"'],
+                    ['Sheet, under the Total', f'"{SHEET_LINE(ING["factor"], False)}" · by total: "{SHEET_LINE(TOT["factor"], True, TOT["to"])}"'],
                     ['Log foot', f'"Coconut · Version 2 · v2 · 1F87-0MQK{FOOT(ING["factor"])} · Side 1 of 2"']])),
                 box('Rules', [
                     'The same factor, the same rounding and the same lines as the pen: one In-place choice, two places.',
                     'The route still reads the saved version only and writes nothing (PRINT-05 stands). The scale is the page\'s, in its address, never stored.',
                     'The Sheet\'s Balance reads the printed amounts. At a whole factor it is the version\'s own; at 1,500 g rounding moves Milk solids by 0.1 point, and the print says the figure for what it prints.',
-                    'The Sheet code stays the version\'s: a scaled print is the same version, made bigger.']),
-                box('Open: the batch made from a scaled print (decide-bsize-batch-from-scaled-print)', [
-                    'Record batch reads the version\'s amounts as the plan. Made from a × 2 print, every As made amount would read as a change. The record has to know the print\'s factor, or the maker types twice the plan against a plan that says half. Drawn on no board yet: the record pen is its own board once Mark picks.']),
+                    'The Sheet code stays the version\'s: a scaled print is the same version, made bigger.',
+                    SUPERSEDED]),
+                box('Decided: the number Record batch asks for (decide-bsize-record-factor-source: say-it-in-pen, 2026-12-22)', [
+                    'Mark: "You say it in Record batch: Scale, then a number from the Sheet; the Sheet also prints the number you asked for". Record batch is drawn on BS_Record.',
+                    f'<b>By total:</b> the line names the new total asked for, {amt(TOT["to"])}, in the words of the field it was typed in ("{NEW_TOTAL}"). The Total above it stays the sum of the amounts printed, {g1(TOT["roundedTotal"])}.',
+                    f'<b>By one ingredient:</b> the line is unchanged. The amount asked for is already printed exactly, in that ingredient\'s own row ({ING["name"]}, {amt(ING["to"])}), since the ingredient scaled to is never rounded.',
+                    f'<b>Open:</b> the line does not say which ingredient that was. At a whole factor any row will do; otherwise only that row is exact. {OTHER_ROW}']),
                 box('New, and where it lives', [
                     '<b>Library:</b> the same pieces as BS_Pen, the In-place choice amendment included; the line is a Body paragraph with Word buttons.',
                     '<b>Existing destination, the print route and print.css:</b> the line under the id line; the Sheet\'s scale line (small print, Sheet ink, 6 under the Total); the factor in the log foot.']),
                 box('Measured (WebKit, Chrome in brackets where it differs)', [
                     f'The line {both("line.box")}; the In-place choice on the print route {both("qc.box")}. Nothing wider than its column: {both("overflow")}.',
+                    f'The Sheet\'s line at print size, in a column {both("sheetCol")} px wide: by one ingredient {both("sheetOne.box")}, by total {both("sheetTotal.box")}, {both("sheetTotalLines")} lines. The page\'s content ends {both("sheetRoom")} px above the foot of the print area. Cut off: {both("sheetCut")}.',
                     'Not verified: nothing printed, on paper or to PDF, in Safari or Chrome; Safari prints differently (sketch 010); nothing on the iPad; nothing built; no screen reader run.']))
-    return board('Scale at print', SUB('Scale only the printed Sheet: the stored version is unchanged, and the print says what it was scaled to.'), asb, where, done, sheets, logs, notes)
+    return board('Scale at print', SUB('Scale only the printed Sheet: the stored version is unchanged, and the print says what it was scaled to. Redrawn 2026-12-22 for Mark\'s answer on decide-bsize-record-factor-source (say-it-in-pen): a print scaled by total also names the total asked for.'), asb, where, done, sheets, logs, notes)
 
 # ---- Record batch from a scaled print (BS_Record, 2026-12-21) ---------------------------------------------------------------------------------------------------------------------------------
 REC_CSS = '''
@@ -314,6 +326,7 @@ REC_CSS = '''
 '''
 BACK = FIG['readBack']; SHORT = {'Dextrose': 160}                    # what was weighed: every amount as printed but one, 2 g short
 REC_FIRST = f'Now {g1(MASS)} of mix. Type a number from the Sheet you printed; the other amounts follow.'
+REC_FIRST_TOTAL = f'Now {g1(MASS)} of mix. Type the new total printed under the Sheet\'s Total; the amounts follow.'      # by total: the words of the Sheet's line, and not its Total
 SCALED_REC = SCALED_LINE(ING['factor'], ING['roundedTotal'])
 MADE = {x['name']: SHORT.get(x['name'], x['rounded']) for x in ING['rows']}; MADE_TOTAL = sum(MADE.values())
 assert ING['roundedTotal'] == 1601 and MADE_TOTAL == 1599 and BACK['totals'] == 2001
@@ -343,7 +356,7 @@ def rec(page, line='', choice='', scaled=False, made=False):
         m = re.sub(r'<p class="page-status"[^>]*>Batch saved\.</p>', '', m)
     return m
 def rec_panel(by, value, lines, ingredient=None, key='recPanel'):
-    return panel(by, lines, value, ingredient, key=key).replace(NOW(MASS), REC_FIRST)
+    return panel(by, lines, value, ingredient, key=key).replace(NOW(MASS), REC_FIRST_TOTAL if by == BY_TOTAL else REC_FIRST)
 REC_SCROLL = 560; TOP = REC['penBoxes']['.ingredient-table-region']['y']
 def build_record():
     n = len(ING['rows']); pct = lambda k: f'{100 * BACK[k] / BACK["totals"]:.0f}%'
@@ -353,8 +366,9 @@ def build_record():
     where = sec('Where it starts',
                 f'One line under Ingredients, above the first amount, so it is read before anything is typed: "{AS_WRITTEN_LINE}" and the Word "{OPEN}". It is the print route\'s own line, word for word (BS_Print). A batch made from an unscaled print needs nothing here: type the amounts as today.',
                 bleed(window(REC['head']['html'], rec('pen', rec_line(AS_WRITTEN_LINE, word(False), 'recLine')), REC_SCROLL, 500, 'rec1')), cap('Record batch opens as written · the new line, framed'))
-    open_ = sec('Say which print you made it from <span class="lb-rec">assumption</span>',
-                f'<b>Mark has not decided this part</b> (decide-bsize-record-factor-source). The board assumes the maker says it, in the pen. "{OPEN}" opens the same choice as in the version pen and at print. The Sheet on the counter says Coconut Milk 400 g; type that and every other amount follows. '
+    open_ = sec('Say which print you made it from',
+                f'Mark\'s answer of 2026-12-22 (decide-bsize-record-factor-source): the maker says it in the pen, from a number on the Sheet. "{OPEN}" opens the same choice as in the version pen and at print. The Sheet on the counter says Coconut Milk 400 g; type that and every other amount follows. '
+                f'For a print scaled by total, the number is the new total the Sheet names under its Total ({amt(TOT["to"])}), not the Total itself ({g1(TOT["roundedTotal"])}); the first line says so. '
                 f'The churned and machine lines are left out: the batch is already made.',
                 bleed(window(REC['head']['html'], rec('pen', rec_line(AS_WRITTEN_LINE, word(False)), rec_panel(BY_ONE, f'{ING["to"]:g}', LINES_CAN[:2], ING['name'])), REC_SCROLL, 860, 'rec2')),
                 cap(f'"{BY_ONE}" · {ING["name"]} · {amt(ING["to"])}, as the Sheet prints it · {fx(ING["factor"])}'),
@@ -367,22 +381,24 @@ def build_record():
     saved = sec('Saved',
                 f'The batch keeps its scale. The same line stands above the table, without its Words, wherever this batch\'s amounts show, and Batches names it: "{fx(ING["factor"])} · Not yet tasted". The other batch, made as written, shows no line and the amounts as written. Correct opens the pen with the scale in place.',
                 bleed(window(REC['head']['html'], rec('saved', rec_line(SCALED_REC, key='recSaved'), scaled=True), REC_SCROLL, 700, 'rec4')), cap('After Save batch · the line and the mark in Batches, framed'))
-    notes = sec('Notes', 'What is decided, what is assumed, the words and the rules.',
+    notes = sec('Notes', 'What is decided, the words and the rules.',
                 box('Decided', ['Mark, 2026-12-21, decide-bsize-batch-from-scaled-print: record-knows-factor, "The batch records the factor, and its plan is the scaled amounts".']),
-                box('Assumed, for Mark to pick (decide-bsize-record-factor-source)', [
-                    f'<b>Drawn:</b> the maker says it in the pen, with {OPEN}, from a number on the Sheet. Nothing new is kept before the batch is saved, and it works whichever device printed.',
-                    '<b>Not drawn:</b> the app remembers the last scaled print and offers it here. No typing, but a print would have to be saved and sent to the other device; BS_Print says a print saves nothing.',
-                    '<b>Not drawn:</b> the maker types the printed factor ("× 1.87"). The shortest to type, and the least exact (below).',
-                    f'<b>What the paper can give back.</b> At a whole factor (× 2) every way is exact, and typing the ingredient the print was scaled to is always exact. For a print scaled by total it is not so: over all {BACK["totals"]:,} whole totals from half to three times this recipe, the Total printed on the Sheet gives back every amount in {pct("fromPrintedTotal")} of them (off by at most {BACK["worstFromTotalG"]:g} g in the rest), and the printed factor in {pct("fromPrintedFactor")} (at most {BACK["worstFromFactorG"]:g} g). '
-                    f'Typing the number asked for ({TOT["to"]:g} g) is always exact, but the Sheet does not print it: it prints {g1(TOT["roundedTotal"])}. If Mark keeps this answer, the Sheet\'s line on BS_Print should name the number asked for. Not redrawn here.']),
+                box('Decided: how the pen learns the factor (decide-bsize-record-factor-source: say-it-in-pen, 2026-12-22)', [
+                    'Mark: "You say it in Record batch: Scale, then a number from the Sheet; the Sheet also prints the number you asked for". Nothing new is kept before the batch is saved, and it works whichever device printed.',
+                    f'<b>By total:</b> the Sheet\'s line on BS_Print now reads "{SHEET_LINE(TOT["factor"], True, TOT["to"])}" The pen\'s field is "{NEW_TOTAL}", the same words, and typing {amt(TOT["to"])} is always exact.',
+                    f'<b>Why not the Total.</b> Over all {BACK["totals"]:,} whole totals from half to three times this recipe, the Total printed on the Sheet gives back every amount in {pct("fromPrintedTotal")} of them (off by at most {BACK["worstFromTotalG"]:g} g in the rest), and the printed factor in {pct("fromPrintedFactor")} (at most {BACK["worstFromFactorG"]:g} g).',
+                    f'<b>By one ingredient:</b> the ingredient the print was scaled to is printed exactly in its own row, and typing it is always exact. At a whole factor (× 2) any row is.',
+                    f'<b>Open:</b> the Sheet does not say which ingredient that was. {OTHER_ROW}',
+                    '<b>Not chosen:</b> the app remembers the last scaled print; the maker types the printed factor.']),
                 tbox('The words', tbl(['Where', 'Words'], [
                     ['Line, as written', f'"{AS_WRITTEN_LINE}" "{OPEN}" (BS_Print\'s)'], ['Line, scaled', f'"{SCALED_REC}" "{OPEN}" "{RESET}" (BS_Print\'s)'], ['Line, on a saved batch', 'the same, without the Words'],
-                    ['The choice', 'as in the pen (BS_Pen), but for its first line'], ['Its first line', f'"{REC_FIRST}" (new)'], ['Batches', f'"{fx(ING["factor"])} · Not yet tasted" (new)']])),
+                    ['The choice', 'as in the pen (BS_Pen), but for its first line'], ['Its first line', f'By one ingredient "{REC_FIRST}" · by total "{REC_FIRST_TOTAL}" (new)'], ['Batches', f'"{fx(ING["factor"])} · Not yet tasted" (new)']])),
                 box('Rules', [
                     'The plan is the scaled amounts, rounded as the print rounds them. As made stays blank until the maker types; a blank amount counts as its plan in the Total, as today, and that plan is now the scaled one.',
                     f'Amounts already typed stay as typed when the scale changes. "{RESET}" puts the plan back and keeps them too.',
                     'The version as written never changes. Next version and Print sheet still start from it as written.',
                     'The Balance and Watch for read the scaled amounts. At × 2 the Balance is the same; Watch for is not always (Guar is 0.5 g as written and 1 g here). Watch for is not drawn.',
+                    SUPERSEDED,
                     'The recipe page opens on its newest batch, as built. So after a × 2 batch it opens with the × 2 amounts, and this line says so and gives the total as written.']),
                 box('For the build, after v2.1', [
                     'The batch keeps the exact scale, not the two decimals shown. That is a change to the batch record\'s shape: it follows the update pattern (.planning/notes/2026-12-13-update-pattern.md). Batches made before it read as written.',
@@ -392,7 +408,7 @@ def build_record():
                     f'The line as written {both("recLine.box")}; scaled {both("recScaled.box")}; the choice {both("recPanel.box")} by one ingredient, {both("recTotal.box")} by total; the table is {both("recTable.box")}. Nothing wider than its column: {both("recOverflow")}.',
                     'Not verified: nothing on the iPad or any device; nothing built; no screen reader run; Tab order not walked.']))
     return board('Record batch from a scaled print', (f'Drawn 2026-12-21 for Mark\'s look. 1366 only. Not approved. For a milestone after v2.1; nothing is built from it now. Mark\'s answer of that day (decide-bsize-batch-from-scaled-print): the batch records the factor, and its plan is the scaled amounts. '
-                 f'The pages are the build\'s own markup and CSS (a scratch build of main at {REC["commit"]}, Playwright WebKit, 1366, coarse pointer), on the recipe BS_Print uses: Coconut, version 2, {g1(MASS)}, printed {fx(ING["factor"])}. Purple words and frames are notes and are not in the app.'),
+                 f'The pages are the build\'s own markup and CSS (a scratch build of main at {REC["commit"]}, Playwright WebKit, 1366, coarse pointer), on the recipe BS_Print uses: Coconut, version 2, {g1(MASS)}, printed {fx(ING["factor"])}. Redrawn 2026-12-22 for Mark\'s answer on decide-bsize-record-factor-source (say-it-in-pen). Purple words and frames are notes and are not in the app.'),
                  asb, where, open_, after, saved, notes)
 
 TITLES = {'BS_Record': 'Balance and batch size · 3 · Record batch from a scaled print · 1366 (for Mark\'s look)',
@@ -404,7 +420,7 @@ assert all(len(t) < 120 for t in TITLES.values())
 def build_boards(out, plain=False):
     sizes = {}
     for key, fn in BUILD:
-        c = css(p16.NOTE4 + REC_CSS if key == 'BS_Record' else '')            # BS_Pen and BS_Print stay byte for byte as published
+        c = css(p16.NOTE4 + REC_CSS if key == 'BS_Record' else '')            # BS_Pen stays byte for byte as published
         if plain: c = c.replace(p15.CAVEAT_BLOB, p15.CAVEAT_LOCAL)
         b = fn(); h = max(int(PM.get(e, {}).get('heights', {}).get(key, 3000)) for e in ('webkit', 'chromium'))
         if plain: open(f'{out}/measure-{key}.html', 'w').write(f'<!doctype html><html><head><meta charset="utf-8"><style>body{{margin:0}}{c}</style></head><body>{b}</body></html>')
@@ -428,6 +444,6 @@ if __name__ == '__main__':
             B[fn] = {**dict(page=page, x=x, y=0), **B.get(fn, {}), 'w': w, 'h': h, 'title': TITLES[key]}
             if fn not in cv['order']: cv['order'].append(fn)
             x = B[fn]['x'] + w + 240
-        N['bs-title'] = {**dict(x=0, y=-300), **N.get('bs-title', {}), **dict(maxW=4578, text='Balance and batch size: batch size (drawn 2026-12-21, redrawn that day with Scale as the only word, decide-bsize-words; for Mark\'s look). Scale in the Next version pen and save a new version (BS_Pen), or scale only the print (BS_Print). Record batch from a scaled print (BS_Record), drawn the same day (decide-bsize-batch-from-scaled-print). Freezing goal not drawn: it starts with a calibration spike.', kind='title1', page=page)}
+        N['bs-title'] = {**dict(x=0, y=-300), **N.get('bs-title', {}), **dict(maxW=4578, text='Balance and batch size: batch size (drawn 2026-12-21, redrawn that day with Scale as the only word, decide-bsize-words; for Mark\'s look). Scale in the Next version pen and save a new version (BS_Pen), or scale only the print (BS_Print). Record batch from a scaled print (BS_Record), drawn the same day (decide-bsize-batch-from-scaled-print). BS_Print and BS_Record redrawn 2026-12-22: a print scaled by total names the total asked for (decide-bsize-record-factor-source). Freezing goal not drawn: it starts with a calibration spike.', kind='title1', page=page)}
         if 'bs-title' not in cv.get('noteOrder', []): cv.setdefault('noteOrder', []).append('bs-title')
         json.dump(cv, open(out + '/project/canvas.json', 'w'), indent=1 if raw.startswith('{\n "') else None, ensure_ascii=False); print(page, {k: B[k + '.dc.html'] for k, _ in BUILD})

@@ -142,30 +142,15 @@ STATES = [
     ('no-answer', 'No answer', 'No answer. This browser does not say whether it will keep Sprinkles\' copy.',
      'The browser has no answer to give: <code>navigator.storage</code> or <code>persisted()</code> is missing, or the call fails. Seen in practice over plain http, since <code>persist()</code> needs HTTPS (MDN): the build served over the LAN shows this line. While the first answer is awaited, the block is left out of the markup.'),
 ]
-# The advice (D-11, D-12). PROVISIONAL until decision 12 (advised or required). iPad words; the iPhone's step 2 is in the notes (decide-p15-below-724-offer-and-advice).
+# The advice (D-11, D-12). Its words since 2026-12-22: Mark's approval in chat of the words proposed on this board that day (look-home-screen-advice-words; source
+# bug-home-screen-advice-out-of-date). Devices sync now, so the Export and Import steps, the sentence on separate copies and the narrow-window sentence are gone. The iPad and the
+# iPhone share every word but the step.
 ADV_LINK = 'Add Sprinkles to Home Screen'
 ADV_TITLE = 'Add Sprinkles to Home Screen'
-ADV_BODY = 'A Home Screen app is not cleared after a week without use. It starts with its own copy, holding only the recipes Sprinkles comes with, so bring yours across with a file.'
-# Steps 1 and 3 name Tools since 2026-12-15 (Mark on decide-privacy-tools-words-go, "Build it: the two sentences name Tools"; source todo-privacy-tools-words): from 724 to 1099
-# the bar holds Tools in place of Export and Import (sketch 021, option C). Nothing else on the round's boards changed.
-ADV_STEPS = [('Export.', 'In this Safari tab, tap Export in the bar, or in Tools when the window is narrower.'),
-             ('Add to Home Screen.', 'Tap Share, then View More, then Add to Home Screen. Turn on Open as Web App, then tap Add.'),
-             ('Import.', 'Open Sprinkles from the Home Screen, tap Import in the bar, or in Tools when the window is narrower, and choose the file you exported.')]
-ADV_AFTER = 'The Home Screen app and this tab keep separate copies: what you save in one does not show in the other.'
-ADV_IPHONE_2 = 'Tap the Page Menu button, then Share. Scroll down and tap Add to Home Screen. Turn on Open as Web App, then tap Add.'
-
-# New words for the advice, PROPOSED 2026-12-22, NOT APPROVED (Mark on bug-home-screen-advice-out-of-date, "Fix it: Sid writes new words for you to approve"; look-home-screen-advice-words).
-# They are drawn only in the first section of R3_Privacy, beside the words as built. ADV_* above stay the words that ship, on the page drawing and on R3_Library, until Mark approves.
-# [[...]] marks the words that differ: the board shades them; the app does not.
-ADV_CLEAR = 'If you clear Sprinkles\' website data in Safari\'s settings, this tab\'s copy goes with it, and Sprinkles needs a connection to open again.'      # as built, both devices; kept
-ADV_NARROW = 'In a narrow window the bar leaves out Export and Import. Make this window wider first.'      # as built, iPad below 724, before the steps
-WEEK = 'A Home Screen app is not cleared after a week without use. '
-OLD_IPAD = WEEK + '[[It starts with its own copy, holding only the recipes Sprinkles comes with, so bring yours across with a file.]]'
-OLD_IPHONE = WEEK + '[[It starts with its own copy, holding only the recipes Sprinkles comes with, and this tab keeps its own.]]'
-NEW_BODY = WEEK + '[[It has its own copy on this device and gets your recipes when you sign in there. A draft you have not saved stays in this tab, so save it first.]]'
-def shade(t): return t.replace('[[', '<span style="background:#f0e2f5">').replace(']]', '</span>')
-def bare(t): return t.replace('[[', '').replace(']]', '')
-assert bare(OLD_IPAD) == ADV_BODY
+ADV_BODY = 'A Home Screen app is not cleared after a week without use. It has its own copy on this device and gets your recipes when you sign in there. A draft you have not saved stays in this tab, so save it first.'
+ADV_STEPS = [('Add to Home Screen.', 'Tap Share, then View More, then Add to Home Screen. Turn on Open as Web App, then tap Add.')]
+ADV_CLEAR = 'If you clear Sprinkles\' website data in Safari\'s settings, this tab\'s copy goes with it, and Sprinkles needs a connection to open again.'
+ADV_IPHONE_STEP = 'Tap the Page Menu button, then Share. Scroll down and tap Add to Home Screen. Turn on Open as Web App, then tap Add.'
 
 # ---- the pages, as built, with the new parts in place ---------------------------------------------------------------------------------------------------------------------------------
 def head(phase17=None, btn=None, src='head'):
@@ -189,9 +174,9 @@ def privacy_main(state='safari-tab', advice_on=True, notes=True, focus_section=F
     j = m.index(stays); k = m.index('</p>', j) + 4
     st = next(s for s in STATES if s[0] == state)
     new = advice(KEPT_Q, st[2])
-    if advice_on: new += advice(ADV_TITLE, ADV_BODY) + steps(ADV_STEPS) + body(ADV_AFTER)
+    if advice_on: new += advice(ADV_TITLE, ADV_BODY) + steps(ADV_STEPS) + body(ADV_CLEAR)
     mark = margin('<b>New, this device\'s state:</b> the titled block under the approved paragraph. The paragraph does not change.') if notes else ''
-    mark2 = margin('<b>New, Safari tab on the iPad or iPhone only. Words provisional until decision 12.</b> The full advice: why, the three steps, what stays apart.') if (notes and advice_on) else ''
+    mark2 = margin('<b>Safari tab on the iPad or iPhone only. Words approved 2026-12-22.</b> The full advice: why, the one step, clearing website data.') if (notes and advice_on) else ''
     sec = m[j:k]
     if focus_section: sec = sec.replace(stays, h2('What stays on this device', focus=True))
     if focus_section: m = m.replace('class="sc-h1" tabindex="-1" data-state="focus"', 'class="sc-h1" tabindex="-1"')
@@ -201,7 +186,7 @@ def section_only(state, advice_on=False):
     """The section by itself, in the page's column: the approved heading and paragraph, then the new block (the four states)."""
     st = next(s for s in STATES if s[0] == state)
     inner = h2('What stays on this device') + body('Drafts, the files you export, and the lists Sprinkles comes with: ingredients, machines, styles, scales and problems. None of these is sent.') + advice(KEPT_Q, st[2])
-    if advice_on: inner += advice(ADV_TITLE, ADV_BODY) + steps(ADV_STEPS) + body(ADV_AFTER)
+    if advice_on: inner += advice(ADV_TITLE, ADV_BODY) + steps(ADV_STEPS) + body(ADV_CLEAR)
     return f'<div class="asb"><div class="sc-read" style="padding:0">{inner}</div></div>'
 
 def home_main(advice_on=True):
@@ -304,28 +289,8 @@ SUB_LIB = ('v2.1 design round 3, drawn 2026-12-05 for Mark\'s look, with R3_Offe
 
 # ---- R3_Privacy -------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 def build_privacy():
-    add_ipad, add_iphone = ADV_STEPS[1], (ADV_STEPS[1][0], ADV_IPHONE_2)
-    said = lambda key, *parts: f'<div class="asb"><div class="sc-read" style="padding:0" data-measure="{key}">{"".join(parts)}</div></div>'
-    old = lambda t: ('[[%s]]' % t[0], '[[%s]]' % t[1])
-    W = 'width:617px;padding:16px 8px'      # 599 of words: the page's own 65ch measure in WebKit (598.9)
-    title = '<span class="lb-tag">%s<b>%s</b></span>'
-    def words_cell(dev, tag, key, say, *parts): return f'<div class="lb-cell">{title % (dev, tag)}<div class="lb-stage lb-stage--frame" style="{W}">{said(key, *parts)}</div><span class="lb-say">{say}</span></div>'
-    proposed = sec('New words for the Home Screen advice · proposed 2026-12-22, not approved',
-                   'The advice was written before devices synced. Now each device you sign in on has the same recipes, the Home Screen app too, so there is nothing to carry across with a file. On the left, the words in the app today; on the right, the new words. Shaded: what goes, and what is new. The shading is not in the app.',
-                   row(words_cell('iPad', 'Now', 'ipad-now', 'Below 724 one more line stands before the steps, and goes too: "%s"' % ADV_NARROW,
-                                  advice(ADV_TITLE, shade(OLD_IPAD)), steps([tuple(map(shade, old(ADV_STEPS[0]))), add_ipad, tuple(map(shade, old(ADV_STEPS[2])))]), body(shade('[[%s]]' % ADV_AFTER)), body(ADV_CLEAR)),
-                       words_cell('iPad', 'Proposed', 'ipad-new', 'One step is left. The same words at every width.', advice(ADV_TITLE, shade(NEW_BODY)), steps([add_ipad]), body(ADV_CLEAR))),
-                   row(words_cell('iPhone, words only', 'Now', 'iphone-now', 'Drawn at the iPad\'s width to compare the words. No phone page is drawn.', advice(ADV_TITLE, shade(OLD_IPHONE)), steps([add_iphone]), body(ADV_CLEAR)),
-                       words_cell('iPhone, words only', 'Proposed', 'iphone-new', 'The iPad\'s new words, with the iPhone\'s own step, which does not change.', advice(ADV_TITLE, shade(NEW_BODY)), steps([add_iphone]), body(ADV_CLEAR))),
-                   box('What the new words rest on', [
-                       '"Not cleared after a week without use": kept. WebKit exempts Home Screen apps from Safari\'s seven-day clearing (webkit.org/tracking-prevention, read again 2026-12-22). Not seen on a device.',
-                       '"Its own copy": WebKit keeps a Home Screen app\'s data apart from Safari\'s (the same page).',
-                       '"Gets your recipes when you sign in there": the first copy (Phase 16). Mark passed it in the Home Screen app on the iPad, 2026-12-14. On the iPad the app asked for its own sign-in (the spike, 2026-12-06), 20 minutes after it was added; whether it always asks is not known. Not seen on the iPhone.',
-                       '"A draft you have not saved stays in this tab": drafts are never sent, as this page says under "What stays on this device". Saving sends the change, once there is a connection.',
-                       'The clearing line does not change: it is about this tab\'s copy, and still true.']))
     page = sec('The page in a Safari tab on the iPad',
-               'The advice here keeps the words as drawn 2026-12-15, without the clearing line the build added; it is redrawn when Mark approves the new words above. The policy page as built, on arrival from Home\'s advice line: "What stays on this device" has focus and the page scrolls to it (proposed decision 43); the whole page is drawn. Under the approved paragraph, which does not change: the storage line, in its Safari-tab state, then the Home Screen advice. Everything else on the page is as built.',
-               '<div style="margin-top:12px">' + PROV + '</div>',
+               'The policy page as built, on arrival from Home\'s advice line: "What stays on this device" has focus and the page scrolls to it (proposed decision 43); the whole page is drawn. Under the approved paragraph, which does not change: the storage line, in its Safari-tab state, then the Home Screen advice. Everything else on the page is as built.',
                f'<div class="lb-stage--bleed" data-measure="privacy">{shell(CAP["head"]["html"], privacy_main("safari-tab", True, True, True))}</div>')
     cells = []
     for key, tag, words, when in STATES:
@@ -333,17 +298,20 @@ def build_privacy():
     states = sec('The storage line in each of its states',
                  'The same section, as it reads on each device. The block\'s title asks the question and the first words answer it, so the line reads as this device\'s answer and not as policy: every policy sentence is a limit with no "now" (Phase 14 D-16). The Home Screen advice follows the Safari-tab state on the iPad and iPhone only; it is left out of these four so the line can be compared.',
                  row(*cells[:2]), row(*cells[2:]))
+    iphone = sec('The advice on the iPhone: words only',
+                 'The iPad\'s words, with the iPhone\'s own step. Drawn at the iPad\'s width; no phone page is drawn (phone work is deferred).',
+                 row(cell('iPhone, words only', f'<div class="asb"><div class="sc-read" style="padding:0" data-measure="iphone">{advice(ADV_TITLE, ADV_BODY)}{steps([(ADV_STEPS[0][0], ADV_IPHONE_STEP)])}{body(ADV_CLEAR)}</div></div>', None, 'lb-stage--frame', 'width:617px;padding:16px 8px')))
     words = sec('Notes', 'The words, what each rests on, and what was measured.',
                 box('The words that ship with Mark\'s approval (D-14)', [
                     'Title: "%s"' % KEPT_Q] + ['%s: "%s"' % (tag, w) for _, tag, w, _ in STATES]),
-                box('The advice on this page, provisional until decision 12 (D-11, D-12)', [
+                box('The advice on this page: words approved by Mark, 2026-12-22 (D-11, D-12)', [
                     'Title: "%s". Then: "%s"' % (ADV_TITLE, ADV_BODY),
-                    'Steps: ' + ' '.join('%d. %s %s' % (i, l, w) for i, (l, w) in enumerate(ADV_STEPS, 1)),
-                    'After them: "%s"' % ADV_AFTER,
-                    'Shown only in a Safari tab on the iPad or iPhone: never in a Home Screen app, never on the Mac, never on the Sheet (D-11). The steps are the iPad\'s (Apple\'s iPad User Guide). On the iPhone step 2 reads "%s" (Apple\'s iPhone User Guide); and the iPhone held upright has no Export or Import in its bar (PHONE-01), which is Mark\'s choice on decide-p15-below-724-offer-and-advice.' % ADV_IPHONE_2,
-                    'Rests on: a Home Screen app\'s data is kept apart from Safari and is exempt from the seven-day cap (webkit.org/tracking-prevention); an empty store is seeded on open (<code>main.jsx</code>), so a new Home Screen app holds only what Sprinkles comes with; Export and Import move a whole store as a file (<code>transfer.js</code>). Not stated, as not checked: where the exported file lands, whether the sign-in carries into the Home Screen app (the spike, D-01), whether deleting the app removes its data.']),
+                    'One step. iPad: "%s %s" iPhone: "%s %s" (Apple\'s iPad and iPhone User Guides.)' % (*ADV_STEPS[0], ADV_STEPS[0][0], ADV_IPHONE_STEP),
+                    'After it: "%s"' % ADV_CLEAR,
+                    'The same words at every width. Shown only in a Safari tab on the iPad or iPhone: never in a Home Screen app, never on the Mac, never on the Sheet (D-11), and not before the device has its copy (sketch 021).',
+                    'Rests on: a Home Screen app\'s data is kept apart from Safari and is exempt from the seven-day cap (webkit.org/tracking-prevention, read again 2026-12-22; not observed on a device); the first copy, passed by Mark in the iPad\'s Home Screen app (Phase 16); drafts are never sent, as this page says. In the spike the iPad\'s app asked for its own sign-in, 20 minutes after it was added; whether it always asks is not known. Not seen on the iPhone.']),
                 box('Made of the library only', [
-                    'The storage line and the advice are each the Result line\'s Advice (a Block heading, h3, over Body); the steps are Steps, each led by its name; the closing line is Body. The spacing is proposed decision 42 (R3_Library). No class or style of the page\'s own.',
+                    'The storage line and the advice are each the Result line\'s Advice (a Block heading, h3, over Body); the step is Steps, led by its name; the last line is Body. The spacing is proposed decision 42 (R3_Library). No class or style of the page\'s own.',
                     'The storage line is live: it shows what <code>navigator.storage.persisted()</code> answers on this device when the page opens (D-09), after the silent request on open (D-10). Nothing is pressed here.',
                     'The date line stays "Changed 3 Dec 2026": no policy sentence changes. The two blocks are this device\'s answer and help, not policy, so they do not date the page.']),
                 box('Measured (the board as a plain page, 1366, coarse pointer; WebKit, Chrome in brackets where it differs)', [
@@ -352,9 +320,9 @@ def build_privacy():
                     'Every new line keeps the 65ch measure: %s; Block heading %s; words %s.' % (both('privacy.measure'), both('privacy.h3Font'), both('privacy.bodyFont')),
                     'The margin notes move nothing on the page (largest difference %s).' % both('privacy.notesShift', '%spx'),
                     'Not verified: nothing on the iPad; no screen reader run; the persisted() answers were not read on any device (the spike does that).']))
-    return board('Policy page: the storage line and the Home Screen advice', SUB_PRIV, proposed, page, states, words)
+    return board('Policy page: the storage line and the Home Screen advice', SUB_PRIV, page, states, iphone, words)
 
-SUB_PRIV = ('2026-12-22: the first section proposes new words for the Home Screen advice, for Mark to approve; everything under it is as it was. v2.1 design round 3, drawn 2026-12-05 for Mark\'s look (Phase 15, OFFL-03; 15-CONTEXT D-09 to D-12). 1366 only. Not approved. The policy page as built (sketch 019, approved, with D-22 and D-24 as built; a scratch build of main at %s) with two new blocks in "What stays on this device"; the approved sentences do not change. The advice\'s words are provisional until decision 12. Purple words are notes and are not in the app.' % COMMIT)
+SUB_PRIV = ('v2.1 design round 3 (Phase 15, OFFL-03; 15-CONTEXT D-09 to D-12). 1366 only. Approved by Mark 2026-12-05; the Home Screen advice\'s words approved by Mark 2026-12-22. The policy page as built (sketch 019, approved, with D-22 and D-24 as built; a scratch build of main at %s) with two blocks in "What stays on this device"; the approved sentences do not change. Purple words are notes and are not in the app.' % COMMIT)
 
 # ---- R3_Home ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 def build_home():

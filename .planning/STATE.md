@@ -32,7 +32,7 @@ See: .planning/PROJECT.md (updated 2026-12-23)
 Phase: 18 — Leaving a device, and the proof on Mark's devices
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-23 — Phase 17 complete, transitioned to Phase 18
+Last activity: 2026-12-23 - Completed quick task 261223-8u6: A page read again opens no pen that was not open in that window
 
 Progress: [█████████░] 86% (6 of 7 v2.1 phases)
 
@@ -361,6 +361,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 261222-wb6 | Update refuses, and says so, while Rename or New recipe holds unsaved text (bug-update-discards-rename-and-new-recipe-text) | 2026-12-22 | b7e98997 | .planning/quick/261222-wb6-update-refuses-and-says-so-while-rename-on-a-recipe-or-new-r |
 | 261222-wb7 | The two totals of a saved batch keep the recording pen's gap (bug-saved-batch-totals-run-together) | 2026-12-22 | a7c4cef6 | .planning/quick/261222-wb7-on-a-saved-batch-whose-total-is-1000-g-or-more-the-as-made-t |
 | 261222-wb8 | A late edit's line on This device says This version, never null (bug-sync-late-edit-line-says-null) | 2026-12-22 | d3782a2d | .planning/quick/261222-wb8-a-late-edit-s-line-on-this-device-never-says-null-when-the-v |
+| 261223-8u6 | A page read again opens no pen that was not open in that window (bug-sync-pen-opens-by-itself-other-window) | 2026-12-23 | f56ca8e5 | .planning/quick/261223-8u6-fix-bug-sync-pen-opens-by-itself-other-w |
 
 ### Roadmap Evolution
 

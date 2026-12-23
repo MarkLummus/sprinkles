@@ -290,6 +290,13 @@ describe('D3 grid from 724 (sketch 011 decisions 31, 32 (5), 33 brief (c))', () 
     expect(rule('.ingredient-table--as-made thead th.ingredient-table__col-numeric:not(:last-child)')).toMatch(/justify-self:\s*end/);
   });
 
+  test("a saved batch's As made total stands on its column's right edge, on screen only (bug-saved-batch-totals-run-together)", () => {
+    const selector = '.ingredient-table tfoot td.ingredient-table__col-numeric:nth-last-child(2):not(.ingredient-table__live-total)';
+    expect(rule(selector)).toMatch(/justify-self:\s*end/);
+    const found = readAllRules(appCssSource).filter((r) => r.selector.split(', ').includes(selector));
+    expect(found.map((r) => r.media)).toEqual(['screen and (min-width: 724px)']);
+  });
+
   test('the % of batch head keeps its right alignment and its last-column line', () => {
     const decl = rule('.ingredient-table thead th.ingredient-table__col-numeric:last-child');
     expect(decl).toMatch(/text-align:\s*right/);

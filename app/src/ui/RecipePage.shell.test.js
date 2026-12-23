@@ -157,17 +157,19 @@ const JOBS = [
     name: 'useRecipeData',
     file: './useRecipeData.js',
     specifier: './useRecipeData.js',
-    call: 'useRecipeData(versionId)',
+    call: 'useRecipeData(versionId, ',
     hook: true,
     markers: [
-      ['.getVersion(', 2],
+      // 261223-mow moved these pins: the six reads are one, taken or failed as one; the cited batch and the parent
+      // come out of the lists.
+      ['.getVersion(', 1],
       ['.listBatchesForVersion(', 1],
       ['.listDrafts(', 1],
       ['.listVersions(', 1],
       ['.getRecipe(', 1],
-      ['.getBatch(', 1],
       ['.getAllBatches(', 1],
-      ['setLoadFailed(true)', 8],
+      ['setLoadFailed(true)', 1],
+      ['flushSync(', 1],
     ],
     shellLacks: [
       '.getVersion(',
@@ -180,7 +182,7 @@ const JOBS = [
       '.getAllBatches(',
       'setLoadFailed',
     ],
-    allow: ['react', '../store/repository.js'],
+    allow: ['react', 'react-dom', '../store/repository.js'],
   },
   {
     name: 'sheetView',
@@ -265,7 +267,8 @@ const JOBS = [
       ['repository.getDraft(versionId)', 1],
       ['repository.saveDraft(record)', 1],
       ['repository.deleteDraft(versionId, ', 3],
-      ['draftMatchesVersion(', 1],
+      // 261223-mow moved this pin: the restore's check, and the plan a re-read finds below 724.
+      ['draftMatchesVersion(', 2],
       ['buildDraftRecord(', 3],
       ['draftMatchesCreate(record)', 1],
       ['draftMatchesEdit(record)', 1],
@@ -325,7 +328,7 @@ const JOBS = [
     markers: [
       ['location.state?.startTasting', 1],
       ['location.state?.startNextVersion', 1],
-      ['state: null', 3],
+      ['state: null', 2],
       ["onStartAmending(target, { opener: 'record-a-tasting' })", 1],
       ['onStartDeveloping()', 1],
       ['versionsForRecipe(', 1],
@@ -338,7 +341,7 @@ const JOBS = [
 // The shell's hook calls in the order they must appear, all above the early returns.
 const HOOK_ORDER = [
   'useAnnouncer()',
-  'useRecipeData(versionId)',
+  'useRecipeData(versionId, ',
   'useDraftWriter(versionId)',
   'useBatchRecording(',
   'useVersionPen(',

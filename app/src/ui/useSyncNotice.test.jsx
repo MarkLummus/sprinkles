@@ -624,9 +624,8 @@ describe('focus across a re-read (bug-sync-update-from-other-device-drops-focus)
     await settle(() => false, 10);
 
     expect(nameOf(entry)).toBe('Standard base, changed while focused');
-    expect(nextVersion(entry)).not.toBe(before);
-    expect(document.activeElement).not.toBe(document.body);
-    expect(document.activeElement).toBe(nextVersion(entry));
+    expect(nextVersion(entry)).toBe(before);
+    expect(document.activeElement).toBe(before);
   });
 
   it('a pen closed by Cancel onto a marked page: focus is on Next version after the page is read again', async () => {
@@ -1010,8 +1009,8 @@ describe('Save as new version from a pen holding a change (bug-sync-version-save
     expect(seen.value.sync.applied.revision).toBeGreaterThan(revisionBefore);
     expect(noticeOf(entry)).toBe(VERSION_SAVED_STATUS);
     const headingAfter = entry.container.querySelector('.notebook-version__identity');
-    expect(headingAfter).not.toBeNull();
-    expect(headingAfter).not.toBe(heading);
+    expect(headingAfter).toBe(heading);
+    expect(headingAfter.isConnected).toBe(true);
     expect(document.activeElement).not.toBe(document.body);
   });
 });

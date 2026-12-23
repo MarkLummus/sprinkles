@@ -8,6 +8,9 @@
 // 261223-8u6: the page read again must not open a draft it did not have open. In those tests the page (tab 2) is the
 // bug's window 1 and tab 1 is the bug's window 2, the one the maker types in. Titles beginning "guard:" name what has
 // to stay as it is.
+//
+// 261223-mow: the page reads again in place, with no remount. The last describe holds what that has to keep, and what
+// a read may not do when it lands while something is open.
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { act } from 'react';
@@ -34,6 +37,8 @@ import { DeviceStateProvider } from './DeviceState.jsx';
 import { useDeviceState } from './deviceStateContext.js';
 import { DRAFT_KEPT_STATUS } from './useKeptDraft.js';
 import { UPDATED_NOTICE } from './useSyncNotice.js';
+import { PAGE_LOAD_ERROR } from './RecipePage.jsx';
+import { createBatch } from '../domain/batch.js';
 import { buildDraftRecord } from '../domain/draft.js';
 import { penDraftFromVersion } from '../domain/penDraft.js';
 import { amendDraftFromBatch, blankRecordDraft } from '../domain/recordDraft.js';
@@ -148,10 +153,18 @@ function Probe() {
   seen.value = useDeviceState();
   return null;
 }
+// The route's frame, with one control outside the page standing in for the bar.
 function RouteProbe() {
   seen.path = useLocation().pathname;
   seen.go = useNavigate();
-  return <Outlet context={0} />;
+  return (
+    <>
+      <button type="button" data-bar>
+        Bar
+      </button>
+      <Outlet context={0} />
+    </>
+  );
 }
 
 // Another device of the same maker, over a database of its own.
@@ -239,12 +252,12 @@ describe('bug-sync-other-tab-page-keeps-old-name: the recipe page follows the ot
   });
 
   it('a save of another recipe leaves tab 2\'s page as it is: the page is not read again', async () => {
-    const { tab1, entry } = await twoTabs();
-    const node = entry.container.querySelector('.notebook-recipe__name');
+    const { tab1, tab2 } = await twoTabs();
+    const reads = vi.spyOn(tab2, 'getVersion');
     const other = await tab1.getRecipe('coconut');
     await tab1.saveRecipe({ ...other, name: 'Coconut renamed in tab 1' }, { expected: other });
     await settle(() => false, 20);
-    expect(entry.container.querySelector('.notebook-recipe__name')).toBe(node);
+    expect(reads).not.toHaveBeenCalled();
   });
 
   it('under an open pen the typed words and the page stay, nothing is said, and the page shows the save once the pen closes', async () => {
@@ -326,14 +339,14 @@ const TRIGGERS = [
   ["another window's Save", {
     withOther: false,
     notice: '',
-    change: async ({ tab1 }, name) => renameInTab1(tab1, name, COCONUT),
+    change: async ({ tab1 }, name, recipeId = COCONUT) => renameInTab1(tab1, name, recipeId),
   }],
   ["another device's change", {
     withOther: true,
     notice: UPDATED_NOTICE,
-    change: async ({ other }, name) => {
+    change: async ({ other }, name, recipeId = COCONUT) => {
       const engine = createSync({ repository: other.repository, client: other.client, sleep: async () => {}, locks: null, channel: null });
-      const recipe = await other.repository.getRecipe(COCONUT);
+      const recipe = await other.repository.getRecipe(recipeId);
       await other.repository.saveRecipe({ ...recipe, name }, { expected: recipe });
       expect((await engine.run('other')).end).toBe('ok');
       engine.dispose();
@@ -398,8 +411,9 @@ describe('bug-sync-pen-opens-by-itself-other-window: a page read again opens no 
     });
   });
 
-  it('two re-reads, the second before the first page has read its version: still no pen', async () => {
+  it('two re-reads, the second before the first has read the version: the page keeps standing, shows the second, and opens no pen', async () => {
     const { tab1, tab2, entry } = await twoTabs({ path: COCONUT_PATH });
+    const before = nameOf(entry);
     const kept = await keptIn(tab1, 'plan', 'typed in window 2');
     await tab1.saveDraft(kept);
     let open;
@@ -412,9 +426,8 @@ describe('bug-sync-pen-opens-by-itself-other-window: a page read again opens no 
       return real(...args);
     };
     await renameInTab1(tab1, 'Coconut, once', COCONUT);
-    await settle(() => nameOf(entry) === null);
     await settle(() => false, 5);
-    expect(nameOf(entry)).toBeNull();
+    expect(nameOf(entry)).toBe(before);
     await renameInTab1(tab1, 'Coconut, twice', COCONUT);
     await settle(() => false, 5);
     open();
@@ -425,7 +438,7 @@ describe('bug-sync-pen-opens-by-itself-other-window: a page read again opens no 
     expect(await tab1.getDraft(COCONUT_V2)).toEqual(kept);
   });
 
-  // The first getDraft of the page waits on a gate; every later one goes through.
+  // The page's one getDraft waits on a gate.
   function gateFirstGetDraft(tab2) {
     let open;
     const gate = new Promise((resolve) => {
@@ -443,7 +456,7 @@ describe('bug-sync-pen-opens-by-itself-other-window: a page read again opens no 
     return () => open();
   }
 
-  it('guard: a page still reading its own kept draft when a change lands opens it on the page read again', async () => {
+  it('a page still reading its own kept draft when a change lands shows the change, and opens the draft once it is read', async () => {
     let release;
     let kept;
     const { tab1, entry } = await twoTabs({
@@ -456,16 +469,15 @@ describe('bug-sync-pen-opens-by-itself-other-window: a page read again opens no 
     });
     expect(cancelOf(entry)).toBeNull();
     await renameInTab1(tab1, 'Coconut, read again', COCONUT);
-    await settle(() => cancelOf(entry) !== null);
+    await settle(() => nameOf(entry) === 'Coconut, read again');
     expect(nameOf(entry)).toBe('Coconut, read again');
-    expect(cancelOf(entry)).not.toBeNull();
-    expect(penOf(entry).querySelector('[aria-label="Version name"]').value).toBe('its own words');
+    expect(cancelOf(entry)).toBeNull();
     release();
-    await settle(() => false, 10);
-    expect(cancelOf(entry)).not.toBeNull();
+    await settle(() => cancelOf(entry) !== null);
+    expect(penOf(entry).querySelector('[aria-label="Version name"]').value).toBe('its own words');
   });
 
-  it('guard: a page reached from a settled one and still reading its own kept draft opens it on the page read again', async () => {
+  it('a page reached from another version and still reading its own kept draft opens it once it is read, after a change has landed', async () => {
     const { tab1, tab2, entry } = await twoTabs({ path: `/notebook/${COCONUT}/coconut-v1` });
     await tab1.saveDraft(await keptIn(tab1, 'plan', 'its own words'));
     const release = gateFirstGetDraft(tab2);
@@ -473,10 +485,11 @@ describe('bug-sync-pen-opens-by-itself-other-window: a page read again opens no 
     await settle(() => false, 10);
     expect(cancelOf(entry)).toBeNull();
     await renameInTab1(tab1, 'Coconut, read again', COCONUT);
+    await settle(() => nameOf(entry) === 'Coconut, read again');
+    expect(cancelOf(entry)).toBeNull();
+    release();
     await settle(() => cancelOf(entry) !== null);
     expect(cancelOf(entry)).not.toBeNull();
-    release();
-    await settle(() => false, 10);
   });
 
   it('guard: after a re-read that opened nothing, leaving for another version and coming back opens the draft', async () => {
@@ -559,5 +572,506 @@ describe('bug-sync-pen-opens-by-itself-other-window: a page read again opens no 
     expect(recordAct(entry)).toBeNull();
     expect(cancelOf(entry)).toBeNull();
     expect(await tab1.getDraft(COCONUT_V2)).toEqual(kept);
+  });
+});
+
+describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls-page-to-top, bug-sync-reread-takes-focus-from-bar)', () => {
+  const pageOf = (entry) => entry.container.querySelector('.notebook');
+  const barOf = (entry) => entry.container.querySelector('[data-bar]');
+  const headingOf = (entry) => entry.container.querySelector('h2.notebook-version__identity');
+  const errorOf = (entry) => entry.container.querySelector('.not-found')?.textContent ?? null;
+  const foldsOf = (entry) => [...entry.container.querySelectorAll('.notebook [aria-expanded]')].map((fold) => `${fold.textContent}=${fold.getAttribute('aria-expanded')}`);
+  const versionName = (entry) => penOf(entry)?.querySelector('[aria-label="Version name"]') ?? null;
+
+  // The next call of `method` reads the store at once, as it stands then, and hands its answer over when `open` is
+  // called, or fails when `fail` is. Later calls go through.
+  function holdNext(tab, method) {
+    const real = tab[method].bind(tab);
+    const gate = {};
+    const answer = new Promise((resolve, reject) => {
+      gate.open = resolve;
+      gate.fail = () => reject(new Error('read failed'));
+    });
+    answer.catch(() => {});
+    tab[method] = async (...args) => {
+      tab[method] = real;
+      gate.called = true;
+      const value = await real(...args);
+      await answer;
+      return value;
+    };
+    return gate;
+  }
+  // Lets the gates' answers go all the way through: microtasks only, so React has had no task of its own to draw in.
+  const answersThrough = async () => {
+    for (let i = 0; i < 20; i += 1) {
+      // eslint-disable-next-line no-await-in-loop
+      await Promise.resolve();
+    }
+  };
+  const failNext = (tab, method) => {
+    const real = tab[method].bind(tab);
+    tab[method] = async () => {
+      tab[method] = real;
+      throw new Error('read failed');
+    };
+  };
+
+  describe.each(TRIGGERS)('after %s', (_name, trigger) => {
+    it('the page is the same page: it is never blank, its folds stay as the maker left them, focus stays on the same node, and the draft is not read again', async () => {
+      const windows = await twoTabs({ path: COCONUT_PATH, withOther: trigger.withOther });
+      const { tab2, entry } = windows;
+      const folds = [...entry.container.querySelectorAll('.notebook [aria-expanded="true"]')].slice(0, 2);
+      expect(folds).toHaveLength(2);
+      for (const fold of folds) {
+        // eslint-disable-next-line no-await-in-loop
+        await click(fold);
+      }
+      const page = pageOf(entry);
+      const before = foldsOf(entry);
+      const next = buttonByText(entry.container, 'Next version');
+      next.focus();
+      const draftReads = vi.spyOn(tab2, 'getDraft');
+      const removed = [];
+      const watcher = new MutationObserver((records) => {
+        for (const record of records) removed.push(...record.removedNodes);
+      });
+      watcher.observe(page.parentNode, { childList: true });
+
+      await trigger.change(windows, 'Coconut, in place');
+      await settle(() => nameOf(entry) === 'Coconut, in place');
+      await settle(() => false, 10);
+      watcher.disconnect();
+
+      expect(nameOf(entry)).toBe('Coconut, in place');
+      expect(noticeOf(entry)).toBe(trigger.notice);
+      expect(pageOf(entry)).toBe(page);
+      expect(removed).toEqual([]);
+      expect(foldsOf(entry)).toEqual(before);
+      expect(document.activeElement).toBe(next);
+      expect(draftReads).not.toHaveBeenCalled();
+    });
+
+    it('a page reached by a History link leaves focus in the bar', async () => {
+      const windows = await twoTabs({ path: `/notebook/${COCONUT}/coconut-v1`, withOther: trigger.withOther });
+      const { entry } = windows;
+      await act(async () => seen.go(COCONUT_PATH, { state: { focusVersion: true } }));
+      await settle(() => document.activeElement === headingOf(entry));
+      expect(document.activeElement).toBe(headingOf(entry));
+      barOf(entry).focus();
+      await trigger.change(windows, 'Coconut, in place');
+      await settle(() => nameOf(entry) === 'Coconut, in place');
+      await settle(() => false, 10);
+      expect(nameOf(entry)).toBe('Coconut, in place');
+      expect(document.activeElement).toBe(barOf(entry));
+    });
+  });
+
+  describe('a read that lands while something is open is not taken, and the page reads once more when it closes', () => {
+    // The rename lands in the store and the page's read of it is out.
+    async function readOut(method = 'getVersion') {
+      const windows = await twoTabs();
+      const before = nameOf(windows.entry);
+      const gate = holdNext(windows.tab2, method);
+      await renameInTab1(windows.tab1, 'Renamed in tab 1');
+      await settle(() => gate.called === true);
+      // The page stands as it was while the read is out.
+      expect(nameOf(windows.entry)).toBe(before);
+      return { ...windows, before, gate };
+    }
+
+    it.each(['lands', 'fails'])('a pen opened while the read is out: the read %s, and the pen and its words stand on the page they were opened on', async (how) => {
+      const { entry, before, gate } = await readOut();
+      await click(buttonByText(entry.container, 'Next version'));
+      await type(versionName(entry), 'less milk');
+      if (how === 'lands') gate.open();
+      else gate.fail();
+      await settle(() => false, 20);
+      expect(errorOf(entry)).toBeNull();
+      expect(versionName(entry).value).toBe('less milk');
+      expect(nameOf(entry)).toBe(before);
+
+      await click(buttonByText(penOf(entry), 'Cancel'));
+      await settle(() => nameOf(entry) === 'Renamed in tab 1');
+      expect(nameOf(entry)).toBe('Renamed in tab 1');
+      expect(penOf(entry)).toBeNull();
+      expect(document.activeElement).toBe(buttonByText(entry.container, 'Next version'));
+    });
+
+    it.each(['lands', 'fails'])('a Rename opened while the read is out: the read %s, and the typed name stands', async (how) => {
+      const { entry, gate } = await readOut();
+      await click(buttonByText(bandOf(entry), 'Rename'));
+      await type(nameField(entry), 'Half typed na');
+      if (how === 'lands') gate.open();
+      else gate.fail();
+      await settle(() => false, 20);
+      expect(errorOf(entry)).toBeNull();
+      expect(nameField(entry).value).toBe('Half typed na');
+
+      await click(buttonByText(bandOf(entry), 'Cancel'));
+      await settle(() => nameOf(entry) === 'Renamed in tab 1');
+      expect(nameOf(entry)).toBe('Renamed in tab 1');
+    });
+
+    it('a pen opened and saved while the read is out: the read is dropped, and the page shows what was saved', async () => {
+      const { tab2, entry, gate } = await readOut();
+      await click(buttonByText(entry.container, 'Next version'));
+      await type(versionName(entry), 'saved over it');
+      await click(buttonByText(penOf(entry), 'Save over this version'));
+      await settle(() => penOf(entry) === null);
+      await settle(() => nameOf(entry) === 'Renamed in tab 1');
+      gate.open();
+      await settle(() => false, 20);
+      expect((await tab2.getVersion(VERSION_ID)).versionLabel).toBe('saved over it');
+      expect(headingOf(entry).textContent).toContain('saved over it');
+      expect(nameOf(entry)).toBe('Renamed in tab 1');
+    });
+
+    it('a press in the moment the read lands opens the pen on what the read brought', async () => {
+      const windows = await twoTabs();
+      const { tab1, tab2, entry } = windows;
+      const gate = holdNext(tab2, 'getVersion');
+      const version = await tab1.getVersion(VERSION_ID);
+      await tab1.saveVersion({ ...version, sheetTitle: 'Retitled in tab 1' }, { expected: version });
+      await settle(() => gate.called === true);
+      const recipeRead = vi.spyOn(tab2, 'getRecipe');
+      await act(async () => {
+        gate.open();
+        for (let i = 0; i < 50 && recipeRead.mock.results.length === 0; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+        await recipeRead.mock.results[0]?.value;
+        await answersThrough();
+        buttonByText(entry.container, 'Next version')?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      });
+      await settle(() => penOf(entry) !== null, 20);
+      expect(entry.container.querySelector('[aria-label="Sheet title"]')?.value).toBe('Retitled in tab 1');
+    });
+
+    it.each(['the draft first', 'the page first'])("the page's own draft and the read arrive in one moment, %s: the pen opens with its words over one page, and the change is there once it closes", async (order) => {
+      let draftGate;
+      const { tab1, tab2, entry } = await twoTabs({
+        path: COCONUT_PATH,
+        beforeOpen: async ({ tab1: other, tab2: page }) => {
+          await other.saveDraft(await keptIn(other, 'plan', 'its own words'));
+          draftGate = holdNext(page, 'getDraft');
+        },
+      });
+      const before = nameOf(entry);
+      // The recipe is the read's last answer.
+      const gate = holdNext(tab2, 'getRecipe');
+      await renameInTab1(tab1, 'Coconut, read again', COCONUT);
+      await settle(() => gate.called === true);
+      await act(async () => {
+        const [first, second] = order === 'the draft first' ? [draftGate, gate] : [gate, draftGate];
+        first.open();
+        await answersThrough();
+        second.open();
+        await answersThrough();
+      });
+      await settle(() => penOf(entry) !== null);
+      expect(versionName(entry).value).toBe('its own words');
+      expect(noticeOf(entry)).toBe(DRAFT_KEPT_STATUS);
+      expect(nameOf(entry)).toBe(order === 'the draft first' ? before : 'Coconut, read again');
+      await click(buttonByText(penOf(entry), 'Cancel'));
+      await settle(() => nameOf(entry) === 'Coconut, read again');
+      expect(nameOf(entry)).toBe('Coconut, read again');
+      expect(penOf(entry)).toBeNull();
+    });
+
+    it('the page reads its own draft and the re-read fails in one moment: the error line is never drawn over the pen', async () => {
+      let draftGate;
+      const { tab1, tab2, entry } = await twoTabs({
+        path: COCONUT_PATH,
+        beforeOpen: async ({ tab1: other, tab2: page }) => {
+          await other.saveDraft(await keptIn(other, 'plan', 'its own words'));
+          draftGate = holdNext(page, 'getDraft');
+        },
+      });
+      const gate = holdNext(tab2, 'getRecipe');
+      await renameInTab1(tab1, 'Coconut, read again', COCONUT);
+      await settle(() => gate.called === true);
+      const errors = [];
+      const watcher = new MutationObserver((records) => {
+        for (const record of records) for (const node of record.addedNodes) if (node.className === 'not-found') errors.push(node.textContent);
+      });
+      watcher.observe(entry.container, { childList: true, subtree: true });
+      await act(async () => {
+        draftGate.open();
+        await answersThrough();
+        gate.fail();
+        await answersThrough();
+      });
+      await settle(() => penOf(entry) !== null);
+      watcher.disconnect();
+      expect(errors).toEqual([]);
+      expect(versionName(entry).value).toBe('its own words');
+    });
+
+    it("the page's own draft read just after a re-read has failed opens over the page, not under the error line", async () => {
+      let draftGate;
+      const { tab1, tab2, entry } = await twoTabs({
+        path: COCONUT_PATH,
+        beforeOpen: async ({ tab1: other, tab2: page }) => {
+          await other.saveDraft(await keptIn(other, 'plan', 'its own words'));
+          draftGate = holdNext(page, 'getDraft');
+        },
+      });
+      failNext(tab2, 'getVersion');
+      await renameInTab1(tab1, 'Coconut, read again', COCONUT);
+      await settle(() => errorOf(entry) !== null);
+      expect(errorOf(entry)).toBe(PAGE_LOAD_ERROR);
+      draftGate.open();
+      await settle(() => penOf(entry) !== null);
+      expect(errorOf(entry)).toBeNull();
+      expect(versionName(entry).value).toBe('its own words');
+      await click(buttonByText(penOf(entry), 'Cancel'));
+      await settle(() => nameOf(entry) === 'Coconut, read again');
+      expect(nameOf(entry)).toBe('Coconut, read again');
+    });
+
+    it('guard: a batch that arrives while the page reads its own Correct draft is there for the draft: it opens, and is not deleted as one that no longer fits', async () => {
+      let draftGate;
+      const { tab1, tab2, entry } = await twoTabs({
+        path: BATCH_PATH,
+        beforeOpen: async ({ tab1: other, tab2: page }) => {
+          await other.saveDraft(await keptIn(other, 'amend', 'its own words'));
+          draftGate = holdNext(page, 'getDraft');
+          // The first read of the page comes before the batch is on this device.
+          const batches = page.listBatchesForVersion.bind(page);
+          page.listBatchesForVersion = async () => {
+            page.listBatchesForVersion = batches;
+            return [];
+          };
+        },
+      });
+      await renameInTab1(tab1, 'Coconut, read again', COCONUT);
+      await settle(() => nameOf(entry) === 'Coconut, read again');
+      draftGate.open();
+      await settle(() => cancelOf(entry) !== null);
+      expect(cancelOf(entry)).not.toBeNull();
+      expect(await tab2.getDraft(COCONUT_V2)).not.toBeNull();
+      expect(entry.container.querySelector('[aria-label="At the machine"]').value).toBe('its own words');
+    });
+  });
+
+  it('guard: two reads that come back in the wrong order: the page shows the later one', async () => {
+    const { tab1, tab2, entry } = await twoTabs();
+    const first = holdNext(tab2, 'getRecipe');
+    await renameInTab1(tab1, 'Renamed once');
+    await settle(() => first.called === true);
+    await renameInTab1(tab1, 'Renamed twice');
+    await settle(() => nameOf(entry) === 'Renamed twice');
+    first.open();
+    await settle(() => false, 20);
+    expect(nameOf(entry)).toBe('Renamed twice');
+  });
+
+  it('a read that fails with nothing open says so, and the next one that succeeds brings the page back, with focus left in the bar', async () => {
+    const { tab1, tab2, entry } = await twoTabs({ path: `/notebook/${COCONUT}/coconut-v1` });
+    await act(async () => seen.go(COCONUT_PATH, { state: { focusVersion: true } }));
+    await settle(() => document.activeElement === headingOf(entry));
+    barOf(entry).focus();
+    failNext(tab2, 'getAllBatches');
+    await renameInTab1(tab1, 'Coconut, once', COCONUT);
+    await settle(() => errorOf(entry) !== null);
+    expect(errorOf(entry)).toBe(PAGE_LOAD_ERROR);
+    await renameInTab1(tab1, 'Coconut, twice', COCONUT);
+    await settle(() => nameOf(entry) === 'Coconut, twice');
+    expect(nameOf(entry)).toBe('Coconut, twice');
+    expect(errorOf(entry)).toBeNull();
+    expect(document.activeElement).toBe(barOf(entry));
+  });
+
+  it.each([
+    ['version', 'getVersion', undefined, (entry) => errorOf(entry)?.includes('No recipe found') === true],
+    ['recipe', 'getRecipe', undefined, (entry) => errorOf(entry)?.includes('No recipe found') === true],
+    ['batch', 'listBatchesForVersion', [], (entry) => entry.container.querySelector('.notebook-log')?.textContent.includes('Not yet churned') === true],
+  ])('guard: a change that takes away the %s on screen: the page says so, as a fresh load does', async (_what, method, answer, says) => {
+    const { tab1, tab2, entry } = await twoTabs({ path: BATCH_PATH });
+    expect(says(entry)).toBe(false);
+    tab2[method] = async () => answer;
+    await renameInTab1(tab1, 'Coconut, read again', COCONUT);
+    await settle(() => says(entry));
+    expect(says(entry)).toBe(true);
+  });
+
+  it('a Record tasting link to a batch already tasted is spent on arrival: a change that takes the tasting away opens no pen', async () => {
+    const { tab1, entry } = await twoTabs({
+      beforeOpen: async ({ tab1: other }) => {
+        const batch = await other.getBatch(COCONUT_BATCH);
+        await other.saveBatch({ ...batch, tasting: (await other.getBatch('coconut-v1-batch-01')).tasting }, { expected: batch });
+      },
+    });
+    await act(async () => seen.go(BATCH_PATH, { state: { startTasting: true } }));
+    await settle(() => nameOf(entry) !== null);
+    await settle(() => false, 10);
+    expect(cancelOf(entry)).toBeNull();
+    const batch = await tab1.getBatch(COCONUT_BATCH);
+    expect(batch.tasting).not.toBeNull();
+    await tab1.saveBatch({ ...batch, tasting: null }, { expected: batch });
+    await settle(() => false, 30);
+    expect(cancelOf(entry)).toBeNull();
+  });
+
+  describe('focus on a control the change takes away goes to the version heading, and the page is not scrolled', () => {
+    it('Record batch, when window 2 has recorded one', async () => {
+      const { tab1, entry } = await twoTabs();
+      const record = buttonByText(entry.container, 'Record batch');
+      record.focus();
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+      const version = await tab1.getVersion(VERSION_ID);
+      await tab1.saveBatch(createBatch(version, { churnDate: '2026-12-20' }, null, { id: 'b-new', now: T0, catalog }));
+      await settle(() => buttonByText(entry.container, 'Record batch') === null);
+      expect(record.isConnected).toBe(false);
+      expect(document.activeElement).toBe(headingOf(entry));
+      expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
+      focus.mockRestore();
+    });
+
+    it('guard: below 724, the record act, when the page read again holds a plan', async () => {
+      viewportWidth = 393;
+      const { tab1, entry } = await twoTabs({ path: COCONUT_PATH });
+      const act724 = entry.container.querySelector('.notebook-version__acts .notebook-action');
+      act724.focus();
+      await tab1.saveDraft(await keptIn(tab1, 'plan', 'typed in window 2'));
+      await renameInTab1(tab1, 'Coconut, read again', COCONUT);
+      await settle(() => nameOf(entry) === 'Coconut, read again');
+      await settle(() => false, 5);
+      expect(act724.isConnected).toBe(false);
+      expect(document.activeElement).toBe(headingOf(entry));
+    });
+  });
+
+  describe('below 724 a page read again knows the plan that stands now', () => {
+    const draftLine = (entry) => entry.container.querySelector('.notebook-version__draft')?.textContent ?? null;
+    const recordAct = (entry) => entry.container.querySelector('.notebook-version__acts .notebook-action');
+    async function heldPlan() {
+      viewportWidth = 393;
+      const windows = await twoTabs({
+        path: COCONUT_PATH,
+        beforeOpen: async ({ tab1 }) => tab1.saveDraft(await keptIn(tab1, 'plan', 'held first')),
+      });
+      expect(draftLine(windows.entry)).toContain('held first');
+      expect(recordAct(windows.entry)).toBeNull();
+      return windows;
+    }
+
+    it('guard: a held plan window 2 has deleted is held no more, and widening opens nothing', async () => {
+      const { tab1, entry } = await heldPlan();
+      await tab1.deleteDraft(COCONUT_V2, 'plan');
+      await renameInTab1(tab1, 'Coconut, read again', COCONUT);
+      await settle(() => nameOf(entry) === 'Coconut, read again');
+      await settle(() => false, 5);
+      expect(draftLine(entry)).toBeNull();
+      expect(recordAct(entry)).not.toBeNull();
+      await setWidth(1280);
+      await settle(() => false, 20);
+      expect(cancelOf(entry)).toBeNull();
+    });
+
+    it('guard: a held plan window 2 has typed more in is held with its new name, and widening opens the new words', async () => {
+      const { tab1, entry } = await heldPlan();
+      await tab1.saveDraft(await keptIn(tab1, 'plan', 'held second', T1));
+      await renameInTab1(tab1, 'Coconut, read again', COCONUT);
+      await settle(() => nameOf(entry) === 'Coconut, read again');
+      await settle(() => false, 5);
+      expect(draftLine(entry)).toContain('held second');
+      expect(recordAct(entry)).toBeNull();
+      await setWidth(1280);
+      await settle(() => penOf(entry) !== null);
+      expect(versionName(entry).value).toBe('held second');
+    });
+  });
+
+  // Cancel deletes the kept draft, and the read of the change that waited under the pen starts in the same press. A
+  // list of drafts read before that delete would put the cancelled draft back: Edit would stay away, and below 724 a
+  // plan would read as held. The page asks for the delete first, so the store answers in that order by itself; the
+  // other two tests of each trigger hold the delete back, to force the other order.
+  describe.each(TRIGGERS)('Cancel over a change that waited under the pen, from %s', (_name, trigger) => {
+    async function changeUnderPen() {
+      // A first version with no batch, so that Edit is offered; the seed has none.
+      const windows = await twoTabs({
+        path: '/notebook/editable/editable-v1',
+        withOther: trigger.withOther,
+        beforeOpen: async ({ tab1 }) => {
+          const version = await tab1.getVersion('olive-oil-ice-cream-v1');
+          const recipe = await tab1.getRecipe('olive-oil-ice-cream');
+          await tab1.createRecipeWithVersion({
+            recipe: { ...recipe, id: 'editable', name: 'Editable' },
+            version: { ...version, id: 'editable-v1', recipeId: 'editable', sheetCode: 'ZZZZ-2222' },
+          });
+        },
+      });
+      const { tab2, entry, other } = windows;
+      // The other device takes the new recipe before it renames it.
+      if (other) {
+        const engine = createSync({ repository: other.repository, client: other.client, sleep: async () => {}, locks: null, channel: null });
+        expect((await engine.run('other')).end).toBe('ok');
+        engine.dispose();
+      }
+      expect(buttonByText(entry.container, 'Edit')).not.toBeNull();
+      const before = nameOf(entry);
+      await click(buttonByText(entry.container, 'Next version'));
+      await type(versionName(entry), 'less milk');
+      // Past the 250 ms debounce, so the draft is stored.
+      await settle(() => false, 40);
+      expect(await tab2.getDraft('editable-v1')).toBeDefined();
+      await trigger.change(windows, 'Renamed under the pen', 'editable');
+      await settle(() => false, 10);
+      expect(nameOf(entry)).toBe(before);
+      return windows;
+    }
+    // Presses Cancel with the delete held back until the read has had the store's answer for the drafts, or has waited
+    // for the delete. The read's last answer is held until the delete is done with.
+    async function cancelBeforeTheDelete({ tab2, entry }) {
+      let release;
+      const held = new Promise((resolve) => {
+        release = resolve;
+      });
+      const real = tab2.deleteDraft.bind(tab2);
+      tab2.deleteDraft = async (...args) => {
+        await held;
+        return real(...args);
+      };
+      const last = holdNext(tab2, 'getRecipe');
+      await click(buttonByText(penOf(entry), 'Cancel'));
+      await settle(() => false, 10);
+      release();
+      await settle(() => false, 10);
+      last.open();
+    }
+    const shown = async (entry) => {
+      await settle(() => nameOf(entry) === 'Renamed under the pen');
+      await settle(() => false, 10);
+      expect(nameOf(entry)).toBe('Renamed under the pen');
+      expect(penOf(entry)).toBeNull();
+    };
+
+    it('guard: the new name shows, Edit is back and the store holds no draft', async () => {
+      const { tab2, entry } = await changeUnderPen();
+      await click(buttonByText(penOf(entry), 'Cancel'));
+      await shown(entry);
+      expect(buttonByText(entry.container, 'Edit')).not.toBeNull();
+      expect(await tab2.getDraft('editable-v1')).toBeUndefined();
+    });
+
+    it('the delete made after the read has started: Edit is back and the store holds no draft', async () => {
+      const windows = await changeUnderPen();
+      const { tab2, entry } = windows;
+      await cancelBeforeTheDelete(windows);
+      await shown(entry);
+      expect(buttonByText(entry.container, 'Edit')).not.toBeNull();
+      expect(await tab2.getDraft('editable-v1')).toBeUndefined();
+    });
+
+    it('the same below 724: the cancelled plan is not held', async () => {
+      const windows = await changeUnderPen();
+      const { tab2, entry } = windows;
+      await setWidth(393);
+      await cancelBeforeTheDelete(windows);
+      await shown(entry);
+      expect(entry.container.querySelector('.notebook-version__draft')).toBeNull();
+      expect(entry.container.querySelector('.notebook-version__acts .notebook-action')).not.toBeNull();
+      expect(await tab2.getDraft('editable-v1')).toBeUndefined();
+    });
   });
 });

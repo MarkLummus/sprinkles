@@ -984,12 +984,10 @@ describe('router.jsx routes the Notebook form, keeps the legacy /recipe/ redirec
     );
   });
 
-  it('keys RecipePage on recipeId, versionId and batchId joined by ::, batchId falling back to empty, and the page revision', () => {
-    // Plan 17-12 moved this pin: the key gains the page revision (::${pageRevision}) after the batchId.
-    // 261220-pyi moved this pin: the one expression is pageKeyOf, and the page's key is its answer for the page revision.
-    expect(routerSourceForNotebook).toMatch(/const pageKeyOf = \(recipeId, versionId, batchId, revision\) => `\$\{recipeId\}::\$\{versionId\}::\$\{batchId \?\? ''\}::\$\{revision\}`/);
-    expect(routerSourceForNotebook).toMatch(/pageKeyOf\(recipeId, versionId, batchId, pageRevision\)/);
-    expect(routerSourceForNotebook).toMatch(/key=\{pageKey\}/);
+  it('keys RecipePage on recipeId, versionId and batchId joined by ::, batchId falling back to empty, and hands it the page revision outside the key', () => {
+    // 261223-mow moved this pin: the page reads again in place, so the revision is a prop and no part of the key.
+    expect(routerSourceForNotebook).toMatch(/key=\{`\$\{recipeId\}::\$\{versionId\}::\$\{batchId \?\? ''\}`\}/);
+    expect(routerSourceForNotebook).toMatch(/revision=\{pageRevision\}/);
   });
 });
 

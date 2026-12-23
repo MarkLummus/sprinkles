@@ -1167,19 +1167,20 @@ describe('below 724 a kept Next version draft (PHONE-01, Mark’s B)', () => {
     expect(store.deleteDraft.mock.calls.every(([versionId]) => versionId !== VERSION)).toBe(true);
   });
 
-  it('opens the tasting pen from a startTasting intent when no plan is held, even while listDrafts is still out (review item 8)', async () => {
+  it('opens the tasting pen from a startTasting intent when no plan is held, once the page is read; with listDrafts still out nothing is drawn yet (review item 8, moved by 261223-mow)', async () => {
     store.batches = [awaitingBatch()];
     const listHold = deferred();
     store.listDraftsHold = listHold.promise;
     await mountAt({ pathname: BATCH_PATH, state: { startTasting: true } }, { width: PHONE });
-    await flush(() => pen() !== null);
-
-    expect(store.getDraftCalls).toBe(1);
-    expect(pen()).not.toBeNull();
-    expect(locationNow.state).toBeNull();
-    listHold.resolve();
     await flush(() => false);
+    expect(current.container.querySelector('.notebook')).toBeNull();
+    expect(store.getDraftCalls).toBe(0);
+
+    listHold.resolve();
+    await flush(() => pen() !== null);
     expect(pen()).not.toBeNull();
+    expect(store.getDraftCalls).toBe(1);
+    expect(locationNow.state).toBeNull();
   });
 
   it('at the desk width the same store reopens the pen as built', async () => {

@@ -5,10 +5,16 @@
 // every result but 'reloaded', so a failed write or a slow takeover leaves the offer standing. take()
 // resolves with the press's result; `refused` turns true once a press ends in 'flush-failed' and stays
 // true while the offer stands, set in the same step that clears busy so no render shows busy back at
-// rest with refused still false (look-update-why-line; 15-REVIEW.md IN-01, IN-06).
+// rest with refused still false (look-update-why-line; 15-REVIEW.md IN-01, IN-06). A form holding typed
+// text (shellUpdate.js's useHoldUpdate) makes the flush answer false too, so it refuses the same way.
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { newBuildSnapshot, subscribeNewBuild, takeNewBuild } from '../offline/newBuild.js';
 import { flushAllKeptDrafts } from './useKeptDraft.js';
+import { updateHeldLine } from './shellUpdate.js';
+
+// The holds are read after the drafts' answer, with nothing awaited between, so text typed while a write
+// was out still counts.
+const flushForUpdate = async () => (await flushAllKeptDrafts()) && updateHeldLine() === null;
 
 export function useNewBuild() {
   const snapshot = useSyncExternalStore(subscribeNewBuild, newBuildSnapshot, newBuildSnapshot);
@@ -18,7 +24,7 @@ export function useNewBuild() {
     setBusy(true);
     let result;
     try {
-      result = await takeNewBuild({ flush: flushAllKeptDrafts });
+      result = await takeNewBuild({ flush: flushForUpdate });
     } catch {
       result = 'flush-failed';
     }

@@ -3,6 +3,7 @@ import { FieldFeedback } from './FieldFeedback.jsx';
 import { recipeNameMessage, renamedRecipe, RECIPE_SAVE_ERROR } from '../domain/recipe.js';
 import { Button } from './Button.jsx';
 import { holdReturn, stripNewlines } from './oneLineField.js';
+import { renameUpdateBlockedStatus, useHoldUpdate } from './shellUpdate.js';
 
 // RecipeBand (03.5-04 Task 1, D-12): the band's recipe column — the recipe
 // record's own name and description, and Rename edited inline, Cancel
@@ -34,6 +35,11 @@ export function RecipeBand({ recipe, onSave, onRenamingChange = () => {}, initia
     onRenamingChange(renaming);
     return () => onRenamingChange(false);
   }, [renaming, onRenamingChange]);
+
+  // Update would reload over text the form holds and the store does not (bug-update-discards-rename).
+  const filled = filledFromRef.current;
+  const changed = renaming && (fields.name !== filled.name || fields.description !== filled.description);
+  useHoldUpdate(changed ? renameUpdateBlockedStatus(filled.name) : null);
 
   // A blocked Save (a blank name) refocuses the name field — mirrors the
   // versionLineBlockedAttempt precedent (Headnote.jsx/VersionRow.jsx),

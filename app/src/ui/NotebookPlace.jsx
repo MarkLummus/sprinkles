@@ -14,6 +14,7 @@ import { PageNotice, usePageNotice } from './PageNotice.jsx';
 import { FieldFeedback } from './FieldFeedback.jsx';
 import { stripNewlines, submitOnReturn } from './oneLineField.js';
 import { useBelow724 } from './useBelowDesktop.js';
+import { NEW_RECIPE_UPDATE_BLOCKED_STATUS, useHoldUpdate } from './shellUpdate.js';
 
 export const DRAFT_DISCARDED_STATUS = 'Draft discarded.';
 
@@ -190,6 +191,9 @@ function NotebookHead({ draft, recipes, below724 = false, onStart, onCancel }) {
   const nameRef = useRef(null);
   const newRef = useRef(null);
   const returnFocusRef = useRef(false);
+
+  // A typed name holds Update while the entry holds it; a kept creation's row in its place does not.
+  useHoldUpdate(open && !draft && name !== '' ? NEW_RECIPE_UPDATE_BLOCKED_STATUS : null);
 
   useEffect(() => {
     if (open) {

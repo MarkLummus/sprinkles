@@ -15,7 +15,7 @@ import { BarList } from './library/BarList.jsx';
 import { BarStatusItem } from './library/BarStatusItem.jsx';
 import { useNewBuild } from './useNewBuild.js';
 import { useFirstCopy } from './firstCopyContext.js';
-import { ShellUpdateContext } from './shellUpdate.js';
+import { ShellUpdateContext, updateHeldLine } from './shellUpdate.js';
 import { useDeviceState } from './deviceStateContext.js';
 import { barLine, spokenLine } from '../domain/syncState.js';
 
@@ -622,10 +622,10 @@ export function Shell() {
 
   // The Update press. A kept draft that could not be written says why through the same routing as
   // refuseImport, with the message alone, so the line is gone after 5 s as Import's refusals are.
-  // Every other result says nothing.
+  // Every other result says nothing. A form that holds Update gives its own sentence instead.
   async function pressUpdate() {
     const result = await take();
-    if (result === 'flush-failed') refuseImport(UPDATE_REFUSED_STATUS);
+    if (result === 'flush-failed') refuseImport(updateHeldLine() ?? UPDATE_REFUSED_STATUS);
   }
 
   // The header's Import opens the one hidden file input through here. A pen

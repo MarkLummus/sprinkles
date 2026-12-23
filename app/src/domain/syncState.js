@@ -244,12 +244,13 @@ export function heldWords(facts) {
  * or batches); `lock` batch or child for a late edit. `ordinal` is the version's number among its recipe's
  * versions as versionIdentity counts it (plan 17-06's lookAtEntries supplies it), or null when the version cannot
  * be counted here, because its recipe is not on this device or because the record is set aside; what then stands
- * in the name is recordName's rule, and in a late edit's line it is the version's own label (K13). A record whose
- * recipe is not on this device is named without the recipe. `open` is the link's words, null for a set-aside
- * record (it is not on this device).
+ * in the name is recordName's rule, and in a late edit's line it is the version's own label (K13), or the words
+ * This version when it has none (bug-sync-late-edit-line-says-null, 2026-12-22). A record whose recipe is not on
+ * this device is named without the recipe. `open` is the link's words, null for a set-aside record (it is not on
+ * this device).
  */
 export function entryWords({ kind, tbl, lock, recipeName, versionLabel, ordinal, churnDate }) {
-  const versionName = ordinal ? `Version ${ordinal}` : versionLabel;
+  const versionName = ordinal ? `Version ${ordinal}` : versionLabel || 'This version';
   const what = recordName({ tbl, recipeName, versionLabel, ordinal, churnDate });
 
   let happened;

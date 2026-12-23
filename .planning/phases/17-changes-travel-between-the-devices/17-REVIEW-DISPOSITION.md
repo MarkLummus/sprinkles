@@ -50,13 +50,13 @@ recorded: 2026-12-23T04:58:21.000Z
 |---------|----------|-------------|--------|
 | WR-01 | warning | fixed | aaceb329 (261220-pyh); no longer reported by the review of 2026-12-23 |
 | WR-02 | warning | open | - |
-| WR-03 | warning | open | - |
+| WR-03 | warning | open | On Mark's List: bug-sync-both-windows-pen-keeps-change-held |
 | WR-04 | warning | open | - |
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
 | IN-03 | info | open | - |
-| IN-04 | info | open | - |
-| IN-05 | info | open | - |
+| IN-04 | info | open | On Mark's List: bug-sync-lists-keep-old-name-other-window |
+| IN-05 | info | open | On Mark's List: bug-sync-set-aside-version-has-no-name |
 
 Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.
 Set `deferred` by hand and put the reason in the Source cell; both are preserved. A `|` in the reason is kept as prose and escaped on the next run.

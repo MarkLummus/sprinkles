@@ -281,3 +281,5 @@ _Verifier: Claude (gsd-verifier)_
 
 - Truth 1: Mark accepted the deferred corner as a known exception (the override in the frontmatter; 17-UAT.md, test 11).
 - Truth 2: Mark heard VoiceOver say the bar's Offline and Up to date lines on the iPad (`check-sync-bar-spoken-ipad`; 17-UAT.md, test 10). Send now's answer is still not spoken there (`bug-send-now-answer-not-spoken-ipad`, deferred).
+
+**Added by the orchestrator, 2026-12-23, after the phase was marked complete.** The state machine audit (`.planning/state-machines/2026-12-23-audit.md`) then found a case that goes against success criterion 3, "a change arriving from another device never destroys an open pen or a kept draft": with the same version open in two windows of one device, an arriving change opens the pen in the other window, and Cancel there discards the kept words (`bug-sync-pen-opens-by-itself-other-window`, major, waiting on Mark). The verifier did not know of it when it marked truth 3 as verified.

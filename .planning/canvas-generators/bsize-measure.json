@@ -1,9 +1,9 @@
 {
  "webkit": {
   "heights": {
-   "BS_Pen": 7295,
-   "BS_Print": 4716,
-   "BS_Record": 6764
+   "BS_Pen": 6710,
+   "BS_Print": 4796,
+   "BS_Record": 6825
   },
   "p0": {
    "box": "1366 by 540"
@@ -12,7 +12,7 @@
    "box": "1366 by 1020"
   },
   "pc": {
-   "box": "528 by 481.7"
+   "box": "528 by 430.7"
   },
   "pcField": {
    "box": "95.9 by 64.2"
@@ -27,7 +27,7 @@
    "box": "1366 by 470"
   },
   "pt": {
-   "box": "640 by 405.5"
+   "box": "640 by 377"
   },
   "ptField": {
    "box": "79.3 by 64.2"
@@ -59,7 +59,7 @@
    "box": "1366 by 700"
   },
   "qc": {
-   "box": "640 by 383"
+   "box": "640 by 354.5"
   },
   "qcField": {
    "box": "95.9 by 64.2"
@@ -68,7 +68,7 @@
    "box": "1366 by 230"
   },
   "sheetOne": {
-   "box": "380 by 17"
+   "box": "380 by 34"
   },
   "sheetTotal": {
    "box": "380 by 34"
@@ -125,9 +125,9 @@
  },
  "chromium": {
   "heights": {
-   "BS_Pen": 7297,
-   "BS_Print": 4659,
-   "BS_Record": 6707
+   "BS_Pen": 6710,
+   "BS_Print": 4739,
+   "BS_Record": 6748
   },
   "p0": {
    "box": "1366 by 540"
@@ -136,7 +136,7 @@
    "box": "1366 by 1020"
   },
   "pc": {
-   "box": "528 by 481.7"
+   "box": "528 by 430.7"
   },
   "pcField": {
    "box": "94.5 by 64.2"
@@ -151,7 +151,7 @@
    "box": "1366 by 470"
   },
   "pt": {
-   "box": "640 by 428"
+   "box": "640 by 377"
   },
   "ptField": {
    "box": "78.2 by 64.2"
@@ -183,7 +183,7 @@
    "box": "1366 by 700"
   },
   "qc": {
-   "box": "640 by 405.5"
+   "box": "640 by 354.5"
   },
   "qcField": {
    "box": "94.5 by 64.2"
@@ -192,7 +192,7 @@
    "box": "1366 by 230"
   },
   "sheetOne": {
-   "box": "380 by 17"
+   "box": "380 by 34"
   },
   "sheetTotal": {
    "box": "380 by 34"

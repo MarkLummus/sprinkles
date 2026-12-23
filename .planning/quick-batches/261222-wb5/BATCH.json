@@ -1,0 +1,85 @@
+{
+  "schema_version": 2,
+  "batch_id": "261222-wb5",
+  "created_at": "2026-12-23T04:15:46.054Z",
+  "options": {},
+  "base_revision": "cbbab111b1f5561107f7edc24a31d60d79d412e2",
+  "head_revision": "b7e989972d1acfeeae324a5cbc8a032293e53047",
+  "items": [
+    {
+      "quick_id": "261222-wb6",
+      "client_id": null,
+      "description": "Update refuses, and says so, while Rename on a recipe or New recipe on the Notebook holds unsaved text. Today a press of Update reloads and the typed text is lost with no message. Refuse only when the text differs from what the form opened with (Rename: name or description changed; New recipe: a name typed before Start). Use the same refusal path and place as Update's existing refusal when a draft cannot be kept; reuse its sentence if it is true here, else use the plainest variant that names Save or Cancel, and report the exact words in the SUMMARY for Mark to see. Nothing typed is lost and focus is not moved. Kept drafts of the version, batch and tasting pens keep working as now. Every way Update can be pressed is covered, the bar and This device. Mark's answer fix on bug-update-discards-rename-and-new-recipe-text, 2026-12-22. Files: app/src/ui/RecipeBand.jsx, app/src/ui/NotebookPlace.jsx, the Update press in the Shell, and their tests.",
+      "status": "complete",
+      "depends_on": [],
+      "planned_files": [
+        "app/src/ui/shellUpdate.js",
+        "app/src/ui/useNewBuild.js",
+        "app/src/ui/Shell.jsx",
+        "app/src/ui/RecipeBand.jsx",
+        "app/src/ui/NotebookPlace.jsx",
+        "app/src/ui/Shell.update.test.jsx",
+        ".planning/quick/261222-wb6-update-refuses-and-says-so-while-rename-on-a-recipe-or-new-r/261222-wb6-forms-walk.mjs"
+      ],
+      "directory": null,
+      "worktree": null,
+      "dispatched_worktree": null,
+      "dispatched_branch": null,
+      "dispatched_base": null,
+      "wave": 0,
+      "commit": "b7e98997",
+      "failure_reason": null,
+      "planned": true,
+      "merged": false,
+      "merge_in_flight": null,
+      "verifier_status": null
+    },
+    {
+      "quick_id": "261222-wb7",
+      "client_id": null,
+      "description": "On a saved batch whose total is 1000 g or more, the As made total and the plan total in the ingredient table's Total row keep the same clear gap the recording pen has (about 10 px); today they stand 0.7 px apart in WebKit at 1366. Measure before and after in Playwright WebKit and Chrome, saved and recording, and check that the table's column widths and the print do not change. Mark's answer fix on bug-saved-batch-totals-run-together, 2026-12-22. Files: app/src/ui/IngredientTable.jsx near line 1234, app/src/styles/app.css near line 927, and a test.",
+      "status": "complete",
+      "depends_on": [],
+      "planned_files": [
+        "app/src/styles/app.css",
+        "app/src/styles/columns.test.js",
+        ".planning/quick/261222-wb7-on-a-saved-batch-whose-total-is-1000-g-or-more-the-as-made-t/261222-wb7-total-gap.mjs"
+      ],
+      "directory": null,
+      "worktree": null,
+      "dispatched_worktree": null,
+      "dispatched_branch": null,
+      "dispatched_base": null,
+      "wave": 0,
+      "commit": "a7c4cef6",
+      "failure_reason": null,
+      "planned": true,
+      "merged": false,
+      "merge_in_flight": null,
+      "verifier_status": null
+    },
+    {
+      "quick_id": "261222-wb8",
+      "client_id": null,
+      "description": "A late edit's line on This device never says null: when the version has no number and no label, the sentence reads \"Edit arrived late. This version has a batch, so it stays as it was. The edit is saved as a copy.\", and \"This version has a next version\" for the child lock. Versions with a number or a label keep their words. Mark's answer fix on bug-sync-late-edit-line-says-null, 2026-12-22. Files: entryWords in app/src/domain/syncState.js and its test.",
+      "status": "complete",
+      "depends_on": [],
+      "planned_files": [
+        "app/src/domain/syncState.js",
+        "app/src/domain/syncState.test.js"
+      ],
+      "directory": null,
+      "worktree": null,
+      "dispatched_worktree": null,
+      "dispatched_branch": null,
+      "dispatched_base": null,
+      "wave": 0,
+      "commit": "d3782a2d",
+      "failure_reason": null,
+      "planned": true,
+      "merged": false,
+      "merge_in_flight": null,
+      "verifier_status": null
+    }
+  ]
+}

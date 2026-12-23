@@ -5,11 +5,11 @@ milestone_name: Central storage and hosting on Cloudflare
 current_phase: 17
 current_phase_name: Changes travel between the devices
 status: executing
-stopped_at: Session resumed, proceeding to resume
-last_updated: "2026-12-23T04:23:26.291Z"
+stopped_at: context exhaustion at 79% (2026-12-22)
+last_updated: "2026-12-23T04:37:29.528Z"
 last_activity: 2026-12-19
 last_activity_desc: Phase 17 execution resumed (wave continue)
-state_head: 37dbff06930a63b34a95d5e60563d446186aed68
+state_head: b7e989972d1acfeeae324a5cbc8a032293e53047
 progress:
   total_phases: 7
   completed_phases: 4
@@ -358,6 +358,9 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 261221-m79 | After any Send now, Check now or Sign in again press on This device, the answer shows only in the State block's Result line: no card at the foot of the page, for every answer and not only the never-sent one; a hidden polite line (PageNotice's unseen mode) still says it once. The sign-in refused notice, which is not a Result line, keeps its card. Mark's answer hidden-line on decide-sync-press-answer-shown-twice, 2026-12-21. Files: app/src/ui/ThisDevicePage.jsx, its test, and the header comment that says the decision is still open. | 2026-12-21 | 6125cc12 | /Users/mark/Documents/projects/sprinkles/.planning/quick/261221-m79-after-any-send-now-check-now-or-sign-in-again-press-on-this |
 | 261221-m7a | A set-aside version on This device is named by recipe and the version's label, for example "Pineapple, audit aside", when the recipe's name is known; the label alone stands only when the recipe's name is not known. Entries whose version number can be counted keep "Recipe, version N". Mark's answer recipe-and-label on decide-sync-set-aside-version-name, 2026-12-21. Files: recordName in app/src/domain/syncState.js and its test; app/src/ui/ThisDevicePage.test.jsx only if an existing assertion holds the old words. | 2026-12-21 | 4ff81c29 | /Users/mark/Documents/projects/sprinkles/.planning/quick/261221-m7a-a-set-aside-version-on-this-device-is-named-by-recipe-and-th |
 | 57 | The Home Screen advice on the policy page says a Home Screen app gets your recipes at sign-in; Export and Import steps removed | 2026-12-22 | 37dbff06 | — |
+| 261222-wb6 | Update refuses, and says so, while Rename or New recipe holds unsaved text (bug-update-discards-rename-and-new-recipe-text) | 2026-12-22 | b7e98997 | .planning/quick/261222-wb6-update-refuses-and-says-so-while-rename-on-a-recipe-or-new-r |
+| 261222-wb7 | The two totals of a saved batch keep the recording pen's gap (bug-saved-batch-totals-run-together) | 2026-12-22 | a7c4cef6 | .planning/quick/261222-wb7-on-a-saved-batch-whose-total-is-1000-g-or-more-the-as-made-t |
+| 261222-wb8 | A late edit's line on This device says This version, never null (bug-sync-late-edit-line-says-null) | 2026-12-22 | d3782a2d | .planning/quick/261222-wb8-a-late-edit-s-line-on-this-device-never-says-null-when-the-v |
 
 ### Roadmap Evolution
 
@@ -402,8 +405,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-21T21:17:14.169Z
-Stopped at: Session resumed, proceeding to resume
+Last session: 2026-12-23T04:37:28.961Z
+Stopped at: context exhaustion at 79% (2026-12-22)
 Resume file: .planning/phases/17-changes-travel-between-the-devices/17-CONTEXT.md
 
 ## Operator Next Steps

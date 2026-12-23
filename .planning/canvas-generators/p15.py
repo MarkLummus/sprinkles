@@ -154,6 +154,19 @@ ADV_STEPS = [('Export.', 'In this Safari tab, tap Export in the bar, or in Tools
 ADV_AFTER = 'The Home Screen app and this tab keep separate copies: what you save in one does not show in the other.'
 ADV_IPHONE_2 = 'Tap the Page Menu button, then Share. Scroll down and tap Add to Home Screen. Turn on Open as Web App, then tap Add.'
 
+# New words for the advice, PROPOSED 2026-12-22, NOT APPROVED (Mark on bug-home-screen-advice-out-of-date, "Fix it: Sid writes new words for you to approve"; look-home-screen-advice-words).
+# They are drawn only in the first section of R3_Privacy, beside the words as built. ADV_* above stay the words that ship, on the page drawing and on R3_Library, until Mark approves.
+# [[...]] marks the words that differ: the board shades them; the app does not.
+ADV_CLEAR = 'If you clear Sprinkles\' website data in Safari\'s settings, this tab\'s copy goes with it, and Sprinkles needs a connection to open again.'      # as built, both devices; kept
+ADV_NARROW = 'In a narrow window the bar leaves out Export and Import. Make this window wider first.'      # as built, iPad below 724, before the steps
+WEEK = 'A Home Screen app is not cleared after a week without use. '
+OLD_IPAD = WEEK + '[[It starts with its own copy, holding only the recipes Sprinkles comes with, so bring yours across with a file.]]'
+OLD_IPHONE = WEEK + '[[It starts with its own copy, holding only the recipes Sprinkles comes with, and this tab keeps its own.]]'
+NEW_BODY = WEEK + '[[It has its own copy on this device and gets your recipes when you sign in there. A draft you have not saved stays in this tab, so save it first.]]'
+def shade(t): return t.replace('[[', '<span style="background:#f0e2f5">').replace(']]', '</span>')
+def bare(t): return t.replace('[[', '').replace(']]', '')
+assert bare(OLD_IPAD) == ADV_BODY
+
 # ---- the pages, as built, with the new parts in place ---------------------------------------------------------------------------------------------------------------------------------
 def head(phase17=None, btn=None, src='head'):
     """The built bar, with Update first in the tools (left of Search) and, for Phase 17, the Bar status item placeholder left of Update. btn=None leaves Update out."""
@@ -291,8 +304,27 @@ SUB_LIB = ('v2.1 design round 3, drawn 2026-12-05 for Mark\'s look, with R3_Offe
 
 # ---- R3_Privacy -------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 def build_privacy():
+    add_ipad, add_iphone = ADV_STEPS[1], (ADV_STEPS[1][0], ADV_IPHONE_2)
+    said = lambda key, *parts: f'<div class="asb"><div class="sc-read" style="padding:0" data-measure="{key}">{"".join(parts)}</div></div>'
+    old = lambda t: ('[[%s]]' % t[0], '[[%s]]' % t[1])
+    W = 'width:617px;padding:16px 8px'      # 599 of words: the page's own 65ch measure in WebKit (598.9)
+    title = '<span class="lb-tag">%s<b>%s</b></span>'
+    def words_cell(dev, tag, key, say, *parts): return f'<div class="lb-cell">{title % (dev, tag)}<div class="lb-stage lb-stage--frame" style="{W}">{said(key, *parts)}</div><span class="lb-say">{say}</span></div>'
+    proposed = sec('New words for the Home Screen advice · proposed 2026-12-22, not approved',
+                   'The advice was written before devices synced. Now each device you sign in on has the same recipes, the Home Screen app too, so there is nothing to carry across with a file. On the left, the words in the app today; on the right, the new words. Shaded: what goes, and what is new. The shading is not in the app.',
+                   row(words_cell('iPad', 'Now', 'ipad-now', 'Below 724 one more line stands before the steps, and goes too: "%s"' % ADV_NARROW,
+                                  advice(ADV_TITLE, shade(OLD_IPAD)), steps([tuple(map(shade, old(ADV_STEPS[0]))), add_ipad, tuple(map(shade, old(ADV_STEPS[2])))]), body(shade('[[%s]]' % ADV_AFTER)), body(ADV_CLEAR)),
+                       words_cell('iPad', 'Proposed', 'ipad-new', 'One step is left. The same words at every width.', advice(ADV_TITLE, shade(NEW_BODY)), steps([add_ipad]), body(ADV_CLEAR))),
+                   row(words_cell('iPhone, words only', 'Now', 'iphone-now', 'Drawn at the iPad\'s width to compare the words. No phone page is drawn.', advice(ADV_TITLE, shade(OLD_IPHONE)), steps([add_iphone]), body(ADV_CLEAR)),
+                       words_cell('iPhone, words only', 'Proposed', 'iphone-new', 'The iPad\'s new words, with the iPhone\'s own step, which does not change.', advice(ADV_TITLE, shade(NEW_BODY)), steps([add_iphone]), body(ADV_CLEAR))),
+                   box('What the new words rest on', [
+                       '"Not cleared after a week without use": kept. WebKit exempts Home Screen apps from Safari\'s seven-day clearing (webkit.org/tracking-prevention, read again 2026-12-22). Not seen on a device.',
+                       '"Its own copy": WebKit keeps a Home Screen app\'s data apart from Safari\'s (the same page).',
+                       '"Gets your recipes when you sign in there": the first copy (Phase 16). Mark passed it in the Home Screen app on the iPad, 2026-12-14. On the iPad the app asked for its own sign-in (the spike, 2026-12-06), 20 minutes after it was added; whether it always asks is not known. Not seen on the iPhone.',
+                       '"A draft you have not saved stays in this tab": drafts are never sent, as this page says under "What stays on this device". Saving sends the change, once there is a connection.',
+                       'The clearing line does not change: it is about this tab\'s copy, and still true.']))
     page = sec('The page in a Safari tab on the iPad',
-               'The policy page as built, on arrival from Home\'s advice line: "What stays on this device" has focus and the page scrolls to it (proposed decision 43); the whole page is drawn. Under the approved paragraph, which does not change: the storage line, in its Safari-tab state, then the Home Screen advice. Everything else on the page is as built.',
+               'The advice here keeps the words as drawn 2026-12-15, without the clearing line the build added; it is redrawn when Mark approves the new words above. The policy page as built, on arrival from Home\'s advice line: "What stays on this device" has focus and the page scrolls to it (proposed decision 43); the whole page is drawn. Under the approved paragraph, which does not change: the storage line, in its Safari-tab state, then the Home Screen advice. Everything else on the page is as built.',
                '<div style="margin-top:12px">' + PROV + '</div>',
                f'<div class="lb-stage--bleed" data-measure="privacy">{shell(CAP["head"]["html"], privacy_main("safari-tab", True, True, True))}</div>')
     cells = []
@@ -320,9 +352,9 @@ def build_privacy():
                     'Every new line keeps the 65ch measure: %s; Block heading %s; words %s.' % (both('privacy.measure'), both('privacy.h3Font'), both('privacy.bodyFont')),
                     'The margin notes move nothing on the page (largest difference %s).' % both('privacy.notesShift', '%spx'),
                     'Not verified: nothing on the iPad; no screen reader run; the persisted() answers were not read on any device (the spike does that).']))
-    return board('Policy page: the storage line and the Home Screen advice', SUB_PRIV, page, states, words)
+    return board('Policy page: the storage line and the Home Screen advice', SUB_PRIV, proposed, page, states, words)
 
-SUB_PRIV = ('v2.1 design round 3, drawn 2026-12-05 for Mark\'s look (Phase 15, OFFL-03; 15-CONTEXT D-09 to D-12). 1366 only. Not approved. The policy page as built (sketch 019, approved, with D-22 and D-24 as built; a scratch build of main at %s) with two new blocks in "What stays on this device"; the approved sentences do not change. The advice\'s words are provisional until decision 12. Purple words are notes and are not in the app.' % COMMIT)
+SUB_PRIV = ('2026-12-22: the first section proposes new words for the Home Screen advice, for Mark to approve; everything under it is as it was. v2.1 design round 3, drawn 2026-12-05 for Mark\'s look (Phase 15, OFFL-03; 15-CONTEXT D-09 to D-12). 1366 only. Not approved. The policy page as built (sketch 019, approved, with D-22 and D-24 as built; a scratch build of main at %s) with two new blocks in "What stays on this device"; the approved sentences do not change. The advice\'s words are provisional until decision 12. Purple words are notes and are not in the app.' % COMMIT)
 
 # ---- R3_Home ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 def build_home():

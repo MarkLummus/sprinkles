@@ -23,7 +23,7 @@ Canvas page "v2.1 round 3: offline shell" (https://claude.ai/artifact/JHwDoAYHDf
 | File | Canvas board | What it draws |
 |------|--------------|---------------|
 | `update-offer.html` | `R3_Offer` (https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#artboard-07aa006e0cc6) | Update in the shell bar: on Home; on Olive Oil version 1 with Record another open and typed in; the same page after Update, the pen back with the built notice "Draft kept. Cancel discards it."; the place Phase 17's Bar status item takes, as a faded placeholder; the bar's Tab order; the print route; the notes and measures. |
-| `policy-storage-and-advice.html` | `R3_Privacy` (https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#artboard-a8d00775325c) | The policy page as built, in a Safari tab on the iPad, on arrival from Home's advice line (the section heading focused): under the approved paragraph of "What stays on this device", the storage line and then the Home Screen advice; then the storage line in each of its four states; the notes (the words, what each rests on, the measures). Snapshotted again as served at canvas version 1797295702-9374, read 2026-12-15, with steps 1 and 3 in their new words (see "2026-12-15: steps 1 and 3 name Tools" under Decisions); the file still has 1302 lines with the whole board on line 1291. |
+| `policy-storage-and-advice.html` | `R3_Privacy` (https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#artboard-a8d00775325c) | The policy page as built, in a Safari tab on the iPad, on arrival from Home's advice line (the section heading focused): under the approved paragraph of "What stays on this device", the storage line and then the Home Screen advice; then the storage line in each of its four states; the notes (the words, what each rests on, the measures). Snapshotted again as served at canvas version 1797295702-9374, read 2026-12-15, with steps 1 and 3 in their new words (see "2026-12-15: steps 1 and 3 name Tools" under Decisions); the file still has 1302 lines with the whole board on line 1291. Since 2026-12-22 its first section holds new words for the advice, **proposed, not approved** (see "2026-12-22" under Decisions). |
 | `home-advice-line.html` | `R3_Home` (https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#artboard-00ee5d1b0338) | Home as built at 1366 with the seed's recipes, and the advice's line beside the policy link at the foot; the line in Rest, Pressed, Focus and with its hit area dashed; the foot where the line does not show; the notes, with the one rule it changes in `home.css`. |
 | `../018-control-library/round-3-amendment.html` | `R3_Library` (https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#artboard-7a49094db853) | The fourth board of the round, the control library's amendment: the Bar button, a titled block in a Reading layout, arriving at a section (sketch 018 decisions 41 to 43). It is kept in sketch 018, the library's one authority, and not copied here. |
 
@@ -107,6 +107,34 @@ At the foot of Home (`home-advice-line.html`): one line, the library's Standalon
    Not verified: nothing on the iPad or any device; the wrap was measured at 1366 only, the one width the board draws; the build's page was not measured with the new words (nothing is built yet).
 
    For the build: `15-policy-conform.mjs` brings this board's advice to the words recorded between the words-that-ship markers in `15-SPIKE.md` before it measures, so the record there has to carry the two new sentences when the page does. The record's own narrow-window sentence ("In a narrow window the bar leaves out Export and Import. Make this window wider first.") is not on any board and is not changed here.
+
+### 2026-12-22: new words for the Home Screen advice, PROPOSED, NOT APPROVED
+
+Mark's answer on `bug-home-screen-advice-out-of-date`, 2026-12-22: "Fix it: Sid writes new words for you to approve". The advice was settled on 2026-12-06, before devices synced, and says the Home Screen app starts without your recipes. These words wait on `look-home-screen-advice-words`. Until Mark approves them the words above stand, on the page drawing and in the app; nothing is built from this entry.
+
+**Proposed, iPad:**
+
+- Title: "Add Sprinkles to Home Screen" (no change)
+- "A Home Screen app is not cleared after a week without use. It has its own copy on this device and gets your recipes when you sign in there. A draft you have not saved stays in this tab, so save it first."
+- One step: "**Add to Home Screen.** Tap Share, then View More, then Add to Home Screen. Turn on Open as Web App, then tap Add." (no change)
+- "If you clear Sprinkles' website data in Safari's settings, this tab's copy goes with it, and Sprinkles needs a connection to open again." (no change)
+- Gone: the Export and Import steps, "The Home Screen app and this tab keep separate copies: what you save in one does not show in the other.", and below 724 "In a narrow window the bar leaves out Export and Import. Make this window wider first."
+
+**Proposed, iPhone** (words only, no phone layout drawn): the same title, sentence and clearing line; its own step does not change: "**Add to Home Screen.** Tap the Page Menu button, then Share. Scroll down and tap Add to Home Screen. Turn on Open as Web App, then tap Add."
+
+Drawn as a new first section on `R3_Privacy`, now beside proposed, for each device; the differing words are shaded on the board only. The page drawing under it keeps the words of 2026-12-15, so `15-policy-conform.mjs` still measures the build against it. Canvas version 1797999493-47e6 (read 2026-12-22, drawn over 1797904677-151d, which no one had changed); the snapshot is taken as served and equals what `p15.py` makes, byte for byte. The file still has 1302 lines with the whole board on line 1291. The other three boards of the round regenerate byte for byte and were not sent.
+
+What the words rest on, checked 2026-12-22:
+- Not cleared after a week, and a copy of its own: webkit.org/tracking-prevention says Home Screen apps are exempt from the seven-day cap and kept apart from Safari. Neither the clearing nor the exemption has been observed on a device.
+- Gets your recipes on sign-in: the first copy (Phase 16), passed by Mark in the iPad's Home Screen app (`check-first-copy-ipad-home-screen`). Not seen on the iPhone.
+- "When you sign in there": in the spike the iPad's app asked for its own sign-in, 20 minutes after it was added. Whether iPadOS ever carries Safari's sign-in across is not known.
+- A draft stays: the drafts store is never sent (`repository.js`), as the page says.
+- The clearing line: true of this tab's copy. What it does to the Home Screen app's copy is not stated and not known.
+- The steps: Apple's iPad and iPhone User Guides, read again; not walked on a device.
+
+Measured (Playwright WebKit, Chrome in brackets; 1366 x 1024, coarse pointer, the board as a plain page): the iPad's advice goes from 352 tall to 203.5 (377.5 to 204.5), the iPhone's words at the same width from 181 to 203.5 (182 to 204.5); the new sentence runs three lines in both. Board height 5598 (5699); the canvas frame takes 5699.
+
+If approved: `ADV_*` in `p15.py` take the new words, and `R3_Privacy`, `R3_Library` (its sample quotes the old sentence and step 1) and `../021-sync-in-the-bar/getting-your-copy-additions.html` (a Notes box quotes step 1) are redrawn. In the build, `ADVICE` in `PrivacyPage.jsx`, the words-that-ship record in `15-SPIKE.md` that `15-policy-conform.mjs` reads, and the narrow-window line go together. The advice stays left out until a device has its copy, but the reason written there (it talks of Export and Import) no longer holds. The line on Home, "Add Sprinkles to Home Screen", is still true and does not change.
 
 ### D-16: below 724 (not drawn)
 

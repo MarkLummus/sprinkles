@@ -4,7 +4,8 @@
 // 127.0.0.1 port with a local D1, seeded recipes and made-up words.
 //
 // Lines: PLACE is what the remount lost (fails on a build without the change), KEEP is what must stay as it was (passes
-// on both builds).
+// on both builds), FRESH is that a pen asked for while a read is out opens on what the read brings (passes with the
+// remount, where the page was blank then, and fails on a build that reads in place without the wait).
 //
 // Usage from the repo root, about two minutes an engine, one engine at a time. PROBE_DIST is a scratch build made with
 // SPRINKLES_CENTRAL=on, never app/dist; TMPDIR keeps the walk's scratch sites in a folder of the caller's.
@@ -16,7 +17,7 @@
 import { chromium, webkit } from '../../../app/node_modules/playwright-core/index.mjs';
 import * as walk from '../../phases/17-changes-travel-between-the-devices/17-sync-walk.mjs';
 
-const { DIST, check, fail, freePort, joinPair, nudge, openPen, openRecipe, poll, readDb, readNotice, recipeName, renameRecipe, sleep, startEntry, stopEntry, tally, waitBar } = walk;
+const { DIST, check, fail, freePort, joinPair, nudge, openPen, openRecipe, poll, readDb, readNotice, recipeName, renameRecipe, saveOverWithGrams, sleep, startEntry, stopEntry, tally, waitBar } = walk;
 const ONLY = process.argv.slice(2).find((a) => a.startsWith('--engine='))?.slice('--engine='.length);
 const ENGINES = [['webkit', webkit, {}], ['chrome', chromium, { channel: 'chrome' }]].filter(([name]) => !ONLY || ONLY === name);
 
@@ -257,6 +258,27 @@ async function failedRead(ctx) {
   check(seen.shown && (await errorLine(w1)) === null, tag('KEEP the next change brings the page back'), JSON.stringify(await errorLine(w1)));
 }
 
+// Device B saves another sucrose figure over the version while window 1's read of it is slow, and Next version is
+// pressed as soon as window 1 says it was updated.
+async function gramUnderSlowRead(ctx) {
+  const { tag, w1, b, base } = ctx;
+  await openRecipe(w1, base, R, V); await sleep(500);
+  await waitBar(w1, 'Up to date', 20000);
+  await openRecipe(b.page, base, R, V);
+  await nudge(b.page); await sleep(1500);
+  await holdNextRead(w1, 4000);
+  await saveOverWithGrams(b.page, base, 91);
+  await waitBar(b.page, 'Up to date', 20000);
+  await nudge(w1);
+  const said = await poll(() => readNotice(w1), (text) => text === UPDATED, 20000, 20);
+  await w1.getByRole('button', { name: 'Next version', exact: true }).click();
+  const field = w1.getByLabel('Sucrose, grams', { exact: true });
+  await field.waitFor({ timeout: 15000 });
+  const inPen = await field.inputValue();
+  check(said.ok && inPen === '91', tag('FRESH Next version pressed while device B\'s new gram figure is being read: the pen shows the new figure'), JSON.stringify([said.value, inPen]));
+  await closeAnyPen(w1);
+}
+
 for (const [engine, launcher, options] of ENGINES) {
   const tag = (line) => `${engine} ${line}`;
   let entry = null; let browser = null;
@@ -272,6 +294,7 @@ for (const [engine, launcher, options] of ENGINES) {
     await narrow(ctx);
     await lateRead(ctx);
     await failedRead(ctx);
+    await gramUnderSlowRead(ctx);
   } catch (error) {
     fail(tag(`probe threw: ${error.stack ?? error.message}`));
   } finally {

@@ -746,7 +746,7 @@ describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls
       expect(entry.container.querySelector('[aria-label="Sheet title"]')?.value).toBe('Retitled in tab 1');
     });
 
-    it.each(['the draft first', 'the page first'])("the page's own draft and the read arrive in one moment, %s: the pen opens with its words over one page, and the change is there once it closes", async (order) => {
+    it.each(['the draft first', 'the page first'])("the page's own draft and the read arrive in one moment, %s: the pen opens with its words over the page the read brought", async (order) => {
       let draftGate;
       const { tab1, tab2, entry } = await twoTabs({
         path: COCONUT_PATH,
@@ -755,7 +755,6 @@ describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls
           draftGate = holdNext(page, 'getDraft');
         },
       });
-      const before = nameOf(entry);
       // The recipe is the read's last answer.
       const gate = holdNext(tab2, 'getRecipe');
       await renameInTab1(tab1, 'Coconut, read again', COCONUT);
@@ -770,7 +769,7 @@ describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls
       await settle(() => penOf(entry) !== null);
       expect(versionName(entry).value).toBe('its own words');
       expect(noticeOf(entry)).toBe(DRAFT_KEPT_STATUS);
-      expect(nameOf(entry)).toBe(order === 'the draft first' ? before : 'Coconut, read again');
+      expect(nameOf(entry)).toBe('Coconut, read again');
       await click(buttonByText(penOf(entry), 'Cancel'));
       await settle(() => nameOf(entry) === 'Coconut, read again');
       expect(nameOf(entry)).toBe('Coconut, read again');
@@ -979,6 +978,300 @@ describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls
       await setWidth(1280);
       await settle(() => penOf(entry) !== null);
       expect(versionName(entry).value).toBe('held second');
+    });
+  });
+
+  // The record a pen is filled from changes while the page is open, by window 2's save or by another device's.
+  async function changeRecords({ tab1, other }, write) {
+    if (!other) {
+      await write(tab1);
+      return;
+    }
+    const engine = createSync({ repository: other.repository, client: other.client, sleep: async () => {}, locks: null, channel: null });
+    await write(other.repository);
+    expect((await engine.run('other')).end).toBe('ok');
+    engine.dispose();
+    await act(async () => {
+      await seen.value.run('test');
+    });
+  }
+  const sucrose = (record) => record.rows.find((row) => row.ingredientName === 'Sucrose').portions[0].grams;
+  const sucroseTo = (grams) => async (repository) => {
+    const version = await repository.getVersion(VERSION_ID);
+    const rows = version.rows.map((row) => (row.ingredientName === 'Sucrose' ? { ...row, portions: [{ ...row.portions[0], grams }] } : row));
+    await repository.saveVersion({ ...version, rows }, { expected: version });
+  };
+  const atTheMachine = (words) => async (repository) => {
+    const batch = await repository.getBatch(COCONUT_BATCH);
+    await repository.saveBatch({ ...batch, churn: { ...batch.churn, atTheMachine: words } }, { expected: batch });
+  };
+  const sucroseField = (entry) => entry.container.querySelector('[aria-label="Sucrose, grams"]');
+  const machineField = (entry) => entry.container.querySelector('[aria-label="At the machine"]');
+  const nameIn = (entry) => penOf(entry)?.querySelector('[aria-label="Version name"]') ?? null;
+  const pageError = (entry) => entry.container.querySelector('.not-found')?.textContent ?? null;
+  // The change is in the store and the page's read of it is out, its last answer held back.
+  async function readHeld(windows, write) {
+    const gate = holdNext(windows.tab2, 'getRecipe');
+    await changeRecords(windows, write);
+    await settle(() => gate.called === true);
+    return gate;
+  }
+  // Presses a pen's opener while the read is out: no pen opens yet.
+  async function pressAndWait(entry, words) {
+    await click(buttonByText(entry.container, words));
+    await settle(() => false, 10);
+    expect(cancelOf(entry)).toBeNull();
+  }
+  async function arrive(gate, entry) {
+    gate.open();
+    await settle(() => cancelOf(entry) !== null);
+    await settle(() => false, 5);
+  }
+
+  describe.each(TRIGGERS)('a pen asked for while a read is out waits for it and opens on what it brought, after %s', (_name, trigger) => {
+    const open = (options = {}) => twoTabs({ withOther: trigger.withOther, ...options });
+
+    it('Next version shows the new gram figure, and Save as new version stores it', async () => {
+      const windows = await open();
+      const { tab2, entry } = windows;
+      const gate = await readHeld(windows, sucroseTo(91));
+      await pressAndWait(entry, 'Next version');
+      await arrive(gate, entry);
+      expect(sucroseField(entry).value).toBe('91');
+      await type(nameIn(entry), 'a fork');
+      await click(buttonByText(entry.container, 'Save as new version'));
+      await settle(() => seen.path !== PAGE_PATH);
+      const child = (await tab2.listVersions()).find((version) => version.versionLabel === 'a fork');
+      expect(sucrose(child)).toBe(91);
+    });
+
+    it('Save over this version keeps the new gram figure', async () => {
+      const windows = await open();
+      const { tab2, entry } = windows;
+      const gate = await readHeld(windows, sucroseTo(91));
+      await pressAndWait(entry, 'Next version');
+      await arrive(gate, entry);
+      await type(nameIn(entry), 'saved over');
+      await click(buttonByText(entry.container, 'Save over this version'));
+      await settle(() => penOf(entry) === null);
+      const stored = await tab2.getVersion(VERSION_ID);
+      expect(stored.versionLabel).toBe('saved over');
+      expect(sucrose(stored)).toBe(91);
+    });
+
+    it('Correct holds the words just saved to the same field, is saved onto that batch, and Cancel goes back to Correct', async () => {
+      const windows = await open({ path: BATCH_PATH });
+      const { tab2, entry } = windows;
+      const gate = await readHeld(windows, atTheMachine('window 2 words'));
+      await pressAndWait(entry, 'Correct');
+      await arrive(gate, entry);
+      expect(machineField(entry).value).toBe('window 2 words');
+      await click(cancelOf(entry));
+      expect(document.activeElement).toBe(buttonByText(entry.container, 'Correct'));
+      await click(buttonByText(entry.container, 'Correct'));
+      const stored = await tab2.getBatch(COCONUT_BATCH);
+      const saves = vi.spyOn(tab2, 'saveBatch');
+      await click(buttonByText(entry.container, 'Save batch'));
+      await settle(() => cancelOf(entry) === null);
+      expect(saves.mock.calls[0][1].expected).toEqual(stored);
+    });
+
+    it('Record tasting, below 724, opens on the batch as the read brought it', async () => {
+      viewportWidth = 393;
+      const windows = await open({ path: BATCH_PATH });
+      const { entry } = windows;
+      const gate = await readHeld(windows, atTheMachine('window 2 words'));
+      await pressAndWait(entry, 'Record tasting');
+      await arrive(gate, entry);
+      expect(machineField(entry).value).toBe('window 2 words');
+    });
+
+    it('Record batch takes its snapshot from the version as the read brought it', async () => {
+      const windows = await open();
+      const { tab2, entry } = windows;
+      const gate = await readHeld(windows, sucroseTo(91));
+      await pressAndWait(entry, 'Record batch');
+      await arrive(gate, entry);
+      await type(entry.container.querySelector('input[type="date"]'), '2026-12-20');
+      await click(buttonByText(entry.container, 'Save batch'));
+      await settle(() => seen.path !== PAGE_PATH);
+      const [batch] = await tab2.listBatchesForVersion(VERSION_ID);
+      expect(sucrose(batch.snapshot)).toBe(91);
+    });
+  });
+
+  describe('the press that waits', () => {
+    it('two presses: the last one opens, once, and Cancel goes back to its button', async () => {
+      const windows = await twoTabs();
+      const { entry } = windows;
+      const gate = await readHeld(windows, sucroseTo(91));
+      await pressAndWait(entry, 'Record batch');
+      await pressAndWait(entry, 'Next version');
+      await arrive(gate, entry);
+      expect(penOf(entry)).not.toBeNull();
+      expect(entry.container.querySelector('input[type="date"]')).toBeNull();
+      await click(cancelOf(entry));
+      expect(document.activeElement).toBe(buttonByText(entry.container, 'Next version'));
+    });
+
+    it('a read that fails drops it: the error line shows, and the next read opens no pen', async () => {
+      const windows = await twoTabs();
+      const { tab1, entry } = windows;
+      const gate = await readHeld(windows, sucroseTo(91));
+      await pressAndWait(entry, 'Next version');
+      gate.fail();
+      await settle(() => pageError(entry) !== null);
+      expect(pageError(entry)).toBe(PAGE_LOAD_ERROR);
+      await renameInTab1(tab1, 'Renamed in tab 1');
+      await settle(() => nameOf(entry) === 'Renamed in tab 1');
+      await settle(() => false, 10);
+      expect(cancelOf(entry)).toBeNull();
+    });
+
+    it('a second change before the read lands: it waits for the newer read', async () => {
+      const windows = await twoTabs();
+      const { tab1, entry } = windows;
+      const gate = await readHeld(windows, sucroseTo(91));
+      await pressAndWait(entry, 'Next version');
+      const second = holdNext(windows.tab2, 'getRecipe');
+      await renameInTab1(tab1, 'Renamed in tab 1');
+      await settle(() => second.called === true);
+      gate.open();
+      await settle(() => false, 10);
+      expect(cancelOf(entry)).toBeNull();
+      await arrive(second, entry);
+      expect(nameOf(entry)).toBe('Renamed in tab 1');
+      expect(sucroseField(entry).value).toBe('91');
+    });
+
+    it('Correct on a batch the read no longer has opens nothing', async () => {
+      const windows = await twoTabs({ path: BATCH_PATH });
+      const { tab2, entry } = windows;
+      const gate = holdNext(tab2, 'getRecipe');
+      const batches = tab2.listBatchesForVersion.bind(tab2);
+      tab2.listBatchesForVersion = async () => {
+        tab2.listBatchesForVersion = batches;
+        return [];
+      };
+      await changeRecords(windows, atTheMachine('window 2 words'));
+      await settle(() => gate.called === true);
+      await pressAndWait(entry, 'Correct');
+      gate.open();
+      await settle(() => false, 20);
+      expect(entry.container.querySelector('.notebook-log').textContent).toContain('Not yet churned');
+      expect(cancelOf(entry)).toBeNull();
+    });
+
+    it('Record tasting on a batch tasted meanwhile opens nothing', async () => {
+      viewportWidth = 393;
+      const windows = await twoTabs({ path: BATCH_PATH });
+      const { entry } = windows;
+      const gate = await readHeld(windows, async (repository) => {
+        const batch = await repository.getBatch(COCONUT_BATCH);
+        await repository.saveBatch({ ...batch, tasting: (await repository.getBatch('coconut-v1-batch-01')).tasting }, { expected: batch });
+      });
+      await pressAndWait(entry, 'Record tasting');
+      gate.open();
+      await settle(() => false, 20);
+      expect(buttonByText(entry.container, 'Record another')).not.toBeNull();
+      expect(cancelOf(entry)).toBeNull();
+    });
+
+    it('below 724, a plan window 2 kept meanwhile holds it: the read brings the plan, and no pen opens', async () => {
+      viewportWidth = 393;
+      const windows = await twoTabs();
+      const { tab1, entry } = windows;
+      const version = await tab1.getVersion(VERSION_ID);
+      await tab1.saveDraft(buildDraftRecord({ versionId: VERSION_ID, kind: 'plan', payload: penDraftFromVersion(version), penOpenedAt: T0, now: T0 }));
+      const gate = await readHeld(windows, sucroseTo(91));
+      await pressAndWait(entry, 'Record batch');
+      gate.open();
+      await settle(() => false, 20);
+      expect(entry.container.querySelector('.notebook-version__draft')).not.toBeNull();
+      expect(cancelOf(entry)).toBeNull();
+    });
+
+    it('leaving the page drops it', async () => {
+      const windows = await twoTabs();
+      const { entry } = windows;
+      const gate = await readHeld(windows, sucroseTo(91));
+      await pressAndWait(entry, 'Next version');
+      await act(async () => seen.go(`/notebook/${RECIPE_ID}/standard-base-v1`));
+      await settle(() => entry.container.querySelector('.notebook') !== null);
+      gate.open();
+      await settle(() => false, 20);
+      expect(cancelOf(entry)).toBeNull();
+      await act(async () => seen.go(PAGE_PATH));
+      await settle(() => false, 20);
+      expect(cancelOf(entry)).toBeNull();
+    });
+  });
+
+  describe("the kept draft's pen waits for the read too", () => {
+    // The page's own draft is being read and so is a change.
+    async function bothOut(kind, path, beforePage = () => {}) {
+      let draftGate;
+      const windows = await twoTabs({
+        path,
+        beforeOpen: async ({ tab1, tab2 }) => {
+          await tab1.saveDraft(await keptIn(tab1, kind, 'its own words'));
+          draftGate = holdNext(tab2, 'getDraft');
+          beforePage(tab2);
+        },
+      });
+      const gate = holdNext(windows.tab2, 'getRecipe');
+      await renameInTab1(windows.tab1, 'Coconut, read again', COCONUT);
+      await settle(() => gate.called === true);
+      // The draft is read while the change is still out: no pen yet.
+      draftGate.open();
+      await settle(() => false, 10);
+      expect(cancelOf(windows.entry)).toBeNull();
+      return { ...windows, gate };
+    }
+
+    it('a Correct draft of a batch the read brings is judged against that batch: it opens, and is not deleted', async () => {
+      // The page's first read comes before the batch is on this device.
+      const { tab2, entry, gate } = await bothOut('amend', BATCH_PATH, (page) => {
+        const batches = page.listBatchesForVersion.bind(page);
+        page.listBatchesForVersion = async () => {
+          page.listBatchesForVersion = batches;
+          return [];
+        };
+      });
+      expect(await tab2.getDraft(COCONUT_V2)).toBeDefined();
+      await arrive(gate, entry);
+      expect(machineField(entry).value).toBe('its own words');
+      expect(await tab2.getDraft(COCONUT_V2)).toBeDefined();
+    });
+
+    it('the read fails: the pen opens with its words over the page as it was, and no error line is drawn', async () => {
+      const { entry, gate } = await bothOut('plan', COCONUT_PATH);
+      const errors = [];
+      const watcher = new MutationObserver((records) => {
+        for (const record of records) for (const node of record.addedNodes) if (node.className === 'not-found') errors.push(node.textContent);
+      });
+      watcher.observe(entry.container, { childList: true, subtree: true });
+      gate.fail();
+      await settle(() => penOf(entry) !== null);
+      await settle(() => false, 5);
+      watcher.disconnect();
+      expect(errors).toEqual([]);
+      expect(nameIn(entry).value).toBe('its own words');
+    });
+
+    it('Rename opened meanwhile: the pen opens with its words, over the page as it was', async () => {
+      const { entry } = await bothOut('plan', COCONUT_PATH);
+      await click(buttonByText(bandOf(entry), 'Rename'));
+      await settle(() => penOf(entry) !== null);
+      expect(nameIn(entry).value).toBe('its own words');
+    });
+
+    it('Next version pressed while the draft waits: the kept words open, not a fresh pen', async () => {
+      const { entry, gate } = await bothOut('plan', COCONUT_PATH);
+      await pressAndWait(entry, 'Next version');
+      await arrive(gate, entry);
+      expect(nameIn(entry).value).toBe('its own words');
+      expect(noticeOf(entry)).toBe(DRAFT_KEPT_STATUS);
     });
   });
 

@@ -35,8 +35,8 @@
 //      (the json between the words-that-ship markers in 15-SPIKE.md), as 14-policy-conform.mjs brings its board
 //      to D-22 and D-24: each advice element whose recorded text differs from the board's is replaced in the
 //      board's DOM (NOTE board word <element> replaced by the recorded words), and the sentence on clearing
-//      website data, which the board does not draw, is inserted after the closing paragraph (NOTE board
-//      clearing paragraph inserted); a difference the board has no element for is a FAIL. All of that is done
+//      website data, where the board does not draw it (it does since 2026-12-22), is inserted after the closing
+//      paragraph (NOTE board clearing paragraph inserted); a difference the board has no element for is a FAIL. All of that is done
 //      before anything is measured, so the index walk and every later offset compare like for like. Then the
 //      advice block, its Steps, its closing paragraph and the clearing paragraph are compared element by
 //      element (PASS advice <element> <property>), with the 20px above the block (decision 42) and the next
@@ -278,6 +278,8 @@ const PREPARE_BOARD = (rec) => {
   }
   const closing = ol.nextElementSibling;
   if (rec.closing === null) {
+    // since 2026-12-22 the board draws the clearing paragraph itself, straight after the steps
+    if (closing?.matches('p.sc-body') && norm(closing.textContent) === rec.clearing) return { notes };
     if (closing && closing.matches('p.sc-body')) return { fail: 'the record has no closing sentence and the board draws one: no way to bring the board to it' };
   } else {
     if (!closing || !closing.matches('p.sc-body')) return { fail: 'the record has a closing sentence and the board has no paragraph after the steps' };

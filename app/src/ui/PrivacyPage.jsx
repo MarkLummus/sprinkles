@@ -12,16 +12,14 @@
 // under the bar and focuses it (decision 43); arriving without the hash focuses the Page title (decision 30).
 //
 // Phase 15 (OFFL-03, D-11, D-12, D-16, sketch 020): in a Safari tab on the iPad or iPhone, and nowhere else,
-// the Home Screen advice follows the storage line: a titled block, then Steps, then a closing paragraph and the
-// sentence on clearing website data. Words are the record's (ADVICE below); below 724 on the iPad the narrow-window
-// sentence stands before the steps, because the bar leaves out Export and Import there (shell.css).
+// the Home Screen advice follows the storage line: a titled block, then Steps, then the sentence on
+// clearing website data. Words are the record's (ADVICE below).
 //
 // Phase 16 (SYNC-01, D-11, review K44): on a device with no copy yet the page shows as built under the first
 // copy's bar, reached from the panel's policy link. Its Back link then reads "Back" and goes to the address the
 // panel stood on (or to Home's address when /privacy was opened straight), and the Home Screen advice is left
-// out of the markup: it talks of Export and Import, and neither is in the bar until the copy is here. The
-// storage line stays. The first copy is read through firstCopyContext.js, never through FirstCopyPanel.jsx,
-// which src/main.jsx alone imports. Once the copy is here the page is exactly as before.
+// out of the markup until the copy is here. The storage line stays. The first copy is read through
+// firstCopyContext.js, never through FirstCopyPanel.jsx, which src/main.jsx alone imports. Once the copy is here the page is exactly as before.
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { useLocation } from 'react-router';
 import { ReadingLayout } from './library/ReadingLayout.jsx';
@@ -32,7 +30,6 @@ import { TextLink } from './library/TextLink.jsx';
 import { Steps, Step } from './library/Steps.jsx';
 import { subscribeKeptAnswer, keptAnswerSnapshot, storageLineState } from '../offline/persistence.js';
 import { readDevice, isSafariTab, isIosSafariTab, iosDevice } from '../offline/safariTab.js';
-import { useBelow724 } from './useBelowDesktop.js';
 import { useFirstCopy } from './firstCopyContext.js';
 
 // Sketch 020's README table, the words that ship (D-09, D-14), keyed by storageLineState.
@@ -46,32 +43,25 @@ const KEPT_WORDS = {
 };
 
 // The Home Screen advice's words, copied character for character from the json between the words-that-ship
-// markers in 15-SPIKE.md: Mark's answer to decision 12 (decide-home-screen-advice, option advise, resolved
-// 2026-12-06T23:58:40Z), who wrote no change, so row 14's proposed sentences ship as proposed. D-16: the iPhone
-// keeps the Add to Home Screen step only. Every lead keeps its full stop: Steps adds no punctuation. A null
-// closing, clearing or narrow is left out of the markup. Steps 1 and 3: decide-privacy-tools-words-go, 2026-12-15.
+// markers in 15-SPIKE.md: approved by Mark on 2026-12-22 (look-home-screen-advice-words), now that a Home Screen
+// app gets the recipes at sign-in. The two devices differ only in the step's words. Every lead keeps its full stop:
+// Steps adds no punctuation.
 const ADVICE = {
   ipad: {
     title: "Add Sprinkles to Home Screen",
-    sentence: "A Home Screen app is not cleared after a week without use. It starts with its own copy, holding only the recipes Sprinkles comes with, so bring yours across with a file.",
+    sentence: "A Home Screen app is not cleared after a week without use. It has its own copy on this device and gets your recipes when you sign in there. A draft you have not saved stays in this tab, so save it first.",
     steps: [
-      { lead: "Export.", text: "In this Safari tab, tap Export in the bar, or in Tools when the window is narrower." },
       { lead: "Add to Home Screen.", text: "Tap Share, then View More, then Add to Home Screen. Turn on Open as Web App, then tap Add." },
-      { lead: "Import.", text: "Open Sprinkles from the Home Screen, tap Import in the bar, or in Tools when the window is narrower, and choose the file you exported." },
     ],
-    closing: "The Home Screen app and this tab keep separate copies: what you save in one does not show in the other.",
     clearing: "If you clear Sprinkles' website data in Safari's settings, this tab's copy goes with it, and Sprinkles needs a connection to open again.",
-    narrow: "In a narrow window the bar leaves out Export and Import. Make this window wider first.",
   },
   iphone: {
     title: "Add Sprinkles to Home Screen",
-    sentence: "A Home Screen app is not cleared after a week without use. It starts with its own copy, holding only the recipes Sprinkles comes with, and this tab keeps its own.",
+    sentence: "A Home Screen app is not cleared after a week without use. It has its own copy on this device and gets your recipes when you sign in there. A draft you have not saved stays in this tab, so save it first.",
     steps: [
       { lead: "Add to Home Screen.", text: "Tap the Page Menu button, then Share. Scroll down and tap Add to Home Screen. Turn on Open as Web App, then tap Add." },
     ],
-    closing: null,
     clearing: "If you clear Sprinkles' website data in Safari's settings, this tab's copy goes with it, and Sprinkles needs a connection to open again.",
-    narrow: null,
   },
 };
 
@@ -85,8 +75,6 @@ export function PrivacyPage() {
   const firstCopy = useFirstCopy();
   const beforeCopy = firstCopy.central && !firstCopy.joined;
   const advice = !beforeCopy && isIosSafariTab(device) ? ADVICE[iosDevice(device)] : null;
-  // A hook, so called whether or not the advice shows; only the iPad's words carry a narrow-window sentence.
-  const below724 = useBelow724();
   useEffect(() => {
     const heading = hash === '#what-stays' ? staysRef.current : null;
     if (!heading) {
@@ -148,7 +136,6 @@ export function PrivacyPage() {
           <ResultLine variant="advice" title={advice.title}>
             {advice.sentence}
           </ResultLine>
-          {below724 && advice.narrow ? <Body>{advice.narrow}</Body> : null}
           <Steps>
             {advice.steps.map(({ lead, text }) => (
               <Step key={lead} lead={lead}>
@@ -156,8 +143,7 @@ export function PrivacyPage() {
               </Step>
             ))}
           </Steps>
-          {advice.closing ? <Body>{advice.closing}</Body> : null}
-          {advice.clearing ? <Body>{advice.clearing}</Body> : null}
+          <Body>{advice.clearing}</Body>
         </>
       ) : null}
       <Heading kind="section">Where it is kept</Heading>

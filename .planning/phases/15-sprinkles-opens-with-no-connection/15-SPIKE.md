@@ -615,6 +615,8 @@ What each answer leads to (one outcome each):
 
 ### Words that ship
 
+**Since 2026-12-22 the words are the json at the end of this section**, approved by Mark that day (`look-home-screen-advice-words`, from `bug-home-screen-advice-out-of-date`; sketch 020 README): devices sync now, so the Export and Import steps, the closing sentence and the narrow-window sentence went, and both devices say one new sentence. The two word lists below are the record of what shipped from 2026-12-06 until then.
+
 Decision 12 is `advise` (resolved 2026-12-06T23:58:40.171Z), with no words written. The advice ships exactly as row 14 proposed it; **no sentence changed**. Since 2026-12-15 steps 1 and 3 name Tools, by Mark's answer on `decide-privacy-tools-words-go` ("Build it: the two sentences name Tools"; sketch 020 README, "2026-12-15: steps 1 and 3 name Tools"): the Step 1 and Step 3 lines below and the json carry those two sentences, and nothing else in this section changed.
 
 What Mark answered on each proposed sentence: nothing, and his chosen option names both as included ("the two proposed sentences included, and any change you write; to change or drop either, say so in your answer"). With no change written, both ship as proposed:
@@ -647,19 +649,17 @@ The same words once more for plan 15-09 to copy, each step's lead keeping its tr
 {
   "ipad": {
     "title": "Add Sprinkles to Home Screen",
-    "sentence": "A Home Screen app is not cleared after a week without use. It starts with its own copy, holding only the recipes Sprinkles comes with, so bring yours across with a file.",
+    "sentence": "A Home Screen app is not cleared after a week without use. It has its own copy on this device and gets your recipes when you sign in there. A draft you have not saved stays in this tab, so save it first.",
     "steps": [
-      { "lead": "Export.", "text": "In this Safari tab, tap Export in the bar, or in Tools when the window is narrower." },
-      { "lead": "Add to Home Screen.", "text": "Tap Share, then View More, then Add to Home Screen. Turn on Open as Web App, then tap Add." },
-      { "lead": "Import.", "text": "Open Sprinkles from the Home Screen, tap Import in the bar, or in Tools when the window is narrower, and choose the file you exported." }
+      { "lead": "Add to Home Screen.", "text": "Tap Share, then View More, then Add to Home Screen. Turn on Open as Web App, then tap Add." }
     ],
-    "closing": "The Home Screen app and this tab keep separate copies: what you save in one does not show in the other.",
+    "closing": null,
     "clearing": "If you clear Sprinkles' website data in Safari's settings, this tab's copy goes with it, and Sprinkles needs a connection to open again.",
-    "narrow": "In a narrow window the bar leaves out Export and Import. Make this window wider first."
+    "narrow": null
   },
   "iphone": {
     "title": "Add Sprinkles to Home Screen",
-    "sentence": "A Home Screen app is not cleared after a week without use. It starts with its own copy, holding only the recipes Sprinkles comes with, and this tab keeps its own.",
+    "sentence": "A Home Screen app is not cleared after a week without use. It has its own copy on this device and gets your recipes when you sign in there. A draft you have not saved stays in this tab, so save it first.",
     "steps": [
       { "lead": "Add to Home Screen.", "text": "Tap the Page Menu button, then Share. Scroll down and tap Add to Home Screen. Turn on Open as Web App, then tap Add." }
     ],

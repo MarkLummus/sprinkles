@@ -20,10 +20,7 @@ import { ThisDevicePage } from './ui/ThisDevicePage.jsx';
 import { NotFoundPage } from './ui/NotFoundPage.jsx';
 import { penKey, registerOpenPen } from './ui/openPens.js';
 import { flushAllKeptDrafts } from './ui/useKeptDraft.js';
-import { focusPlace, useSyncNotice } from './ui/useSyncNotice.js';
-
-// The key of the recipe page: the route's own ids and the page revision, so a page read again is a fresh mount.
-const pageKeyOf = (recipeId, versionId, batchId, revision) => `${recipeId}::${versionId}::${batchId ?? ''}::${revision}`;
+import { useSyncNotice } from './ui/useSyncNotice.js';
 
 // A different version, or a different batch of the same version, must be a
 // different page instance (one-pen-rule-leaks.md Evidence 8-9). React
@@ -116,25 +113,8 @@ export function RecipePageForRoute() {
   }, [renaming, recipeId]);
 
   // A change pulled from another device is told on the page it concerns, and the page is read again with the
-  // revision this raises, only with no pen and no Rename open (SYNC-06, CLASH-02).
-  // The page is mounted afresh by its key, so the control that has focus is noted just before the revision rises and
-  // given to the page that mounts, which returns focus to it once its reads have landed. It is given to that page
-  // alone: a page reached by navigation has another key and never receives it.
-  // The note also says whether the page being replaced had settled its kept draft (useKeptDraft's draftSettled). If it
-  // had, the page that mounts opens no draft: the one that stands may be another window's
-  // (bug-sync-pen-opens-by-itself-other-window).
-  const [keptFocus, setKeptFocus] = useState(null);
-  const draftSettledRef = useRef(false);
-  const onDraftSettledChange = useCallback((settled) => {
-    draftSettledRef.current = settled;
-  }, []);
-  const onReread = useCallback(
-    (next) => {
-      const root = document.activeElement?.closest?.('.notebook') ?? null;
-      setKeptFocus({ key: pageKeyOf(recipeId, versionId, batchId, next), place: focusPlace(root), draftSettled: draftSettledRef.current });
-    },
-    [recipeId, versionId, batchId],
-  );
+  // revision this raises, only with no pen and no Rename open (SYNC-06, CLASH-02). It reads in place: the revision is
+  // a prop and not part of the key, so the page keeps its scroll place, its folds and its focus.
   // The key the open pen or Rename holds (the same ones registered above) lets the hook tell a pen left for another
   // version (Save as new version) from one closed on the same version, so the change landing later says nothing on
   // the new version's page, where "Version saved." is the true sentence.
@@ -145,11 +125,7 @@ export function RecipePageForRoute() {
     : renaming
       ? penKey('recipes', recipeId)
       : null;
-  const pageRevision = useSyncNotice({ recipeId, versionId, holdKey, penOpen: holding, announce: announcePageStatus, onReread });
-  const pageKey = pageKeyOf(recipeId, versionId, batchId, pageRevision);
-  useEffect(() => {
-    setKeptFocus((kept) => (kept && kept.key !== pageKey ? null : kept));
-  }, [pageKey]);
+  const pageRevision = useSyncNotice({ recipeId, versionId, holdKey, penOpen: holding, announce: announcePageStatus });
 
   // The route's own notice receives a creation's import refusal (D-10a), so the
   // Shell's fallback notice is never drawn on a recipe route.
@@ -184,13 +160,11 @@ export function RecipePageForRoute() {
         <PageStatus message={pageStatus} />
       </div>
       <RecipePage
-        key={pageKey}
-        keepFocus={keptFocus && keptFocus.key === pageKey ? keptFocus.place : null}
-        keepDraftShut={keptFocus?.key === pageKey && keptFocus.draftSettled}
+        key={`${recipeId}::${versionId}::${batchId ?? ''}`}
+        revision={pageRevision}
         onPageStatus={announcePageStatus}
         onPenOpenChange={onPenOpenChange}
         onRenamingChange={setRenaming}
-        onDraftSettledChange={onDraftSettledChange}
       />
     </>
   );

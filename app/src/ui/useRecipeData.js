@@ -1,225 +1,103 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { repository } from '../store/repository.js';
 
 // The page's record loading (Phase 8, EDIT-05, cut 2, D-03).
 //
-// This hook owns the eight reads the recipe page makes behind the repository
-// seam and the state they fill, and loadFailed, which any failed read sets. It
-// is settled before the kept-draft restore, which waits on loadFailed. The hook
-// never reads version outside an effect, so it is safe above the page's early
-// returns. It owns no title, draft or pen: the setters it hands back
-// (setVersion, setVersions, setBatches, setRecipe, setDrafts) are for the
-// page's own save and discard handlers, which keep calling them from where
-// they are.
-export function useRecipeData(versionId) {
+// This hook owns the reads the recipe page makes behind the repository seam and
+// the state they fill, and loadFailed, which any failed read sets. It is settled
+// before the kept-draft restore, which waits on loadFailed. The hook never reads
+// version outside an effect, so it is safe above the page's early returns. It
+// owns no title, draft or pen: the setters it hands back (setVersion,
+// setVersions, setBatches, setRecipe, setDrafts) are for the page's own save and
+// discard handlers, which keep calling them from where they are.
+//
+// Everything is read together and drawn in one update, at mount and again, in
+// place, each time `revision` rises (router.jsx), so the page never shows half a
+// read. `held` is true while a pen or the Rename form is open, and `isOpen()`
+// answers the same for this moment, before React has drawn it: what lands then,
+// a failure included, is not taken, and the page reads once more when it closes.
+// A read begun before a pen opened, or before a newer read, is dropped.
+// `onLanding(records)` runs in the update that draws them.
+// The drafts are asked for once `draftsSettled`, the page's own write or delete
+// of a draft that is still out, is done, so that what Cancel deleted is not read
+// back.
+async function readRecords(versionId, draftsSettled) {
+  const [version, batches, drafts, versions, allBatches] = await Promise.all([
+    repository.getVersion(versionId),
+    repository.listBatchesForVersion(versionId),
+    Promise.resolve(draftsSettled).then(() => repository.listDrafts()),
+    repository.listVersions(),
+    repository.getAllBatches(),
+  ]);
+  if (!version) return { version: null, batches, drafts, versions, allBatches };
+  const recipe = (await repository.getRecipe(version.recipeId)) ?? null;
+  return { version, batches, drafts, versions, allBatches, recipe };
+}
+
+export function useRecipeData(versionId, { revision, held, isOpen, onLanding, draftsSettled }) {
   const [version, setVersion] = useState(undefined);
-  const [versions, setVersions] = useState([]);
-  const [batches, setBatches] = useState([]);
-  // Whether this version's batches have been read: the draft restore waits for
-  // them, since an amend draft is checked against its batch (04-09).
-  const [batchesLoaded, setBatchesLoaded] = useState(false);
-  // Every kept draft, read once: the band names a Next version draft waiting on
-  // another version of this recipe (04-09). The page then drops its own
-  // version's pen draft from the list when it discards it.
-  const [drafts, setDrafts] = useState([]);
-  // Whether the drafts were read: the Home Next version request waits for it.
-  const [draftsLoaded, setDraftsLoaded] = useState(false);
-  // Whether the versions were read: the Home Next version request waits for it.
-  const [versionsLoaded, setVersionsLoaded] = useState(false);
-  // Set when any store read below fails (WR-05): the page then says so instead
-  // of rendering without data, and the draft restore never starts, so a kept
-  // draft is never judged against reads that did not happen.
-  const [loadFailed, setLoadFailed] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    repository
-      .getVersion(versionId)
-      .then((result) => {
-        if (!cancelled) setVersion(result ?? null);
-      })
-      .catch(() => {
-        if (!cancelled) setLoadFailed(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [versionId]);
-
-  useEffect(() => {
-    let cancelled = false;
-    repository
-      .listBatchesForVersion(versionId)
-      .then((result) => {
-        if (!cancelled) {
-          setBatches(result);
-          setBatchesLoaded(true);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setLoadFailed(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [versionId]);
-
-  useEffect(() => {
-    let cancelled = false;
-    repository
-      .listDrafts()
-      .then((result) => {
-        if (!cancelled) {
-          setDrafts(result);
-          setDraftsLoaded(true);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setLoadFailed(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [versionId]);
-
-  // Every stored version, loaded once beside the two effects above — the
-  // strip (03-03) and the version-line uniqueness check (D-04) both read
-  // this list.
-  useEffect(() => {
-    let cancelled = false;
-    repository
-      .listVersions()
-      .then((result) => {
-        if (!cancelled) {
-          setVersions(result);
-          setVersionsLoaded(true);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setLoadFailed(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [versionId]);
-
-  // The recipe record (03.5-04 Task 1, D-11): the band's own RecipeBand
-  // reads name/description from here, not from the version — Rename edits
-  // only this record. Keyed on the loaded version's own recipeId (not the
-  // route's, though the not-found guard above already proves the two
-  // agree by the time this fires) — the same house cancelled-flag pattern
-  // citedBatch/parentVersion below already use, so a stale response from
-  // an abandoned fetch can never land on the wrong version.
   const [recipe, setRecipe] = useState(undefined);
-  useEffect(() => {
-    let cancelled = false;
-    if (!version) {
-      setRecipe(undefined);
-      return undefined;
-    }
-    repository
-      .getRecipe(version.recipeId)
-      .then((result) => {
-        if (!cancelled) setRecipe(result ?? null);
-      })
-      .catch(() => {
-        if (!cancelled) setLoadFailed(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [version]);
-
-  // The cited batch this version's lineage line names (route-recipe-version.md
-  // § 3): citedBatchId is an id only — the batch itself lives on the
-  // parent, never copied onto the child — so its churn date is read once
-  // per version here, purely to render the lineage line's date-linked
-  // clause.
-  const [citedBatch, setCitedBatch] = useState(null);
-  useEffect(() => {
-    let cancelled = false;
-    if (!version || !version.citedBatchId) {
-      setCitedBatch(null);
-      return undefined;
-    }
-    repository
-      .getBatch(version.citedBatchId)
-      .then((result) => {
-        if (!cancelled) setCitedBatch(result ?? null);
-      })
-      .catch(() => {
-        if (!cancelled) setLoadFailed(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [version]);
-
-  // The live parent read (T-03-23, T-03-24): show-changes reads the parent
-  // record through the repository at render time, never a copy stored on
-  // the child, so a parent saved over afterwards is reflected rather than
-  // frozen. Held as null when the version has no parent, or when the read
-  // comes back with nothing — either way the toggle is absent and the
-  // lineage line still names the parent from the child's own
-  // parentVersionLabel snapshot (D-10).
-  const [parentVersion, setParentVersion] = useState(null);
-  useEffect(() => {
-    let cancelled = false;
-    if (!version || !version.parentVersionId) {
-      setParentVersion(null);
-      return undefined;
-    }
-    repository
-      .getVersion(version.parentVersionId)
-      .then((result) => {
-        if (!cancelled) setParentVersion(result ?? null);
-      })
-      .catch(() => {
-        if (!cancelled) setLoadFailed(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [version]);
-
-  // Every batch in the store, for the recipe History outline
-  // (03.3-06 checkpoint feedback, G-03.3-4): each descendant's "churned"
-  // date and its cited batch's date both come out of this one read — one
-  // repository.getAllBatches() read, not a query per version, since the
-  // realistic range is 1–6 versions per recipe this milestone.
+  const [batches, setBatches] = useState([]);
+  // Every stored version: the strip (03-03) and the version-line uniqueness
+  // check (D-04) both read this list.
+  const [versions, setVersions] = useState([]);
+  // Every kept draft: the band names a Next version draft waiting on another
+  // version of this recipe (04-09). The page drops its own version's pen draft
+  // from the list when it discards it.
+  const [drafts, setDrafts] = useState([]);
+  // Every batch in the store, for the recipe History outline (03.3-06
+  // checkpoint feedback, G-03.3-4).
   const [allBatches, setAllBatches] = useState([]);
+  // Set when a read fails with nothing open (WR-05): the page then says so
+  // instead of rendering without data, and the draft restore never starts, so a
+  // kept draft is never judged against reads that did not happen.
+  const [loadFailed, setLoadFailed] = useState(false);
+  // The revision the page shows, or null before the first read is taken.
+  const shownRef = useRef(null);
+  const onLandingRef = useRef(onLanding);
+  onLandingRef.current = onLanding;
+
   useEffect(() => {
+    if (held) {
+      // The kept draft's pen can open just after a read failed: the pen is shown, over the records the page has.
+      setLoadFailed(false);
+      return undefined;
+    }
+    if (shownRef.current === revision) return undefined;
     let cancelled = false;
-    repository
-      .getAllBatches()
-      .then((result) => {
-        if (!cancelled) setAllBatches(result);
-      })
-      .catch(() => {
-        if (!cancelled) setLoadFailed(true);
-      });
+    readRecords(versionId, draftsSettled()).then(
+      (records) => {
+        if (cancelled || isOpen()) return;
+        shownRef.current = revision;
+        // Drawn before this task ends, so no press can open a pen on the old records and have the new ones under it.
+        flushSync(() => {
+          onLandingRef.current(records);
+          setVersion(records.version);
+          setRecipe(records.recipe);
+          setBatches(records.batches);
+          setVersions(records.versions);
+          setDrafts(records.drafts);
+          setAllBatches(records.allBatches);
+          setLoadFailed(false);
+        });
+      },
+      () => {
+        if (!cancelled && !isOpen()) setLoadFailed(true);
+      },
+    );
     return () => {
       cancelled = true;
     };
-  }, [versionId]);
+  }, [versionId, revision, held]);
 
-  return {
-    version,
-    setVersion,
-    versions,
-    setVersions,
-    batches,
-    setBatches,
-    batchesLoaded,
-    drafts,
-    setDrafts,
-    draftsLoaded,
-    versionsLoaded,
-    loadFailed,
-    recipe,
-    setRecipe,
-    citedBatch,
-    parentVersion,
-    allBatches,
-  };
+  // The cited batch the lineage line names (route-recipe-version.md § 3) and the
+  // parent Show changes compares with (T-03-23, T-03-24): both live on the
+  // parent and are read from the lists, never copied onto the child. Null when
+  // the version names none, or the list does not hold it; the lineage line then
+  // still names the parent from the child's own parentVersionLabel (D-10).
+  const citedBatch = allBatches.find((batch) => batch.id === version?.citedBatchId) ?? null;
+  const parentVersion = versions.find((candidate) => candidate.id === version?.parentVersionId) ?? null;
+
+  return { version, setVersion, versions, setVersions, batches, setBatches, drafts, setDrafts, loadFailed, recipe, setRecipe, citedBatch, parentVersion, allBatches };
 }

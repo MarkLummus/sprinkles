@@ -12,8 +12,6 @@ export function useRouteIntents({
   batchId,
   batches,
   draftRestoreDone,
-  versionsLoaded,
-  draftsLoaded,
   versions,
   drafts,
   version,
@@ -33,24 +31,19 @@ export function useRouteIntents({
   // address, so state is all that crosses). Consumed once: the entry's
   // state is replaced with null, so Back or a reload never reopens a pen.
   // It waits for the draft restore: a draft kept on this page reopens its own
-  // pen and consumes the request without opening a second one.
+  // pen and consumes the request without opening a second one. A batch that is
+  // gone or tasted by then consumes it too, so no later re-read can open the pen.
   // onStartAmending is useBatchRecording's handleStartAmending, a function
   // declaration that reads only refs, setters, the onPageStatus prop and the
   // recordPen hook value, so calling it from here, above the early returns, is
   // safe.
   const startTastingConsumedRef = useRef(false);
   useEffect(() => {
-    if (!startTastingOnMount || startTastingConsumedRef.current || !draftRestoreDone) return;
-    if (!batchId) return;
-    if (mode !== 'reading') {
-      startTastingConsumedRef.current = true;
-      navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
-      return;
-    }
-    const target = batches.find((batch) => batch.id === batchId);
-    if (!target || target.tasting) return;
+    if (!startTastingOnMount || startTastingConsumedRef.current || !draftRestoreDone || !batchId) return;
     startTastingConsumedRef.current = true;
     navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
+    const target = batches.find((batch) => batch.id === batchId);
+    if (mode !== 'reading' || !target || target.tasting) return;
     onStartAmending(target, { opener: 'record-a-tasting' });
   }, [startTastingOnMount, mode, batchId, batches, draftRestoreDone]);
 
@@ -64,12 +57,12 @@ export function useRouteIntents({
   const startNextVersionConsumedRef = useRef(false);
   useEffect(() => {
     if (!startNextVersionOnMount || startNextVersionConsumedRef.current) return;
-    if (!draftRestoreDone || !versionsLoaded || !draftsLoaded) return;
+    if (!draftRestoreDone) return;
     startNextVersionConsumedRef.current = true;
     navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
     if (mode !== 'reading') return;
     const recipeVersionIds = new Set(versionsForRecipe(versions, version.recipeId).map((candidate) => candidate.id));
     if (drafts.some((record) => record.versionId !== version.id && recipeVersionIds.has(record.versionId))) return;
     onStartDeveloping();
-  }, [startNextVersionOnMount, mode, draftRestoreDone, versionsLoaded, draftsLoaded, versions, drafts, version]);
+  }, [startNextVersionOnMount, mode, draftRestoreDone, versions, drafts, version]);
 }

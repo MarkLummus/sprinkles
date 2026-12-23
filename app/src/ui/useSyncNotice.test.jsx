@@ -45,7 +45,6 @@ import { fakeCentral } from '../../tests/fake-central.js';
 import { DeviceStateProvider } from './DeviceState.jsx';
 import { useDeviceState } from './deviceStateContext.js';
 import { CLASH_NOTICE, PEN_NOTICE, UPDATED_NOTICE, useSyncNotice } from './useSyncNotice.js';
-import * as syncNotice from './useSyncNotice.js';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -194,7 +193,7 @@ describe('useSyncNotice, nothing open', () => {
     expect(revisionOf(entry)).toBe(0);
   });
 
-  it('another recipe in every list: nothing said, no re-mount', async () => {
+  it('another recipe in every list: nothing said, no re-read', async () => {
     const entry = await mountHarness();
     await rise({ recipeIds: ['other'], keptRecipeIds: ['other'], heldRecipeIds: ['other'] });
     expect(said).toEqual([]);
@@ -203,14 +202,14 @@ describe('useSyncNotice, nothing open', () => {
 });
 
 describe('useSyncNotice, a pen or a kept draft open', () => {
-  it('a pen open and the recipe in heldRecipeIds: the pen sentence once and the page is not re-mounted', async () => {
+  it('a pen open and the recipe in heldRecipeIds: the pen sentence once and the page is not read again', async () => {
     const entry = await mountHarness({ startOpen: true });
     await rise({ heldRecipeIds: [RECIPE_ID] });
     expect(said).toEqual([PEN_NOTICE]);
     expect(revisionOf(entry)).toBe(0);
   });
 
-  it('an amend pen open and a store answer held under it: the pen sentence once, no re-mount; when the pen closes and the held answer lands, "Updated from another device." once (K28)', async () => {
+  it('an amend pen open and a store answer held under it: the pen sentence once, no re-read; when the pen closes and the held answer lands, "Updated from another device." once (K28)', async () => {
     const entry = await mountHarness({ startOpen: true });
     await rise({ heldRecipeIds: [RECIPE_ID] });
     expect(said).toEqual([PEN_NOTICE]);
@@ -222,7 +221,7 @@ describe('useSyncNotice, a pen or a kept draft open', () => {
     expect(revisionOf(entry)).toBe(1);
   });
 
-  it('the pen closed by Cancel and a revision with the recipe in recipeIds: the page re-mounts and says "Updated from another device."', async () => {
+  it('the pen closed by Cancel and a revision with the recipe in recipeIds: the page is read again and says "Updated from another device."', async () => {
     const entry = await mountHarness({ startOpen: true });
     await setPen(false);
     await rise({ recipeIds: [RECIPE_ID] });
@@ -230,7 +229,7 @@ describe('useSyncNotice, a pen or a kept draft open', () => {
     expect(revisionOf(entry)).toBe(1);
   });
 
-  it('Rename open and the recipe in recipeIds: nothing said and no re-mount; Rename closed: one re-mount and one sentence (K64)', async () => {
+  it('Rename open and the recipe in recipeIds: nothing said and no re-read; Rename closed: one re-read and one sentence (K64)', async () => {
     const entry = await mountHarness({ startOpen: true });
     await rise({ recipeIds: [RECIPE_ID] });
     expect(said).toEqual([]);
@@ -244,7 +243,7 @@ describe('useSyncNotice, a pen or a kept draft open', () => {
     expect(revisionOf(entry)).toBe(1);
   });
 
-  it('a sibling version applied under the pen (the recipe in recipeIds): nothing said; the pen closed: one re-mount and "Updated from another device." once (K65)', async () => {
+  it('a sibling version applied under the pen (the recipe in recipeIds): nothing said; the pen closed: one re-read and "Updated from another device." once (K65)', async () => {
     const entry = await mountHarness({ startOpen: true });
     await rise({ recipeIds: [RECIPE_ID] });
     await rise({ recipeIds: [RECIPE_ID] });
@@ -277,7 +276,7 @@ describe('useSyncNotice, a pen or a kept draft open', () => {
 });
 
 describe('useSyncNotice, the clash and the lists together', () => {
-  it('the recipe in keptRecipeIds with no pen open: the clash sentence once and a re-mount showing the store\'s body (C19)', async () => {
+  it('the recipe in keptRecipeIds with no pen open: the clash sentence once and a re-read showing the store\'s body (C19)', async () => {
     const entry = await mountHarness();
     await rise({ keptRecipeIds: [RECIPE_ID] });
     expect(said).toEqual([CLASH_NOTICE]);
@@ -294,14 +293,14 @@ describe('useSyncNotice, the clash and the lists together', () => {
     expect(said).toEqual([CLASH_NOTICE]);
   });
 
-  it('the recipe in recipeIds only, no pen and no kept draft (a merged batch): "Updated from another device." once, one re-mount, and the pen sentence is not said', async () => {
+  it('the recipe in recipeIds only, no pen and no kept draft (a merged batch): "Updated from another device." once, one re-read, and the pen sentence is not said', async () => {
     const entry = await mountHarness();
     await rise({ recipeIds: [RECIPE_ID] });
     expect(said).toEqual([UPDATED_NOTICE]);
     expect(revisionOf(entry)).toBe(1);
   });
 
-  it('heldRecipeIds and recipeIds with a pen open: the pen sentence once and no re-mount, then one re-mount and "Updated from another device." when the pen closes', async () => {
+  it('heldRecipeIds and recipeIds with a pen open: the pen sentence once and no re-read, then one re-read and "Updated from another device." when the pen closes', async () => {
     const entry = await mountHarness({ startOpen: true });
     await rise({ heldRecipeIds: [RECIPE_ID], recipeIds: [RECIPE_ID] });
     expect(said).toEqual([PEN_NOTICE]);
@@ -311,21 +310,21 @@ describe('useSyncNotice, the clash and the lists together', () => {
     expect(revisionOf(entry)).toBe(1);
   });
 
-  it('heldRecipeIds and recipeIds with a kept draft and no pen open: the pen sentence once and one re-mount', async () => {
+  it('heldRecipeIds and recipeIds with a kept draft and no pen open: the pen sentence once and one re-read', async () => {
     const entry = await mountHarness();
     await rise({ heldRecipeIds: [RECIPE_ID], recipeIds: [RECIPE_ID] });
     expect(said).toEqual([PEN_NOTICE]);
     expect(revisionOf(entry)).toBe(1);
   });
 
-  it('keptRecipeIds and recipeIds with no pen open: the clash sentence once and one re-mount', async () => {
+  it('keptRecipeIds and recipeIds with no pen open: the clash sentence once and one re-read', async () => {
     const entry = await mountHarness();
     await rise({ keptRecipeIds: [RECIPE_ID], recipeIds: [RECIPE_ID] });
     expect(said).toEqual([CLASH_NOTICE]);
     expect(revisionOf(entry)).toBe(1);
   });
 
-  it('keptRecipeIds and heldRecipeIds: the clash sentence only, and no re-mount', async () => {
+  it('keptRecipeIds and heldRecipeIds: the clash sentence only, and no re-read', async () => {
     const entry = await mountHarness({ startOpen: true });
     await rise({ keptRecipeIds: [RECIPE_ID], heldRecipeIds: [RECIPE_ID] });
     expect(said).toEqual([CLASH_NOTICE]);
@@ -447,7 +446,7 @@ async function renamedElsewhere(name) {
 }
 
 describe('the recipe page, nothing open (tracer)', () => {
-  it('a change to the recipe on screen re-mounts the page on the store\'s newer record and says "Updated from another device."', async () => {
+  it('a change to the recipe on screen reads the page again on the store\'s newer record and says "Updated from another device."', async () => {
     const entry = await mountPage();
     const before = nameOf(entry);
     expect(entry.container.querySelectorAll('.page-status')).toHaveLength(1);
@@ -534,7 +533,7 @@ describe('the recipe page, a pen open', () => {
     expect(openPenVersionIds().has('batches:coconut-v1-batch-01')).toBe(false);
   });
 
-  it('a change held for the pen says the pen sentence in the page\'s one notice and the page is not re-mounted', async () => {
+  it('a change held for the pen says the pen sentence in the page\'s one notice and the page is not read again', async () => {
     const entry = await mountPage();
     await openPen(entry);
     await type(field(entry.container, 'Version name'), 'less milk');
@@ -596,7 +595,7 @@ describe('the recipe page, Rename open', () => {
     expect(openPenVersionIds().has(`recipes:${RECIPE_ID}`)).toBe(false);
   });
 
-  it('Rename closed with nothing pulled: the page is not re-mounted and nothing is said', async () => {
+  it('Rename closed with nothing pulled: the page is not read again and nothing is said', async () => {
     const entry = await mountPage();
     await click(buttonByText(renameOf(entry), 'Rename'));
     await settle(() => nameField(entry) !== null);
@@ -688,78 +687,6 @@ describe('focus across a re-read (bug-sync-update-from-other-device-drops-focus)
 
     expect(nameOf(entry)).toBe('Standard base, changed with focus on the body');
     expect(document.activeElement).toBe(document.body);
-  });
-
-  describe('the helpers', () => {
-    const build = (labels) => {
-      const root = document.createElement('div');
-      for (const label of labels) {
-        const button = document.createElement('button');
-        button.textContent = label;
-        root.appendChild(button);
-      }
-      document.body.appendChild(root);
-      return root;
-    };
-    let roots = [];
-    const make = (labels) => {
-      const root = build(labels);
-      roots.push(root);
-      return root;
-    };
-    afterEach(() => {
-      for (const root of roots) root.remove();
-      roots = [];
-    });
-
-    it('the second of three buttons with the same words is found again, with the DOM rebuilt the same and with another control before them', () => {
-      const first = make(['Edit', 'Edit', 'Edit']);
-      first.querySelectorAll('button')[1].focus();
-      const place = syncNotice.focusPlace(first);
-      expect(place).not.toBeNull();
-      first.remove();
-
-      const same = make(['Edit', 'Edit', 'Edit']);
-      expect(syncNotice.returnFocus(same, place)).toBe(true);
-      expect(document.activeElement).toBe(same.querySelectorAll('button')[1]);
-
-      const inserted = make(['Other', 'Edit', 'Edit', 'Edit']);
-      expect(syncNotice.returnFocus(inserted, place)).toBe(true);
-      expect(document.activeElement).toBe(inserted.querySelectorAll('button')[2]);
-    });
-
-    it('a control whose words changed with the same number of controls is found by its position', () => {
-      const before = make(['One', 'Two', 'Three']);
-      before.querySelectorAll('button')[1].focus();
-      const place = syncNotice.focusPlace(before);
-      before.remove();
-
-      const after = make(['One', 'Two, changed', 'Three']);
-      expect(syncNotice.returnFocus(after, place)).toBe(true);
-      expect(document.activeElement).toBe(after.querySelectorAll('button')[1]);
-    });
-
-    it('a control that is gone with the count changed is not replaced and focus is not moved', () => {
-      const before = make(['One', 'Two', 'Three']);
-      before.querySelectorAll('button')[1].focus();
-      const place = syncNotice.focusPlace(before);
-      before.remove();
-
-      const after = make(['One', 'Three']);
-      expect(syncNotice.returnFocus(after, place)).toBe(false);
-      expect(document.activeElement).toBe(document.body);
-    });
-
-    it('focus outside the root, on the body, or no root: no place', () => {
-      const root = make(['One', 'Two']);
-      const outside = make(['Elsewhere']);
-      outside.querySelector('button').focus();
-      expect(syncNotice.focusPlace(root)).toBeNull();
-      outside.querySelector('button').blur();
-      expect(document.activeElement).toBe(document.body);
-      expect(syncNotice.focusPlace(root)).toBeNull();
-      expect(syncNotice.focusPlace(null)).toBeNull();
-    });
   });
 });
 

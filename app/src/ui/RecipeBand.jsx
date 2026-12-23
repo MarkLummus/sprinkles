@@ -24,9 +24,8 @@ export function RecipeBand({ recipe, onSave, onRenamingChange = () => {}, initia
   const [saving, setSaving] = useState(false);
   const nameFieldRef = useRef(null);
   const renameButtonRef = useRef(null);
-  // The recipe the form's fields were filled from: the prop at mount and again at each opening. The prop can be
-  // read again while Rename is open (the page re-reads when its version changes), so the save is built on this
-  // one and handed over as the recipe the form read, for the store to check against (plan 17-09, F1).
+  // The recipe the form's fields were filled from: the prop at mount and again at each opening. The save is built
+  // on this one and handed over as the recipe the form read, for the store to check against (plan 17-09, F1).
   const filledFromRef = useRef(recipe);
 
   // Tells the page while the Rename form is open, so a change pulled from another device waits for it (plan 17-12,

@@ -51,7 +51,6 @@ function Harness({ versionId, clean = null }) {
     batchId: undefined,
     version: null,
     batches: [],
-    batchesLoaded: false,
     loadFailed: false,
     mode: 'reading',
     amendingBatchId: null,

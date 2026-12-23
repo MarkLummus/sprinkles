@@ -255,7 +255,6 @@ export function CreationPage({ record, justStarted = false, mode = 'create', cle
     version: null,
     batches: [],
     catalog: null,
-    batchesLoaded: false,
     loadFailed: false,
     mode: 'creating',
     amendingBatchId: null,

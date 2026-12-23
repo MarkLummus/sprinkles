@@ -256,6 +256,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 - [2026-12-22] [ui] Print preview the recipe while editing a version — [todo file](.planning/todos/pending/2026-12-22-print-preview-the-recipe-while-editing-a-version.md)
 - [2026-12-22] [ui] Reduce the print size, and remove the balance table when printing (parked) — [todo file](.planning/todos/pending/2026-12-22-reduce-the-print-size.md)
 - [2026-12-22] [general] Round amounts to the scale that weighs them — [todo file](.planning/todos/pending/2026-12-22-round-amounts-to-the-scale-that-weighs-them.md)
+- [2026-12-23] [general] Let a kept draft travel between browsers and devices — [todo file](.planning/todos/pending/2026-12-23-let-a-kept-draft-travel-between-browsers-and-devices.md)
 
 ### Blockers/Concerns
 

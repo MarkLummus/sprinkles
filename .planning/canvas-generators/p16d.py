@@ -49,7 +49,8 @@ def panel_win(title, words, actions=None, upd=None, measure='', h=400, notice=No
 def policy_main(focus=True):
     """/privacy as built (p16d-capture.json), with the one change a device with no copy needs: the Back link reads "Back" and leads to the panel. The capture is WebKit on the
     Mac, so it holds the storage line in its Safari state and no Home Screen advice, which is what this board proposes for a device with no copy on the iPad too."""
-    m = CAPD['privacyMain']['html']; old = CAPD['back']['html']; assert old in m and '<span>Home</span>' in old
+    m = CAPD['privacyMain']['html']; old = CAPD['back']['html']; assert old in m and '<span>Home</span>' in old and m.count(p15.DATE[0]) == 1
+    m = m.replace(*p15.DATE)      # the page's date since 2026-12-23 (decide-policy-page-date)
     new = old.replace('<span>Home</span>', f'<span>{BACK}</span>').replace('class="sc-ring sc-link sc-link--back"', 'class="sc-ring sc-link sc-link--back lb-new"')
     m = m.replace(old, new, 1); t = '<h1 class="sc-h1" tabindex="-1">'; assert t in m
     return m.replace(t, f'<h1 class="sc-h1" tabindex="-1"{p15.FOCUS_ATTR}>', 1) if focus else m

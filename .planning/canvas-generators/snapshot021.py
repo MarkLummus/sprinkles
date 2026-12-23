@@ -44,8 +44,9 @@ SERVED = {'R4_Place': '021-sync-in-the-bar/place-in-the-bar.html', 'R4_States': 
           # snapshot of 1797637599-0324 stays as the record of what was offered, and is skipped from now on because the board is no longer served. R4_Notices (notices.html,
           # above) was snapshotted again at 1797645888-0208 with one frame redrawn: the pen open when the change arrives, its bar reading "1 change not shown".
           # 2026-12-21: R4_Page and R4_Notices (above) redrawn by p16.py for Mark's answers of that day (decide-sync-set-aside-version-name, recipe-and-label;
-          # decide-sync-press-answer-shown-twice, hidden-line; sketch 021 decisions 23 and 24) and snapshotted as served at canvas version 1797887132-3ec0. The redraw waits on
-          # his look (look-sync-this-device-redrawn).
+          # decide-sync-press-answer-shown-twice, hidden-line; sketch 021 decisions 23 and 24) and snapshotted as served at canvas version 1797887132-3ec0. The redraw was
+          # approved 2026-12-23 (look-sync-this-device-redrawn, "Approve"); both read again as served at canvas version 1798059805-6f31 that day, unchanged.
+          # 2026-12-23: R4_CopyMore (above) snapshotted as served at 1798059805-6f31 with the policy page's date, "Changed 22 Dec 2026" (decide-policy-page-date).
           'R4_Held': '021-sync-in-the-bar/change-held-behind-draft.html', 'R4_HeldPicks': '021-sync-in-the-bar/change-held-behind-draft-picks.html'}
 if __name__ == '__main__':
     SRC, DEST = sys.argv[1], sys.argv[2]

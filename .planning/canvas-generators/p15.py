@@ -168,8 +168,9 @@ def window(head_html, main_html, scroll=0, h=1024, measure=''):
 
 def strip(head_html, measure=''): return f'<div class="lb-strip" data-measure="{measure}">{shell(head_html, "")}</div>'
 
+DATE = ('Changed 3 Dec 2026', 'Changed 22 Dec 2026')      # as captured; as it reads since 2026-12-23 (decide-policy-page-date, "Change it to 22 Dec 2026": the day the advice's words changed; app commit b543fbca)
 def privacy_main(state='safari-tab', advice_on=True, notes=True, focus_section=False):
-    m = CAP['privacyMain']['html']
+    m = CAP['privacyMain']['html']; assert m.count(DATE[0]) == 1; m = m.replace(*DATE)
     stays = '<h2 class="sc-h2" tabindex="-1">What stays on this device</h2>'
     j = m.index(stays); k = m.index('</p>', j) + 4
     st = next(s for s in STATES if s[0] == state)
@@ -313,7 +314,7 @@ def build_privacy():
                 box('Made of the library only', [
                     'The storage line and the advice are each the Result line\'s Advice (a Block heading, h3, over Body); the step is Steps, led by its name; the last line is Body. The spacing is proposed decision 42 (R3_Library). No class or style of the page\'s own.',
                     'The storage line is live: it shows what <code>navigator.storage.persisted()</code> answers on this device when the page opens (D-09), after the silent request on open (D-10). Nothing is pressed here.',
-                    'The date line stays "Changed 3 Dec 2026": no policy sentence changes. The two blocks are this device\'s answer and help, not policy, so they do not date the page.']),
+                    f'The date line reads "{DATE[1]}", the day the Home Screen advice took its new words (Mark, 2026-12-23, decide-policy-page-date: "Change it to 22 Dec 2026"). What Sprinkles sends has not changed. The storage line is this device\'s own answer and does not date the page.']),
                 box('Measured (the board as a plain page, 1366, coarse pointer; WebKit, Chrome in brackets where it differs)', [
                     'The page grows from %s to %s tall under the bar; the section heading\'s focus ring is %s.' % (round(CAP['privacyMain']['h'], 1), both('privacy.pageH'), both('privacy.ring')),
                     'The approved paragraph to the storage line %s; the storage line to the advice %s; the advice\'s words to its Steps %s; Steps to the last line %s.' % (both('privacy.bodyToAdv', '%spx'), both('privacy.advToAdv', '%spx'), both('privacy.advToSteps', '%spx'), both('privacy.stepsToBody', '%spx')),

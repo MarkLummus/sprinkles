@@ -23,7 +23,7 @@ Canvas page "v2.1 round 3: offline shell" (https://claude.ai/artifact/JHwDoAYHDf
 | File | Canvas board | What it draws |
 |------|--------------|---------------|
 | `update-offer.html` | `R3_Offer` (https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#artboard-07aa006e0cc6) | Update in the shell bar: on Home; on Olive Oil version 1 with Record another open and typed in; the same page after Update, the pen back with the built notice "Draft kept. Cancel discards it."; the place Phase 17's Bar status item takes, as a faded placeholder; the bar's Tab order; the print route; the notes and measures. |
-| `policy-storage-and-advice.html` | `R3_Privacy` (https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#artboard-a8d00775325c) | The policy page as built, in a Safari tab on the iPad, on arrival from Home's advice line (the section heading focused): under the approved paragraph of "What stays on this device", the storage line and then the Home Screen advice; then the storage line in each of its four states; the notes (the words, what each rests on, the measures). Snapshotted again as served at canvas version 1797295702-9374, read 2026-12-15, with steps 1 and 3 in their new words (see "2026-12-15: steps 1 and 3 name Tools" under Decisions); the file still has 1302 lines with the whole board on line 1291. Snapshotted again at canvas version 1797999805-fc5d, read 2026-12-22, with the advice's approved words of that day (see "2026-12-22" under Decisions). |
+| `policy-storage-and-advice.html` | `R3_Privacy` (https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#artboard-a8d00775325c) | The policy page as built, in a Safari tab on the iPad, on arrival from Home's advice line (the section heading focused): under the approved paragraph of "What stays on this device", the storage line and then the Home Screen advice; then the storage line in each of its four states; the notes (the words, what each rests on, the measures). Snapshotted again as served at canvas version 1797295702-9374, read 2026-12-15, with steps 1 and 3 in their new words (see "2026-12-15: steps 1 and 3 name Tools" under Decisions); the file still has 1302 lines with the whole board on line 1291. Snapshotted again at canvas version 1797999805-fc5d, read 2026-12-22, with the advice's approved words of that day (see "2026-12-22" under Decisions). Snapshotted again at canvas version 1798059805-6f31, read 2026-12-23, with the page's new date. |
 | `home-advice-line.html` | `R3_Home` (https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#artboard-00ee5d1b0338) | Home as built at 1366 with the seed's recipes, and the advice's line beside the policy link at the foot; the line in Rest, Pressed, Focus and with its hit area dashed; the foot where the line does not show; the notes, with the one rule it changes in `home.css`. |
 | `../018-control-library/round-3-amendment.html` | `R3_Library` (https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#artboard-7a49094db853) | The fourth board of the round, the control library's amendment: the Bar button, a titled block in a Reading layout, arriving at a section (sketch 018 decisions 41 to 43). It is kept in sketch 018, the library's one authority, and not copied here. |
 
@@ -57,7 +57,7 @@ All Mark's, on 2026-12-05 (15-CONTEXT, Phase 15's discussion, the look row and t
 
 ### The storage line (`policy-storage-and-advice.html`)
 
-A live line on the policy page (`/privacy`), in "What stays on this device", under the approved paragraph, which does not change (D-09). It is the Result line's Advice: a Block heading over Body. The title asks the question and the first words answer it, so it reads as this device's answer and not as policy. The app asks the browser silently on every open until it is granted (D-10); nothing is pressed here. The date line stays "Changed 3 Dec 2026": no policy sentence changes. While the first answer is awaited, the block is left out of the markup.
+A live line on the policy page (`/privacy`), in "What stays on this device", under the approved paragraph, which does not change (D-09). It is the Result line's Advice: a Block heading over Body. The title asks the question and the first words answer it, so it reads as this device's answer and not as policy. The app asks the browser silently on every open until it is granted (D-10); nothing is pressed here. The date line read "Changed 3 Dec 2026" when this was drawn; since 2026-12-23 it reads "Changed 22 Dec 2026" (see "2026-12-23" under Decisions). While the first answer is awaited, the block is left out of the markup.
 
 Title, in every state: "Kept on this device?"
 
@@ -142,6 +142,14 @@ What the words rest on, checked 2026-12-22:
 Measured (Playwright WebKit, Chrome in brackets; 1366 x 1024, coarse pointer, the boards as plain pages): the policy page under the bar is 2027.3 tall (2097.5); it was 2118.8 (2213.5) without the clearing line. The spaces are unchanged: 20 above the advice, 12 to its step, 12 to the last line. Board heights: `R3_Privacy` 4693 (4743; the frame takes 4743), `R3_Library` 2286 (2284) and `R4_CopyMore` 6737, both as before. The built page was not measured.
 
 For the build's check: the board now draws the clearing line, and `15-policy-conform.mjs` was written for a board that does not. It needs a change before it is run again (`PREPARE_BOARD`).
+
+### 2026-12-23: the policy page's date
+
+Mark, 2026-12-23, `decide-policy-page-date`: "Change it to 22 Dec 2026". The page reads "Changed 22 Dec 2026", the day the Home Screen advice took its new words; what Sprinkles sends has not changed. The option not chosen was that only a change to what is sent moves the date. The app's side is commit b543fbca.
+
+Redrawn at canvas version 1798059805-6f31 and snapshotted as served, each equal to what its generator makes, byte for byte: `policy-storage-and-advice.html` here (`p15.py`: the date, and the Notes line about it) and `../021-sync-in-the-bar/getting-your-copy-additions.html` (`p16d.py`: the date, in its two frames of the page). `../019-policy-page/policy-page.html` keeps "Changed 30 Nov 2026", the day it was approved. `R3_Offer`, `R3_Library` and `R3_Home` regenerate byte for byte and were not sent.
+
+Measured (Playwright WebKit, Chrome in brackets; 1366, coarse pointer): nothing on the drawn page moves. `R3_Privacy` is 4712 tall (4762; the frame takes 4762), 19 more, for the longer Notes line; `R4_CopyMore` is 6737 as before.
 
 ### D-16: below 724 (not drawn)
 

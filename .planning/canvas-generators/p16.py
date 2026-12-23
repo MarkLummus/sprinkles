@@ -357,6 +357,7 @@ ENTRIES = [  # (what, happened, link words or None)
     ('Coconut, less sugar', 'Came from another device but could not be added here. Everything else came.', None),
 ]
 # 2026-12-21, two answers of Mark's from the Phase 17 review (17-UI-REVIEW findings 4 and 2; sketch 021 decisions 23 and 24); both boards redrawn for them only.
+# The redraw is APPROVED by Mark, 2026-12-23 (look-sync-this-device-redrawn, "Approve"). The boards keep the words they were drawn with.
 #   decide-sync-set-aside-version-name, recipe-and-label: a version set aside is named by its recipe and its own label ("Coconut, less sugar"), since a version that is not on
 #   this device has no number to count. It read "Coconut, version 3". Every other entry keeps the recipe and the version's number.
 #   decide-sync-press-answer-shown-twice, hidden-line: the answer to a press shows in the Result line only; a hidden polite line says it; no card shows.

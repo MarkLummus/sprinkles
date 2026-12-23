@@ -466,6 +466,18 @@ describe('entryWords, the four To look at kinds', () => {
     expect(noOrdinal.happened).toBe('Edit arrived late. v2 has a batch, so it stays as it was. The edit is saved as a copy.');
   });
 
+  it('late on a version with no number and no label says This version, never null (bug-sync-late-edit-line-says-null)', () => {
+    for (const versionLabel of [null, '']) {
+      const facts = { kind: 'late', tbl: 'versions', recipeName: null, versionLabel, ordinal: null };
+      expect(entryWords({ ...facts, lock: 'batch' }).happened).toBe(
+        'Edit arrived late. This version has a batch, so it stays as it was. The edit is saved as a copy.',
+      );
+      expect(entryWords({ ...facts, lock: 'child' }).happened).toBe(
+        'Edit arrived late. This version has a next version, so it stays as it was. The edit is saved as a copy.',
+      );
+    }
+  });
+
   it('unsent on a batch: Batch D Mon, recipe; Open batch', () => {
     expect(entryWords({ kind: 'unsent', tbl: 'batches', recipeName: 'Mexican Chocolate', churnDate: '2026-11-09' })).toEqual({
       what: 'Batch 9 Nov, Mexican Chocolate',

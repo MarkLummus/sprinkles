@@ -27,6 +27,9 @@ import { PageNotice, usePageNotice } from './PageNotice.jsx';
 import { CatalogFixture } from './catalog.fixtures.jsx';
 import { useDraftWriter, useKeptDraft } from './useKeptDraft.js';
 import { useNewBuild } from './useNewBuild.js';
+import { useShellUpdate } from './shellUpdate.js';
+import { RecipeBand } from './RecipeBand.jsx';
+import { NotebookList } from './NotebookPlace.jsx';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -567,5 +570,186 @@ describe('a refused Update press says why in the page notice (look-update-why-li
     expect(updateButton(container).hasAttribute('aria-busy')).toBe(false);
     expect(container.querySelector('.page-status').textContent).toBe('');
     expect(container.textContent).not.toContain('another tab');
+  });
+});
+
+// ---- bug-update-discards-rename-and-new-recipe-text: the two forms and the Update press ----
+
+const RENAME_LINE = 'Save or cancel your changes to Olive oil before updating.';
+const NEW_LINE = 'Start or cancel the new recipe before updating.';
+const RECIPE = { id: 'r-a', name: 'Olive oil', description: 'Grassy and green.' };
+
+// A page's own Update, as the Too old panel and This device press it.
+function OwnUpdate() {
+  const { press } = useShellUpdate();
+  return (
+    <button type="button" className="own-update" onClick={press}>
+      Update here
+    </button>
+  );
+}
+
+let keepCreation = null;
+
+// The Notebook, with a kept creation's draft row that the test can bring in.
+function NotebookWithLateDraft() {
+  const [draft, setDraft] = useState(null);
+  keepCreation = setDraft;
+  return <NotebookList versions={[]} draft={draft} />;
+}
+
+describe('Rename and New recipe beside a waiting build, over the real forms', () => {
+  async function mountForm(page) {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const container = await mountShellAt(1366, page);
+    await buildWaits();
+    return container;
+  }
+
+  const rename = (onSave = () => {}) => <RecipeBand recipe={RECIPE} onSave={onSave} />;
+  const notebook = <NotebookList versions={[]} />;
+
+  const field = (container, label) => container.querySelector(`textarea[aria-label="${label}"]`);
+  const notices = (container) => [...container.querySelectorAll('.page-status')].map((line) => line.textContent);
+
+  async function click(element) {
+    await act(async () => {
+      element.click();
+    });
+    await settleMicrotasks();
+  }
+
+  const clickNamed = (container, name) =>
+    click([...container.querySelectorAll('button')].find((button) => button.textContent === name));
+
+  async function type(input, text) {
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(input, text);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
+
+  async function expectRefused(container, input, line, press = () => updateButton(container)) {
+    const value = input.value;
+    await act(async () => input.focus());
+    await click(press());
+    expect(notices(container)).toEqual([line]);
+    expect(fake.update).not.toHaveBeenCalled();
+    expect(input.isConnected).toBe(true);
+    expect(input.value).toBe(value);
+    expect(document.activeElement).toBe(input);
+    expect(updateButton(container).textContent).toBe('Update');
+    expect(updateButton(container).hasAttribute('aria-busy')).toBe(false);
+    expect(region(container).textContent).toBe('');
+  }
+
+  async function expectTaken(container) {
+    await click(updateButton(container));
+    expect(fake.update).toHaveBeenCalledTimes(1);
+    expect(updateButton(container).textContent).toBe('Updating');
+  }
+
+  it('Rename with the name changed refuses, naming the recipe, and Cancel lets the next press through (update-form-text)', async () => {
+    const container = await mountForm(rename());
+    await clickNamed(container, 'Rename');
+    await type(field(container, 'Recipe name'), 'Olive oil, roasted');
+    await expectRefused(container, field(container, 'Recipe name'), RENAME_LINE);
+    await clickNamed(container, 'Cancel');
+    await expectTaken(container);
+  });
+
+  it('Rename with the description changed refuses until the Save has landed (update-form-text)', async () => {
+    let land;
+    const onSave = () =>
+      new Promise((resolve) => {
+        land = resolve;
+      });
+    const container = await mountForm(rename(onSave));
+    await clickNamed(container, 'Rename');
+    await type(field(container, 'Recipe description'), 'Grassy, green and bitter.');
+    await expectRefused(container, field(container, 'Recipe description'), RENAME_LINE);
+    await act(async () => {
+      vi.advanceTimersByTime(5000);
+    });
+    await clickNamed(container, 'Save');
+    await click(updateButton(container));
+    expect(notices(container)).toEqual([RENAME_LINE]);
+    expect(fake.update).not.toHaveBeenCalled();
+    await act(async () => {
+      land();
+    });
+    await settleMicrotasks();
+    await expectTaken(container);
+  });
+
+  it('New recipe with a name typed refuses, and Cancel lets the next press through (update-form-text)', async () => {
+    const container = await mountForm(notebook);
+    await clickNamed(container, 'New recipe');
+    await type(field(container, 'Name'), 'Pistachio');
+    await expectRefused(container, field(container, 'Name'), NEW_LINE);
+    await clickNamed(container, 'Cancel');
+    await expectTaken(container);
+  });
+
+  it("a page's own Update refuses the same way, once (update-form-text)", async () => {
+    const container = await mountForm(
+      <>
+        <OwnUpdate />
+        {rename()}
+      </>,
+    );
+    await clickNamed(container, 'Rename');
+    await type(field(container, 'Recipe name'), 'Olive oil, roasted');
+    await expectRefused(container, field(container, 'Recipe name'), RENAME_LINE, () => container.querySelector('.own-update'));
+  });
+
+  it('a name changed while the new worker takes over keeps the page (update-form-text)', async () => {
+    stopWatch();
+    fake.calls.length = 0;
+    stopWatch = startNewBuildWatch(fake.registerSW, {
+      nav: { serviceWorker: { controller: {} } },
+      doc: new EventTarget(),
+      win: new EventTarget(),
+    });
+    const container = await mountForm(rename());
+    await clickNamed(container, 'Rename');
+    await expectTaken(container);
+    await type(field(container, 'Recipe name'), 'Olive oil, roasted');
+    await act(async () => {
+      fake.calls[0].onNeedReload();
+    });
+    await settleMicrotasks();
+    expect(notices(container)).toEqual([RENAME_LINE]);
+    expect(field(container, 'Recipe name').value).toBe('Olive oil, roasted');
+    expect(updateButton(container).textContent).toBe('Update');
+    expect(updateButton(container).hasAttribute('aria-busy')).toBe(false);
+  });
+
+  it('Rename with the name changed and typed back does not hold Update (update-form-open)', async () => {
+    const container = await mountForm(rename());
+    await clickNamed(container, 'Rename');
+    await type(field(container, 'Recipe name'), 'Olive oil, roasted');
+    await type(field(container, 'Recipe name'), 'Olive oil');
+    await expectTaken(container);
+    expect(notices(container)).toEqual(['']);
+  });
+
+  it('New recipe open with an empty name does not hold Update (update-form-open)', async () => {
+    const container = await mountForm(notebook);
+    await clickNamed(container, 'New recipe');
+    await expectTaken(container);
+    expect(notices(container)).toEqual(['']);
+  });
+
+  it("New recipe's entry, once a kept creation's row takes its place, does not hold Update (update-form-open)", async () => {
+    const container = await mountForm(<NotebookWithLateDraft />);
+    await clickNamed(container, 'New recipe');
+    await type(field(container, 'Name'), 'Pistachio');
+    await act(async () => {
+      keepCreation({ payload: { name: 'Kept' } });
+    });
+    expect(field(container, 'Name')).toBeNull();
+    await expectTaken(container);
+    expect(notices(container)).toEqual(['']);
   });
 });

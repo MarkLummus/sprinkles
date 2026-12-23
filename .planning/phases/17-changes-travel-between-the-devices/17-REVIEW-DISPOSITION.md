@@ -5,38 +5,58 @@ titles: json
 findings:
   - id: WR-01
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "A store change during a read drops the held list, and nothing re-reads it"
   - id: WR-02
     severity: warning
     disposition: open
-    title: "One failed held read now discards the counts and the device row"
+    title: "One failed held read discards the counts and the device row"
+  - id: WR-03
+    severity: warning
+    disposition: open
+    title: "Closing the other window does not release a change that this window's own pen also held"
+  - id: WR-04
+    severity: warning
+    disposition: open
+    title: "The closed-window watch does start a run; the comments say it does not, and the test cannot see it"
   - id: IN-01
     severity: info
     disposition: open
-    title: "Pen lock names changed shape, so a tab running the previous build is invisible to the guard"
+    title: "A tab running a build from before the lock rename is invisible to the guard"
   - id: IN-02
     severity: info
     disposition: open
-    title: "Names and header comment in `openPens.js` no longer describe what they return"
+    title: "`openPenVersionIds` and `devicePenVersionIds` return `tbl:id` keys"
   - id: IN-03
     severity: info
     disposition: open
     title: "`devicePenVersionIds` awaits lock-request settlement with no bound"
-open: 5
-total: 5
-recorded: 2026-12-19T14:51:52.072Z
+  - id: IN-04
+    severity: info
+    disposition: open
+    title: "Other tabs' list and print pages do not re-read on a `saved` message"
+  - id: IN-05
+    severity: info
+    disposition: open
+    title: "A version with no recipe and no label is listed with no name"
+open: 8
+total: 9
+recorded: 2026-12-23T04:58:21.000Z
 ---
 
 # Phase 17: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-01 | warning | open | - |
+| WR-01 | warning | fixed | aaceb329 (261220-pyh); no longer reported by the review of 2026-12-23 |
 | WR-02 | warning | open | - |
+| WR-03 | warning | open | - |
+| WR-04 | warning | open | - |
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
 | IN-03 | info | open | - |
+| IN-04 | info | open | - |
+| IN-05 | info | open | - |
 
 Dispositions: `open` (recorded, not yet triaged), `fixed`, `skipped`, `deferred`.
 Set `deferred` by hand and put the reason in the Source cell; both are preserved. A `|` in the reason is kept as prose and escaped on the next run.

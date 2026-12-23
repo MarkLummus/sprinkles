@@ -1,224 +1,271 @@
 ---
 phase: 17-changes-travel-between-the-devices
-verified: 2026-12-19T15:20:00Z
+verified: 2026-12-23T05:06:17Z
 status: human_needed
-score: 5/6 must-haves verified
+score: 4/6 must-haves verified
 covered_files:
-  - .planning/phases/17-changes-travel-between-the-devices/17-01-PLAN.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-01-SUMMARY.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-02-PLAN.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-02-SUMMARY.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-03-PLAN.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-03-SUMMARY.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-04-PLAN.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-04-SUMMARY.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-05-PLAN.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-05-SUMMARY.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-06-PLAN.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-06-SUMMARY.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-07-PLAN.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-07-SUMMARY.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-08-PLAN.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-08-SUMMARY.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-09-PLAN.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-09-SUMMARY.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-10-PLAN.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-10-SUMMARY.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-11-PLAN.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-11-SUMMARY.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-12-PLAN.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-12-SUMMARY.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-13-PLAN.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-13-SUMMARY.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-14-PLAN.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-14-SUMMARY.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-15-PLAN.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-15-SUMMARY.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-16-PLAN.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-16-SUMMARY.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-17-PLAN.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-17-SUMMARY.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-18-PLAN.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-18-SUMMARY.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-19-PLAN.md
-  - .planning/phases/17-changes-travel-between-the-devices/17-19-SUMMARY.md
-  - app/src/central/sync.js
-  - app/src/domain/merge.js
-  - app/src/domain/syncState.js
-  - app/src/store/repository.js
-  - app/src/ui/DeviceState.jsx
-  - app/src/ui/Shell.jsx
-  - app/src/ui/openPens.js
-  - app/worker/changes.js
-covered_digest: "v4:sha256:eb3294e718e8a73f4e10c79c91f6122c05cc7f8be9edb06510883e8ce3190c7f"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-01-PLAN.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-01-SUMMARY.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-02-PLAN.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-02-SUMMARY.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-03-PLAN.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-03-SUMMARY.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-04-PLAN.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-04-SUMMARY.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-05-PLAN.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-05-SUMMARY.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-06-PLAN.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-06-SUMMARY.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-07-PLAN.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-07-SUMMARY.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-08-PLAN.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-08-SUMMARY.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-09-PLAN.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-09-SUMMARY.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-10-PLAN.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-10-SUMMARY.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-11-PLAN.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-11-SUMMARY.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-12-PLAN.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-12-SUMMARY.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-13-PLAN.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-13-SUMMARY.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-14-PLAN.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-14-SUMMARY.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-15-PLAN.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-15-SUMMARY.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-16-PLAN.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-16-SUMMARY.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-17-PLAN.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-17-SUMMARY.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-18-PLAN.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-18-SUMMARY.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-19-PLAN.md"
+  - ".planning/phases/17-changes-travel-between-the-devices/17-19-SUMMARY.md"
+  - "app/src/central/client.js"
+  - "app/src/central/sync.js"
+  - "app/src/domain/canonical.js"
+  - "app/src/domain/merge.js"
+  - "app/src/domain/syncState.js"
+  - "app/src/main.jsx"
+  - "app/src/router.jsx"
+  - "app/src/store/repository.js"
+  - "app/src/ui/DeviceState.jsx"
+  - "app/src/ui/PageNotice.jsx"
+  - "app/src/ui/RecipeBand.jsx"
+  - "app/src/ui/RecipePage.jsx"
+  - "app/src/ui/Shell.jsx"
+  - "app/src/ui/ThisDevicePage.jsx"
+  - "app/src/ui/openPens.js"
+  - "app/src/ui/shellUpdate.js"
+  - "app/src/ui/useNewBuild.js"
+  - "app/src/ui/useSyncNotice.js"
+  - "app/worker/canonical.js"
+  - "app/worker/changes.js"
+  - "app/worker/merge.js"
+covered_digest: "v4:sha256:0ecf9ea0a9ab23a3ebe3e48af1793ac07d8b0145c89b3ab4649203323ba38083"
 behavior_unverified: 0
 overrides_applied: 0
+re_verification:
+  previous_status: human_needed
+  previous_score: 5/6
+  gaps_closed:
+    - "A clash never loses a change silently (stale Rename across two tabs, fixed in 54421117)"
+  gaps_remaining: []
+  regressions: []
 gaps: []
+advisory: []
 human_verification:
-  - test: "check-sync-mac-ipad: save a recipe, version and batch on the Mac, open the iPad, then save on the iPad and return to the Mac"
-    expected: "Each save shows on the other device after its next sync (open, return to the app, online, a second after a save, Send now); the bar reads Up to date on both; the central store holds the records"
-    why_human: "Every walk ran in Playwright WebKit and desktop Chrome against the local dev entry, never the iPad, never Access, never sprinkl.es. STORE-01 against a real maker row is not read by anyone (the remote read-back named table names only, by design)."
-  - test: "check-sync-clash-two-devices: change the same part of one batch on two devices while offline, then different parts"
-    expected: "Different parts: both changes land. Same part: the later save to reach the store wins, the other copy is kept, the maker is told in To look at, and no new screen appears"
-    why_human: "CLASH-02 is proved at the Worker in workerd and in the two-device ladder, not on two real devices over the real Worker and Access."
-  - test: "check-sync-pen-open-ipad and check-sync-two-tabs-ipad: leave a pen open and a draft kept on one device, change the same record on the other and sync"
-    expected: "The open pen and the kept draft are untouched; the bar says N changes not shown; the page says it was updated from another device once the pen closes"
-    why_human: "The pen guard rests on Web Locks across tabs (navigator.locks). Walked in WebKit and Chrome on the Mac; Safari on the iPad is unobserved. Row 15 (check-sync-pen-lets-rename-and-batch-in) has not been walked by anyone, even in WebKit."
-  - test: "check-sync-sign-in-again: let the Cloudflare session run out, press Sign in again, sign in"
-    expected: "The bar says Sign in again (not Offline); signing in returns to /this-device; nothing waiting is lost"
-    why_human: "Open assumptions A5 (a POST after a run-out session answers as an opaque redirect on the iPad) and A11 (the sign-in page returns the maker to the address it was given) are 'not observed on the iPad' per 17-RECORD.md. Note the return address is the This device page (K57), not the page the maker was on before; whether that satisfies SIGN-04's 'where they were' is Mark's call."
-  - test: "check-sync-offline-ipad, check-sync-under-724-ipad, check-sync-print"
-    expected: "Offline reads Offline then Up to date after a send; between 724 and 1099 wide the bar fits Update and the sync state; the sync state never shows on the printed Sheet; the screen reader announces each state change"
-    why_human: "Device, real print and VoiceOver behaviour. The conform frame hw724 (the bar at 724 with Update offered) is still not measured (17-RECORD.md)."
-  - test: "check-sync-held-change-says-so"
-    expected: "A change held back by a kept draft or open pen is named in the bar and on This device in words"
-    why_human: "Built in quick 261218-t4l after Mark's answer 'narrow-and-say'; never seen on a device. Code review warnings WR-01 and WR-02 bear on this display (see Gaps Summary)."
-  - test: "Mark's decision on bug-p17-stale-rename-over-own-unsent-save (see truth 5)"
-    expected: "Mark answers Fix, Defer or Not-a-bug; if the residual is accepted, record it as an override on truth 5"
-    why_human: "The project rule is that Mark triages bug rows; the verifier does not decide whether a known silent-loss corner is acceptable."
-  - test: "Cloudflare CPU reading after check-sync-mac-ipad"
-    expected: "Workers CPU time per route read through the read-only MCP; known risk of over 10 ms on the free plan (Phase 16 read 22.82 ms once)"
-    why_human: "Waits on the first real two-device run. The 10 ms limit is Phase 18's decision (D-14), not a Phase 17 gate."
+  - test: "VoiceOver on the iPad, the bar's sync state. With Sprinkles open and reading Up to date, turn VoiceOver on, turn Airplane Mode on, rename a recipe and Save, wait, then turn Airplane Mode off"
+    expected: "VoiceOver says the offline line (Offline, 1 waiting) after the Save and says Up to date after the send"
+    why_human: "ROADMAP success criterion 2 requires the state to be announced to a screen reader. Only the DOM live region is tested. No device row listened for the bar, and the one VoiceOver reading taken on this device (Send now's answer, another region) was not spoken. Mark's deferral names Send now's answer only."
+  - test: "Mark's decision on the deferred corner bug-sync-undone-tasting-hides-other-devices-churn (truth 1)"
+    expected: "Either record an override (block in Gaps Summary) accepting it as an exception to SYNC-04 and CLASH-02, or reopen the bug"
+    why_human: "The behaviour is certain (reproduced at HEAD). Whether the requirement counts as met with it is the developer's call. A deferral of the bug is not recorded as an override."
 ---
 
 # Phase 17: Changes travel between the devices Verification Report
 
 **Phase Goal:** A save on any device, made with or without a connection, reaches the central store and shows on the other devices the next time they sync; the maker can always see the sync state in words; a clash never loses a change silently; and nothing that arrives from another device destroys work in progress
-**Verified:** 2026-12-19T15:20:00Z
+**Verified:** 2026-12-23T05:06:17Z
 **Status:** human_needed
-**Re-verification:** No, initial verification
+**Re-verification:** Yes. The 2026-12-19 report (human_needed, 5/6) went stale when covered source changed. HEAD is a1fa7cfa; `app/` is unchanged since the deployed e6378e71.
 
 ## Summary
 
-The code is present, substantive and wired for every requirement. I read the clash rule, the Worker's send and pull, the engine, the provider that starts runs, the status line words and the repository's apply and guard paths. I re-ran the targeted suites and they pass. The phase stays short of a full pass for two reasons:
+The phase is built, wired and has now been used on Mark's devices. No must-have FAILED, no artifact is missing or a stub, no key link is broken and no debt marker was found. The stale Rename that could lose a change silently is fixed, and I checked the fix by removing it: its test then fails.
 
-1. Nothing has been seen on Mark's iPad or Mac against the deployed Worker. All eight device rows are open.
-2. One acknowledged corner can still lose a change silently (a Rename across two tabs of one device), which the goal's "never loses a change silently" does not allow. It sits on an open bug row for Mark to triage. I did not invent a verdict on it.
+Two things keep the status at `human_needed`:
 
-No FAILED must-have, no missing artifact, no unwired link and no debt marker (`TBD`, `FIXME`, `XXX`) was found in the phase's files.
+1. **The screen-reader half of success criterion 2 has never been observed** for the sync state itself.
+2. **One deferred bug leaves a requirement's wording unmet in a narrow sequence.** After it, one device does not show the other device's change at its next sync, and reads nothing waiting. I reproduced it at HEAD. Nothing is lost.
 
 ## Goal Achievement
 
 ### Observable Truths
 
-The ROADMAP's five success criteria are the contract. Criterion 4 is split in two because its two halves resolve differently.
-
 | # | Truth | Status | Evidence |
 |---|-------|--------|----------|
-| 1 | A recipe, version or batch saved with no connection is kept, sent when the connection returns, held in the central store, shows on another device at its next sync (open, online, return, after a save, Send now); a failed or repeated send loses nothing and duplicates nothing | VERIFIED (code and tests); real devices open | `app/src/store/repository.js` `waitingCount`/`waitingChanges` (line ~1103-1165) derive "waiting" from body versus syncMeta base, so an offline save is kept by construction. `app/src/central/sync.js` `execute()` pulls, sends in `sendOrder` chunks, pulls again; three tries at 0/1 s/3 s. `app/src/ui/DeviceState.jsx` starts a run on open, `online`, `visibilitychange`, `pageshow`, one second after a store change, and Send now; no timer (decision 7). Worker `app/worker/changes.js` `applyChanges` logs every opKey in `applied_ops` and answers a repeat from the log; tests "a repeat of an applied opKey answers the stored result and writes nothing", "two sends of one opKey answer the same result, leave one op row", and the rollback-and-decide-again tests, all in `changes-post.workers.test.js` (passes). The 2650b82c deploy is recorded as DEPLOY PASS with `applied_ops` and `kept_copies` read back remotely. Not seen on a device. |
-| 2 | The app chrome always says the sync state in words, announces it to a screen reader, never shows it on the printed Sheet; a run-out sign-in says "Sign in again" (different from offline) and signing in returns the maker with no waiting change lost | VERIFIED (code and tests); device rows open | `app/src/domain/syncState.js` `barLine`/`whichState` give the order Sign in again, Update needed, Couldn't send, Couldn't check, N things to look at, Offline, Sending, N changes waiting, N changes not shown, Up to date; offline hides Sign in again (a separate word). `app/src/ui/Shell.jsx` renders it through `BarStatusItem` in every state on a joined device and feeds `spokenLine` to a `role="status"` `aria-live="polite"` region. `app/src/central/client.js:40` maps an opaque redirect to `signedOut`, `redirect: 'manual'` at line 151. `DeviceState.jsx` `signIn` flushes every kept draft and only then navigates with the `signin` parameter; waiting changes live in IndexedDB so none is dropped. Print: the Mac walk `--print` passes; the iPad, real print and VoiceOver are not observed. Assumptions A5 and A11 are "not observed on the iPad" (17-RECORD.md). |
-| 3 | A change arriving from another device never destroys an open pen or a kept draft, the maker is told the page they are on was updated from another device, and one bad record is set aside and reported while the rest goes through | VERIFIED (code and tests); device rows open; two display warnings | `repository.applyPulled`/`applySent`/`applyHeld`/`retrySetAside` take `openPens` and hold a guarded record's incoming on its `syncMeta` row instead of writing it. `app/src/ui/openPens.js` shares pens across tabs by Web Lock, read again at each record's decision (plan 17-19). Tests in `src/store/sync-apply.test.js` (a pen holds only its own version; a held record applies after the pen closes; "sets aside a version whose recipe is not stored ... and applies the rest of the page"; "a body that is not JSON is set aside"; a pull never goes through `importAll`). `useSyncNotice.js` is wired from `router.jsx` and `EditRoute.jsx`. 284 tests across `sync-apply`, `openPens`, `DeviceState`, `Shell.sync`, `useSyncNotice` and `ThisDevicePage` pass. Warnings WR-01 and WR-02 (17-REVIEW.md) can leave the held list stale or drop the counts on a failed held read. Safari on the iPad is unobserved. |
-| 4a | The central store decides the order, never a device's clock; two devices saving the same content is not a clash; different parts of one batch both land; the same part is last-to-reach-the-store-wins with the other copy kept and the maker told, with no new screen; a version that has a batch or a child stays unchanged, a late edit is kept as a copy | VERIFIED (code and tests); real two-device run open | `app/src/domain/merge.js` `decideChange` has no time input; equality is `sameRecord`; batches merge by part (`mergeBatch`, churn and tasting); a locked version answers `late` and writes nothing; a clash writes the incoming body and keeps the stored one. `app/worker/merge.js` and `app/src/domain/merge.js` are byte-identical (diff exit 0), as are the two `canonical.js`. In `changes.js` the only clock use is `created_at`/`updated_at`/`kept_at` columns; the order is the per-maker `seq` counter and the rev check, and a write batch rolls back whole if a record moved, a lock appeared or a Sheet code was taken between read and write (tests "a version edit and what locks the version, at once", "two new versions with one Sheet code", "a D-11 restore and what races it"). Device-side `has-child` refusal: `repository.js:37`, `CreationPage.jsx:164`. `merge.test.js`, `changes-post`, `changes`, `contract` Worker tests pass (126 Worker tests). |
-| 4b | A clash never loses a change silently (the goal's wording) | UNCERTAIN (WARNING, Mark's decision) | Known residual, recorded in `17-19-SUMMARY.md` "Known gaps" and `17-HOLD.md`, on Mark's List as `bug-p17-stale-rename-over-own-unsent-save`: with two tabs on one device, a pull lands, tab 2 saves its own Rename over it (unsent), then tab 1's form (filled before the pull) saves. The row is left alone, the send goes through, and the pulled change is gone with no kept copy. This contradicts "never silently" in one corner. It is narrow (one maker, two tabs, a Rename, a particular order) and the fix was declined in planning because lowering the rev there would make clashes of the device's own saves. I confirmed the shape in `repository.saveRecipe` (lines ~714-747: when the stored recipe differs from its base the row is "left alone"). Per project rule, Mark triages bug rows; I did not decide it. |
-| 5 | Export works from the device's own copy at any time; imported records are sent on as changes; an import never deletes | VERIFIED (code and tests) | `repository.exportAll` reads the eight stores plus `kept` in one readonly transaction and adds `keptCopies`. `importAll` only `put`s inside one transaction ("nothing is ever deleted (D-14)"), then calls `changed()`. Because "waiting" is derived (body differs from the syncMeta base), imported records are listed by `waitingChanges` and go out on the next run. The `--import` walk passes (`WALK PASS 22 checks`). Pulls never use `importAll` (test at `sync-apply.test.js:750`). |
+| 1 | A save made with or without a connection is kept, sent, held centrally and shows on another device at its next sync; a failed or repeated send loses and duplicates nothing (ROADMAP SC1) | UNCERTAIN (WARNING, Mark's decision) | Holds in every tested and observed sequence but one. Mark's iPad and Mac runs passed (UAT 1, 5); the ladder, client, engine and Worker tests pass; `applied_ops` answers a repeat. **Exception:** device A saves a tasting; while that send is out, B's churn lands and A saves the tasting again; before A's next run A saves the first words back. A then equals its base and the pull skips the record. My probe at HEAD, after three more runs: `A churn=null`, `B churn=B churn`, `A waiting=0`. A catches up when that batch next changes. Deferred by Mark, 2026-12-22 (`bug-sync-undone-tasting-hides-other-devices-churn`). |
+| 2 | The chrome always says the sync state in words, announces it to a screen reader, never prints it; a run-out sign-in says Sign in again, and signing in returns the maker with nothing lost (SC2) | UNCERTAIN (WARNING, screen reader unobserved) | Words, print and sign-in are met: UAT 4 and 5 passed on the iPad; my WebKit conform of the bar at HEAD passes. The live region is wired (`Shell.jsx` `role="status"`, fed by `spokenLine`) and the offline walk reads "Offline · 3 waiting." and "Up to date." in it. No person has heard it. See Human Verification. Caveat: on the iPad the bar turned Offline only after the first save (`bug-bar-offline-late-ipad`, deferred). |
+| 3 | An arriving change never destroys an open pen or a kept draft, the maker is told the page was updated, and one bad record is set aside while the rest goes through (SC3) | VERIFIED | Pen and two-tab rows passed on the iPad by Mark; row 15 and the held-change row run on the iPad simulator and accepted by Mark (UAT 3, 6). Set-aside and apply tests pass at HEAD. Warnings WR-02 to WR-04 below; none destroys work. |
+| 4a | The store decides the order, not a clock; same content is not a clash; different parts of one batch both land; the same part is last-to-reach-the-store wins with the other copy kept and told; a locked version stays unchanged and a late edit is kept (SC4) | VERIFIED | `decideChange` takes no time input; the two Worker copies of `merge.js` and `canonical.js` are byte-identical to the domain files; Worker tests pass; same-part clash passed on Mac and iPad (UAT 2). Different parts: I ran `17-sync-walk.mjs --clash` on a HEAD build, 36 checks PASS in WebKit and Chrome, "both changes stand on both devices". The screen-side exception is under truth 1. |
+| 4b | A clash never loses a change silently (goal wording) | VERIFIED (was UNCERTAIN) | `repository.saveRecipe` now also lowers the rev when the base came from a pull (`row.pulled`) and the form did not read it, so the send clashes and the other recipe is kept. With that condition removed in a scratch copy, the `bug-p17-stale-rename-over-own-unsent-save` test fails; restored, it and its three guard tests pass. The send-side decision is asserted through `decideChange`. |
+| 5 | Export works from the device's own copy at any time; imported records are sent on; import never deletes (SC5) | VERIFIED | `exportAll`, `importAll` (puts only) and the derived waiting set are unchanged in shape; `sync-apply.test.js` passes. Not re-walked in a browser this time (`--import` PASS is in `17-RECORD.md`). |
 
-**Score:** 5/6 truths verified (0 present but behavior-unverified). Truth 4b is UNCERTAIN and routes to Mark.
+**Score:** 4/6 truths verified (0 present but behavior-unverified).
+
+### The earlier human items, judged against 17-UAT.md
+
+| # | Item | Verdict | Why |
+|---|------|---------|-----|
+| 1 | Mac and iPad both ways | Satisfied | A name both ways; a version and a batch Mac to iPad. A new recipe was no step, and the store's rows were not read for a real maker; each change crossed through the store, and the create path is covered by tests. |
+| 2 | Clash on two devices | Satisfied | Same part seen on devices. **Different parts not seen on a device: does not hold the phase.** The merge happens in the Worker from the same send that devices were seen making, nothing in it is device-specific, and I re-ran the two-device walk for exactly this case at HEAD. |
+| 3 | Open pen and kept draft | Satisfied | Mark's iPad, plus one simulator row he accepted. |
+| 4 | Sign in again | Satisfied | Run on the iPad. Signing out through Access's logout stands in for expiry. The return is to This device, where the button stands, as the check row stated and Mark passed. |
+| 5 | Offline, under 724, print | Satisfied | **724 to 1099 with Update offered not seen on a device: does not hold the phase.** It is layout, and I measured it at HEAD in WebKit against the approved boards (`tools-from-724-to-1099` c10240, c9000, c7600, c7240 with Update and waiting; c10241 to c7241, k1099, k984, k983 with Update and To look at): `CONFORM PASS 106 checks`. The one unmeasured frame, `hw724`, is the held-words variant of the same bar; its words are about the length of the measured ones (judgment, not measured). |
+| 6 | Held change says so | Satisfied | Simulator run, accepted by Mark. |
+| 7 | Stale Rename decision | Satisfied | Fix, built and checked (truth 4b). |
+| 8 | CPU reading | Satisfied | Read and recorded; three requests over 10 ms; the limit is Phase 18's decision. |
+| 9 | VoiceOver | **Kept, narrowed** | **VoiceOver not observed: holds the phase.** It is in the success criterion, nothing automated can stand in for a screen reader speaking, and the bar's lines were never listened for and are in no bug row. Send now's answer is deferred and is not asked again. |
+
+### Deferred bugs and the requirements
+
+A deferral is Mark's acceptance of the bug as filed, not proof that a requirement is met.
+
+| Bug | Requirement touched | Leaves it unmet? |
+|-----|---------------------|------------------|
+| `bug-sync-undone-tasting-hides-other-devices-churn` | SYNC-04, CLASH-02 | **Yes, in that sequence.** The change does not show on one device at its next sync. It is at the store and on the other device, so nothing is lost. |
+| `bug-send-now-answer-not-spoken-ipad` | SYNC-05 (screen reader) | **Yes for Send now's answer** on the iPad: it is not spoken. |
+| `bug-bar-offline-late-ipad` | SYNC-05 | Partly. Until the first save the bar did not say Offline. Nothing was waiting in that window, but "always see the sync state" is not strictly met there. |
+| `bug-first-copy-refused-by-one-record` | SYNC-08 | Not on the send and pull paths, which set one record aside. The first copy (Phase 16's SYNC-01 path) is all or nothing; if "sync" in SYNC-08 includes it, then unmet there. One form is temporary and comes from the ten-per-send chunking. |
+| `bug-update-does-not-wait-for-pen-save` | none of Phase 17's | No. SYNC-06 covers changes arriving from another device, not an app update. |
 
 ### Required Artifacts
 
 | Artifact | Expected | Status | Details |
 |----------|----------|--------|---------|
-| `app/src/domain/merge.js` | The one clash rule, pure | VERIFIED | 261 lines, `decideChange`, `mergeBatch`, `sendOrder`; imports only `canonical.js` |
-| `app/worker/merge.js`, `app/worker/canonical.js` | Byte copies for the Worker | VERIFIED | `diff` against `app/src/domain/` exits 0; the `parity` step of 17-check.sh is recorded PASS |
-| `app/worker/migrations/0002_sync.sql` | `applied_ops`, `kept_copies` | VERIFIED | Both tables with maker-scoped keys; remote read-back names both tables |
-| `app/worker/changes.js` | GET and POST `/api/changes` | VERIFIED | 606 lines; one read batch, one write batch, three tries, 503 busy |
-| `app/src/central/sync.js` | The engine | VERIFIED | 633 lines; lock then lease, pull, send, pull, held; repository and `client.js` only |
-| `app/src/central/client.js` | `getChanges`, `postChanges` | VERIFIED | Same-origin `/api/`, no redirect followed, opaque redirect read as signed out |
-| `app/src/domain/syncState.js` | The words | VERIFIED | 297 lines; pure, one function per surface |
-| `app/src/ui/DeviceState.jsx`, `Shell.jsx`, `ThisDevicePage.jsx`, `openPens.js`, `useSyncNotice.js` | Events, bar, page, pens, notice | VERIFIED | All imported and used (see key links) |
-| `app/src/store/repository.js` sync methods | Additive repository seam | VERIFIED | `waitingChanges`, `markSent`, `applySent`, `applyPulled`, `heldBehindDrafts`, `applyHeld`, `retrySetAside`, `lookAtEntries`, `pendingClears`, `takeSyncLease` |
+| `app/src/domain/merge.js`, `syncState.js` | The clash rule and the words, pure | VERIFIED | Substantive, imported, tests pass |
+| `app/worker/merge.js`, `canonical.js` | Byte copies | VERIFIED | `diff` exits 0 |
+| `app/worker/changes.js`, `migrations/0002_sync.sql` | Send and pull, the two tables | VERIFIED | Worker tests pass; remote tables read back in `17-RECORD.md` |
+| `app/src/central/sync.js`, `client.js` | Engine and client | VERIFIED | Tests pass; the held list now has its own sequence (WR-01 fixed) |
+| `app/src/store/repository.js` | The sync methods behind the seam | VERIFIED | Only `store/db.js` imports `idb` |
+| `DeviceState.jsx`, `Shell.jsx`, `ThisDevicePage.jsx`, `openPens.js`, `useSyncNotice.js` | Events, bar, page, pens, notice | VERIFIED | Wired; the walks drive them end to end |
 
 ### Key Link Verification
 
 | From | To | Via | Status | Details |
 |------|----|-----|--------|---------|
-| `main.jsx` | `DeviceStateProvider` | mounted when the build has the central store and the device has joined | WIRED | lines 78-90 |
-| `DeviceStateProvider` | `createSync` | one engine per mount, `openPens: devicePenVersionIds`, `tabPens: openPenVersionIds` | WIRED | `DeviceState.jsx:99-104` |
-| `DeviceStateProvider` | run events | open, online, visibility, pageshow, store change +1 s, Send now, another tab's `ran` | WIRED | `DeviceState.jsx:138-187` |
-| `sync.js` | `/api/changes` | `client.getChanges` / `client.postChanges` | WIRED | `execute()` |
-| `sync.js` | the device store | `repository.applyPulled/applySent/markSent/...` only | WIRED | no `idb` import in the module |
-| `Shell.jsx` | `barLine`, `spokenLine`, `BarStatusItem` | state from `useDeviceState().sync`; live region | WIRED | lines 338-400, 757, 814 |
-| `router.jsx`, `EditRoute.jsx` | `useSyncNotice` | the updated-from-another-device notice | WIRED | `router.jsx:117`, `EditRoute.jsx:80` |
-| Worker `changes.js` | `decideChange` | `decideAll` per change in `sendOrder` | WIRED | `changes.js:317` |
+| Provider events | `createSync` run | open, online, return, store change, Send now | WIRED | Offline walk: the send goes out on `online` with no press |
+| `sync.js` | `/api/changes` | `client.getChanges` / `postChanges` | WIRED | Walked through the real Worker on a local D1 |
+| `sync.js` | device store | repository apply methods only | WIRED | Ladder tests |
+| `Shell.jsx` | bar item and live region | `barLine`, `spokenLine` | WIRED | Walk reads both |
+| Worker `changes.js` | `decideChange` | per change in `sendOrder` | WIRED | Worker tests |
+| Another tab's save | the open recipe page | `sprinkles-store` channel, `useSyncNotice` | WIRED | `otherTabs` and `RecipePage.otherTab` tests |
 
 ### Data-Flow Trace (Level 4)
 
 | Artifact | Data Variable | Source | Produces Real Data | Status |
 |----------|---------------|--------|--------------------|--------|
-| Bar status item | `barLine(...)` inputs | `sync` snapshot from engine reads of IndexedDB (`waitingCount`, `lookAtEntries`, `heldBehindDrafts`, `deviceSyncState`) | Yes | FLOWING |
-| Pulled records | `applyPulled(page)` | `GET /api/changes` over D1 `records` and `kept_copies` | Yes | FLOWING (local workerd and fake; the deployed Worker is not read with a real maker's data) |
-| Sent changes | `postChanges` body | `waitingChanges` listing | Yes | FLOWING |
+| Bar status item | counts, held, last sent | repository reads of IndexedDB | Yes | FLOWING |
+| Pulled records | `applyPulled(page)` | `GET /api/changes` over D1 | Yes (devices and local Worker) | FLOWING |
+| Sent changes | `postChanges` body | `waitingChanges` | Yes | FLOWING |
 
 ### Behavioral Spot-Checks
 
+Run by me at HEAD (a1fa7cfa). The test counts of the rows overlap.
+
 | Behavior | Command | Result | Status |
 |----------|---------|--------|--------|
-| Clash rule, state words, engine, apply | `npx vitest run --project app src/domain/merge.test.js src/domain/syncState.test.js src/central/sync.test.js src/domain/mergeApply.test.js` | 4 files, 250 tests passed | PASS |
-| Worker send and pull | `npx vitest run worker/changes-post.workers.test.js worker/changes.workers.test.js worker/contract.workers.test.js` | 3 files, 126 tests passed | PASS |
-| Apply paths, pens, provider, bar, notice, page | `npx vitest run --project app src/store/sync-apply.test.js src/ui/openPens.test.js src/ui/DeviceState.test.jsx src/ui/Shell.sync.test.jsx src/ui/useSyncNotice.test.jsx src/ui/ThisDevicePage.test.jsx` | 6 files, 284 tests passed | PASS |
-| Worker parity | `diff app/worker/merge.js app/src/domain/merge.js`; same for `canonical.js` | identical | PASS |
+| Rule, words, engine, apply, other tabs | `vitest run --project app` on `merge`, `syncState`, `sync`, `mergeApply`, `sync-apply`, `otherTabs` | 6 files, 389 tests | PASS |
+| Pens, provider, bar, notice, pages | same, on 11 UI test files | 11 files, 263 tests | PASS |
+| Worker | `vitest run worker/` | 12 files, 329 tests | PASS |
+| Two-device ladder, fake store, central | `vitest run --project app tests/ src/central/` | 15 files, 386 tests | PASS |
+| Stale Rename fix is load-bearing | rule removed in a scratch copy | 1 failed (the bug's test), 3 passed | PASS |
+| Deferred corner | scratch probe on the ladder harness | `A churn=null`, `B churn=B churn`, waiting 0 | REPRODUCED |
 
-I did not run the full suite, `17-check.sh`, the deploy or any Cloudflare command, as instructed. The orchestrator's figures (213 files, 7239 tests; `PHASE17 PASS` at ea17f678) are taken from `17-RECORD.md` and not re-measured here.
+The full suite was not run here; the orchestrator's run at this source state (216 files, 7309 tests, all passing) is taken as given.
 
 ### Probe Execution
 
-No `scripts/*/tests/probe-*.sh` exists for this phase; its probes are the `17-*.mjs` walks run by `17-check.sh`. I did not run them (instruction). `17-RECORD.md` records them PASS in Playwright WebKit and Chrome on the Mac against the dev entry. That is the orchestrator's run, not mine.
+The phase's probes are its walks. Run on a central-store build of HEAD made into the session scratchpad, through the local dev entry. No deploy and no Cloudflare call.
+
+| Probe | Command | Result | Status |
+|-------|---------|--------|--------|
+| `17-sync-walk.mjs` | `--clash` | `WALK PASS 36 checks` (WebKit, Chrome) | PASS |
+| `17-sync-walk.mjs` | `--offline` | `WALK PASS 12 checks` | PASS |
+| `17-sync-conform.mjs` | `--engine=webkit --only=` 15 cells, 724 to 1099 and under 724 | `CONFORM PASS 106 checks` | PASS |
+
+The other walk modes, `17-upgrade-walk.mjs` and `17-check.sh` as a whole were not re-run.
 
 ### Requirements Coverage
 
-All eleven IDs appear in at least one PLAN's `requirements:` and in `REQUIREMENTS.md` mapped to Phase 17. No ID is orphaned. `REQUIREMENTS.md` still shows all eleven as Pending (and ROADMAP shows 17-16 unticked, "18/19 plans executed"); updating those is bookkeeping for the orchestrator after this verdict.
+All eleven IDs are declared in PLAN frontmatter and mapped to Phase 17 in `REQUIREMENTS.md`. None is orphaned and no plan declares another.
 
-| Requirement | Source plans | Description | Status | Evidence |
-|-------------|--------------|-------------|--------|----------|
-| STORE-01 | 03, 05, 07, 14, 16 | Records held centrally | SATISFIED in code; NEEDS HUMAN on a real maker row | POST writes `records`; deployed with remote table read-back; no maker row read |
-| SYNC-03 | 01, 03, 05, 06, 07, 08, 13, 14, 16, 19 | Saves work offline and send later; repeat loses and duplicates nothing | SATISFIED | derived waiting set; `applied_ops` op log; repeat tests |
-| SYNC-04 | 02, 03, 05, 07, 08, 13, 14, 16 | Shows on other devices at next sync, on five events | SATISFIED in code; NEEDS HUMAN across real devices | `DeviceState.jsx` event wiring; GET `/api/changes` |
-| SYNC-05 | 02, 08, 09, 10, 11, 13, 14, 15, 16, 18 | State in words in the chrome, announced, not printed | SATISFIED in code; NEEDS HUMAN on iPad, VoiceOver, print | `barLine`, live region, `BarStatusItem`; WR-01/WR-02 warnings |
-| SYNC-06 | 01, 06, 08, 09, 12, 14, 16, 19 | Arriving change never destroys a pen or kept draft; maker told | SATISFIED in code; NEEDS HUMAN on Safari locks | guard in apply methods; `useSyncNotice`; WR-01 |
-| SYNC-07 | 06, 08, 14, 16 | Export from own copy; import sent on; never deletes | SATISFIED | `exportAll`, `importAll`, derived waiting |
-| SYNC-08 | 01, 02, 04, 05, 06, 08, 10, 11, 14, 15, 16 | One bad record set aside and reported | SATISFIED | set-aside tests; `lookAtEntries`; To look at |
-| CLASH-01 | 01, 05, 08, 14, 16, 19 | Order by the store, same content not a clash | SATISFIED | no clock in `decideChange`; seq and rev guards |
-| CLASH-02 | 01, 02, 04, 05, 06, 08, 10, 11, 12, 14, 15, 16, 19 | Different parts both land; same part last-wins with copy kept and told | SATISFIED in code; one silent-loss corner (truth 4b); NEEDS HUMAN | `mergeBatch`, `decideChange`, `kept_copies` |
-| CLASH-03 | 01, 02, 05, 06, 08, 11, 12, 14, 16, 17 | Version with a batch or child unchanged; late edit kept | SATISFIED | `late` outcome, lock guards, device `has-child` |
-| SIGN-04 | 02, 07, 08, 10, 11, 14, 15, 16 | "Sign in again" differs from offline; return with nothing lost | SATISFIED in code; NEEDS HUMAN (A5, A11 unobserved on iPad) | opaque-redirect mapping, `signIn`, `whichState` |
+| Requirement | Source plans (17-) | Status | Evidence |
+|-------------|--------------------|--------|----------|
+| STORE-01 | 03, 05, 07, 14, 16 | SATISFIED | Changes crossed between Mark's devices through the store |
+| SYNC-03 | 01, 03, 05, 06, 07, 08, 13, 14, 16, 19 | SATISFIED | Offline row on the iPad; repeat tests |
+| SYNC-04 | 02, 03, 05, 07, 08, 13, 14, 16 | **SATISFIED EXCEPT ONE DEFERRED CORNER** | Truth 1 |
+| SYNC-05 | 02, 08, 09, 10, 11, 13, 14, 15, 16, 18 | **NEEDS HUMAN**; two deferred iPad bugs | Truth 2 |
+| SYNC-06 | 01, 06, 08, 09, 12, 14, 16, 19 | SATISFIED | Truth 3 |
+| SYNC-07 | 06, 08, 14, 16 | SATISFIED | Truth 5 |
+| SYNC-08 | 01, 02, 04, 05, 06, 08, 10, 11, 14, 15, 16 | SATISFIED for send and pull | First copy note above |
+| CLASH-01 | 01, 05, 08, 14, 16, 19 | SATISFIED | Truth 4a |
+| CLASH-02 | 01, 02, 04, 05, 06, 08, 10, 11, 12, 14, 15, 16, 19 | **SATISFIED EXCEPT ONE DEFERRED CORNER** | Truths 1, 4a, 4b |
+| CLASH-03 | 01, 02, 05, 06, 08, 11, 12, 14, 16, 17 | SATISFIED | Lock and late tests |
+| SIGN-04 | 02, 07, 08, 10, 11, 14, 15, 16 | SATISFIED | Sign-in row on the iPad |
 
 ### Anti-Patterns Found
 
-| File | Line | Pattern | Severity | Impact |
-|------|------|---------|----------|--------|
-| `app/src/central/sync.js` | 182-190, 224, 461, 589 | One `readSeq` shared by counts and held list (WR-01) | WARNING | A store change during a held read drops the held list; "N changes not shown" can linger or be missed, and the bar can read Up to date while a hold stands |
-| `app/src/central/sync.js` | 184-188, 199-204 | `heldBehindDrafts` inside the same `Promise.all` as the counts (WR-02) | WARNING | One failed held read discards the counts and the device row for that read |
-| `app/src/ui/openPens.js` | 46, 101 | Lock name shape changed (IN-01) | INFO | A tab on the previous build is invisible to the guard during a deploy window |
-| `app/src/ui/openPens.js`, `DeviceState.jsx` | 85, 91 | Names still say version ids (IN-02) | INFO | Readability; a caller passing a bare id would guard nothing |
-| `app/src/ui/openPens.js` | 98 | Unbounded wait on lock-request settlement (IN-03) | INFO | Needs a browser fault to hang every sync read |
-| `app/src/ui/openPens.test.js` | 87 | Test title still says `sprinkles-pen:<id>` | INFO | Stale title; the test passes |
+No `TBD`, `FIXME`, `XXX`, `TODO` or `HACK` marker and no `dangerouslySetInnerHTML` in the app files changed since ea17f678 (the one `XXXX-XXXX` match in `repository.js` is the Sheet code's format). The open findings of `17-REVIEW.md` (2026-12-23), none critical:
 
-No `TBD`, `FIXME` or `XXX` in the phase's modified source; no `dangerouslySetInnerHTML` outside a comment. `Date.now` appears in `sync.js` only for check/sent times and the lease, never for ordering. All five review findings are `open` in `17-REVIEW-DISPOSITION.md`; none is critical.
+| File | Finding | Severity | Impact |
+|------|---------|----------|--------|
+| `app/src/central/sync.js` | WR-02: a failed held read discards the counts and device row | WARNING | Needs a failing IndexedDB read; the bar could then open as Up to date |
+| `app/src/ui/DeviceState.jsx` | WR-03: with a pen in both windows, closing the other window after this pen does not release the change | WARNING | Stays held, and said to be held, until the next run |
+| `app/src/ui/DeviceState.jsx` and its closed-window test | WR-04: the watch does start a run; comments and test say not | WARNING | Harmless request; a test that cannot fail on it |
+| several | IN-01 to IN-05 | INFO | IN-04: offline, other tabs' list and print pages of one device stay old until reopened |
+
+### Advisory (New Scope, Unevidenced)
+
+None.
 
 ### Human Verification Required
 
-See the `human_verification` list in the frontmatter. In short: the eight rows on Mark's List (`check-sync-mac-ipad` and the seven after it), the unwalked row 15, the A5/A11 sign-in assumptions, `hw724` unmeasured, the Cloudflare CPU reading, and Mark's triage of the stale-Rename row.
+#### 1. VoiceOver says the bar's sync state
+
+**Test:** On the iPad, with Sprinkles reading Up to date:
+
+1. Turn VoiceOver on.
+2. Turn Airplane Mode on.
+3. Rename a recipe and tap Save.
+4. Turn Airplane Mode off.
+
+**Expected:** After step 3 VoiceOver says the offline line ("Offline · 1 waiting"). After step 4 it says "Up to date".
+**Why human:** Only a person can hear whether VoiceOver speaks a live region. If it does not, that is a new gap or a second deferral, not a pass.
+
+#### 2. The deferred corner
+
+**Test:** Decide whether `bug-sync-undone-tasting-hides-other-devices-churn` is accepted as an exception to SYNC-04 and CLASH-02.
+**Expected:** An override in this file, or the bug reopened.
+**Why human:** It is a choice about the requirement, not a fact to check.
 
 ## Gaps Summary
 
-No gap is FAILED. Two matters keep the status at `human_needed` rather than `passed`:
-
-- **Device proof is entirely outstanding.** The phase's own record says so ("This is the automated gate only, not acceptance"). The deployed build has never been used by a person on two devices, and the central store's contents were never read for a real maker.
-- **Truth 4b: a known silent-loss corner.** The goal says a clash never loses a change silently. The stale Rename across two tabs of one device does, and is on Mark's List. If Mark answers Defer or Not-a-bug, add an override to this file's frontmatter so the next verification reads it as accepted:
+No gap is FAILED. I did not mark truth 1 FAILED, although the exception is reproducible, because the requirement holds otherwise, nothing is lost, and Mark has already chosen not to fix it now; a gap plan would go against that. It is not marked VERIFIED either. To accept it, add to this file's frontmatter:
 
 ```yaml
 overrides:
-  - must_have: "A clash never loses a change silently"
-    reason: "Two tabs of one device, a Rename across a pull: accepted as a known corner (bug-p17-stale-rename-over-own-unsent-save)"
+  - must_have: "A save made with or without a connection is kept, sent, held centrally and shows on another device at its next sync; a failed or repeated send loses and duplicates nothing"
+    reason: "One sequence (tasting saved, resaved during the send, then restored) leaves this device showing the old batch until it next changes; nothing is lost (bug-sync-undone-tasting-hides-other-devices-churn, deferred)"
     accepted_by: "Mark"
     accepted_at: "<ISO timestamp>"
 ```
 
-Recommended before or alongside the device run, from the code review (not blockers): WR-01 and WR-02 in `app/src/central/sync.js` (give the held list its own sequence and isolate its failure), since the "changes not shown" line is what tells the maker a hold exists.
-
-Bookkeeping left for the orchestrator: tick 17-16 in `ROADMAP.md`, update its plan count, and flip the eleven requirements in `REQUIREMENTS.md` only after the device rows are answered.
+Bookkeeping for the orchestrator: the eleven requirements still read Pending in `REQUIREMENTS.md`. `17-SECURITY.md` was audited at 2c9d1c12; the later changes were reviewed but not re-audited against the threat register.
 
 ---
 
-_Verified: 2026-12-19T15:20:00Z_
+_Verified: 2026-12-23T05:06:17Z_
 _Verifier: Claude (gsd-verifier)_

@@ -1,14 +1,18 @@
 ---
-status: complete
+status: testing
 phase: 17-changes-travel-between-the-devices
 source: [17-VERIFICATION.md]
 started: 2026-12-19T14:56:03Z
-updated: 2026-12-23T04:52:08.000Z
+updated: 2026-12-23T05:07:57.000Z
 ---
 
 ## Current Test
 
-[testing complete]
+number: 10
+name: VoiceOver on the iPad says the bar's sync state
+expected: |
+  VoiceOver says the offline line after the Save and says Up to date after the send
+awaiting: user response
 
 ## Tests
 
@@ -39,7 +43,7 @@ note: "Signed out through sprinkl.es/cdn-cgi/access/logout, not by waiting for t
 expected: Offline reads Offline then Up to date after a send; between 724 and 1099 wide the bar fits Update and the sync state; the sync state never shows on the printed Sheet; the screen reader announces each state change
 result: pass
 source: "Mark's List: check-sync-offline-ipad failed at step 4 on 2026-12-20 (bug-sync-airplane-off-does-not-send, fixed in 546b0b76); its replacement check-sync-offline-retry-ipad passed on the iPad, 2026-12-22. check-sync-under-724-ipad and check-sync-print passed on the iPad, 2026-12-22. All by Mark."
-note: "In check-sync-offline-retry-ipad the bar turned Offline only after the first rename (bug-bar-offline-late-ipad, deferred by Mark). The print check was the iPad's print preview. Not observed on a device: the bar between 724 and 1099 wide with Update offered (hw724 is still not measured). The screen reader part is test 9."
+note: "In check-sync-offline-retry-ipad the bar turned Offline only after the first rename (bug-bar-offline-late-ipad, deferred by Mark). The print check was the iPad's print preview. Not observed on a device: the bar between 724 and 1099 wide with Update offered; hw724 was measured in WebKit and Chrome on 2026-12-23 and equals the approved board (17-UI-REVIEW.md). The screen reader part is test 9."
 
 ### 6. check-sync-held-change-says-so
 expected: A change held back by a kept draft or open pen is named in the bar and on This device in words
@@ -62,12 +66,20 @@ expected: The screen reader announces each state change; after Send now it says 
 result: skipped
 reason: "Deferred follow-up: Mark ran check-sync-press-answer-once-ipad on 2026-12-22 and VoiceOver did not say Send now's answer (bug-send-now-answer-not-spoken-ipad, deferred by Mark). That row and check-sync-nothing-to-send-once-ipad passed on screen and are parked with the bug. The bar's own state changes were not listened for in any row."
 
+### 10. VoiceOver on the iPad, the bar's sync state. With Sprinkles open and reading Up to date, turn VoiceOver on, turn Airplane Mode on, rename a recipe and Save, wait, then turn Airplane Mode off
+expected: VoiceOver says the offline line (Offline, 1 waiting) after the Save and says Up to date after the send
+result: [pending]
+
+### 11. Mark's decision on the deferred corner bug-sync-undone-tasting-hides-other-devices-churn (truth 1)
+expected: Either record an override (block in Gaps Summary) accepting it as an exception to SYNC-04 and CLASH-02, or reopen the bug
+result: [pending]
+
 ## Summary
 
-total: 9
+total: 11
 passed: 8
 issues: 0
-pending: 0
+pending: 2
 skipped: 1
 blocked: 0
 

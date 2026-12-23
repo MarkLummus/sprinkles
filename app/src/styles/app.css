@@ -923,7 +923,7 @@ select:has(+ .select-stop:focus) {
    than the cell overflows toward the name column rather than the share
    column. It stays in flow on purpose: the list form below 724 puts this
    cell in a grid row of its own, which an out-of-flow total would
-   collapse. The reading state's total is unchanged. */
+   collapse. A saved batch's total has its own rule in the D3 grid block. */
 .ingredient-table td.ingredient-table__live-total .sheet-hand {
   display: flex;
   justify-content: flex-end;
@@ -3136,6 +3136,15 @@ select:has(+ .select-stop:focus) {
   }
 
   .ingredient-table--as-made thead th.ingredient-table__col-numeric:not(:last-child) {
+    justify-self: end;
+  }
+
+  /* bug-saved-batch-totals-run-together (Mark 2026-12-22). A saved batch's total of 1000 g or
+     more is wider than the 56px track and ran right, to within 0.66px of the plan total in
+     WebKit. Standing on the column's right edge, as the As made head does, it runs left
+     instead, as the recording total does. The recording class is not reused: its containment
+     would narrow the As made column in print. */
+  .ingredient-table tfoot td.ingredient-table__col-numeric:nth-last-child(2):not(.ingredient-table__live-total) {
     justify-self: end;
   }
 

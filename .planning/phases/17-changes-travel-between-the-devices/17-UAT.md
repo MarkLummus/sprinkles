@@ -3,7 +3,7 @@ status: testing
 phase: 17-changes-travel-between-the-devices
 source: [17-VERIFICATION.md]
 started: 2026-12-19T14:56:03Z
-updated: 2026-12-23T05:07:57.000Z
+updated: 2026-12-23T05:12:13.000Z
 ---
 
 ## Current Test
@@ -72,14 +72,15 @@ result: [pending]
 
 ### 11. Mark's decision on the deferred corner bug-sync-undone-tasting-hides-other-devices-churn (truth 1)
 expected: Either record an override (block in Gaps Summary) accepting it as an exception to SYNC-04 and CLASH-02, or reopen the bug
-result: [pending]
+result: pass
+source: "Mark in chat, 2026-12-23: accepted as a known exception. The override is recorded in 17-VERIFICATION.md; the bug stays deferred."
 
 ## Summary
 
 total: 11
-passed: 8
+passed: 9
 issues: 0
-pending: 2
+pending: 1
 skipped: 1
 blocked: 0
 

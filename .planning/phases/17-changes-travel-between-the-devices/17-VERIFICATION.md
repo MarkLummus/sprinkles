@@ -66,6 +66,11 @@ covered_files:
 covered_digest: "v4:sha256:0ecf9ea0a9ab23a3ebe3e48af1793ac07d8b0145c89b3ab4649203323ba38083"
 behavior_unverified: 0
 overrides_applied: 0
+overrides:
+  - must_have: "A save made with or without a connection is kept, sent, held centrally and shows on another device at its next sync; a failed or repeated send loses and duplicates nothing"
+    reason: "One sequence (tasting saved, resaved during the send, then restored) leaves this device showing the old batch until it next changes; nothing is lost (bug-sync-undone-tasting-hides-other-devices-churn, deferred)"
+    accepted_by: "Mark"
+    accepted_at: "2026-12-23T05:12:13.000Z"
 re_verification:
   previous_status: human_needed
   previous_score: 5/6

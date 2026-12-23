@@ -71,7 +71,7 @@ function Harness(props) {
   const [mode, setMode] = useState('reading');
   const [penDraft, setPenDraft] = useState(null);
   const penOpenedAtRef = useRef(null);
-  const { draftRestoreDone, heldPlan, planGuard } = useKeptDraft({
+  const { draftRestoreDone, heldPlan, planGuard, draftSettled } = useKeptDraft({
     writer,
     versionId: props.versionId,
     recipeId: props.recipeId,
@@ -96,6 +96,7 @@ function Harness(props) {
     },
     onRestoreRecord,
     keepPlanShut: props.keepPlanShut,
+    keepDraftShut: props.keepDraftShut,
     onPageStatus,
     navigate,
   });
@@ -107,9 +108,10 @@ function Harness(props) {
       setMode('developing');
     },
     setPenDraft,
+    setMode,
     discardDraft: writer.discardDraft,
   };
-  renders.push({ mode, penDraft, draftRestoreDone, heldPlan, planGuard });
+  renders.push({ mode, penDraft, draftRestoreDone, heldPlan, planGuard, draftSettled });
   return null;
 }
 
@@ -122,7 +124,7 @@ async function flush() {
   }
 }
 
-async function mountStrict(batches, { keepPlanShut } = {}) {
+async function mountStrict(batches, { keepPlanShut, keepDraftShut, batchesLoaded = true } = {}) {
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -134,9 +136,10 @@ async function mountStrict(batches, { keepPlanShut } = {}) {
         version={oliveOilVersion}
         batches={batches}
         batchId={undefined}
-        batchesLoaded
+        batchesLoaded={batchesLoaded}
         loadFailed={false}
         keepPlanShut={shut}
+        keepDraftShut={keepDraftShut}
       />
     </StrictMode>
   );
@@ -1322,5 +1325,145 @@ describe('keepPlanShut (PHONE-01)', () => {
     expect(repo.getDraft).toHaveBeenCalledTimes(1);
     expect(last().mode).toBe('developing');
     expect(last().planGuard).toBe(false);
+  });
+});
+
+describe('keepDraftShut and draftSettled (bug-sync-pen-opens-by-itself-other-window)', () => {
+  const last = () => renders[renders.length - 1];
+  const planRecord = () =>
+    buildDraftRecord({
+      versionId: oliveOilVersion.id,
+      kind: 'plan',
+      payload: { ...penDraftFromVersion(oliveOilVersion), versionLabel: 'typed in window 2' },
+      penOpenedAt: OPENED_AT,
+      now: WRITTEN_AT,
+    });
+  const amendRecord = () => {
+    const amendBaseline = draftFromBatch(augustSecondBatch);
+    return buildDraftRecord({
+      versionId: oliveOilVersion.id,
+      kind: 'amend',
+      payload: { ...structuredClone(amendBaseline), note: 'typed in window 2' },
+      amendingBatchId: augustSecondBatch.id,
+      amendBaseline,
+      now: WRITTEN_AT,
+    });
+  };
+  const misfitRecord = () => {
+    const stale = planRecord();
+    delete stale.payload.rows['row-01'];
+    return stale;
+  };
+
+  const recordRecord = () =>
+    buildDraftRecord({
+      versionId: oliveOilVersion.id,
+      kind: 'record',
+      payload: { ...draftFromBatch(augustSecondBatch), churnDate: '2026-10-11' },
+      now: WRITTEN_AT,
+    });
+
+  // Everything a restore can do but read.
+  const nothingDone = () => {
+    expect(restorePlanSpy).not.toHaveBeenCalled();
+    expect(onRestoreRecord).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(onPageStatus).not.toHaveBeenCalled();
+    expect(repo.saveDraft).not.toHaveBeenCalled();
+    expect(repo.deleteDraft).not.toHaveBeenCalled();
+  };
+
+  it.each([
+    ['a plan draft', planRecord, [], false],
+    ['a record draft', recordRecord, [], false],
+    ['an amend draft of a batch on another address', amendRecord, [augustSecondBatch], false],
+    ['a draft that no longer fits', misfitRecord, [], false],
+    ['a record draft below 724', recordRecord, [], true],
+    ['an amend draft below 724', amendRecord, [augustSecondBatch], true],
+    ['a plan draft that no longer fits below 724', misfitRecord, [], true],
+  ])('keepDraftShut with %s stored: it is read once, and nothing is opened, moved, said, written or deleted', async (_name, record, batches, keepPlanShut) => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    repo.getDraft.mockResolvedValue(structuredClone(record()));
+    await mountStrict(batches, { keepDraftShut: true, keepPlanShut });
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+    });
+    await flush();
+
+    expect(repo.getDraft).toHaveBeenCalledTimes(1);
+    nothingDone();
+    expect(last()).toMatchObject({ mode: 'reading', draftRestoreDone: true, heldPlan: null, planGuard: false, draftSettled: true });
+  });
+
+  it('keepDraftShut below 724 still holds a fitting plan shut, and it is settled; once the window widens it is not, until the pen it opens has closed', async () => {
+    let resolveSecond;
+    repo.getDraft.mockResolvedValueOnce(structuredClone(planRecord()));
+    await mountStrict([], { keepDraftShut: true, keepPlanShut: true });
+    nothingDone();
+    expect(last()).toMatchObject({ mode: 'reading', heldPlan: planRecord(), planGuard: true, draftSettled: true });
+
+    repo.getDraft.mockImplementation(() => new Promise((resolve) => { resolveSecond = resolve; }));
+    const from = renders.length;
+    await setKeepPlanShut(false);
+    // Every render from the crossing on, the one before the widening effect included.
+    expect(renders.slice(from).map((render) => render.draftSettled)).not.toContain(true);
+    await act(async () => {
+      resolveSecond(structuredClone(planRecord()));
+    });
+    await flush();
+    expect(restorePlanSpy).toHaveBeenCalledTimes(1);
+    expect(onPageStatus).toHaveBeenCalledWith(DRAFT_KEPT_STATUS);
+    expect(last()).toMatchObject({ mode: 'developing', planGuard: false, draftSettled: false });
+
+    await act(async () => {
+      controls.discardDraft();
+      controls.setMode('reading');
+    });
+    await flush();
+    expect(last()).toMatchObject({ mode: 'reading', draftSettled: true });
+  });
+
+  it('keepDraftShut below 724, the window widened before the first read has resolved: the plan is not opened', async () => {
+    let resolveRead;
+    repo.getDraft.mockImplementation(() => new Promise((resolve) => { resolveRead = resolve; }));
+    await mountStrict([], { keepDraftShut: true, keepPlanShut: true });
+    await setKeepPlanShut(false);
+    await act(async () => {
+      resolveRead(structuredClone(planRecord()));
+    });
+    await flush();
+    expect(repo.getDraft).toHaveBeenCalledTimes(1);
+    nothingDone();
+    expect(last()).toMatchObject({ mode: 'reading', draftRestoreDone: true, heldPlan: null, planGuard: false, draftSettled: true });
+  });
+
+  it('keepDraftShut is settled before the page has read its version and batches', async () => {
+    await mountStrict([], { keepDraftShut: true, batchesLoaded: false });
+    expect(repo.getDraft).not.toHaveBeenCalled();
+    expect(last()).toMatchObject({ draftRestoreDone: false, draftSettled: true });
+  });
+
+  it('without keepDraftShut the draft is settled once the read has ended with no pen open', async () => {
+    let resolveRead;
+    repo.getDraft.mockImplementation(() => new Promise((resolve) => { resolveRead = resolve; }));
+    await mountStrict([]);
+    expect(last().draftSettled).toBe(false);
+    await act(async () => {
+      resolveRead(undefined);
+    });
+    await flush();
+    expect(last().draftSettled).toBe(true);
+  });
+
+  it('a restored pen is not settled while it is open, and is once it has closed', async () => {
+    repo.getDraft.mockResolvedValue(structuredClone(planRecord()));
+    await mountStrict([]);
+    expect(last()).toMatchObject({ mode: 'developing', draftRestoreDone: true, draftSettled: false });
+    await act(async () => {
+      controls.discardDraft();
+      controls.setMode('reading');
+    });
+    await flush();
+    expect(last()).toMatchObject({ mode: 'reading', draftSettled: true });
   });
 });

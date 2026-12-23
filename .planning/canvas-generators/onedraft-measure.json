@@ -1,0 +1,379 @@
+{
+ "at": "2026-12-23T20:59:52.634Z",
+ "webkit": {
+  "heights": {
+   "OD_Draft": 7713,
+   "OD_Other": 3358
+  },
+  "docW": {
+   "OD_Draft": 1366,
+   "OD_Other": 1366
+  },
+  "errors": [],
+  "od0": {
+   "size": "1366 by 470",
+   "openers": "none",
+   "typed": [
+    "Coconut",
+    "190",
+    "37",
+    "81",
+    "8",
+    "2",
+    "0.5",
+    "1",
+    "200",
+    "250",
+    "31"
+   ],
+   "fieldInView": "",
+   "past": "none"
+  },
+  "oa1": {
+   "size": "1366 by 760",
+   "openers": "Next version 126.3 by 44, Correct 51.3 by 44, Record another 103.9 by 44",
+   "fieldInView": "",
+   "past": "none"
+  },
+  "oa2": {
+   "size": "1366 by 760",
+   "notice": "256.5 by 50",
+   "words": "Draft kept. Cancel discards it.",
+   "foot": "20px",
+   "lines": 1,
+   "centred": "yes",
+   "openers": "none",
+   "typed": [
+    "Less sucrose, to try a softer scoop.",
+    "Coconut",
+    "190",
+    "37",
+    "81",
+    "8",
+    "2",
+    "0.5",
+    "1",
+    "200",
+    "250",
+    "31"
+   ],
+   "fieldInView": "Why",
+   "past": "none"
+  },
+  "ob1": {
+   "size": "1366 by 760",
+   "notice": "634.8 by 74",
+   "words": "This version is open in another tab. Save or cancel it there before opening Next version.",
+   "foot": "20px",
+   "lines": 2,
+   "centred": "yes",
+   "openers": "Next version 126.3 by 44, Correct 51.3 by 44, Record another 103.9 by 44",
+   "fieldInView": "",
+   "past": "none"
+  },
+  "ob2": {
+   "size": "1366 by 860",
+   "notice": "634.8 by 74",
+   "words": "This version is open in another tab. Save or cancel it there before recording a batch.",
+   "foot": "20px",
+   "lines": 2,
+   "centred": "yes",
+   "openers": "Next version 126.3 by 44, Record batch 132 by 44",
+   "fieldInView": "",
+   "past": "none"
+  },
+  "ob3": {
+   "size": "760 by 90",
+   "notice": "634.8 by 74",
+   "words": "This version is open in another tab. Save or cancel it there before recording a batch.",
+   "foot": "20px",
+   "lines": 2,
+   "centred": "yes",
+   "openers": "none",
+   "fieldInView": "",
+   "past": "none"
+  },
+  "ob4": {
+   "size": "760 by 90",
+   "notice": "634.8 by 74",
+   "words": "This version is open in another tab. Save or cancel it there before correcting a batch.",
+   "foot": "20px",
+   "lines": 2,
+   "centred": "yes",
+   "openers": "none",
+   "fieldInView": "",
+   "past": "none"
+  },
+  "ob5": {
+   "size": "760 by 90",
+   "notice": "634.8 by 74",
+   "words": "This version is open in another tab. Save or cancel it there before recording a tasting.",
+   "foot": "20px",
+   "lines": 2,
+   "centred": "yes",
+   "openers": "none",
+   "fieldInView": "",
+   "past": "none"
+  },
+  "ob6": {
+   "size": "760 by 90",
+   "notice": "634.8 by 74",
+   "words": "This version is open in another tab. Save or cancel it there before opening the draft here.",
+   "foot": "20px",
+   "lines": 2,
+   "centred": "yes",
+   "openers": "none",
+   "fieldInView": "",
+   "past": "none"
+  },
+  "on1": {
+   "size": "395 by 854",
+   "notice": "353 by 74",
+   "words": "This version is open in another tab. Save or cancel it there before recording a tasting.",
+   "foot": "77px",
+   "lines": 2,
+   "centred": "yes",
+   "footTabs": "20px",
+   "openers": "Record tasting 140.6 by 44, Correct 51.3 by 44, Record another 103.9 by 44",
+   "fieldInView": "",
+   "past": "none"
+  },
+  "on2": {
+   "size": "395 by 854",
+   "notice": "256.5 by 50",
+   "words": "Draft kept. Cancel discards it.",
+   "foot": "77px",
+   "lines": 1,
+   "centred": "yes",
+   "footTabs": "20px",
+   "openers": "none",
+   "typed": [
+    "35",
+    "Churned on Fast/Hard. Warm coconut milk until solids melt; a",
+    "Coconut first, then a clean finish."
+   ],
+   "fieldInView": "How did it turn out?",
+   "past": "none"
+  },
+  "oc1": {
+   "size": "1366 by 700",
+   "openers": "Next version 126.3 by 44, Correct 51.3 by 44, Record another 103.9 by 44",
+   "fieldInView": "",
+   "past": "none"
+  },
+  "oc2": {
+   "size": "1366 by 900",
+   "notice": "499.1 by 50",
+   "words": "Batch draft kept. Save or cancel it before opening Next version.",
+   "foot": "20px",
+   "lines": 1,
+   "centred": "yes",
+   "openers": "none",
+   "typed": [
+    "Drew fast, a little soft at the edges."
+   ],
+   "fieldInView": "At the machine",
+   "past": "none"
+  },
+  "oc3": {
+   "size": "760 by 90",
+   "notice": "568.5 by 50",
+   "words": "Batch draft kept. Finish it in Record another before opening Next version.",
+   "foot": "20px",
+   "lines": 1,
+   "centred": "yes",
+   "openers": "none",
+   "fieldInView": "",
+   "past": "none"
+  },
+  "sameOpeners": "yes"
+ },
+ "chromium": {
+  "heights": {
+   "OD_Draft": 7665,
+   "OD_Other": 3358
+  },
+  "docW": {
+   "OD_Draft": 1366,
+   "OD_Other": 1366
+  },
+  "errors": [],
+  "od0": {
+   "size": "1366 by 470",
+   "openers": "none",
+   "typed": [
+    "Coconut",
+    "190",
+    "37",
+    "81",
+    "8",
+    "2",
+    "0.5",
+    "1",
+    "200",
+    "250",
+    "31"
+   ],
+   "fieldInView": "",
+   "past": "none"
+  },
+  "oa1": {
+   "size": "1366 by 760",
+   "openers": "Next version 125.5 by 44, Correct 50.6 by 44, Record another 104 by 44",
+   "fieldInView": "",
+   "past": "none"
+  },
+  "oa2": {
+   "size": "1366 by 760",
+   "notice": "254.2 by 50",
+   "words": "Draft kept. Cancel discards it.",
+   "foot": "20px",
+   "lines": 1,
+   "centred": "yes",
+   "openers": "none",
+   "typed": [
+    "Less sucrose, to try a softer scoop.",
+    "Coconut",
+    "190",
+    "37",
+    "81",
+    "8",
+    "2",
+    "0.5",
+    "1",
+    "200",
+    "250",
+    "31"
+   ],
+   "fieldInView": "Why",
+   "past": "none"
+  },
+  "ob1": {
+   "size": "1366 by 760",
+   "notice": "578.2 by 74",
+   "words": "This version is open in another tab. Save or cancel it there before opening Next version.",
+   "foot": "20px",
+   "lines": 2,
+   "centred": "yes",
+   "openers": "Next version 125.5 by 44, Correct 50.6 by 44, Record another 104 by 44",
+   "fieldInView": "",
+   "past": "none"
+  },
+  "ob2": {
+   "size": "1366 by 860",
+   "notice": "578.2 by 74",
+   "words": "This version is open in another tab. Save or cancel it there before recording a batch.",
+   "foot": "20px",
+   "lines": 2,
+   "centred": "yes",
+   "openers": "Next version 125.5 by 44, Record batch 132.2 by 44",
+   "fieldInView": "",
+   "past": "none"
+  },
+  "ob3": {
+   "size": "760 by 90",
+   "notice": "578.2 by 74",
+   "words": "This version is open in another tab. Save or cancel it there before recording a batch.",
+   "foot": "20px",
+   "lines": 2,
+   "centred": "yes",
+   "openers": "none",
+   "fieldInView": "",
+   "past": "none"
+  },
+  "ob4": {
+   "size": "760 by 90",
+   "notice": "578.2 by 74",
+   "words": "This version is open in another tab. Save or cancel it there before correcting a batch.",
+   "foot": "20px",
+   "lines": 2,
+   "centred": "yes",
+   "openers": "none",
+   "fieldInView": "",
+   "past": "none"
+  },
+  "ob5": {
+   "size": "760 by 90",
+   "notice": "578.2 by 74",
+   "words": "This version is open in another tab. Save or cancel it there before recording a tasting.",
+   "foot": "20px",
+   "lines": 2,
+   "centred": "yes",
+   "openers": "none",
+   "fieldInView": "",
+   "past": "none"
+  },
+  "ob6": {
+   "size": "760 by 90",
+   "notice": "578.2 by 74",
+   "words": "This version is open in another tab. Save or cancel it there before opening the draft here.",
+   "foot": "20px",
+   "lines": 2,
+   "centred": "yes",
+   "openers": "none",
+   "fieldInView": "",
+   "past": "none"
+  },
+  "on1": {
+   "size": "395 by 854",
+   "notice": "353 by 74",
+   "words": "This version is open in another tab. Save or cancel it there before recording a tasting.",
+   "foot": "77px",
+   "lines": 2,
+   "centred": "yes",
+   "footTabs": "20px",
+   "openers": "Record tasting 140.3 by 44, Correct 50.6 by 44, Record another 104 by 44",
+   "fieldInView": "",
+   "past": "none"
+  },
+  "on2": {
+   "size": "395 by 854",
+   "notice": "254.2 by 50",
+   "words": "Draft kept. Cancel discards it.",
+   "foot": "77px",
+   "lines": 1,
+   "centred": "yes",
+   "footTabs": "20px",
+   "openers": "none",
+   "typed": [
+    "35",
+    "Churned on Fast/Hard. Warm coconut milk until solids melt; a",
+    "Coconut first, then a clean finish."
+   ],
+   "fieldInView": "How did it turn out?",
+   "past": "none"
+  },
+  "oc1": {
+   "size": "1366 by 700",
+   "openers": "Next version 125.5 by 44, Correct 50.6 by 44, Record another 104 by 44",
+   "fieldInView": "",
+   "past": "none"
+  },
+  "oc2": {
+   "size": "1366 by 900",
+   "notice": "496 by 50",
+   "words": "Batch draft kept. Save or cancel it before opening Next version.",
+   "foot": "20px",
+   "lines": 1,
+   "centred": "yes",
+   "openers": "none",
+   "typed": [
+    "Drew fast, a little soft at the edges."
+   ],
+   "fieldInView": "At the machine",
+   "past": "none"
+  },
+  "oc3": {
+   "size": "760 by 90",
+   "notice": "564.5 by 50",
+   "words": "Batch draft kept. Finish it in Record another before opening Next version.",
+   "foot": "20px",
+   "lines": 1,
+   "centred": "yes",
+   "openers": "none",
+   "fieldInView": "",
+   "past": "none"
+  },
+  "sameOpeners": "yes"
+ }
+}

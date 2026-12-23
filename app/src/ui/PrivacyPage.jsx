@@ -103,7 +103,7 @@ export function PrivacyPage() {
       }
       title="Privacy and network policy"
       titleRef={titleRef}
-      date="Changed 3 Dec 2026"
+      date="Changed 22 Dec 2026"
     >
       <Body>
         Sprinkles keeps your recipes on this device.

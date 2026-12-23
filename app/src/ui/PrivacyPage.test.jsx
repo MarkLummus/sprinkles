@@ -125,10 +125,10 @@ describe('PrivacyPage (/privacy)', () => {
     expect(first.getAttribute('href')).toBe('/');
   });
 
-  it('has the title and the date line (D-08: Changed 3 Dec 2026)', () => {
+  it('has the title and the date line (D-08: Changed 22 Dec 2026)', () => {
     const page = mountPage();
     expect(text(page.querySelector('h1'))).toBe('Privacy and network policy');
-    expect(text(page.querySelector('.sc-date'))).toBe('Changed 3 Dec 2026');
+    expect(text(page.querySelector('.sc-date'))).toBe('Changed 22 Dec 2026');
   });
 
   it('has the eight sections in the board order', () => {
@@ -269,7 +269,7 @@ describe('PrivacyPage storage line ("Kept on this device?", D-09, sketch 020)', 
     ]);
     expect(page.querySelectorAll('ol.sc-steps').length).toBe(1);
     expect(page.querySelectorAll('li.sc-step').length).toBe(3);
-    expect(text(page.querySelector('.sc-date'))).toBe('Changed 3 Dec 2026');
+    expect(text(page.querySelector('.sc-date'))).toBe('Changed 22 Dec 2026');
     expect(page.querySelectorAll('a').length).toBe(1);
     expect(page.querySelector('a').getAttribute('href')).toBe('/');
   });
@@ -534,7 +534,7 @@ describe('PrivacyPage Home Screen advice (OFFL-03, D-11, D-12, D-16, sketch 020)
       'Delete the central copy.',
       'Clear each device.',
     ]);
-    expect(text(page.querySelector('.sc-date'))).toBe('Changed 3 Dec 2026');
+    expect(text(page.querySelector('.sc-date'))).toBe('Changed 22 Dec 2026');
   });
 
   it('takes the focus at /privacy#what-stays on the iPad as it does elsewhere', () => {

@@ -1,18 +1,14 @@
 ---
-status: testing
+status: complete
 phase: 17-changes-travel-between-the-devices
 source: [17-VERIFICATION.md]
 started: 2026-12-19T14:56:03Z
-updated: 2026-12-23T05:12:13.000Z
+updated: 2026-12-23T05:20:12.000Z
 ---
 
 ## Current Test
 
-number: 10
-name: VoiceOver on the iPad says the bar's sync state
-expected: |
-  VoiceOver says the offline line after the Save and says Up to date after the send
-awaiting: user response
+[testing complete]
 
 ## Tests
 
@@ -64,11 +60,12 @@ note: "The test asks for the reading, not for a figure under 10 ms. Three reques
 ### 9. VoiceOver on the iPad says each sync state change and Send now's answer (split from test 5)
 expected: The screen reader announces each state change; after Send now it says the answer once
 result: skipped
-reason: "Deferred follow-up: Mark ran check-sync-press-answer-once-ipad on 2026-12-22 and VoiceOver did not say Send now's answer (bug-send-now-answer-not-spoken-ipad, deferred by Mark). That row and check-sync-nothing-to-send-once-ipad passed on screen and are parked with the bug. The bar's own state changes were not listened for in any row."
+reason: "Deferred follow-up: Mark ran check-sync-press-answer-once-ipad on 2026-12-22 and VoiceOver did not say Send now's answer (bug-send-now-answer-not-spoken-ipad, deferred by Mark). That row and check-sync-nothing-to-send-once-ipad passed on screen and are parked with the bug. The bar's own state changes are test 10."
 
 ### 10. VoiceOver on the iPad, the bar's sync state. With Sprinkles open and reading Up to date, turn VoiceOver on, turn Airplane Mode on, rename a recipe and Save, wait, then turn Airplane Mode off
 expected: VoiceOver says the offline line (Offline, 1 waiting) after the Save and says Up to date after the send
-result: [pending]
+result: pass
+source: "Mark's List: check-sync-bar-spoken-ipad, passed by Mark on the iPad in chat, 2026-12-23."
 
 ### 11. Mark's decision on the deferred corner bug-sync-undone-tasting-hides-other-devices-churn (truth 1)
 expected: Either record an override (block in Gaps Summary) accepting it as an exception to SYNC-04 and CLASH-02, or reopen the bug
@@ -78,9 +75,9 @@ source: "Mark in chat, 2026-12-23: accepted as a known exception. The override i
 ## Summary
 
 total: 11
-passed: 9
+passed: 10
 issues: 0
-pending: 1
+pending: 0
 skipped: 1
 blocked: 0
 

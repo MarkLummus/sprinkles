@@ -26,7 +26,7 @@
     {
       "number": "17",
       "name": "Changes travel between the devices",
-      "status": "in_progress"
+      "status": "complete"
     },
     {
       "number": "18",
@@ -36,8 +36,8 @@
   ],
   "next": {
     "command": "/gsd-progress --next",
-    "label": "Advance to the next step",
-    "reason": "Phase 6 of 7 · 57% · executing"
+    "label": "Advance to the next step (plan phase 18)",
+    "reason": "Phase 7 of 7 — needs a plan"
   },
-  "updated_at": "2026-12-16T16:49:36.993Z"
+  "updated_at": "2026-12-23T05:20:31.276Z"
 }

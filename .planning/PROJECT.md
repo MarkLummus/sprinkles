@@ -64,13 +64,14 @@ Candidates Mark has named for after v2.1, none of them decided:
 - ✓ The component library: every control a page new in v2.1 needs exists once under `app/src/ui/library/`, owns its look and takes Sheet or App as its only switch, and is shown in all its states on `/components` (checked against the sketch 018 boards); a scan test stops a new page from using a raw control; every existing destination looks and works as it did. Tab walk and touch checked on the iPad — COMP-01 to COMP-04 — Phase 13 (v2.1)
 - ✓ The hosted address behind the login: Sprinkles opens at `sprinkles.marklummus.com` on the Mac, the iPad and the iPhone, served by one Worker with static assets built from `main` and deployed by one gated command; Cloudflare Access lets in only Mark's email by one-time code; every app route reloads to itself and a missing file is a 404; workers.dev and version addresses are closed; the privacy and network policy is readable at `/privacy` and the page loads nothing third-party or injected. Checked by Mark on all three devices — HOST-01 to HOST-05, SIGN-01, POLICY-01, POLICY-02 — Phase 14 (v2.1). The address moved to `sprinkl.es` in Phase 14.1, behind the same login, with a deploy token that has no right on marklummus.com; the first address is retired with no redirect
 - ✓ Sprinkles opens with no connection: after one visit every app route opens from a cold start offline on the Mac and the iPad, in a Safari tab and in the Home Screen app; a new build is offered by an Update button in the bar and never reloads under the maker, writing every kept draft first; the app asks to keep its storage and says on the policy page whether that was granted, with Home Screen advice in an iPad Safari tab; the login still completes with the worker installed. Checked by Mark on the Mac and the iPad; the iPhone half is deferred with phone work, and the Update check across a real deploy waits for the next changed build (it passed on the spike host) — OFFL-01 to OFFL-03 — Phase 15 (v2.1)
+- ✓ Changes travel between the devices: a save made with or without a connection is kept, sent to the central store and shown on the other device at its next sync; the bar always says the sync state in words and VoiceOver says it on the iPad; different parts of one batch both land, and for the same part the last save to reach the store wins with the other kept as a copy under To look at; a change that arrives waits behind an open pen or a kept draft and says so; one bad record is set aside and the rest goes through; a run-out sign-in reads Sign in again. Checked by Mark on the Mac and the iPad, with some checks run in the iPad simulator or Mac Safari and accepted by Mark. Accepted exception: a tasting edited and undone while it is being sent can hide the other device's churn notes until that batch next changes (deferred) — STORE-01, SYNC-03 to SYNC-08, CLASH-01 to CLASH-03, SIGN-04 — Phase 17 (v2.1)
 
 ### Active
 
 v2.1 Central storage and hosting on Cloudflare (see Current Milestone). The requirements with their ids are in `.planning/REQUIREMENTS.md` once defined:
 
 - [ ] The app is hosted on Cloudflare at a fixed address, behind a login for one maker (built in Phase 14; at `sprinkl.es` since Phase 14.1, the first address retired with no redirect)
-- [ ] Cloudflare holds the central store; each device works fully offline and syncs when it can
+- [ ] Cloudflare holds the central store; each device works fully offline and syncs when it can (built in Phases 16 and 17; Phase 18 proves the whole loop on Mark's devices)
 - [ ] The central store starts fresh from the seed
 - [ ] A written privacy and network policy (TRUST-01), and D16 settled in the decision register
 
@@ -201,6 +202,7 @@ Boundaries come from the accepted decisions; reasons are recorded so they are no
 | The app moves to the bare apex `sprinkl.es`, and the old host is retired, not redirected | Mark, 2026-12-03: a short dedicated domain; nothing points at the old address yet | ✓ Done — Phase 14.1: live at `sprinkl.es` on all three devices (2026-12-05); the old host is gone from its own nameservers |
 | The service worker never takes over by itself: a new build waits until the maker presses Update, which writes every kept draft, then takes over and reloads; a tab stepping aside for a newer database writes its drafts first | OFFL-02: nothing may reload under the maker; Mark's decisions D-05 to D-08 (Phase 15) | ✓ Good — Phase 15; device proof on the spike host (check-spike-update-with-pen) |
 | After an Access sign-out, a device with the worker still opens its own copy; Cloudflare's signed-out page does not show | The offline design answers every app page from the device's copy; Mark ruled it not a bug (2026-12-08) | — Pending — bears on sign-out in Phase 18 (SIGN-05) |
+| A sync runs on events, plus a retry that backs off after a sync ends Offline while changes wait | The first design had no timer; on the iPad, turning Airplane Mode off did not send the waiting changes (Mark, 2026-12-20) | ✓ Good — Phase 17, passed by Mark on the iPad |
 
 ## Evolution
 
@@ -220,4 +222,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-14 after Phase 16*
+*Last updated: 2026-12-23 after Phase 17*

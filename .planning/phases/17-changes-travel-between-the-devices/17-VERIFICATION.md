@@ -1,7 +1,7 @@
 ---
 phase: 17-changes-travel-between-the-devices
 verified: 2026-12-23T05:06:17Z
-status: human_needed
+status: passed
 score: 4/6 must-haves verified
 covered_files:
   - ".planning/phases/17-changes-travel-between-the-devices/17-01-PLAN.md"
@@ -274,3 +274,10 @@ Bookkeeping for the orchestrator: the eleven requirements still read Pending in 
 
 _Verified: 2026-12-23T05:06:17Z_
 _Verifier: Claude (gsd-verifier)_
+
+---
+
+**Added by the orchestrator, 2026-12-23, after Mark's answers.** The score and the text above are the verifier's, from before them. Its two human items are settled, so the status was set to `passed` by the UAT rule (`phase uat-passed --uat-only`), not by a new verifier run:
+
+- Truth 1: Mark accepted the deferred corner as a known exception (the override in the frontmatter; 17-UAT.md, test 11).
+- Truth 2: Mark heard VoiceOver say the bar's Offline and Up to date lines on the iPad (`check-sync-bar-spoken-ipad`; 17-UAT.md, test 10). Send now's answer is still not spoken there (`bug-send-now-answer-not-spoken-ipad`, deferred).

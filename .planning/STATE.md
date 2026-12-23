@@ -2,46 +2,46 @@
 gsd_state_version: "1.0"
 milestone: v2.1
 milestone_name: Central storage and hosting on Cloudflare
-current_phase: 17
-current_phase_name: Changes travel between the devices
-status: executing
-stopped_at: "Phase 17 built, checked and deployed at e6378e71: run /gsd-execute-phase 17 to close it"
-last_updated: "2026-12-23T04:45:22.008Z"
-last_activity: 2026-12-19
-last_activity_desc: Phase 17 execution resumed (wave continue)
-state_head: e6378e714fdb07ff5b2ffd655c0e872d3c555208
+current_phase: 18
+current_phase_name: Leaving a device, and the proof on Mark's devices
+status: planning
+stopped_at: Phase 17 complete, ready to plan Phase 18
+last_updated: "2026-12-23T05:20:31.256Z"
+last_activity: 2026-12-23
+last_activity_desc: Phase 17 complete, transitioned to Phase 18
+state_head: 0eb1a658c0325aee7509fc54a1f880c8c923d389
 progress:
   total_phases: 7
-  completed_phases: 4
+  completed_phases: 6
   total_plans: 77
   completed_plans: 77
-  percent: 57
+  percent: 86
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-08)
+See: .planning/PROJECT.md (updated 2026-12-23)
 
 **Core value:** Make something you like, understand how it turned out, and know what to keep or change next time.
-**Current focus:** Phase 17 — Changes travel between the devices
+**Current focus:** Phase 18 — Leaving a device, and the proof on Mark's devices
 
 ## Current Position
 
-Phase: 17 (Changes travel between the devices) — EXECUTING
-Plan: 1 of 17
-Status: Executing Phase 17
-Last activity: 2026-12-19 - Completed quick task 261218-t4l: Say in the bar and on This device when a change is held behind a draft
+Phase: 18 — Leaving a device, and the proof on Mark's devices
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-23 — Phase 17 complete, transitioned to Phase 18
 
-Progress: [██████░░░░] 57% (3 of 7 v2.1 phases)
+Progress: [█████████░] 86% (6 of 7 v2.1 phases)
 
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 177
+- Total plans completed: 196
 - Average duration: —
 - Total execution time: —
 
@@ -66,6 +66,7 @@ Progress: [██████░░░░] 57% (3 of 7 v2.1 phases)
 | 14.1 | 6 | - | - |
 | 15 | 13 | - | - |
 | 16 | 20 | - | - |
+| 17 | 19 | - | - |
 
 **Recent Trend:**
 
@@ -262,8 +263,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 - [v2.1 → Phase 16] sprinkl.es is frozen from plan 16-05's merge until plan 16-15's deploy: no deploy between waves for this phase, and no hotfix path exists in that window (review round 2, rows A8, F3, Q3). A defect that cannot wait stops the phase and goes to Mark as a decide row.
 - [v2.1 → Phases 15 to 18] Device checks of the shell and of sync run on the hosted address after a deploy: a service worker registers only over HTTPS, and from Phase 16 the data API exists only where the Worker runs. Screen-only checks, Phase 13's included, can still use the production build over the LAN.
 - [Phase 15 → Phase 18] After an Access sign-out the worker still opens the device's own copy (Mark: not a bug, 2026-12-08); sign-out (SIGN-05) must account for it.
-- [v2.1 → Phase 17] No build that sends records to the central store is deployed until CLASH-01 to CLASH-03 and SYNC-06 are in it.
-- [Phase 16 → Phase 17] The data service's first API request on a freshly started Worker costs 15 to 23 ms of CPU against the free plan's 10 ms (measured per request on 2026-12-14: first /api/state 21 ms, the next 5 ms; a device's first copy 22.82 ms). Cloudflare allows infrequent overruns and has stopped none. Phase 17 adds data requests at the same moments (open, return, back online, save), so its plans must budget CPU per request, keep the work on a cold request small, and say what a device shows if a request is stopped (Error 1102; today the open check ignores every answer but 426, and a 503 reads as `updating`). No measured code change gets a cold request under 10 ms; the Workers Paid plan (from $5 a month, against STORE-05's free plan) is the likely answer if overruns become consistent. Workers Logs are on to watch it. Detail: .planning/debug/resolved/worker-cpu-over-10ms.md.
+- [Phase 16 → Phase 18] (Read again in Phase 17, 2026-12-20: 77 requests, 0 errors, p90 7.01 ms, max 11.26 ms, three over 10 ms; the paid plan is Phase 18's decision, D-14.) The data service's first API request on a freshly started Worker costs 15 to 23 ms of CPU against the free plan's 10 ms (measured per request on 2026-12-14: first /api/state 21 ms, the next 5 ms; a device's first copy 22.82 ms). Cloudflare allows infrequent overruns and has stopped none. Phase 17 adds data requests at the same moments (open, return, back online, save), so its plans must budget CPU per request, keep the work on a cold request small, and say what a device shows if a request is stopped (Error 1102; today the open check ignores every answer but 426, and a 503 reads as `updating`). No measured code change gets a cold request under 10 ms; the Workers Paid plan (from $5 a month, against STORE-05's free plan) is the likely answer if overruns become consistent. Workers Logs are on to watch it. Detail: .planning/debug/resolved/worker-cpu-over-10ms.md.
 - [Phase 03.4 → 4, UX-01] On iPadOS Safari with Full Keyboard Access off, Tab skips every button, checkbox and radio without an explicit tabindex (38 sites, 11 in the recipe page's reading view); the recipe page is unreachable by keyboard past the running head. Deferred by Mark to a shared Button component: `.planning/todos/pending/2026-09-22-shared-button-component-carries-tabindex-for-webkit.md`, debug `.planning/debug/ipad-recipe-page-tab-skips-controls.md`. Phase 4 verifies UX-01 end to end, so it must land or be re-ruled there.
 - [Phase 03.4 → 4] Code review WR-01/WR-02 (03.4-REVIEW.md, carried): Shell.jsx's tab-row comment claims focus returns to the summary in both cases but the route-change effect only closes More; shell.css has no rule suppressing summary::-webkit-details-marker on the More disclosure.
 - [260912-ti1 carry] The recipe page still overflows horizontally at 393px (scrollWidth 608 vs 393) — pre-existing, proven unchanged when the task's media block was removed live; the below-760px page arrangement (the ladder) that resolves it belongs to the page-shell finding (`.claude/skills/sketch-findings-sprinkles/references/page-shell-front-matter.md`). Recorded in `.planning/quick/260912-ti1-apply-cross-cutting-sketch-findings-to-t/deferred-items.md`. Task 3's browser measurements (44px targets, 40x44 stops, 6px gaps, compact 768px) are recorded in the task SUMMARY for end-of-phase UAT confirmation.
@@ -406,8 +406,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-23T04:45:21.511Z
-Stopped at: Phase 17 built, checked and deployed at e6378e71: run /gsd-execute-phase 17 to close it
-Resume file: .planning/phases/17-changes-travel-between-the-devices/17-CONTEXT.md
+Stopped at: Phase 17 complete, ready to plan Phase 18
+Resume file: None
 
 ## Operator Next Steps
 

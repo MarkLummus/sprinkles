@@ -1,0 +1,108 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-23T04:45:21.401Z",
+  "session_id": "96680b9b-3f8e-462b-b485-984a67fe3982",
+  "role": null,
+  "role_id": null,
+  "phase": "17",
+  "phase_name": "Changes travel between the devices",
+  "phase_dir": ".planning/phases/17-changes-travel-between-the-devices",
+  "plan": null,
+  "task": null,
+  "total_tasks": null,
+  "status": "paused",
+  "completed_tasks": [
+    {
+      "id": 1,
+      "name": "Phase 17 device checks: 13 of 15 closed, 2 parked with the deferred VoiceOver bug",
+      "status": "done",
+      "commit": null
+    },
+    {
+      "id": 2,
+      "name": "Home Screen advice wording approved and built",
+      "status": "done",
+      "commit": "37dbff06"
+    },
+    {
+      "id": 3,
+      "name": "Quick 261222-wb6: Update refuses while Rename or New recipe holds unsaved text",
+      "status": "done",
+      "commit": "c14c7021"
+    },
+    {
+      "id": 4,
+      "name": "Quick 261222-wb7: clear gap between a saved batch's two totals",
+      "status": "done",
+      "commit": "a7c4cef6"
+    },
+    {
+      "id": 5,
+      "name": "Quick 261222-wb8: a late edit's line never says null",
+      "status": "done",
+      "commit": "d3782a2d"
+    },
+    {
+      "id": 6,
+      "name": "Main pushed and deployed to sprinkl.es",
+      "status": "done",
+      "commit": "e6378e71"
+    }
+  ],
+  "remaining_tasks": [
+    {
+      "id": 7,
+      "name": "Close phase 17: /gsd-execute-phase 17 (19 of 19 plans built; verification reads stale)",
+      "status": "not_started"
+    },
+    {
+      "id": 8,
+      "name": "/gsd-discuss-phase 18",
+      "status": "not_started"
+    }
+  ],
+  "blockers": [],
+  "async_jobs": [],
+  "human_actions_pending": [
+    {
+      "action": "Answer decide-policy-page-date on Mark's List",
+      "context": "The policy page still says Changed 3 Dec 2026",
+      "blocking": false
+    },
+    {
+      "action": "Answer bug-other-tab-upgrade-discards-form-text on Mark's List",
+      "context": "Latent until a build raises the database version; Defer recommended",
+      "blocking": false
+    },
+    {
+      "action": "Run check-update-waits-for-rename-ipad after the next deploy",
+      "context": "Update has to appear again; Claude tells Mark when",
+      "blocking": false
+    },
+    {
+      "action": "Run /marks-list for decide-bsize-record-factor-source",
+      "context": "Mark answered it; not acted on yet",
+      "blocking": false
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "VoiceOver bug bug-send-now-answer-not-spoken-ipad deferred, with check-sync-press-answer-once-ipad and check-sync-nothing-to-send-once-ipad parked beside it",
+      "rationale": "Mark, 2026-12-22, in chat",
+      "phase": "17"
+    },
+    {
+      "decision": "Four bugs deferred: bug-bar-offline-late-ipad, bug-update-does-not-wait-for-pen-save, bug-first-copy-refused-by-one-record, bug-sync-undone-tasting-hides-other-devices-churn",
+      "rationale": "Mark took the recommended picks, 2026-12-22",
+      "phase": "17"
+    },
+    {
+      "decision": "Six checks Claude ran in the iPad simulator and Mac Safari accepted as passed",
+      "rationale": "Mark, 2026-12-22, in chat",
+      "phase": "17"
+    }
+  ],
+  "uncommitted_files": [],
+  "next_action": "Run /gsd-execute-phase 17 to re-verify and close the phase; first bring the 8 pending items in 17-UAT.md into line with the closed and parked rows on Mark's List",
+  "context_notes": "The live site is e6378e71. Not approved, only offered: an Opus 5.6 review of today's code, and new bar wording (Mark still thinking). The other two HANDOFF files belong to older sessions."
+}

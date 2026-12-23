@@ -5,11 +5,11 @@ milestone_name: Central storage and hosting on Cloudflare
 current_phase: 17
 current_phase_name: Changes travel between the devices
 status: executing
-stopped_at: context exhaustion at 79% (2026-12-22)
-last_updated: "2026-12-23T04:37:29.528Z"
+stopped_at: "Phase 17 built, checked and deployed at e6378e71: run /gsd-execute-phase 17 to close it"
+last_updated: "2026-12-23T04:45:22.008Z"
 last_activity: 2026-12-19
 last_activity_desc: Phase 17 execution resumed (wave continue)
-state_head: b7e989972d1acfeeae324a5cbc8a032293e53047
+state_head: e6378e714fdb07ff5b2ffd655c0e872d3c555208
 progress:
   total_phases: 7
   completed_phases: 4
@@ -405,8 +405,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-23T04:37:28.961Z
-Stopped at: context exhaustion at 79% (2026-12-22)
+Last session: 2026-12-23T04:45:21.511Z
+Stopped at: Phase 17 built, checked and deployed at e6378e71: run /gsd-execute-phase 17 to close it
 Resume file: .planning/phases/17-changes-travel-between-the-devices/17-CONTEXT.md
 
 ## Operator Next Steps

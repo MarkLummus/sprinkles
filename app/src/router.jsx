@@ -120,11 +120,18 @@ export function RecipePageForRoute() {
   // The page is mounted afresh by its key, so the control that has focus is noted just before the revision rises and
   // given to the page that mounts, which returns focus to it once its reads have landed. It is given to that page
   // alone: a page reached by navigation has another key and never receives it.
+  // The note also says whether the page being replaced had settled its kept draft (useKeptDraft's draftSettled). If it
+  // had, the page that mounts opens no draft: the one that stands may be another window's
+  // (bug-sync-pen-opens-by-itself-other-window).
   const [keptFocus, setKeptFocus] = useState(null);
+  const draftSettledRef = useRef(false);
+  const onDraftSettledChange = useCallback((settled) => {
+    draftSettledRef.current = settled;
+  }, []);
   const onReread = useCallback(
     (next) => {
       const root = document.activeElement?.closest?.('.notebook') ?? null;
-      setKeptFocus({ key: pageKeyOf(recipeId, versionId, batchId, next), place: focusPlace(root) });
+      setKeptFocus({ key: pageKeyOf(recipeId, versionId, batchId, next), place: focusPlace(root), draftSettled: draftSettledRef.current });
     },
     [recipeId, versionId, batchId],
   );
@@ -179,9 +186,11 @@ export function RecipePageForRoute() {
       <RecipePage
         key={pageKey}
         keepFocus={keptFocus && keptFocus.key === pageKey ? keptFocus.place : null}
+        keepDraftShut={keptFocus?.key === pageKey && keptFocus.draftSettled}
         onPageStatus={announcePageStatus}
         onPenOpenChange={onPenOpenChange}
         onRenamingChange={setRenaming}
+        onDraftSettledChange={onDraftSettledChange}
       />
     </>
   );

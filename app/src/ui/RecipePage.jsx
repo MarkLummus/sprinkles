@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { repository } from '../store/repository.js';
 import { versionsForRecipe } from '../domain/lineage.js';
@@ -72,7 +72,7 @@ function PageLoadFailed() {
 // The brief's book spread, in semantic regions, each wearing its
 // plain-language name. The margin's derived-advisories block (FORM2-02)
 // renders nothing visible when the version has none — no placeholder text.
-export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}, onRenamingChange = () => {}, keepFocus = null }) {
+export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}, onRenamingChange = () => {}, onDraftSettledChange = () => {}, keepFocus = null, keepDraftShut = false }) {
   const { recipeId, versionId, batchId } = useParams();
   const navigate = useNavigate();
   // The catalog (the core scales and problems the tables hold) is read here,
@@ -243,7 +243,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
   // Below 724 the phone opens no pen, so a Next version draft is left shut
   // (keepPlanShut, PHONE-01, CONTRACT section 2); planGuard is the page's one
   // answer to whether one is held (T-12-53).
-  const { draftRestoreDone, heldPlan, planGuard } = useKeptDraft({
+  const { draftRestoreDone, heldPlan, planGuard, draftSettled } = useKeptDraft({
     writer: draftWriter,
     versionId,
     recipeId,
@@ -268,10 +268,18 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
     // as the Cancel discard's does (T-11-56).
     onMisfitDeleted: () => setDrafts((kept) => kept.filter((record) => record.versionId !== versionId)),
     keepPlanShut: below724,
+    keepDraftShut,
     onPageStatus,
     navigate,
   });
   const planHeld = planGuard;
+
+  // The route reads this at a re-read, to tell the page that mounts whether to leave the stored draft shut. A layout
+  // effect, so it is told with this page's own commit: a change landing right after a navigation never reads the
+  // answer of the page before.
+  useLayoutEffect(() => {
+    onDraftSettledChange(draftSettled);
+  }, [draftSettled, onDraftSettledChange]);
 
   // D-04's safety net: while an edit is kept, neither pen opens, whatever asks
   // (the buttons are not drawn, and a route intent that waits for the drafts

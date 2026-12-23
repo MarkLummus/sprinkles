@@ -250,6 +250,16 @@ export async function flushAllKeptDrafts() {
 // widens is out, and below 724 until the first restore read has settled. Every pen
 // opener on the page refuses while it is true, so no pen can win the late-read rule
 // below and the persist effect can neither delete nor write over the held record.
+// `keepDraftShut` is true on a page mounted by a re-read whose predecessor had settled its own draft (router.jsx):
+// the draft that stands may be another window's, so the mount's first restore reads it but opens, moves to, says and
+// deletes nothing, whatever kind it is; below 724 a fitting plan is still held shut (bug-sync-pen-opens-by-itself-
+// other-window). The widening re-read of a held plan ignores it. Web Locks cannot answer this: a draft outlives the
+// lock of the window that wrote it.
+// `draftSettled` says the page has nothing of its own left to restore, so the next re-read may keep the draft shut:
+// its first restore has ended with no pen open, or it has not ended and the page was itself told to keep the draft
+// shut. Not settled: a page still reading its own draft; a restored pen the route has not heard of yet; a held plan
+// once the window has widened, until its own restore has ended. A plan held below 724 is settled: the next mount
+// reads and holds it by itself.
 export function useKeptDraft({
   writer,
   versionId,
@@ -277,6 +287,7 @@ export function useKeptDraft({
   onRestoreCreate,
   onMisfitDeleted = () => {},
   keepPlanShut = false,
+  keepDraftShut = false,
   onPageStatus,
   navigate,
 }) {
@@ -366,6 +377,12 @@ export function useKeptDraft({
             ? draftMatchesEdit(record)
             : draftMatchesCreate(record)
           : draftMatchesVersion(record, version, batches, catalog);
+        // A page read again opens nothing on its first restore: draftStoredRef stays unset, so the persist effect
+        // neither writes over the record nor deletes it. Only a fitting plan below 724 goes on, to be held shut.
+        if (keepDraftShut && restoreRound === 0 && !(fits && record.kind === 'plan' && keepPlanShutRef.current)) {
+          setDraftRestoreDone(true);
+          return;
+        }
         if (!fits) {
           // A record of this page's own family that no longer fits is deleted
           // quietly, by its kind; one that names no family is deleted whatever
@@ -544,5 +561,6 @@ export function useKeptDraft({
   }, []);
 
   const planGuard = heldPlan !== null || planRestoring || (keepPlanShut && !draftRestoreDone);
-  return { draftRestoreDone, heldPlan, planGuard };
+  const draftSettled = draftRestoreDone ? mode === 'reading' && (keepPlanShut || !planGuard) : keepDraftShut;
+  return { draftRestoreDone, heldPlan, planGuard, draftSettled };
 }

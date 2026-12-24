@@ -1,10 +1,10 @@
 {
- "at": "2026-12-24T16:16:14.266Z",
+ "at": "2026-12-24T18:38:21.235Z",
  "webkit": {
   "heights": {
    "TR_Window": 6344,
-   "TR_Controls": 5323,
-   "TR_Import": 6345,
+   "TR_Controls": 5366,
+   "TR_Import": 6954,
    "TR_Draft": 5417,
    "TR_Words": 3684
   },
@@ -124,6 +124,7 @@
    "sectY": "306.8px",
    "sectEnd": "430.6px",
    "lastEnd": "430.6px",
+   "entryLines": 2,
    "past": "none"
   },
   "ka3": {
@@ -193,6 +194,16 @@
    "sectY": "306.8px",
    "sectEnd": "618.1px",
    "lastEnd": "618.1px",
+   "entryLines": 1,
+   "past": "none"
+  },
+  "iq1": {
+   "size": "1366 by 560",
+   "sect": "640 by 71",
+   "sectY": "306.8px",
+   "sectEnd": "408.1px",
+   "lastEnd": "408.1px",
+   "entryLines": 1,
    "past": "none"
   },
   "ib1": {
@@ -210,24 +221,34 @@
    "sectY": "306.8px",
    "sectEnd": "408.1px",
    "lastEnd": "697.2px",
+   "entryLines": 1,
    "past": "none"
   },
-  "iq1": {
-   "size": "1366 by 560",
-   "sect": "640 by 71",
-   "sectY": "306.8px",
-   "sectEnd": "408.1px",
-   "lastEnd": "408.1px",
+  "il1": {
+   "size": "720 by 129.8",
+   "sect": "640 by 93.5",
+   "sectY": "0px",
+   "sectEnd": "129.8px",
+   "lastEnd": "129.8px",
+   "entryLines": 2,
    "past": "none"
   },
-  "iq2": {
-   "size": "1000 by 104",
-   "notice": "622.4 by 50",
-   "words": "Save or cancel your changes to Coconut before importing.",
-   "foot": "20px",
-   "lines": 1,
-   "b0": "54.3 by 18.2",
-   "b1": "80.8 by 18.2",
+  "il2": {
+   "size": "720 by 129.8",
+   "sect": "640 by 93.5",
+   "sectY": "0px",
+   "sectEnd": "129.8px",
+   "lastEnd": "129.8px",
+   "entryLines": 2,
+   "past": "none"
+  },
+  "il3": {
+   "size": "720 by 129.8",
+   "sect": "640 by 93.5",
+   "sectY": "0px",
+   "sectEnd": "129.8px",
+   "lastEnd": "129.8px",
+   "entryLines": 2,
    "past": "none"
   },
   "ic1": {
@@ -305,6 +326,7 @@
    "sectY": "306.8px",
    "sectEnd": "408.1px",
    "lastEnd": "408.1px",
+   "entryLines": 1,
    "past": "none"
   },
   "xb2": {
@@ -313,6 +335,7 @@
    "sectY": "306.8px",
    "sectEnd": "478.1px",
    "lastEnd": "478.1px",
+   "entryLines": 1,
    "past": "none"
   },
   "xc1": {
@@ -329,8 +352,8 @@
  "chromium": {
   "heights": {
    "TR_Window": 6344,
-   "TR_Controls": 5323,
-   "TR_Import": 6308,
+   "TR_Controls": 5366,
+   "TR_Import": 6898,
    "TR_Draft": 5417,
    "TR_Words": 3681
   },
@@ -450,6 +473,7 @@
    "sectY": "306.8px",
    "sectEnd": "430.6px",
    "lastEnd": "430.6px",
+   "entryLines": 2,
    "past": "none"
   },
   "ka3": {
@@ -519,6 +543,16 @@
    "sectY": "306.8px",
    "sectEnd": "618.1px",
    "lastEnd": "618.1px",
+   "entryLines": 1,
+   "past": "none"
+  },
+  "iq1": {
+   "size": "1366 by 560",
+   "sect": "640 by 71",
+   "sectY": "306.8px",
+   "sectEnd": "408.1px",
+   "lastEnd": "408.1px",
+   "entryLines": 1,
    "past": "none"
   },
   "ib1": {
@@ -536,24 +570,34 @@
    "sectY": "306.8px",
    "sectEnd": "408.1px",
    "lastEnd": "697.2px",
+   "entryLines": 1,
    "past": "none"
   },
-  "iq1": {
-   "size": "1366 by 560",
-   "sect": "640 by 71",
-   "sectY": "306.8px",
-   "sectEnd": "408.1px",
-   "lastEnd": "408.1px",
+  "il1": {
+   "size": "720 by 129.8",
+   "sect": "640 by 93.5",
+   "sectY": "0px",
+   "sectEnd": "129.8px",
+   "lastEnd": "129.8px",
+   "entryLines": 2,
    "past": "none"
   },
-  "iq2": {
-   "size": "1000 by 104",
-   "notice": "618.6 by 50",
-   "words": "Save or cancel your changes to Coconut before importing.",
-   "foot": "20px",
-   "lines": 1,
-   "b0": "54.4 by 18.2",
-   "b1": "80.1 by 18.2",
+  "il2": {
+   "size": "720 by 129.8",
+   "sect": "640 by 93.5",
+   "sectY": "0px",
+   "sectEnd": "129.8px",
+   "lastEnd": "129.8px",
+   "entryLines": 2,
+   "past": "none"
+  },
+  "il3": {
+   "size": "720 by 129.8",
+   "sect": "640 by 93.5",
+   "sectY": "0px",
+   "sectEnd": "129.8px",
+   "lastEnd": "129.8px",
+   "entryLines": 2,
    "past": "none"
   },
   "ic1": {
@@ -631,6 +675,7 @@
    "sectY": "306.8px",
    "sectEnd": "408.1px",
    "lastEnd": "408.1px",
+   "entryLines": 1,
    "past": "none"
   },
   "xb2": {
@@ -639,6 +684,7 @@
    "sectY": "306.8px",
    "sectEnd": "478.1px",
    "lastEnd": "478.1px",
+   "entryLines": 1,
    "past": "none"
   },
   "xc1": {

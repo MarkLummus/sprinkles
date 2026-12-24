@@ -1,7 +1,8 @@
 # Sid, 2026-12-24 (Phase 17). Five boards on a canvas page of their own, "v2.1: three rules for windows, Import and drafts", for the rules Mark decided that day
 # (.planning/architecture-reviews/2026-12-24/PLAN.md, step 2). Redrawn the same day for Mark's answers: "being used" in place of "being edited" (look-one-editing-window), a press just works when the other window has no form open
 # (decide-window-press-nothing-open), TR_Draft approved with discard first (look-kept-draft-no-longer-fits, decide-new-form-beside-old-draft), a refused Import goes to This device (his comment on TR_Import), and TR_Words added
-# (decide-words-change-shows-once-you-save). NOT APPROVED: TR_Import's list and TR_Words (look-three-rules-redrawn).
+# (decide-words-change-shows-once-you-save). Settled that evening to his comments on TR_Import: the list, This device as the one way and "File imported" are approved, and so are TR_Words' lines (look-three-rules-redrawn).
+# NOT APPROVED: the To look at line that says whose change was kept (KEPT_HERE, KEPT_THERE, KEPT_ELSE; look-whose-change-was-kept).
 #   TR_Window    One editing window for each browser: at rest, the press, the swap in both windows, the phone's Record tasting (todo-one-editing-window).
 #   TR_Controls  Every control that changes something, held or allowed; the ones off the recipe page; words that have no draft (Rename, New recipe); the notice with buttons.
 #   TR_Import    Import adds what is missing: what is in the way, listed on This device, and the result (todo-import-never-replaces).
@@ -63,8 +64,12 @@ LOST_EMPTY = 'Sprinkles is now being used in another window.'
 LOST_WORDS = 'Sprinkles is now being used in another window. What you typed is still here.'
 NOT_KEPT = 'The other window couldn’t keep its draft. Save or cancel it there.'
 KEPT, OTHERKIND = 'Draft kept. Cancel discards it.', 'Batch draft kept. Save or cancel it before opening Next version.'                       # built
-IMP_DRAFT, IMP_FORM = 'Save or cancel your changes to Coconut before importing.', 'Save or cancel your changes before importing.'            # built (Shell.jsx)
+IMP_FORM = 'Save or cancel your changes before importing.'                                                                                    # built (Shell.jsx)
 IMP_TITLE, IMP_CLEAR = 'Before importing', 'Nothing is in the way now.'
+# To look at, a clash: one line for each reader (Mark's comment on TR_Import, 2026-12-24). "Sent last", not "last": the store keeps the change that reaches it last, which can be the one typed first.
+KEPT_HERE = "Changed on two devices. This device's change was kept; the other device's is saved as a copy."
+KEPT_THERE = "Changed on two devices. The other device's change was kept; this device's is saved as a copy."
+KEPT_ELSE = 'Changed on two devices. The change sent last was kept; the other is saved as a copy.'
 PEN_SAID = 'Changed on another device. What you typed is kept, and so is the change.'
 HELD_ONE, HELD_MANY = 'Nothing is lost. It waits until you save or cancel your draft.', 'Nothing is lost. Each waits until you save or cancel its draft.'
 OVER_CHILD, OVER_CHANGED = 'This version has a later version now. Save as new version instead.', 'This version has changed. Save as new version instead.'
@@ -79,7 +84,9 @@ assert CAP['plan']['notice'] == KEPT and CAP['record']['notice'] == KEPT and CAP
 P = re.compile(r'<p class="page-status" role="status" aria-live="polite">[^<]*</p>')
 def said(words): return f'<p class="page-status" role="status" aria-live="polite">{words}</p>'
 def wordlink(words, href): return f'<a data-look="app" class="sc-ring sc-link" tabindex="0" href="{href}">{words}</a>'
-def asks(words, *acts): return f'<div class="page-status page-status--asks" role="group" aria-label="{words}"><p class="page-status__words" tabindex="-1">{words}</p><div class="page-status__acts">{"".join(acts)}</div></div>'
+def asks(words, *acts):
+    assert not ('cancel' in words.lower() and any('Cancel' in a for a in acts)), words      # Mark, 2026-12-24: "cancel" of a draft and a Cancel button that only puts the notice away get conflated
+    return f'<div class="page-status page-status--asks" role="group" aria-label="{words}"><p class="page-status__words" tabindex="-1">{words}</p><div class="page-status__acts">{"".join(acts)}</div></div>'
 USE, CANCEL, CLOSE = btn('Use it here'), btn('Cancel', 'word'), btn('Close', 'word')
 def press(): return asks(EDITED, CANCEL, USE)
 def lost(words): return asks(words, CLOSE, USE)
@@ -152,7 +159,7 @@ def build_window():
 def with_entry(m):
     """This device with one thing to look at, in the markup the built page writes (p16's library pieces; the words are entryWords' and pageBlock's)."""
     i = m.index('<section class="sc-state">'); j = m.index('</section>', i) + 10; m = m[:i] + state_block('attention', '1 thing to look at', 'Nothing is lost. Each is listed below.', None, btn('Send now', 'outline')) + m[j:]
-    sect = p16.section('To look at', p16.entries(p16.entry('Coconut, version 2', 'Changed on two devices. The last change was kept; the other is saved as a copy.', wordlink('Open version', '#') + btn('Clear', 'word'))))
+    sect = p16.section('To look at', p16.entries(p16.entry('Coconut, version 2', KEPT_THERE, wordlink('Open version', '#') + btn('Clear', 'word'))))
     i = m.rindex('<p class="sc-body"><a data-look="app"'); return m[:i] + sect + m[i:]
 def device_head():
     h = CAP['device']['head']['html']; m = re.search(r'<a (?:aria-current="page" )?data-status="up-to-date".*?</a>|<a [^>]*data-status="up-to-date".*?</a>', h).group(0); return h.replace(m, p16.status('1 thing to look at', 'attention', current=True))
@@ -193,6 +200,7 @@ def build_controls():
                 box('Rules', ['It stands until it is answered, the page is left, or what it says is no longer true. No timer.',
                               'One notice at a time. While one with buttons stands, a plain one ("Updated from another device.") is said aloud and not drawn.',
                               'Cancel first. After a press the way out reads Cancel; where nothing was pressed it reads Close, the Import panel\'s word.',
+                              'No notice says "cancel" of the draft beside a Cancel button: the word throws the draft away, the button only puts the notice away. (Mark, 2026-12-24.)',
                               'It never prints, as built.',
                               'Under 724 the buttons stand under the words, and the card stands above the tab row, as built.']))
     notes = sec('Notes', '',
@@ -200,7 +208,7 @@ def build_controls():
                     'Buttons: Cancel %s, its tap area 44 tall by the library\'s rule; Use it here %s.' % (both('kc1.b0'), both('kc1.b1')),
                     'The notice does not cover the Rename form\'s buttons at 1366 by 1024: they end %s down the window.' % both('kb1.formEnd'),
                     'Not verified: nothing on a device; that the file picker opens on the iPad after Use it here (a browser may refuse one that does not follow a tap at once); not built.']))
-    return board('Which controls are held, and words with no draft', SUB('Every control in the app that changes something, and what a window that reads does with it.', 'Redrawn the same day with "being used". Nothing is held or allowed that was not before.'), held, where, words, piece, notes)
+    return board('Which controls are held, and words with no draft', SUB('Every control in the app that changes something, and what a window that reads does with it.', 'Redrawn the same day with "being used". Nothing is held or allowed that was not before. The line under To look at in part 2 is the one drawn for Mark\'s look on TR_Import, part 3.'), held, where, words, piece, notes)
 
 # ---- 3. Import -------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 def panel(title, *lines):
@@ -214,7 +222,8 @@ def before(*keys): return p16.section(IMP_TITLE, p16.entries(*[p16.entry(*ROWS[k
 CLEAR = p16.section(IMP_TITLE, p16.body(IMP_CLEAR), f'<div class="sc-acts">{btn("Import")}</div>')
 WAITING = state_block('waiting', '3 changes waiting', 'Saved on this device, not yet sent.', None, btn('Send now'))
 def LOOK(n=1): return state_block('attention', '1 thing to look at', 'Nothing is lost. Each is listed below.', None, btn('Send now', 'outline'))
-LOOK_AT = p16.section('To look at', p16.entries(p16.entry('Olive Oil Ice Cream, version 1', 'Changed on two devices. The last change was kept; the other is saved as a copy.', wordlink('Open version', '#') + btn('Clear', 'word'))))
+def look_at(words): return p16.section('To look at', p16.entries(p16.entry('Olive Oil Ice Cream, version 1', words, wordlink('Open version', '#') + btn('Clear', 'word'))))
+def reader(words, key): return f'<div class="asw1366" style="width:720px" data-measure="{key}" data-w="720">{look_at(words)}</div>'
 def NOT_SHOWN(*rows): return p16.section('Not shown yet', p16.entries(*[p16.entry(w, 'Changed on another device.', GO()) for w in rows]))
 def device(block, *parts):
     """This device as built, with its State block (None: as captured) and the sections given, in the markup the built page writes."""
@@ -228,6 +237,7 @@ def build_import():
     a = sec('1 · A refused Import goes to This device', 'No file picker opens. This device opens at a section of its own, "Before importing", with everything in the way at once and the way to each. The heading takes focus and is what you land on. '
             'The section stands under the State block and above To look at. It is there only when an Import brought you: the page opened from the bar is as today.',
             bleed(win('device', said(''), 800, 'ia1', device(WAITING, before('plan', 'create', 'misfit', 'unsent')), head=bar('3 changes waiting', 'waiting'))), cap('Import pressed · two drafts kept, one draft that no longer fits, three changes not sent'),
+            bleed(win('device', said(''), 560, 'iq1', device(None, before('plan'))), 28), cap('One draft kept, nothing else in the way · the same path (Mark, 2026-12-24)'),
             tbox('The rows', tbl(['In the way', 'First line', 'Second line', 'What it offers'], [
                 ['A kept draft', 'Its recipe and version, or its batch ("Batch 12 Nov, Pineapple"), named as in Not shown yet', '"Next version draft kept. Save or cancel it." Also Edit, Batch, Tasting', 'Go to draft'],
                 ['A new recipe draft', 'The name typed for it', '"New recipe draft kept. Save or cancel it."', 'Go to draft'],
@@ -243,11 +253,11 @@ def build_import():
                                            'The browser\'s Back from the draft returns to the list as well, read again.',
                                            'Leaving the page puts the section away. Nothing is remembered.']))
     m = sec('3 · Beside To look at and Not shown yet', 'All three can stand. To look at never holds an Import. A draft can be in two of them: Before importing says the draft is in the way, Not shown yet says what the draft is holding back. Saving or cancelling it ends both.',
-            bleed(win('device', said(''), 900, 'im1', device(LOOK(), before('plan'), LOOK_AT, NOT_SHOWN('Coconut, version 2')), head=bar('1 thing to look at', 'attention'))), cap('One draft in the way, and the same draft holding back a change from another device'))
-    q = sec('For Mark\'s pick · one thing in the way',
-            '<b>Drawn and recommended: the same path.</b> One thing or several, a refused Import always goes to This device. You learn one behaviour, and the words stand in one place.',
-            bleed(win('device', said(''), 560, 'iq1', device(None, before('plan')))), cap('Import pressed · one draft kept, nothing else in the way'),
-            row(cell('The other way · with one cause you stay where you are', strip(asks(IMP_DRAFT, CANCEL, wordlink('Go to draft', '#')), 'iq2'), 'One step shorter to that draft. This device only when there are two or more.', 'lb-stage', 'padding:0')))
+            bleed(win('device', said(''), 900, 'im1', device(LOOK(), before('plan'), look_at(KEPT_THERE), NOT_SHOWN('Coconut, version 2')), head=bar('1 thing to look at', 'attention'))), cap('One draft in the way, and the same draft holding back a change from another device'),
+            tbox('To look at: whose change was kept · for Mark\'s look', '<p>Two devices changed the same thing and one change became the copy. The line depends on the device you read it on.</p>'),
+            row(cell('On the device whose change was kept', reader(KEPT_HERE, 'il1'), None, 'lb-stage--frame', 'padding:0 20px 20px')),
+            row(cell('On the device whose change became the copy', reader(KEPT_THERE, 'il2'), None, 'lb-stage--frame', 'padding:0 20px 20px')),
+            row(cell('On a device that made neither, or cannot tell', reader(KEPT_ELSE, 'il3'), '"Sent last", since the change that reaches the central copy last is kept. It can be the one typed first, on a device that was offline.', 'lb-stage--frame', 'padding:0 20px 20px')))
     c = sec('4 · What the import did', 'Today a good import says nothing. The built Import panel, the one that says a file can\'t be imported, now says what came of it. It stays until Close, Escape or a page change, as built.',
             bleed(win('home', said(''), 400, 'ic1', over=panel('File imported', 'Added: 1 recipe, 2 versions, 3 batches', 'Already here, not changed: 7 recipes, 13 versions, 9 batches'))), cap('Something was added'),
             bleed(win('home', said(''), 400, 'ic2', over=panel('Nothing to add', 'Everything in this file is already here.')), 28), cap('Nothing was missing'),
@@ -263,14 +273,16 @@ def build_import():
                               'Everything is asked again once the file is chosen. If something came in the way meanwhile, nothing is imported and the list opens.',
                               'With no connection and nothing waiting, Import works, and what it adds waits to be sent like any change.',
                               'Read aloud: the heading on arrival. "Nothing is in the way now." once, politely, when it comes. If the row that had focus leaves, focus goes to the heading.']),
-                box('Built words these replace', ['"Cancel the new recipe draft before importing." and "Save or cancel your changes to Coconut before importing." go: the list says both.']),
+                box('Built words these replace', ['"Cancel the new recipe draft before importing." and "Save or cancel your changes to Coconut before importing." go: the list says both.',
+                                                  '"Changed on two devices. The last change was kept; the other is saved as a copy.", under To look at and as the notice on the page it concerns (R4_Page, R4_Notices, R4_Held and R4_CheckFailed, sketch 021): the three lines of part 3, once approved.']),
                 box('Measured (WebKit, Chrome in brackets where it differs)', [
                     'The list with four rows: %s, its heading %s down the window and its last row ending at %s, all in view at 1366 by 1024. With one row: %s.' % (both('ia1.sect'), both('ia1.sectY'), both('ia1.sectEnd'), both('iq1.sect')),
                     'With all three sections the last one ends %s down the window.' % both('im1.lastEnd'),
+                    'The line under To look at, 720 wide: %s lines, %s and %s, in the order drawn.' % (both('il1.entryLines'), both('il2.entryLines'), both('il3.entryLines')),
                     'The Import button in the section: %s.' % both('ib1.sectBtn'),
                     'The panel: %s with something added, %s with nothing, %s under the bar\'s foot, its right edge %s from the window\'s.' % (both('ic1.panel'), both('ic2.panel'), both('ic1.panelTop'), both('ic1.panelRight')),
-                    'Not verified: nothing on a device; no import was run with these rules; not built. Import stays off the phone, as built.']))
-    return board('Import adds what is missing', SUB('Your rule: Import never replaces anything that exists, and refuses while a draft is kept or changes are unsent.', 'Redrawn the same day for your comment: a refused Import goes to This device, which lists everything in the way. Parts 1 to 3 and the pick are new; part 4 is as you saw it. Not approved.'), a, b, m, q, c, notes)
+                    'Not verified: nothing on a device; no import was run with these rules; not built. The app cannot yet tell whose change was kept: it has to remember its own last sent change. Import stays off the phone, as built.']))
+    return board('Import adds what is missing', SUB('Your rule: Import never replaces anything that exists, and refuses while a draft is kept or changes are unsent.', 'Approved by Mark 2026-12-24 (look-three-rules-redrawn, and his comments here): a refused Import always goes to This device, and part 4. For his look: only the three lines under To look at in part 3.'), a, b, m, c, notes)
 
 # ---- 4. a kept draft that no longer fits --------------------------------------------------------------------------------------------------------------------------------------------------
 W = CAP['words']
@@ -346,21 +358,21 @@ def build_words():
                 box('Built words these replace', ['"Changed on another device. What you typed is kept; the change shows once you save or cancel." (R4_Notices, sketch 021)',
                                                   '"Nothing is lost. It shows once you save or cancel your draft." and "Nothing is lost. Each shows once you save or cancel its draft." (R4_Held, sketch 021, approved 2026-12-19)',
                                                   '"This version changed in another tab. Cancel, then reload the page." It gave the wrong cause, and Cancel deletes what was typed.',
-                                                  'Once these are approved, R4_Notices and R4_Held are redrawn with them.']),
+                                                  'R4_Notices and R4_Held are still to be redrawn with them.']),
                 box('True after each way a form can end', ['Cancel: the other change shows. A Save: it is joined with yours, or goes to To look at as a copy. Save as new version: it goes to To look at as a copy. In none of them is it lost, and in all of them it waits until then.']),
                 box('Measured (WebKit, Chrome in brackets where it differs)', ['The notice: %s, %s line. The refusals stand in the form on %s line and %s line.' % (both('xa1.notice'), both('xa1.lines'), both('xc1.formLines'), both('xc2.formLines')),
                                                                               'Not verified: nothing on a device; not built.']))
-    return board('Three lines, reworded', SUB('Your answer on decide-words-change-shows-once-you-save: yes, reword them.', 'Not approved.'), a, b, c, notes)
+    return board('Three lines, reworded', SUB('Your answer on decide-words-change-shows-once-you-save: yes, reword them.', 'Approved by Mark 2026-12-24 (look-three-rules-redrawn).'), a, b, c, notes)
 
 TITLES = {'TR_Window': "v2.1 · Three rules · 1 of 5 · One editing window: the press and the swap · 1366 and 393 (\"being used\")",
           'TR_Controls': "v2.1 · Three rules · 2 of 5 · Which controls are held · 1366 (\"being used\")",
-          'TR_Import': "v2.1 · Three rules · 3 of 5 · Import adds what is missing · 1366 (redrawn, for Mark's look)",
+          'TR_Import': "v2.1 · Three rules · 3 of 5 · Import adds what is missing · 1366 (approved; one line for Mark's look)",
           'TR_Draft': "v2.1 · Three rules · 4 of 5 · A kept draft that no longer fits · 1366 and 393 (approved)",
-          'TR_Words': "v2.1 · Three rules · 5 of 5 · Three lines, reworded · 1366 (for Mark's look)"}
+          'TR_Words': "v2.1 · Three rules · 5 of 5 · Three lines, reworded · 1366 (approved)"}
 BUILD = (('TR_Window', build_window), ('TR_Controls', build_controls), ('TR_Import', build_import), ('TR_Draft', build_draft), ('TR_Words', build_words))
 assert all(len(t) < 120 for t in TITLES.values()), [len(t) for t in TITLES.values()]
 TITLE_NOTE = ("The three rules Mark decided on 2026-12-24 (Phase 17): one editing window for each browser (TR_Window, TR_Controls), Import only adds (TR_Import), and a kept draft is never deleted by the app (TR_Draft). "
-              "TR_Draft is approved; TR_Window and TR_Controls carry his one change, \"being used\". For his look: TR_Import, which has one pick on it, and TR_Words, three built lines reworded.")
+              "All five are settled. For Mark's look: one line on TR_Import, part 3, that says whose change was kept.")
 
 def build_boards(out, plain=False):
     sizes = {}; c = css()

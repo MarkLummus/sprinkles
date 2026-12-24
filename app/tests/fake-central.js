@@ -200,24 +200,25 @@ export function fakeCentral({
 
   function linksFor(change, view) {
     const body = isObject(change.body) ? change.body : {};
+    const madeFrom = (versionId) => {
+      const version = view.records.get(`versions:${versionId}`);
+      return {
+        version: version ? { rev: version.rev, body: version.body } : null,
+        versionLocked: lockOf(view, versionId, change.id) !== null,
+        keptLate: view.lateCopies.get(versionId) ?? [],
+      };
+    };
     if (change.tbl === 'versions') {
       const parent = body.parentVersionId;
       return {
+        ...madeFrom(parent),
         locked: lockOf(view, change.id),
         codes: view.codes,
         recipe: view.records.has(`recipes:${body.recipeId}`),
         parent: parent === null || parent === undefined || view.records.has(`versions:${parent}`),
       };
     }
-    if (change.tbl === 'batches') {
-      const version = view.records.get(`versions:${body.versionId}`);
-      return {
-        version: version ? { rev: version.rev, body: version.body } : null,
-        versionLocked: lockOf(view, body.versionId, change.id) !== null,
-        keptLate: view.lateCopies.get(body.versionId) ?? [],
-      };
-    }
-    return {};
+    return change.tbl === 'batches' ? madeFrom(body.versionId) : {};
   }
 
   // Decide every live change of the send, in sendOrder, against a view that earlier changes of the send move

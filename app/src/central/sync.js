@@ -57,23 +57,23 @@ async function opKeyOf({ tbl, id, baseRev, body }) {
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-// One waiting change as the wire holds it: the texts of the body, the base and madeFrom.
+// One waiting change as the wire holds it: the texts of the body, a batch's base, and the madeFrom of a batch or a
+// new version.
 function toWire(change, opKey) {
   const wire = { opKey, tbl: change.tbl, id: change.id, baseRev: change.baseRev, body: JSON.stringify(change.body) };
-  if (change.tbl === 'batches') {
-    wire.base = change.base ? JSON.stringify(change.base) : null;
-    const made = change.madeFrom;
-    wire.madeFrom = made && made.body ? { versionId: made.versionId, body: JSON.stringify(made.body) } : null;
-  }
+  if (change.tbl === 'batches') wire.base = change.base ? JSON.stringify(change.base) : null;
+  const made = change.madeFrom;
+  if (made !== undefined) wire.madeFrom = made.body ? { versionId: made.versionId, body: JSON.stringify(made.body) } : null;
   return wire;
 }
 
 const bodyKey = (change) => `${change.tbl}:${change.id}:${canonical(change.body)}`;
 
-// The changes cut into sends: in sendOrder, each at most 10 changes and about 256 KB, a new recipe always in one send
-// with its new versions (the Worker's cap is 50), a version's batches free to follow in a later one since the store
-// accepts a batch whose version it holds (K45). A unit is what must stay together; a send never splits one unless it
-// is over the cap.
+// The changes cut into sends: in sendOrder, each at most 10 changes and about 256 KB, a new recipe in one send with its
+// new versions, a version's batches free to follow in a later one since the store accepts a batch whose version it
+// holds (K45). A unit is what stays together. One over 50 changes (the Worker's cap) or 256 KB is cut in its own order,
+// so a parent goes before its next versions, and the recipe always goes with its first version: the store refuses a
+// recipe that comes with none.
 function cutSends(entries) {
   const byChange = new Map(entries.map((entry) => [entry.change, entry]));
   const ordered = sendOrder(entries.map((entry) => entry.change)).map((change) => byChange.get(change));
@@ -99,15 +99,11 @@ function cutSends(entries) {
   for (const unit of units) {
     const bytes = unit.reduce((sum, entry) => sum + entry.bytes, 0);
     if (current.entries.length > 0 && (current.entries.length + unit.length > MAX_CHANGES_PER_SEND || current.bytes + bytes > MAX_CHUNK_BYTES)) flush();
-    if (unit.length > MAX_CHANGES_PER_REQUEST) {
-      for (let at = 0; at < unit.length; at += MAX_CHANGES_PER_REQUEST) {
-        flush();
-        sends.push(unit.slice(at, at + MAX_CHANGES_PER_REQUEST));
-      }
-      continue;
+    for (const [index, entry] of unit.entries()) {
+      if (index > 1 && (current.entries.length >= MAX_CHANGES_PER_REQUEST || current.bytes + entry.bytes > MAX_CHUNK_BYTES)) flush();
+      current.entries.push(entry);
+      current.bytes += entry.bytes;
     }
-    current.entries.push(...unit);
-    current.bytes += bytes;
   }
   flush();
   return sends;

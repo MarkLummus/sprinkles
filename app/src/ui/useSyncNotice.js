@@ -19,10 +19,9 @@
 // save, and the sentences above name another device. Under a pen or a Rename it only marks the page, and the page is
 // read again once, in silence, when that closes; the typed words are never touched.
 //
-// A pen that held a change and is left for another version (Save as new version) lets the change land on the old
-// version after the page has moved on. That landing reads the page again, with no sentence: "Version saved." is the
-// true one on the new version's page, and the pen sentence already told the maker the change shows once they save or
-// cancel. A pen that closes on the same version (Cancel) still says "Updated from another device." (K28).
+// A pen that held a change and is left for another version (Save as new version) keeps the old version as the new one
+// was made from it, and the change comes back as a kept copy after the page has moved on (D-11). That reads the page
+// again, with no sentence: "Version saved." is the true one on the new version's page. A pen that closes on the same version (Cancel) still says "Updated from another device." (K28).
 import { useEffect, useRef, useState } from 'react';
 import { useDeviceState } from './deviceStateContext.js';
 

@@ -202,9 +202,13 @@ function isWaiting(ctx, tbl, body) {
   const row = ctx.meta.get(metaKey(tbl, body.id));
   return (!hasBase(row) || !sameRecord(body, row.base) || Boolean(row.sent)) && !refusedForItsBody(ctx, tbl, body);
 }
-// A batch made from this version waits to be sent, so the version must stay the body the batch was made from.
-function waitingBatchOnVersion(ctx, versionId) {
+// A batch or a next version made from this version waits to be sent, so the version must stay the body it was made
+// from (D-11). A next version the store holds locks its parent there, so an edit to one holds nothing.
+function waitingOnVersion(ctx, versionId) {
   for (const batch of ctx.records.batches.values()) if (batch.versionId === versionId && isWaiting(ctx, 'batches', batch)) return true;
+  for (const child of ctx.records.versions.values()) {
+    if (child.parentVersionId === versionId && !hasBase(ctx.meta.get(metaKey('versions', child.id))) && isWaiting(ctx, 'versions', child)) return true;
+  }
   return false;
 }
 
@@ -298,7 +302,7 @@ function decideItem(ctx, item, problems) {
     baseRev: hasBase(row) ? row.rev : 0,
     incoming: { rev: item.rev, seq: item.seq, body: item.body },
     guarded: isGuarded(ctx, tbl, local ?? item.body),
-    waitingBatchOnVersion: tbl === 'versions' && waitingBatchOnVersion(ctx, id),
+    waitingOnVersion: tbl === 'versions' && waitingOnVersion(ctx, id),
     problems,
     sent: row?.sent?.body ?? null,
     answer: item.answer === true,
@@ -1181,10 +1185,10 @@ export function createRepository() {
     },
     // Phase 17 (SYNC-03): what waits to be sent, in one readonly transaction. Every recipe, version and batch whose
     // body differs from its syncMeta base, or has none, as { tbl, id, baseRev, base, body, madeFrom }: baseRev 0 with
-    // no base; base only for a batch (D-02, its merge is by part); madeFrom for a batch, { versionId, body }, the
-    // device's stored body of its version, which is the body the batch was made from because a version under a waiting
-    // batch does not change (Save over is refused with a batch or a child, a pulled version is held while a waiting
-    // batch names it). Drafts are never listed. A record refused for a reason that depends on its body alone is left
+    // no base; base only for a batch (D-02, its merge is by part); madeFrom for a batch and for a version the store does
+    // not hold, { versionId, body }, the device's stored body of its version or parent, which is the body it was made
+    // from because a version under a waiting batch or next version does not change (Save over is refused with a batch or
+    // a child, a pulled version is held while one waits). Drafts are never listed. A record refused for a reason that depends on its body alone is left
     // out while its body equals its unsent note's body (K37). The bodies are objects; the caller turns them to text.
     async waitingChanges() {
       const db = await dbPromise;
@@ -1218,6 +1222,9 @@ export function createRepository() {
             change.madeFrom = { versionId: listed.versionId, body: versionById.get(listed.versionId) ?? null };
           } else {
             change.body = listed;
+            if (tbl === 'versions' && change.baseRev === 0 && isString(listed.parentVersionId)) {
+              change.madeFrom = { versionId: listed.parentVersionId, body: versionById.get(listed.parentVersionId) ?? null };
+            }
           }
           changes.push(change);
         }
@@ -1348,7 +1355,7 @@ export function createRepository() {
     // device's clock; a kept row met again only takes the store's clearedAt. Resolves { applied, held, kept, setAside },
     // each a list of { tbl, id, recipeId }: openPens may be a function (this call, applySent, applyHeld and retrySetAside
     // read it at each record's decision, A25); held names guard holds only (a hold for the device's own waiting change or
-    // for a version a waiting batch names writes its incoming all the same and is in no list), and a kept entry also
+    // for a version a waiting batch or next version names writes its incoming all the same and is in no list), and a kept entry also
     // carries keptId, why and clearedAt.
     async applyPulled(page, { openPens, moveCursor = true } = {}) {
       const db = await dbPromise;
@@ -1391,7 +1398,7 @@ export function createRepository() {
       return result;
     },
     // D-08: each set-aside note's incoming is checked again and, for each that now passes, goes through the full
-    // decidePulled (guard, waiting change, waiting batch, sent) and its answer is acted on; the note goes in every
+    // decidePulled (guard, waiting change, waiting batch or next version, sent) and its answer is acted on; the note goes in every
     // case but a record that still fails. Clear on an entry hides it only; the record is still tried here.
     async retrySetAside({ openPens } = {}) {
       const db = await dbPromise;
@@ -1409,7 +1416,7 @@ export function createRepository() {
     },
     // The records a kept draft or an open pen holds back, for the bar and This device (quick 261218-t4l, sketch 021
     // decisions 19 to 22): a row holds when its incoming is decided as a guard hold by the writer's own rule and its body
-    // is not what the device shows; a hold for the device's own waiting change or waiting batch is in no list. Each entry
+    // is not what the device shows; a hold for the device's own waiting change, batch or next version is in no list. Each entry
     // names the record as a To look at entry does and what holds it (a kept draft, else a pen); entries run by the held
     // change's seq, an edit's version and recipe together at the earlier of their seqs, the version first.
     async heldBehindDrafts({ openPens } = {}) {
@@ -1453,7 +1460,7 @@ export function createRepository() {
     // A held incoming is decided again with every input applyPulled gives decidePulled, and answer true for a store
     // answer applySent held: apply writes the record and base and clears incoming, adopt writes the base and clears
     // incoming, skip (the store has moved past it, a restore included) clears incoming, hold leaves it held. So a held
-    // version edit never lands under a batch still waiting to be sent, and a restore is never undone (K29).
+    // version edit never lands under a batch or next version still waiting to be sent, and a restore is never undone (K29).
     async applyHeld({ openPens } = {}) {
       const db = await dbPromise;
       const { result, wrote } = await inTransaction(db, SYNC_STORES, async (tx, queued) => {

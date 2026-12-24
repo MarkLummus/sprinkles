@@ -14,7 +14,8 @@
 //              body     the sent body, parsed
 //              size     the byte length of the body's text
 //              base     the body the device started from, or null
-//              madeFrom on a batch: { versionId, body }, the version body it was made from
+//              madeFrom on a batch or a new version: { versionId, body }, the version body it was made
+//                       from (a version's own parent)
 //   current  null (the store holds no such record) or { rev, seq, body }
 //   links    computed by the caller over the store's rows and the earlier changes of the
 //            same send; for a version:
@@ -23,9 +24,9 @@
 //              codes   Map from sheetCode to the version id that holds it
 //              recipe  true when the recipe is stored or earlier in the send
 //              parent  true when parentVersionId is null or names a stored or earlier version
-//            for a batch:
-//              version       null or { rev, body } of the batch's version
-//              versionLocked the version has a child or a batch other than this one
+//            for a batch, and for a version about its parent:
+//              version       null or { rev, body } of the version it was made from
+//              versionLocked that version has a child or a batch other than this one
 //              keptLate      the bodies already kept with why late for that version
 //
 // The answer:
@@ -35,10 +36,10 @@
 //            body for a refusal, null when the store holds none), so a device always
 //            learns what the store holds
 //   keep     null, or the copy to keep: { why: 'clash' | 'late', lock, body }; lock is
-//            'batch' or 'child' on a late copy and null on a clash; the copy of a version
-//            body a locked batch was made from also names tbl and id
-//   restore  null, or { id, body, expectedRev, keep }: D-11 sets the batch's version back
-//            to the body the batch was made from and keeps the body it replaces
+//            'batch' or 'child' on a late copy and null on a clash; the copy of the body a
+//            new batch or version was made from (D-17) also names tbl and id
+//   restore  null, or { id, body, expectedRev, keep }: D-11 sets the version a new batch or
+//            version was made from back to the body it was made from and keeps the body it replaces
 //   reason   a refusal's word: tbl, id, shape, toolarge, unsafe, madefrom, fixed, recipe,
 //            parent, sheetcode or version
 
@@ -115,6 +116,9 @@ export function mergeBatch({ base, current, incoming }) {
   return { body, clashed, took };
 }
 
+// The version a record was made from: a batch's version, a version's parent.
+const originOf = ({ tbl, body }) => (tbl === 'batches' ? body.versionId : body.parentVersionId);
+
 // The first check a change fails, as a reason word, or null.
 function refusalReason(change, current, links) {
   const { tbl, id, body } = change;
@@ -125,12 +129,13 @@ function refusalReason(change, current, links) {
   if (change.size > MAX_BODY_BYTES) return 'toolarge';
   if (carriesUnsafeName(body)) return 'unsafe';
 
+  const { madeFrom } = change;
+  if (tbl !== 'recipes' && madeFrom !== undefined && madeFrom !== null) {
+    if (!isPlainObject(madeFrom) || madeFrom.versionId !== originOf(change)) return 'madefrom';
+    if (!isPlainObject(madeFrom.body) || carriesUnsafeName(madeFrom.body)) return 'madefrom';
+  }
+
   if (tbl === 'batches') {
-    const { madeFrom } = change;
-    if (madeFrom !== undefined && madeFrom !== null) {
-      if (!isPlainObject(madeFrom) || madeFrom.versionId !== body.versionId) return 'madefrom';
-      if (!isPlainObject(madeFrom.body) || carriesUnsafeName(madeFrom.body)) return 'madefrom';
-    }
     if (current && BATCH_FIXED.some((key) => !sameRecord(body[key], current.body[key]))) return 'fixed';
     if (!links?.version) return 'version';
     return null;
@@ -146,26 +151,28 @@ function refusalReason(change, current, links) {
   return null;
 }
 
-// A batch sent for a record the store does not hold: the D-11 and D-17 rows.
-function decideNewBatch(change, links) {
+// A batch or a version sent for a record the store does not hold: the D-11 and D-17 rows, for the version it was
+// made from. A version with no parent, or sent by a build that names no madeFrom for a version, is only applied.
+function decideNew(change, links) {
   const { body, madeFrom } = change;
-  const stored = links.version;
-  if (!madeFrom || sameRecord(madeFrom.body, stored.body)) return answer('applied', true, body);
+  const stored = links?.version;
+  if (!madeFrom || !stored || sameRecord(madeFrom.body, stored.body)) return answer('applied', true, body);
 
+  const id = originOf(change);
+  const lock = change.tbl === 'batches' ? 'batch' : 'child';
   if (!links.versionLocked) {
-    // D-11: the version goes back to the body the batch was made from; the body it held is kept.
+    // D-11: the version goes back to the body this one was made from; the body it held is kept.
     return answer('applied', true, body, null, {
-      id: body.versionId,
+      id,
       body: madeFrom.body,
       expectedRev: stored.rev,
-      keep: { why: 'late', lock: 'batch', body: stored.body },
+      keep: { why: 'late', lock, body: stored.body },
     });
   }
-  // D-17: the version is already locked by an earlier batch or a child. The batch stands as
+  // D-17: the version is already locked by an earlier batch or a child. This one stands as
   // it is, and the body it was made from is kept unless an equal copy is already kept.
   const kept = (links.keptLate ?? []).some((copy) => sameRecord(copy, madeFrom.body));
-  const keep = kept ? null : { why: 'late', lock: 'batch', tbl: 'versions', id: body.versionId, body: madeFrom.body };
-  return answer('applied', true, body, keep);
+  return answer('applied', true, body, kept ? null : { why: 'late', lock, tbl: 'versions', id, body: madeFrom.body });
 }
 
 // A batch sent for a record the store holds: merged by part at any baseRev.
@@ -192,10 +199,7 @@ export function decideChange({ change, current, links }) {
 
   const { tbl, body, baseRev } = change;
 
-  if (!current) {
-    if (tbl === 'batches') return decideNewBatch(change, links);
-    return answer('applied', true, body);
-  }
+  if (!current) return decideNew(change, links);
 
   if (sameRecord(body, current.body)) return answer('same', false, current.body);
 

@@ -239,42 +239,48 @@ function lockOf(view, versionId, exceptId = null) {
 // The links decideChange's header names, from the view.
 function linksFor(change, view) {
   const body = isObject(change.body) ? change.body : {};
+  const madeFrom = (versionId) => {
+    const stored = view.records.get(`versions:${versionId}`);
+    return {
+      version: stored ? { rev: stored.rev, body: stored.body } : null,
+      versionLocked: lockOf(view, versionId, change.id) !== null,
+      keptLate: view.lateCopies.get(versionId) ?? [],
+    };
+  };
   if (change.tbl === 'versions') {
     const parent = body.parentVersionId;
     return {
+      ...madeFrom(parent),
       locked: lockOf(view, change.id),
       codes: view.codes,
       recipe: view.records.has(`recipes:${body.recipeId}`),
       parent: parent === null || parent === undefined || view.records.has(`versions:${parent}`),
     };
   }
-  if (change.tbl === 'batches') {
-    const stored = view.records.get(`versions:${body.versionId}`);
-    return {
-      version: stored ? { rev: stored.rev, body: stored.body } : null,
-      versionLocked: lockOf(view, body.versionId, change.id) !== null,
-      keptLate: view.lateCopies.get(body.versionId) ?? [],
-    };
-  }
-  return {};
+  return change.tbl === 'batches' ? madeFrom(body.versionId) : {};
 }
 
 // The cross-record facts a write rested on, which its op row's read-back holds again at commit time (T-17-48):
-//   lock    a version written over must still have no batch (other than ownBatch) and no child
+//   lock    a version written over must still have no batch and no child (other than own)
 //   code    a new version's Sheet code must still be held by no other version
-//   stands  a new batch's version must still stand at the rev decided on (for a D-11 restore, at the
-//           restore's rev and seq, and then it must still have no other batch and no child, so a restore
-//           never changes a version that something else locked in between)
+//   stands  the version a new batch, or a new version that names its madeFrom, was made from must still
+//           stand at the rev decided on (for a D-11 restore, at the restore's rev and seq, and then it must
+//           still have no other batch and no other child, so a restore never changes a version that
+//           something else locked in between)
 // A lock never lifts and a record's rev only rises, so the later of two racing batches always finds one of
 // these false, rolls back, and is decided again from what is then stored.
 function guardsFor(change, stored, decision, links) {
-  if (change.tbl === 'versions') return stored ? { lock: change.id } : { code: change.body.sheetCode };
-  if (change.tbl === 'batches' && !stored) {
-    const versionId = change.body.versionId;
-    if (decision.restore) return { stands: { versionId, rev: decision.restore.expectedRev + 1, restored: true }, lock: versionId, ownBatch: change.id };
-    return { stands: { versionId, rev: links.version.rev, restored: false } };
+  if (change.tbl === 'recipes') return {};
+  if (stored) return change.tbl === 'versions' ? { lock: change.id } : {};
+  const code = change.tbl === 'versions' ? { code: change.body.sheetCode } : {};
+  if (decision.restore) {
+    const { id: versionId, expectedRev } = decision.restore;
+    return { ...code, stands: { versionId, rev: expectedRev + 1, restored: true }, lock: versionId, own: change.id };
   }
-  return {};
+  // A new version from a build that names no madeFrom is decided without its parent's body, so it rests on none.
+  if (change.tbl === 'versions' && (!change.madeFrom || !links.version)) return code;
+  const versionId = change.tbl === 'versions' ? change.body.parentVersionId : change.body.versionId;
+  return { ...code, stands: { versionId, rev: links.version.rev, restored: false } };
 }
 
 const keptWhy = (keep) => (keep.why === 'clash' ? 'clash' : keep.lock === 'child' ? 'late-child' : 'late-batch');
@@ -411,9 +417,10 @@ function opRow(db, makerId, entry, now) {
       }
       if (guards.lock !== undefined) {
         const locked = at(guards.lock);
-        const own = guards.ownBatch === undefined ? '' : ` AND b.id != ${at(guards.ownBatch)}`;
-        held += ` AND NOT EXISTS (SELECT 1 FROM records b WHERE b.maker_id = ?1 AND b.tbl = 'batches' AND json_extract(b.body, '$.versionId') = ${locked}${own})`;
-        held += ` AND NOT EXISTS (SELECT 1 FROM records c WHERE c.maker_id = ?1 AND c.tbl = 'versions' AND json_extract(c.body, '$.parentVersionId') = ${locked})`;
+        const own = guards.own === undefined ? null : at(guards.own);
+        const other = (row) => (own === null ? '' : ` AND ${row}.id != ${own}`);
+        held += ` AND NOT EXISTS (SELECT 1 FROM records b WHERE b.maker_id = ?1 AND b.tbl = 'batches' AND json_extract(b.body, '$.versionId') = ${locked}${other('b')})`;
+        held += ` AND NOT EXISTS (SELECT 1 FROM records c WHERE c.maker_id = ?1 AND c.tbl = 'versions' AND json_extract(c.body, '$.parentVersionId') = ${locked}${other('c')})`;
       }
       rev = `(SELECT r.rev FROM records r WHERE r.maker_id = ?1 AND r.tbl = ${tbl} AND r.id = ${id} AND r.seq = (SELECT seq FROM makers WHERE maker_id = ?1)${held})`;
       seq = '(SELECT seq FROM makers WHERE maker_id = ?1)';

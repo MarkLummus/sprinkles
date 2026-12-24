@@ -10,7 +10,7 @@ For a fresh session. Read `COMPARISON.md` beside this file first; the evidence a
 2. **Then** `npm --prefix app run release-check` (about 40 minutes, nothing else running beside it), then ask Mark before the push and the deploy.
 3. **After that deploy:** every browser needs Update, since a window on the old build still deletes a draft that no longer fits. Close `bug-kept-draft-deleted-when-it-no-longer-fits` and `bug-kept-batch-deleted-after-import-elsewhere`. Add a device check for the block on the iPad.
 4. **Then step 3, second part** (a kept Edit), and step 4, whose boards are approved.
-5. **The workflow review with Mark is half done.** Decided: the risk table, the release check, and the principle that a program enforces what a program can check and the prose rule goes. Still to do, one decision at a time: one job-check command (tests and both builds), a check that refuses a badly formed Mark's List row (first confirm that a Claude Code hook can block the write), the split and cut of the List section in `CLAUDE.md`, a shorter `CLAUDE.md`, shorter replies. Its text: `/Users/mark/Documents/projects/sprinkles-reviews/CLAUDE-md-workflow-review.md`, outside the repository at his word.
+5. **The workflow review with Mark is half done:** see "The workflow review" below.
 
 ## Where it stands, 2026-12-24
 
@@ -67,6 +67,27 @@ Do not fix a bug before he has answered its row.
    Also, decided by Mark on 2026-12-24 (`todo-name-browser-and-device`): each browser gets a random id of its own, kept with its copy, and every change and kept copy says which browser and kind of device it came from, so that To look at can say "The change from Safari on iPad was kept; the one from Chrome on Mac is saved as a copy." The browser and the kind of device are guessed from what the browser says; the exact device is never known; a name the maker gives is open. A Home Screen app, a Private tab and a browser whose data was cleared each count as a new one. Mark's purpose (2026-12-24): "for changes and resolving problems, it will help if we have device and browser to direct the user". So every message about a change or a problem that another browser holds names that browser and says what to do there. Mark also wants the open drafts shown on This device by browser and device: each browser reports the kind, recipe, version and time of its kept drafts, never the words, so another browser's list is as of its last check. It changes the server, its database and the policy page. It also corrects today's "The last change was kept": the store keeps the change sent last, which can be the one typed first.
 
 Left until after v2.1: a stored list of changes to send, ending the hold behind open forms, saved versions that never change (try Edit as a new version that takes the old one's place), and drafts that travel (`todo-drafts-travel-between-devices`).
+
+## The workflow review
+
+Its text: `/Users/mark/Documents/projects/sprinkles-reviews/CLAUDE-md-workflow-review.md`, outside the repository at Mark's word. The list below was completed against it on 2026-12-24, at his word. It holds up no step above.
+
+**Decided and built:** the risk table, the release check that deploy requires, and the principle that a program enforces what a program can check and the prose rule goes.
+
+**Still to do, one decision at a time with Mark, in this order:**
+
+1. Find which rule caused each repeated check in the long queue of 2026-12-23: a standing instruction, GSD or a task plan, or the agent's own choice. Before any text is cut, so that the right rules go.
+2. One job-check command: tests and both builds.
+3. A check that refuses a badly formed Mark's List row. First confirm that a Claude Code hook can block the write.
+4. The split and cut of the List section in `CLAUDE.md`.
+5. A shorter `CLAUDE.md` (1,602 words at the review, 1,884 now). With it:
+   - one rule on Fast, Quick and what GSD covers, the same in `CLAUDE.md`, `.claude/CLAUDE.md` and `.claude/output-styles/sarge.md`;
+   - the stale lines corrected at their sources, so that GSD does not bring them back: `.planning/PROJECT.md:134` (mapping waits for real code), "No project skills found" in `.claude/CLAUDE.md` (there are six), and `.planning/codebase/CONVENTIONS.md:6` (`db.js` imports `idb`, not the repository). Try the generator on a scratch copy first.
+6. Shorter replies.
+7. Automatic checks for the code rules on storage, network, domain imports and notes shown as text. Only where no existing test covers the rule, and with ESLint (step 7 of the order above), which still needs Mark's yes.
+8. A command that builds and serves the preview for the iPad. Small, not urgent.
+
+**Declined by Mark, 2026-12-24:** a command that picks tests from the diff (the risk table asks for the full suite), and formal measuring of jobs before and after (the time limits show a slow one).
 
 ## Working notes
 

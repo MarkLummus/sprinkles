@@ -6,10 +6,10 @@ current_phase: 18
 current_phase_name: Leaving a device, and the proof on Mark's devices
 status: planning
 stopped_at: Phase 17 complete, ready to plan Phase 18
-last_updated: "2026-12-23T20:52:02.617Z"
+last_updated: "2026-12-24T01:00:40.779Z"
 last_activity: 2026-12-23
 last_activity_desc: Phase 17 complete, transitioned to Phase 18
-state_head: b543fbca93c1943d3b770883ff6e2177e3f93b2c
+state_head: 92cfab47d7df7e2fad80892b3d18114e37ebdf7f
 progress:
   total_phases: 7
   completed_phases: 6
@@ -32,7 +32,7 @@ See: .planning/PROJECT.md (updated 2026-12-23)
 Phase: 18 — Leaving a device, and the proof on Mark's devices
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-23 - Completed quick task 261223-8u6: A page read again opens no pen that was not open in that window
+Last activity: 2026-12-23 - Completed quick task 261223-mow: The recipe page reads again in place, with no remount
 
 Progress: [█████████░] 86% (6 of 7 v2.1 phases)
 
@@ -364,6 +364,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 261222-wb8 | A late edit's line on This device says This version, never null (bug-sync-late-edit-line-says-null) | 2026-12-22 | d3782a2d | .planning/quick/261222-wb8-a-late-edit-s-line-on-this-device-never-says-null-when-the-v |
 | 261223-8u6 | A page read again opens no pen that was not open in that window (bug-sync-pen-opens-by-itself-other-window) | 2026-12-23 | f56ca8e5 | .planning/quick/261223-8u6-fix-bug-sync-pen-opens-by-itself-other-w |
 | 62 | The policy page's date says 22 Dec 2026 (decide-policy-page-date) | 2026-12-23 | b543fbca | — |
+| 261223-mow | The recipe page reads again in place, with no remount (bug-sync-arriving-change-scrolls-page-to-top) | 2026-12-23 | 92cfab47 | [261223-mow-the-recipe-page-reads-again-in-place-wit](./quick/261223-mow-the-recipe-page-reads-again-in-place-wit/) |
 
 ### Roadmap Evolution
 

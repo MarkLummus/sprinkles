@@ -52,6 +52,15 @@ export const RELEASE = {
       env: { PROBE_DIST: 'plain' },
       last: 'PROBE PASS 14 checks',
     },
+    // The same: the plain build, and both engines in its own run.
+    {
+      name: '261224-gjd',
+      script: `${QUICK}/261224-gjd-a-kept-draft-is-never-deleted-by-the-app/261224-gjd-probe.mjs`,
+      args: [],
+      engines: null,
+      env: { PROBE_DIST: 'plain' },
+      last: 'PROBE PASS 56 checks',
+    },
     probe('261224-b6t', '261224-b6t-a-next-version-keeps-its-parent-as-it-wa', 33),
     probe('261223-mow', '261223-mow-the-recipe-page-reads-again-in-place-wit', 38),
     probe('261223-8u6', '261223-8u6-fix-bug-sync-pen-opens-by-itself-other-w', 67),
@@ -77,5 +86,6 @@ export const RELEASE = {
     `${BOARDS}/boards/OD_Draft.dc.html`,
     `${BOARDS}/boards/OD_Other.dc.html`,
     `${BOARDS}/onedraft-measure.json`,
+    `${BOARDS}/threerules-measure.json`,
   ],
 };

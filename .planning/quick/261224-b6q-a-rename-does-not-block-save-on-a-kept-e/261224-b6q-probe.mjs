@@ -14,7 +14,7 @@ import { chromium, webkit } from '../../../app/node_modules/playwright-core/inde
 
 const DIST = process.env.PROBE_DIST;
 if (!DIST || !path.isAbsolute(DIST) || path.resolve(DIST) === path.resolve('app/dist')) throw new Error('PROBE_DIST must be an absolute path to a scratch build');
-const CHANGED = 'This version changed in another tab. Cancel, then open it again.';
+const CHANGED = 'This version has changed and can no longer be edited.';
 const PAGE = '/notebook/r-probe/v-probe';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let passed = 0;

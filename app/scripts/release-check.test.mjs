@@ -155,7 +155,7 @@ describe('release-check: a full pass', () => {
 
     const listed = RELEASE.checks.flatMap((c) => (c.engines ?? [null]).map((engine) => [`/repo/${c.script}`, ...c.args, ...(engine ? [`--engine=${engine}`] : [])]));
     expect(run.checks().map((r) => r.args)).toEqual(listed);
-    expect(listed).toHaveLength(35);
+    expect(listed).toHaveLength(36);
     for (const r of run.runs) expect(r.cwd).toBe('/repo');
     expect(run.most()).toBe(1);
 

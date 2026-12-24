@@ -14,6 +14,12 @@ Two numbers are involved and they are not the same thing. `DB_VERSION` (`app/src
 
 A new build changes how things look or behave and touches no stored record, no kept draft, no waiting change. `DB_VERSION` and `DATA_VERSION` stay. A device on the older build keeps working; the Update button in the bar writes the kept drafts and reloads onto the new build (Phase 15). Nothing else is needed.
 
+**Kept pen drafts under this kind** (quick 261224-gjd). The app never deletes one, so:
+
+- A kept draft may gain an optional key with no number moved: the fit check ignores a key it does not know at the record's top level, and drafts are neither synced nor exported (`typedOn` came so).
+- Narrowing what a draft may hold sends every kept one to the "no longer fits" block, where it can only be read and discarded. `app/src/domain/keptWords.js` must still read the old fields.
+- A lift of stored versions (kind 3) must lift each draft's `typedOn` too, or Save over this version refuses every draft kept before the lift.
+
 ## 2. A new store or index (the shape of the database)
 
 Raise `DB_VERSION`. Guarded creates only: `if (!db.objectStoreNames.contains(...))`, no drop, no clear, no lift of records. `DATA_VERSION` stays, because no record changed. The ratchets in `app/src/store/db.test.js` hold this. This kind needs the old-shape trial below.

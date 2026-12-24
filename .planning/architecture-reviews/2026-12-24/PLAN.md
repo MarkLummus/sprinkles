@@ -29,7 +29,8 @@ He asked for the work to start in a fresh session, after a clear. Steps 1 and 2 
 - `decide-new-form-beside-old-draft`: no, discard the old draft first. One draft per version stands, and no second draft is stored (step 3). `TR_Draft` was drawn with the other choice recommended; Sid settles the board to this answer after Mark's look.
 - `look-kept-draft-no-longer-fits`: approved. Step 3's design is settled, with the discard-first rule.
 - `look-one-editing-window`: the words become "Sprinkles is being used in another window.", to match Use it here. No other change asked for.
-- `look-import-only-adds`: a refused Import takes the maker to This device, which lists everything in the way.
+- `look-import-only-adds`: a refused Import takes the maker to This device, which lists everything in the way, also when it is one thing only.
+- The Edit page's refusal (`EDIT_CHANGED`) becomes "This version has changed and can no longer be edited."; the words stay, and the block for a draft that no longer fits shows them at the next opening (step 3).
 - `bug-save-as-check-ends-waits`: fix, before the release check first runs (quick 261224-fkh).
 - `decide-words-change-shows-once-you-save`: Sid rewords the three lines with the one editing window.
 - `decide-correct-merge-by-part-or-field`: by part, as it works now.
@@ -38,8 +39,9 @@ He asked for the work to start in a fresh session, after a clear. Steps 1 and 2 
 
 ## Waiting on Mark
 
-- One look row for the redrawn parts of the `TR_*` boards, when Sid has published them
-- The three device checks for the 2026-12-24 deploy: `check-update-waits-for-rename-ipad`, `check-page-keeps-place-ipad`, `check-one-draft-two-windows-mac`
+- `look-three-rules-redrawn`: the list on This device and the three reworded lines (steps 4 and 5; step 3 does not wait for it)
+- `decide-updated-message-shown-ipad`
+- `check-update-waits-for-rename-ipad`, after the next deploy
 
 Do not fix a bug before he has answered its row.
 

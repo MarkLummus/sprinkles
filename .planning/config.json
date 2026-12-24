@@ -104,7 +104,8 @@
     }
   },
   "model_overrides": {
-    "gsd-plan-checker": "sonnet"
+    "gsd-plan-checker": "sonnet",
+    "gsd-planner": "opus"
   },
   "review": {
     "models": {
@@ -156,6 +157,11 @@
         "cli": "opencode",
         "model": "openrouter/minimax/minimax-m4"
       }
+    }
+  },
+  "effort": {
+    "agent_overrides": {
+      "gsd-planner": "high"
     }
   }
 }

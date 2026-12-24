@@ -91,6 +91,29 @@ choice rather than assuming one.
 `/gsd-quick-batch` for related fixes. A known one-line CSS fix goes to `/gsd-fast`; a layout
 bug whose cause needs measuring goes to `/gsd-quick`.
 
+## Process by risk
+
+Accepted by Mark, 2026-12-24. High risk is anything that can lose or wrongly change saved work: drafts,
+saving, sync, merge, sign-in, ownership, database changes.
+
+| | Routine | Moderate | High risk |
+|---|---|---|---|
+| Plan | Brief | Focused; the orchestrator reviews it | Detailed; one independent review on Opus, one recheck |
+| Tests | Targeted, and the full suite | Same | Same, plus cut connections and competing saves |
+| Browser | The engine that matters | WebKit and Chrome, this change only | Same, plus the sync walk modes it affects |
+| After the build | Nothing more | The orchestrator compares the commits with the plan | Bishop on Opus, only on what has not been tried |
+| Report to Mark by | 20 min | 45 min | 45 min, and again at 90 |
+
+- Prove save order, repeats, conflicts and interrupted writes in Vitest and workerd. Use a browser for what
+  needs one: focus, locks, several windows, page lifecycle, offline. Window and draft-lock work therefore
+  keeps more browser testing.
+- Do not rerun earlier jobs' probes or walks. List them in the SUMMARY under "For the release run"; they run
+  once before a deploy, and main is not cleared for deploy until they pass.
+- Sonnet builds. Run read-only work side by side, and builds that share files one at a time.
+- A fault the change caused, or one that blocks the release, is fixed in the job. Any other goes on Mark's
+  List as its own row and starts no work.
+- A time limit is a point to report what is done, what remains and why. It never permits skipping a check.
+
 ## Plan reviews
 
 For a big phase, review the plans with `/plan-review N` (project skill): it runs `/gsd-review` with the

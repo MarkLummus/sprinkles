@@ -46,7 +46,7 @@ Left until after v2.1: a stored list of changes to send, ending the hold behind 
 
 ## Working notes
 
-- Process by risk, agreed with Mark on 2026-12-23: the full process for drafts, saving, sync and merge; the lighter one for the rest.
+- Process by risk: the table in `CLAUDE.md`, accepted by Mark on 2026-12-24. Steps 3, 4, 5 and 8 are high risk.
 - One executor at a time in these files. A nested orchestrator's run can end while its executor still works: watch for the SUMMARY file and `git log`.
 - `architecture-review/` in the repo root is Astra's review and follow-up, run by Mark; committed 2026-12-24 at his word.
 - Outside reviewers were run with `opencode run --model <id>#high --format json`, one throwaway worktree each; `--session <id>` continues the same conversation.

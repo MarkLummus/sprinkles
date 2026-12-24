@@ -1,6 +1,6 @@
 # Architecture reviews of sync, drafts and windows, 2026-12-24
 
-Code reviewed: `7ec49e7d`, which is what is live. Reviewers: Astra 6.3 (Mark's own run, `architecture-review/`), Carbon (Gemini 4), Kimi K3.1 Pro and DeepSeek V4.1 Flash (one shared prompt, `prompt.md`; no reviewer saw another's answer), then follow-up questions to the last three. Fable 5.2 checked Astra's claims and Bishop (Opus 5.6) checked the other three. Astra has not answered the follow-up questions yet.
+Code reviewed: `7ec49e7d`, which is what is live. Reviewers: Astra 6.3 (Mark's own run, `architecture-review/`), Carbon (Gemini 4), Kimi K3.1 Pro and DeepSeek V4.1 Flash (one shared prompt, `prompt.md`; no reviewer saw another's answer), then follow-up questions to the last three. Fable 5.2 checked Astra's claims and Bishop (Opus 5.6) checked the other three. Astra answered the same follow-up questions in Mark's own conversation (`architecture-review/Sprinkles-architecture-review-follow-up.md`). Its question 8 pointed at ownership, so its answer there is agreement and not an independent find.
 
 Checks ran in Playwright WebKit, Chrome, jsdom and a local Worker. **Nothing here is device-verified.** The checkers and the app's builders are both Claude models, so they are not neutral on repair against rebuild.
 
@@ -12,7 +12,7 @@ Checks ran in Playwright WebKit, Chrome, jsdom and a local Worker. **Nothing her
 4. Repair in steps. No reviewer asks for a rewrite in one go.
 5. A WebSocket, an outside sync service, a CRDT library or a native app is not the answer now. (Astra: from its options table.)
 
-Carbon, Kimi and DeepSeek also agree, unprompted, that nothing ties a device's copy to a person and that this must be fixed before sign-out. All three put sign-out before the larger rework of the device side.
+Carbon, Kimi and DeepSeek also found, unprompted, that nothing ties a device's copy to a person and that this must be fixed before sign-out. Astra agreed when asked, and calls it the most important new finding. All four put sign-out before the larger rework of the device side.
 
 ## Confirmed faults
 
@@ -38,25 +38,28 @@ Checked and found small or unreachable: draft writes landing after Cancel (60 ti
 
 ## The rules, by reviewer
 
-| Rule | Carbon | Kimi | DeepSeek |
-|---|---|---|---|
-| One active window per browser, with a hand-over | 1 | 1 | 5 |
-| A saved version never changes | 2 | 3 | 2 |
-| Import much stricter | 4 | 2 | 4 |
-| A change to something saved counts only when the central store accepts it | 5 | 4 | 1 |
-| One main browser per device | rejected | 5 | 3 |
-| Incoming changes land at once and open forms keep their own copy | 3 | in its design | in its design |
+| Rule | Astra | Carbon | Kimi | DeepSeek |
+|---|---|---|---|---|
+| One active window per browser, with a hand-over | 2 | 1 | 1 | 5 |
+| Import much stricter | 1 | 4 | 2 | 4 |
+| A saved version never changes | 3 | 2 | 3 | 2 |
+| A change to something saved counts only when the central store accepts it | 4 | 5 | 4 | 1 |
+| One main browser per device | 5, as a habit only | rejected | 5 | 3 |
+| Incoming changes land at once and open forms keep their own copy | not proposed | 3 | in its design | in its design |
+
+Asked for the single rule: Astra, Carbon and Kimi say one active window; DeepSeek says central acceptance. Asked for the single first change: Astra and Carbon say an owner on every local copy; Kimi says every save reliably schedules its send; DeepSeek says stop deleting drafts.
 
 Facts that bear on them:
 - Carbon rejected one window at first, for a workflow Mark does not have, and reversed when told so.
-- Central acceptance would stop offline tastings as built, because a tasting is stored as a change to its batch (Carbon). Tastings would have to count as new records.
+- Central acceptance would stop offline tastings as built, because a tasting is stored as a change to its batch (Carbon and Astra). Tastings would have to count as new records.
 - Faults 1, 2 and 5 all come from changing a saved version in place. The rule removes all three. It goes against `todo-next-version-steps-and-order`, where Mark asks to edit a version before its first batch.
 - One window removes faults 6 and 7 and five fixes now held: `bug-sync-cleared-row-drops-focus`, `bug-sync-save-then-close-window-waits`, `bug-sync-save-waits-when-other-tab-run-ends-quiet`, `bug-sync-both-windows-pen-keeps-change-held`, `bug-sync-lists-keep-old-name-other-window`.
+- Astra would pair fixed versions with an unpublished working draft, so that small corrections do not each make a version.
 - One window does nothing between browsers. Each browser is its own device to the sync.
 
 ## Where they split
 
-- **When to replace the derived waiting list with a stored list of changes to send:** Kimi and DeepSeek before sign-out, Carbon after, Astra not at all. Kimi and DeepSeek each had to correct their own design when asked how it avoids reporting a clash with oneself.
+- **When to replace the derived waiting list with a stored list of changes to send:** Kimi and DeepSeek before sign-out, Carbon after, Astra not at all. Astra cut its own first proposal to about 6 to 9 source files once the two rules were assumed. Kimi and DeepSeek each had to correct their own design when asked how it avoids reporting a clash with oneself.
 - **Whether to stop holding changes back behind an open form:** Carbon and DeepSeek yes, Kimi yes within its redesign, Astra no. It would retire "N changes not shown", which Mark approved.
 - **Draft identity:** Astra, Kimi and DeepSeek want an id per draft, Carbon a key per kind and target. Mark decided on one draft per version on 2026-12-23.
 
@@ -73,4 +76,4 @@ The strongest argument against: rule 1 puts a new gate at the front of the app, 
 
 ## Not checked
 
-Real devices and Safari, live Cloudflare Access, Astra's answers to the follow-up questions, and how the proposed designs behave: none was built. What the reviewers say about other products is from their memory.
+Real devices and Safari, live Cloudflare Access, and how the proposed designs behave: none was built. What the reviewers say about other products is from their memory.

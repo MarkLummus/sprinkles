@@ -25,6 +25,8 @@ const LOAD_ERROR = 'Couldn’t open your recipes. Try reloading.';
 const elsewhere = (act_) => `This version is open in another tab. Save or cancel it there before ${act_}.`;
 const other = (kind, act_) => `${kind} draft kept. Save or cancel it before ${act_}.`;
 const HERE = elsewhere('opening the draft here');
+// Mark's words for Edit refused with no edit kept (2026-12-23).
+const NO_EDIT = elsewhere('opening Edit');
 
 let modules = [];
 let records = null;
@@ -211,6 +213,7 @@ const PENS = {
   correct: { path: X, words: 'Correct', label: 'At the machine' },
   tasting: { path: X, state: { startTasting: true }, label: 'How did it turn out?' },
   edit: { path: EDITABLE, words: 'Edit', label: 'Version name' },
+  planE: { path: EDITABLE, words: 'Next version', label: 'Why' },
 };
 async function penIn2(kind, words = null) {
   const { path, state, words: button, label } = PENS[kind];
@@ -717,7 +720,7 @@ describe('Edit keeps the same one draft and is held by the same rule', () => {
     await settle(() => noticeOf(again));
     expect(again.path).toBe(EDITABLE);
     expect(penOpen(again)).toBe(false);
-    expect(again.notices.filter(Boolean)).toEqual([HERE]);
+    expect(again.notices.filter(Boolean)).toEqual([typed ? HERE : NO_EDIT]);
     expect(await draftNow('editable-v1')).toEqual(row);
     await press(second, 'Cancel');
     await settle(() => second.path === EDITABLE);
@@ -726,13 +729,122 @@ describe('Edit keeps the same one draft and is held by the same rule', () => {
     expect(penOpen(again)).toBe(true);
   });
 
-  it('a pen open in window 2: the Edit page is not opened here', async () => {
+  it.each([null, 'window 2 words'])('a pen open in window 2 (%s), Edit pressed here: no editor opens, and it says "... before opening Edit."', async (typed) => {
     const second = await openWindow(2, EDITABLE);
     await pressAndOpen(second, 'Next version');
+    if (typed) await type(second, 'Why', typed);
+    await settle(() => false, 60);
+    const row = await draftNow('editable-v1');
     const win = await openWindow(1, EDITABLE);
     await press(win, 'Edit');
+    await settle(() => noticeOf(win) !== '' && noticeOf(win) !== null);
+    await settle(() => false, 10);
+    expect(win.path).toBe(EDITABLE);
+    expect(penOpen(win)).toBe(false);
+    expect(win.notices.filter(Boolean)).toEqual([NO_EDIT]);
+    expect(win.state).toBeNull();
+    expect(await draftNow('editable-v1')).toEqual(row);
+  });
+
+  it('guard: an edit kept and open in window 2, Resume editing pressed here: the board\'s sentence stays', async () => {
+    await penIn2('edit', 'window 2 words');
+    await settle(() => false, 60);
+    const row = await draftNow('editable-v1');
+    const win = await openWindow(1, EDITABLE);
+    await press(win, 'Resume editing');
+    await settle(() => noticeOf(win) !== '' && noticeOf(win) !== null);
+    await settle(() => false, 10);
+    expect(win.path).toBe(EDITABLE);
+    expect(win.notices.filter(Boolean)).toEqual([HERE]);
+    expect(await draftNow('editable-v1')).toEqual(row);
+  });
+
+  it('a refused Edit whose look at the draft fails says "... before opening Edit.", and writes and deletes nothing', async () => {
+    await penIn2('edit', 'window 2 words');
+    await settle(() => false, 60);
+    const row = await draftNow('editable-v1');
+    const win = await openWindow(1, EDITABLE);
+    const saves = vi.spyOn(modules[0].repository, 'saveDraft');
+    const deletes = vi.spyOn(modules[0].repository, 'deleteDraft');
+    vi.spyOn(modules[0].repository, 'getDraft').mockRejectedValueOnce(new Error('made to fail'));
+    await press(win, 'Resume editing');
+    await settle(() => noticeOf(win) !== '' && noticeOf(win) !== null);
+    await settle(() => false, 10);
+    expect(win.path).toBe(EDITABLE);
+    expect(win.notices.filter(Boolean)).toEqual([NO_EDIT]);
+    expect([saves.mock.calls.length, deletes.mock.calls.length]).toEqual([0, 0]);
+    expect(await draftNow('editable-v1')).toEqual(row);
+  });
+
+  it('the other tab lets go while the refused Edit page is looking: nothing opens, nothing is said and nothing is held', async () => {
+    const second = await penIn2('edit');
+    const win = await openWindow(1, EDITABLE);
+    const real = modules[0].repository.getDraft;
+    let go;
+    const gate = new Promise((resolve) => {
+      go = resolve;
+    });
+    const looks = vi.spyOn(modules[0].repository, 'getDraft').mockImplementationOnce(async (id) => {
+      const found = await real(id);
+      await gate;
+      return found;
+    });
+    await press(win, 'Edit');
+    await settle(() => looks.mock.calls.length > 0);
+    expect(win.path).toBe(`${EDITABLE}/edit`);
+    await press(second, 'Cancel');
+    await settle(() => !penOpen(second));
+    await settle(() => false, 5);
+    go();
+    await settle(() => win.path === EDITABLE);
     await settle(() => false, 30);
     expect(win.path).toBe(EDITABLE);
     expect(penOpen(win)).toBe(false);
+    expect(win.state).toBeNull();
+    expect(win.notices.filter(Boolean)).toEqual([]);
+    expect(await heldNow()).toEqual([]);
+  });
+
+  // What the version's page is handed once the other tab has let go: the ask a refused Edit carries.
+  const ASKED = { state: { asked: { act: 'edit' } } };
+
+  it('guard: the page arrives from a refused Edit with the other tab gone and nothing kept: no pen, no words, nothing held', async () => {
+    const win = await openWindow(1, EDITABLE, ASKED);
+    await settle(() => false, 30);
+    expect(win.path).toBe(EDITABLE);
+    expect(penOpen(win)).toBe(false);
+    expect(win.state).toBeNull();
+    expect(win.notices.filter(Boolean)).toEqual([]);
+    expect(await heldNow()).toEqual([]);
+  });
+
+  it('the page arrives from a refused Edit with the other tab gone and a pen\'s words kept: they open with "Draft kept. Cancel discards it."', async () => {
+    await keep('planE', 'window 2 words');
+    const win = await openWindow(1, EDITABLE, ASKED);
+    await settle(() => penOpen(win));
+    expect(field(win, 'Why').value).toBe('window 2 words');
+    expect(win.notices.filter(Boolean)).toEqual([KEPT]);
+  });
+
+  it('the page arrives from a refused Edit with the other tab gone and an edit kept: it does not send the maker back to Edit', async () => {
+    await keep('edit', 'window 2 words');
+    const row = await draftNow('editable-v1');
+    const win = await openWindow(1, EDITABLE, ASKED);
+    await settle(() => false, 30);
+    expect(win.path).toBe(EDITABLE);
+    expect(penOpen(win)).toBe(false);
+    expect(win.notices.filter(Boolean)).toEqual([]);
+    expect(await heldNow()).toEqual([]);
+    expect(await draftNow('editable-v1')).toEqual(row);
+  });
+
+  it('guard: Edit pressed on an old page over a kept Next version, no tab open: the words open as the page itself opens them', async () => {
+    const win = await openWindow(1, EDITABLE);
+    await keep('planE', 'kept words');
+    await press(win, 'Edit');
+    await settle(() => win.path === EDITABLE && field(win, 'Why') !== null);
+    await settle(() => false, 10);
+    expect(field(win, 'Why').value).toBe('kept words');
+    expect(win.notices.filter(Boolean)).toEqual([KEPT]);
   });
 });

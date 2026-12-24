@@ -36,6 +36,8 @@ const KEPT = 'Draft kept. Cancel discards it.';
 const elsewhere = (act) => `This version is open in another tab. Save or cancel it there before ${act}.`;
 const other = (kind, act) => `${kind} draft kept. Save or cancel it before ${act}.`;
 const HERE_WORDS = elsewhere('opening the draft here');
+// Mark's words for Edit refused with no edit kept (decide-words-edit-open-in-another-tab, 2026-12-23); no board has them.
+const NO_EDIT_WORDS = elsewhere('opening Edit');
 
 const COCO = '/notebook/coconut/coconut-v2';
 const X = `${COCO}/batch/coconut-v2-batch-01`;
@@ -472,21 +474,47 @@ async function edit(ctx) {
     await sleep(900);
     const seen = { path: await pathOf(w1), editor: await has(w1, 'Cancel'), notice: await readNotice(w1) };
     check(seen.path === EDITABLE && !seen.editor, tag(`HOLD an Edit open in window 2${typed ? ' with words' : ', untouched'}: the Edit page opened here goes to the version's page, for reading`), JSON.stringify(seen));
-    check(seen.notice === HERE_WORDS, tag(`HOLD an Edit open in window 2${typed ? ' with words' : ', untouched'}: that page says "${HERE_WORDS}"`), JSON.stringify(seen.notice));
+    // An edit is kept only when window 2 typed: the sentence says which of the two there is.
+    const said2 = typed ? HERE_WORDS : NO_EDIT_WORDS;
+    check(seen.notice === said2, tag(`HOLD an Edit open in window 2${typed ? ' with words' : ', untouched'}: that page says "${said2}"`), JSON.stringify(seen.notice));
     check(JSON.stringify(await draftOf(w1, 'editable-v1')) === JSON.stringify(row), tag(`${typed ? 'HOLD' : 'KEEP'} an Edit open in window 2${typed ? ' with words' : ', untouched'}: the stored edit is as window 2 left it`));
     await away(w1);
     await cancel(w2);
     if ((await draftOf(w2, 'editable-v1')) !== null) await clearDraft(w2, 'editable-v1');
   }
-  // A pen open in window 2, untouched, and Edit pressed here.
+  // An edit kept and open in window 2, Resume editing pressed here: the board's sentence stays.
+  await openPenIn(w2, base, 'edit'); await typeIn(w2, 'edit', 'window 2 edits again');
   await go(w1, base, EDITABLE);
-  await openPenIn(w2, base, 'planE');
-  await button(w1, 'Edit').click();
+  await button(w1, 'Resume editing').click();
   await sleep(900);
-  check((await pathOf(w1)) === EDITABLE && !(await penIsOpen(w1)), tag('HOLD a pen open in window 2, Edit pressed here: no editor opens'), JSON.stringify([await pathOf(w1), await readNotice(w1)]));
-  console.log(`INFO ${tag(`Edit pressed with an untouched pen open in window 2 says ${JSON.stringify(await readNotice(w1))}`)}`);
+  check((await pathOf(w1)) === EDITABLE && !(await penIsOpen(w1)) && (await readNotice(w1)) === HERE_WORDS, tag(`HOLD an edit kept and open in window 2, Resume editing pressed here: no editor, and "${HERE_WORDS}"`), JSON.stringify([await pathOf(w1), await readNotice(w1)]));
   await away(w1);
   await cancel(w2);
+  if ((await draftOf(w2, 'editable-v1')) !== null) await clearDraft(w2, 'editable-v1');
+  // A pen open in window 2, untouched and typed in, and Edit pressed here.
+  for (const typed of [false, true]) {
+    await go(w1, base, EDITABLE);
+    await openPenIn(w2, base, 'planE');
+    if (typed) await typeIn(w2, 'planE', 'window 2 next version');
+    const row = await draftOf(w1, 'editable-v1');
+    await button(w1, 'Edit').click();
+    await sleep(900);
+    const what = `a pen open in window 2${typed ? ' with words' : ', untouched'}, Edit pressed here:`;
+    check((await pathOf(w1)) === EDITABLE && !(await penIsOpen(w1)), tag(`HOLD ${what} no editor opens`), JSON.stringify([await pathOf(w1), await readNotice(w1)]));
+    check((await readNotice(w1)) === NO_EDIT_WORDS, tag(`HOLD ${what} the page says "${NO_EDIT_WORDS}"`), JSON.stringify(await readNotice(w1)));
+    check(JSON.stringify(await draftOf(w1, 'editable-v1')) === JSON.stringify(row), tag(`KEEP ${what} the stored draft is as window 2 left it`));
+    await away(w1);
+    await cancel(w2);
+    if ((await draftOf(w2, 'editable-v1')) !== null) await clearDraft(w2, 'editable-v1');
+  }
+  // Edit pressed on a page that stood before a Next version was kept elsewhere, with no tab holding the pen.
+  await go(w1, base, EDITABLE);
+  const keptPlan = await keep(ctx, 'planE');
+  await button(w1, 'Edit').click();
+  const planBack = await poll(() => fieldValue(w1, WHY), (value) => value === keptPlan, 4000, 50);
+  check(planBack.ok && (await pathOf(w1)) === EDITABLE && (await readNotice(w1)) === KEPT, tag(`KEEP Edit pressed over a kept Next version, no tab open: its words open on the version's page with "${KEPT}"`), JSON.stringify([planBack.value, await readNotice(w1)]));
+  await cancel(w1);
+  if ((await draftOf(w1, 'editable-v1')) !== null) await clearDraft(w1, 'editable-v1');
   // Alone, Edit opens and is held for as long as it stands.
   await go(w1, base, EDITABLE);
   await button(w1, 'Edit').click();

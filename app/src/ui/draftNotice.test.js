@@ -1,4 +1,5 @@
-// 261223-rsk: the words of OD_Draft and OD_Other (approved by Mark 2026-12-23), every pair of their table.
+// 261223-rsk: the words of OD_Draft and OD_Other (approved by Mark 2026-12-23), every pair of their table, and his
+// words for Edit refused with no edit kept (decide-words-edit-open-in-another-tab, the same day).
 import { describe, expect, it } from 'vitest';
 import { DRAFT_KEPT_STATUS, keptDraftStatus, openElsewhereStatus } from './draftNotice.js';
 
@@ -16,6 +17,7 @@ describe('the pen is open in another tab', () => {
     ['correct', 'correcting a batch'],
     ['tasting', 'recording a tasting'],
     ['draft', 'opening the draft here'],
+    ['edit', 'opening Edit'],
   ])('%s: "... before %s."', (act, words) => {
     expect(openElsewhereStatus({ act })).toBe(`This version is open in another tab. Save or cancel it there before ${words}.`);
   });
@@ -32,6 +34,10 @@ describe('the kept draft that opened', () => {
     [plan, { act: 'draft' }],
     [tasting, { act: 'draft' }],
     [edit, { act: 'draft' }],
+    // A refused Edit that finds the other tab gone opens kept words as the page itself does: Edit is not named.
+    [plan, { act: 'edit' }],
+    [record, { act: 'edit' }],
+    [correct, { act: 'edit' }],
   ])('its own button, and the page itself, get the plain sentence (%#)', (kept, ask) => {
     expect(DRAFT_KEPT_STATUS).toBe('Draft kept. Cancel discards it.');
     expect(keptDraftStatus(kept, ask)).toBe(DRAFT_KEPT_STATUS);

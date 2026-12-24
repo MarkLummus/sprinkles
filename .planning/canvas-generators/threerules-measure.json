@@ -1,17 +1,19 @@
 {
- "at": "2026-12-24T13:13:44.594Z",
+ "at": "2026-12-24T16:16:14.266Z",
  "webkit": {
   "heights": {
-   "TR_Window": 6489,
-   "TR_Controls": 5448,
-   "TR_Import": 3657,
-   "TR_Draft": 5428
+   "TR_Window": 6344,
+   "TR_Controls": 5323,
+   "TR_Import": 6345,
+   "TR_Draft": 5417,
+   "TR_Words": 3684
   },
   "docW": {
    "TR_Window": 1366,
    "TR_Controls": 1366,
    "TR_Import": 1366,
-   "TR_Draft": 1366
+   "TR_Draft": 1366,
+   "TR_Words": 1366
   },
   "errors": [],
   "wa1": {
@@ -20,8 +22,8 @@
   },
   "wb1": {
    "size": "1366 by 760",
-   "notice": "762.1 by 70",
-   "words": "Sprinkles is being edited in another window. What is typed there is kept.",
+   "notice": "751.8 by 70",
+   "words": "Sprinkles is being used in another window. What is typed there is kept.",
    "foot": "20px",
    "lines": 1,
    "b0": "54.3 by 18.2",
@@ -46,8 +48,8 @@
   },
   "wd1": {
    "size": "1366 by 760",
-   "notice": "717.7 by 70",
-   "words": "Sprinkles is now being edited in another window. Your draft is kept.",
+   "notice": "707.4 by 70",
+   "words": "Sprinkles is now being used in another window. Your draft is kept.",
    "foot": "20px",
    "lines": 1,
    "b0": "46 by 18.2",
@@ -56,8 +58,8 @@
   },
   "wd2": {
    "size": "1000 by 104",
-   "notice": "585.4 by 70",
-   "words": "Sprinkles is now being edited in another window.",
+   "notice": "575.1 by 70",
+   "words": "Sprinkles is now being used in another window.",
    "foot": "20px",
    "lines": 1,
    "b0": "46 by 18.2",
@@ -67,7 +69,7 @@
   "wn1": {
    "size": "395 by 854",
    "notice": "353 by 130",
-   "words": "Sprinkles is being edited in another window. What is typed there is kept.",
+   "words": "Sprinkles is being used in another window. What is typed there is kept.",
    "foot": "77px",
    "lines": 2,
    "b0": "54.3 by 18.2",
@@ -87,22 +89,12 @@
   "wn3": {
    "size": "395 by 854",
    "notice": "353 by 130",
-   "words": "Sprinkles is now being edited in another window. Your draft is kept.",
+   "words": "Sprinkles is now being used in another window. Your draft is kept.",
    "foot": "77px",
    "lines": 2,
    "b0": "46 by 18.2",
    "b1": "114.6 by 44",
    "footTabs": "20px",
-   "past": "none"
-  },
-  "wq1": {
-   "size": "1000 by 104",
-   "notice": "583.7 by 70",
-   "words": "Sprinkles is open for editing in another window.",
-   "foot": "20px",
-   "lines": 1,
-   "b0": "54.3 by 18.2",
-   "b1": "114.6 by 44",
    "past": "none"
   },
   "contrast": {
@@ -112,8 +104,8 @@
   },
   "ka1": {
    "size": "1366 by 520",
-   "notice": "762.1 by 70",
-   "words": "Sprinkles is being edited in another window. What is typed there is kept.",
+   "notice": "751.8 by 70",
+   "words": "Sprinkles is being used in another window. What is typed there is kept.",
    "foot": "20px",
    "lines": 1,
    "b0": "54.3 by 18.2",
@@ -122,18 +114,22 @@
   },
   "ka2": {
    "size": "1366 by 560",
-   "notice": "762.1 by 70",
-   "words": "Sprinkles is being edited in another window. What is typed there is kept.",
+   "notice": "751.8 by 70",
+   "words": "Sprinkles is being used in another window. What is typed there is kept.",
    "foot": "20px",
    "lines": 1,
    "b0": "54.3 by 18.2",
    "b1": "114.6 by 44",
+   "sect": "640 by 93.5",
+   "sectY": "306.8px",
+   "sectEnd": "430.6px",
+   "lastEnd": "430.6px",
    "past": "none"
   },
   "ka3": {
    "size": "1366 by 420",
-   "notice": "762.1 by 70",
-   "words": "Sprinkles is being edited in another window. What is typed there is kept.",
+   "notice": "751.8 by 70",
+   "words": "Sprinkles is being used in another window. What is typed there is kept.",
    "foot": "20px",
    "lines": 1,
    "b0": "54.3 by 18.2",
@@ -142,8 +138,8 @@
   },
   "kb1": {
    "size": "1366 by 640",
-   "notice": "789.8 by 70",
-   "words": "Sprinkles is now being edited in another window. What you typed is still here.",
+   "notice": "779.5 by 70",
+   "words": "Sprinkles is now being used in another window. What you typed is still here.",
    "foot": "20px",
    "lines": 1,
    "b0": "46 by 18.2",
@@ -153,8 +149,8 @@
   },
   "kb2": {
    "size": "1366 by 560",
-   "notice": "789.8 by 70",
-   "words": "Sprinkles is now being edited in another window. What you typed is still here.",
+   "notice": "779.5 by 70",
+   "words": "Sprinkles is now being used in another window. What you typed is still here.",
    "foot": "20px",
    "lines": 1,
    "b0": "46 by 18.2",
@@ -163,8 +159,8 @@
   },
   "kc1": {
    "size": "1000 by 104",
-   "notice": "762.1 by 70",
-   "words": "Sprinkles is being edited in another window. What is typed there is kept.",
+   "notice": "751.8 by 70",
+   "words": "Sprinkles is being used in another window. What is typed there is kept.",
    "foot": "20px",
    "lines": 1,
    "b0": "54.3 by 18.2",
@@ -173,8 +169,8 @@
   },
   "kc2": {
    "size": "1000 by 104",
-   "notice": "762.1 by 70",
-   "words": "Sprinkles is being edited in another window. What is typed there is kept.",
+   "notice": "751.8 by 70",
+   "words": "Sprinkles is being used in another window. What is typed there is kept.",
    "foot": "20px",
    "lines": 1,
    "b0": "54.3 by 18.2",
@@ -183,62 +179,55 @@
   },
   "kc3": {
    "size": "1000 by 104",
-   "notice": "762.1 by 70",
-   "words": "Sprinkles is being edited in another window. What is typed there is kept.",
+   "notice": "751.8 by 70",
+   "words": "Sprinkles is being used in another window. What is typed there is kept.",
    "foot": "20px",
    "lines": 1,
    "b0": "54.3 by 18.2",
    "b1": "114.6 by 44",
    "past": "none"
   },
-  "kc4": {
-   "size": "1000 by 104",
-   "notice": "622.4 by 50",
-   "words": "Save or cancel your changes to Coconut before importing.",
-   "foot": "20px",
-   "lines": 1,
-   "b0": "54.3 by 18.2",
-   "b1": "80.8 by 18.2",
-   "past": "none"
-  },
   "ia1": {
-   "size": "1366 by 480",
-   "notice": "622.4 by 50",
-   "words": "Save or cancel your changes to Coconut before importing.",
-   "foot": "20px",
-   "lines": 1,
-   "b0": "54.3 by 18.2",
-   "b1": "80.8 by 18.2",
-   "past": "none"
-  },
-  "ia2": {
-   "size": "1000 by 104",
-   "notice": "584.8 by 50",
-   "words": "Discard your kept draft on Coconut before importing.",
-   "foot": "20px",
-   "lines": 1,
-   "b0": "54.3 by 18.2",
-   "b1": "80.8 by 18.2",
+   "size": "1366 by 800",
+   "sect": "640 by 281",
+   "sectY": "306.8px",
+   "sectEnd": "618.1px",
+   "lastEnd": "618.1px",
    "past": "none"
   },
   "ib1": {
-   "size": "1366 by 480",
-   "notice": "638.9 by 50",
-   "words": "3 changes have not been sent. Send them before importing.",
-   "foot": "20px",
-   "lines": 1,
-   "b0": "54.3 by 18.2",
-   "b1": "84.6 by 18.2",
+   "size": "1366 by 560",
+   "sect": "1270 by 116.8",
+   "sectY": "306.8px",
+   "sectEnd": "423.6px",
+   "lastEnd": "423.6px",
+   "sectBtn": "87.1 by 44",
    "past": "none"
   },
-  "ib2": {
+  "im1": {
+   "size": "1366 by 900",
+   "sect": "640 by 71",
+   "sectY": "306.8px",
+   "sectEnd": "408.1px",
+   "lastEnd": "697.2px",
+   "past": "none"
+  },
+  "iq1": {
+   "size": "1366 by 560",
+   "sect": "640 by 71",
+   "sectY": "306.8px",
+   "sectEnd": "408.1px",
+   "lastEnd": "408.1px",
+   "past": "none"
+  },
+  "iq2": {
    "size": "1000 by 104",
-   "notice": "591.9 by 50",
-   "words": "1 change has not been sent. Send it before importing.",
+   "notice": "622.4 by 50",
+   "words": "Save or cancel your changes to Coconut before importing.",
    "foot": "20px",
    "lines": 1,
    "b0": "54.3 by 18.2",
-   "b1": "84.6 by 18.2",
+   "b1": "80.8 by 18.2",
    "past": "none"
   },
   "ic1": {
@@ -274,19 +263,15 @@
   },
   "dc1": {
    "size": "1366 by 940",
-   "block": "640 by 241.2",
-   "discard": "93.7 by 44",
-   "leadY": "685px",
-   "blockTop": "28px",
-   "sheetShift": "273.2px",
-   "past": "none"
-  },
-  "dc2": {
-   "size": "1000 by 90",
    "notice": "497.1 by 50",
    "words": "Next version draft kept. Discard it before opening Next version.",
    "foot": "20px",
    "lines": 1,
+   "block": "640 by 241.2",
+   "discard": "93.7 by 44",
+   "leadY": "588.2px",
+   "blockTop": "28px",
+   "sheetShift": "273.2px",
    "past": "none"
   },
   "dd1": {
@@ -305,20 +290,56 @@
    "blockTop": "24px",
    "sheetShift": "377.9px",
    "past": "none"
+  },
+  "xa1": {
+   "size": "1366 by 760",
+   "notice": "579.6 by 50",
+   "words": "Changed on another device. What you typed is kept, and so is the change.",
+   "foot": "20px",
+   "lines": 1,
+   "past": "none"
+  },
+  "xb1": {
+   "size": "1366 by 520",
+   "sect": "640 by 71",
+   "sectY": "306.8px",
+   "sectEnd": "408.1px",
+   "lastEnd": "408.1px",
+   "past": "none"
+  },
+  "xb2": {
+   "size": "1366 by 600",
+   "sect": "640 by 141",
+   "sectY": "306.8px",
+   "sectEnd": "478.1px",
+   "lastEnd": "478.1px",
+   "past": "none"
+  },
+  "xc1": {
+   "size": "549 by 355.5",
+   "formLines": 1,
+   "past": "none"
+  },
+  "xc2": {
+   "size": "549 by 355.5",
+   "formLines": 1,
+   "past": "none"
   }
  },
  "chromium": {
   "heights": {
-   "TR_Window": 6489,
-   "TR_Controls": 5448,
-   "TR_Import": 3657,
-   "TR_Draft": 5428
+   "TR_Window": 6344,
+   "TR_Controls": 5323,
+   "TR_Import": 6308,
+   "TR_Draft": 5417,
+   "TR_Words": 3681
   },
   "docW": {
    "TR_Window": 1366,
    "TR_Controls": 1366,
    "TR_Import": 1366,
-   "TR_Draft": 1366
+   "TR_Draft": 1366,
+   "TR_Words": 1366
   },
   "errors": [],
   "wa1": {
@@ -327,8 +348,8 @@
   },
   "wb1": {
    "size": "1366 by 760",
-   "notice": "756.7 by 70",
-   "words": "Sprinkles is being edited in another window. What is typed there is kept.",
+   "notice": "747 by 70",
+   "words": "Sprinkles is being used in another window. What is typed there is kept.",
    "foot": "20px",
    "lines": 1,
    "b0": "54.4 by 18.2",
@@ -353,8 +374,8 @@
   },
   "wd1": {
    "size": "1366 by 760",
-   "notice": "713.7 by 70",
-   "words": "Sprinkles is now being edited in another window. Your draft is kept.",
+   "notice": "703.9 by 70",
+   "words": "Sprinkles is now being used in another window. Your draft is kept.",
    "foot": "20px",
    "lines": 1,
    "b0": "46.1 by 18.2",
@@ -363,8 +384,8 @@
   },
   "wd2": {
    "size": "1000 by 104",
-   "notice": "583.3 by 70",
-   "words": "Sprinkles is now being edited in another window.",
+   "notice": "573.5 by 70",
+   "words": "Sprinkles is now being used in another window.",
    "foot": "20px",
    "lines": 1,
    "b0": "46.1 by 18.2",
@@ -374,7 +395,7 @@
   "wn1": {
    "size": "395 by 854",
    "notice": "353 by 130",
-   "words": "Sprinkles is being edited in another window. What is typed there is kept.",
+   "words": "Sprinkles is being used in another window. What is typed there is kept.",
    "foot": "77px",
    "lines": 2,
    "b0": "54.4 by 18.2",
@@ -394,22 +415,12 @@
   "wn3": {
    "size": "395 by 854",
    "notice": "353 by 130",
-   "words": "Sprinkles is now being edited in another window. Your draft is kept.",
+   "words": "Sprinkles is now being used in another window. Your draft is kept.",
    "foot": "77px",
    "lines": 2,
    "b0": "46.1 by 18.2",
    "b1": "113.8 by 44",
    "footTabs": "20px",
-   "past": "none"
-  },
-  "wq1": {
-   "size": "1000 by 104",
-   "notice": "580.6 by 70",
-   "words": "Sprinkles is open for editing in another window.",
-   "foot": "20px",
-   "lines": 1,
-   "b0": "54.4 by 18.2",
-   "b1": "113.8 by 44",
    "past": "none"
   },
   "contrast": {
@@ -419,8 +430,8 @@
   },
   "ka1": {
    "size": "1366 by 520",
-   "notice": "756.7 by 70",
-   "words": "Sprinkles is being edited in another window. What is typed there is kept.",
+   "notice": "747 by 70",
+   "words": "Sprinkles is being used in another window. What is typed there is kept.",
    "foot": "20px",
    "lines": 1,
    "b0": "54.4 by 18.2",
@@ -429,18 +440,22 @@
   },
   "ka2": {
    "size": "1366 by 560",
-   "notice": "756.7 by 70",
-   "words": "Sprinkles is being edited in another window. What is typed there is kept.",
+   "notice": "747 by 70",
+   "words": "Sprinkles is being used in another window. What is typed there is kept.",
    "foot": "20px",
    "lines": 1,
    "b0": "54.4 by 18.2",
    "b1": "113.8 by 44",
+   "sect": "640 by 93.5",
+   "sectY": "306.8px",
+   "sectEnd": "430.6px",
+   "lastEnd": "430.6px",
    "past": "none"
   },
   "ka3": {
    "size": "1366 by 420",
-   "notice": "756.7 by 70",
-   "words": "Sprinkles is being edited in another window. What is typed there is kept.",
+   "notice": "747 by 70",
+   "words": "Sprinkles is being used in another window. What is typed there is kept.",
    "foot": "20px",
    "lines": 1,
    "b0": "54.4 by 18.2",
@@ -449,8 +464,8 @@
   },
   "kb1": {
    "size": "1366 by 640",
-   "notice": "784.8 by 70",
-   "words": "Sprinkles is now being edited in another window. What you typed is still here.",
+   "notice": "775.1 by 70",
+   "words": "Sprinkles is now being used in another window. What you typed is still here.",
    "foot": "20px",
    "lines": 1,
    "b0": "46.1 by 18.2",
@@ -460,8 +475,8 @@
   },
   "kb2": {
    "size": "1366 by 560",
-   "notice": "784.8 by 70",
-   "words": "Sprinkles is now being edited in another window. What you typed is still here.",
+   "notice": "775.1 by 70",
+   "words": "Sprinkles is now being used in another window. What you typed is still here.",
    "foot": "20px",
    "lines": 1,
    "b0": "46.1 by 18.2",
@@ -470,8 +485,8 @@
   },
   "kc1": {
    "size": "1000 by 104",
-   "notice": "756.7 by 70",
-   "words": "Sprinkles is being edited in another window. What is typed there is kept.",
+   "notice": "747 by 70",
+   "words": "Sprinkles is being used in another window. What is typed there is kept.",
    "foot": "20px",
    "lines": 1,
    "b0": "54.4 by 18.2",
@@ -480,8 +495,8 @@
   },
   "kc2": {
    "size": "1000 by 104",
-   "notice": "756.7 by 70",
-   "words": "Sprinkles is being edited in another window. What is typed there is kept.",
+   "notice": "747 by 70",
+   "words": "Sprinkles is being used in another window. What is typed there is kept.",
    "foot": "20px",
    "lines": 1,
    "b0": "54.4 by 18.2",
@@ -490,62 +505,55 @@
   },
   "kc3": {
    "size": "1000 by 104",
-   "notice": "756.7 by 70",
-   "words": "Sprinkles is being edited in another window. What is typed there is kept.",
+   "notice": "747 by 70",
+   "words": "Sprinkles is being used in another window. What is typed there is kept.",
    "foot": "20px",
    "lines": 1,
    "b0": "54.4 by 18.2",
    "b1": "113.8 by 44",
    "past": "none"
   },
-  "kc4": {
-   "size": "1000 by 104",
-   "notice": "618.6 by 50",
-   "words": "Save or cancel your changes to Coconut before importing.",
-   "foot": "20px",
-   "lines": 1,
-   "b0": "54.4 by 18.2",
-   "b1": "80.1 by 18.2",
-   "past": "none"
-  },
   "ia1": {
-   "size": "1366 by 480",
-   "notice": "618.6 by 50",
-   "words": "Save or cancel your changes to Coconut before importing.",
-   "foot": "20px",
-   "lines": 1,
-   "b0": "54.4 by 18.2",
-   "b1": "80.1 by 18.2",
-   "past": "none"
-  },
-  "ia2": {
-   "size": "1000 by 104",
-   "notice": "579.5 by 50",
-   "words": "Discard your kept draft on Coconut before importing.",
-   "foot": "20px",
-   "lines": 1,
-   "b0": "54.4 by 18.2",
-   "b1": "80.1 by 18.2",
+   "size": "1366 by 800",
+   "sect": "640 by 281",
+   "sectY": "306.8px",
+   "sectEnd": "618.1px",
+   "lastEnd": "618.1px",
    "past": "none"
   },
   "ib1": {
-   "size": "1366 by 480",
-   "notice": "632.8 by 50",
-   "words": "3 changes have not been sent. Send them before importing.",
-   "foot": "20px",
-   "lines": 1,
-   "b0": "54.4 by 18.2",
-   "b1": "83.4 by 18.2",
+   "size": "1366 by 560",
+   "sect": "1270 by 116.8",
+   "sectY": "306.8px",
+   "sectEnd": "423.6px",
+   "lastEnd": "423.6px",
+   "sectBtn": "86.3 by 44",
    "past": "none"
   },
-  "ib2": {
+  "im1": {
+   "size": "1366 by 900",
+   "sect": "640 by 71",
+   "sectY": "306.8px",
+   "sectEnd": "408.1px",
+   "lastEnd": "697.2px",
+   "past": "none"
+  },
+  "iq1": {
+   "size": "1366 by 560",
+   "sect": "640 by 71",
+   "sectY": "306.8px",
+   "sectEnd": "408.1px",
+   "lastEnd": "408.1px",
+   "past": "none"
+  },
+  "iq2": {
    "size": "1000 by 104",
-   "notice": "588.6 by 50",
-   "words": "1 change has not been sent. Send it before importing.",
+   "notice": "618.6 by 50",
+   "words": "Save or cancel your changes to Coconut before importing.",
    "foot": "20px",
    "lines": 1,
    "b0": "54.4 by 18.2",
-   "b1": "83.4 by 18.2",
+   "b1": "80.1 by 18.2",
    "past": "none"
   },
   "ic1": {
@@ -581,19 +589,15 @@
   },
   "dc1": {
    "size": "1366 by 940",
-   "block": "640 by 241.2",
-   "discard": "93.3 by 44",
-   "leadY": "681px",
-   "blockTop": "28px",
-   "sheetShift": "273.2px",
-   "past": "none"
-  },
-  "dc2": {
-   "size": "1000 by 90",
    "notice": "492.1 by 50",
    "words": "Next version draft kept. Discard it before opening Next version.",
    "foot": "20px",
    "lines": 1,
+   "block": "640 by 241.2",
+   "discard": "93.3 by 44",
+   "leadY": "588.2px",
+   "blockTop": "28px",
+   "sheetShift": "273.2px",
    "past": "none"
   },
   "dd1": {
@@ -611,6 +615,40 @@
    "leadY": "348.2px",
    "blockTop": "24px",
    "sheetShift": "377.9px",
+   "past": "none"
+  },
+  "xa1": {
+   "size": "1366 by 760",
+   "notice": "575.8 by 50",
+   "words": "Changed on another device. What you typed is kept, and so is the change.",
+   "foot": "20px",
+   "lines": 1,
+   "past": "none"
+  },
+  "xb1": {
+   "size": "1366 by 520",
+   "sect": "640 by 71",
+   "sectY": "306.8px",
+   "sectEnd": "408.1px",
+   "lastEnd": "408.1px",
+   "past": "none"
+  },
+  "xb2": {
+   "size": "1366 by 600",
+   "sect": "640 by 141",
+   "sectY": "306.8px",
+   "sectEnd": "478.1px",
+   "lastEnd": "478.1px",
+   "past": "none"
+  },
+  "xc1": {
+   "size": "549 by 352.5",
+   "formLines": 1,
+   "past": "none"
+  },
+  "xc2": {
+   "size": "549 by 352.5",
+   "formLines": 1,
    "past": "none"
   }
  }

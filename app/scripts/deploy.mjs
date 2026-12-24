@@ -1,7 +1,9 @@
 // Phase 14, HOST-02: Mark's one deploy command, `npm --prefix app run deploy`.
-// Gates, suite, a build staged from the gated commit, a real dry-run bundle of the staged Worker
-// (Phase 16), Keychain, the remote migrations, wrangler, then the check from outside the login. It accepts no argument that skips anything: its one argument, --placeholder,
-// changes only what is uploaded (one fixed page instead of the build), never a gate, the suite,
+// Gates (among them a recorded pass of `release-check` for this app/ tree), suite, a build staged
+// from the gated commit, a real dry-run bundle of the staged Worker (Phase 16), Keychain, the remote
+// migrations, wrangler, then the check from outside the login. Its one argument, --placeholder,
+// uploads one fixed page instead of the build: it then asks for no release check, no alternates gate
+// and no migration, and the commit's Worker still goes up with it. It skips no other gate, the suite,
 // the dist checks or the outside check. The token lives only in a local variable and in the env
 // option of wrangler's child process (D-11).
 //
@@ -42,6 +44,7 @@ import {
   stagedWorkerFiles,
   versionIdsFrom,
 } from './deploy-checks.mjs';
+import { releaseRecord } from './release-record.mjs';
 
 const BINARY_FILE = /\.(woff2|woff|ttf|otf)$/i;
 const ENV_FILE = /(^|\/)\.(env|dev\.vars)/;
@@ -211,6 +214,20 @@ export async function runDeploy(deps = {}) {
     if (found.status !== 0) return gateFail('keychain', `${service} is missing; run: ${setupHint(service)}`);
   }
   log('GATE PASS keychain');
+
+  // 9b. release-check: the fixed browser checks passed for exactly this app/ tree and these scripts.
+  const releaseKey = () => releaseRecord({ root, git, read: d.read });
+  let release;
+  if (placeholder) {
+    log('SKIP release-check: placeholder, no page of the app');
+  } else {
+    release = releaseKey();
+    if (release.reason || !d.exists(release.path)) {
+      const why = release.reason ?? 'no pass is recorded for this app/ and these checks';
+      return gateFail('release-check', `${why}; run: npm --prefix app run release-check`);
+    }
+    log('GATE PASS release-check');
+  }
 
   // 10. tests: the suite `npm --prefix app test` runs (D-09).
   const suite = d.spawn('npm', ['run', 'test'], { cwd: path.join(root, 'app') });
@@ -413,6 +430,7 @@ export async function runDeploy(deps = {}) {
     const again = git('status', '--porcelain=v1', '-z', '--untracked-files=all');
     if (again.status !== 0 || dirtyPaths(again.stdout).length > 0) changed.push('the working tree');
     if (stageDigest(d.stage.list(stageDir)) !== digest) changed.push('the staged files');
+    if (!placeholder && (releaseKey().path !== release.path || !d.exists(release.path))) changed.push('the release check');
     if (changed.length > 0) return gateFail('recheck', `${changed.join(' and ')} changed since the gates; nothing was uploaded`);
     log('GATE PASS recheck');
 

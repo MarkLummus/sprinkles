@@ -5,7 +5,7 @@ For a fresh session. Read `COMPARISON.md` beside this file first; the evidence a
 ## Where it stands, 2026-12-24
 
 - **Step 1 is live.** Quick 261224-b6q (a rename no longer blocks a kept Edit) and quick 261224-b6t (a next version keeps its parent). With them quick 261224-fkh (a save made as a check ends is sent). The app and the Worker must go out together.
-- **Step 2 is approved** (boards `TR_*`, generator `threerules.py`), except one line, `look-whose-change-was-kept`: To look at says whose change was kept. The app cannot tell today. Sid's reading of the smallest way: keep the device's own last sent change on its `syncMeta` row and store the answer on the kept row; nothing new is sent and no database version moves. High risk, since it touches how a sync lands. Not planned; if Mark approves it, it goes after step 5.
+- **Step 2 is approved** (boards `TR_*`, generator `threerules.py`). The new line on TR_Import part 3, whose change was kept, is not built: Mark dropped it on 2026-12-24 for names in Phase 18 (step 8).
 - **Before each deploy:** `npm --prefix app run release-check` (about 40 minutes), which deploy requires. Any change under `app/` voids a pass.
 - **Step 3 is planned, not built:** quick 261224-gjd, the first of three. It is built after the deploy.
 - **For step 4's plan:** Import on a device that is behind could add a record that the central store holds in a newer state; "nothing unsent" does not rule it out (Sid, read, not run).
@@ -40,7 +40,7 @@ He asked for the work to start in a fresh session, after a clear. Steps 1 and 2 
 
 ## Waiting on Mark
 
-- `look-whose-change-was-kept`, `decide-first-copy-keeps-drafts`, `bug-batch-misses-scale-imported-elsewhere`, `bug-ipad-version-reopens-after-home-screen`
+- `decide-first-copy-keeps-drafts`, `bug-batch-misses-scale-imported-elsewhere`, `bug-ipad-version-reopens-after-home-screen`
 - `check-update-waits-for-rename-ipad`, ready since the deploy
 
 Do not fix a bug before he has answered its row.
@@ -55,6 +55,7 @@ Do not fix a bug before he has answered its row.
 6. **The small fixes still needed after step 5:** `bug-rename-form-can-reopen-with-old-name`, `bug-edit-drops-typed-rename`, `bug-rename-close-drops-focus`, `bug-sync-set-aside-version-has-no-name`, `bug-sync-send-now-says-no-connection-after-sending`, `bug-sync-offline-clear-not-tried-again`, `bug-sync-lists-keep-old-name-other-window`, the check on window focus (`decide-sync-check-on-window-focus`, yes) and `bug-failed-sync-says-will-try-again`. Check first whether step 5 has already closed `bug-sync-both-windows-pen-keeps-change-held`, `bug-sync-save-waits-when-other-tab-run-ends-quiet`, `bug-sync-save-then-close-window-waits` and `bug-sync-cleared-row-drops-focus`.
 7. **ESLint, then the comment check and the comment corrections.** Trialled and sized in the session of 2026-12-23; neither has Mark's yes yet.
 8. **Phase 18, sign-out.** Its discussion must take in: an owner on every device copy and in every answer from the store; the server checking that owner; a separate local database for each person; a count of unsent work that includes clears, refused records and kept drafts, and never reads zero when it could not be read; what happens to kept drafts at sign-out and at the next sign-in; and a random key for each change (`bug-same-change-on-two-devices-taken-for-repeat`). The sign-out board exists: `.planning/sketches/021-sync-in-the-bar/sign-out.html`.
+   Also, decided by Mark on 2026-12-24 (`todo-name-browser-and-device`): each browser gets a random id of its own, kept with its copy, and every change and kept copy says which browser and kind of device it came from, so that To look at can say "The change from Safari on iPad was kept; the one from Chrome on Mac is saved as a copy." The browser and the kind of device are guessed from what the browser says; the exact device is never known; a name the maker gives is open. A Home Screen app, a Private tab and a browser whose data was cleared each count as a new one. It changes the server, its database and the policy page. It also corrects today's "The last change was kept": the store keeps the change sent last, which can be the one typed first.
 
 Left until after v2.1: a stored list of changes to send, ending the hold behind open forms, saved versions that never change (try Edit as a new version that takes the old one's place), and drafts that travel (`todo-drafts-travel-between-devices`).
 

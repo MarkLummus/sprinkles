@@ -77,6 +77,7 @@ export function buildDraftRecord({
   amendBaseline = null,
   amendOpener = 'correct',
   penOpenedAt = null,
+  typedOn,
   now,
 }) {
   return {
@@ -89,7 +90,13 @@ export function buildDraftRecord({
     amendOpener,
     penOpenedAt,
     updatedAt: now,
+    ...(typedOn === undefined ? {} : { typedOn: structuredClone(typedOn) }),
   };
+}
+
+/** isPenDraft(record) -> whether a stored record is a plan, record or amend draft, fitting or not. */
+export function isPenDraft(record) {
+  return isPlainObject(record) && ['plan', 'record', 'amend'].includes(record.kind);
 }
 
 /**

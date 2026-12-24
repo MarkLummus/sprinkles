@@ -26,6 +26,33 @@
   margin-top: var(--gap-xs);
 }
 
+/* The kept words of a draft that no longer fits (TR_Draft, 261224-gjd): names beside what was typed, every word in
+   full, and the mark, words and action top aligned since the block is tall. */
+.sc-state--entries {
+  align-items: flex-start;
+}
+
+.sc-state__entries {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--gap-xs) var(--gap-m);
+  margin: var(--gap-s) 0 0;
+  font-family: var(--face-grotesk);
+  font-size: var(--app-notebook-size-body);
+  line-height: var(--app-notebook-desc-leading);
+}
+
+.sc-state__entries dt {
+  color: var(--app-text-secondary);
+}
+
+.sc-state__entries dd {
+  margin: 0;
+  color: var(--app-text);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
 /* Sketch 018 decision 47 (round-4-narrow-state-block.html, Phase 17): under 724 the block is as wide as its
    column, never wider than 640, and its action stands under the words at the words' left edge, at every width
    under 724 so the block does not change shape as a window is dragged. From 724 up nothing changes. Under 724
@@ -42,5 +69,14 @@
   .sc-state > .sc-btn {
     grid-column: 2;
     justify-self: start;
+  }
+
+  .sc-state__entries {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .sc-state__entries dd {
+    margin-bottom: var(--gap-xs);
   }
 }

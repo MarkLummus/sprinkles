@@ -15,20 +15,31 @@ import { Heading } from './Heading.jsx';
 import { ResultLine } from './ResultLine.jsx';
 import { StatusMark } from './StatusMark.jsx';
 
+// `entries` is a list of { label, text } drawn after the detail, both as text (TR_Draft's kept words).
 // className and style are taken out and never applied (COMP-01, D-07).
 // eslint-disable-next-line no-unused-vars
-export function StateBlock({ mark, lead, leadRef, leadState, detail, result, action, className, style }) {
+export function StateBlock({ mark, lead, leadRef, leadState, detail, entries, result, action, className, style }) {
   if (Array.isArray(action) || (isValidElement(action) && action.type === Fragment)) {
     throw new Error('StateBlock: action takes one element; a State block offers at most one action');
   }
   return (
-    <section className="sc-state">
+    <section className={entries?.length > 0 ? 'sc-state sc-state--entries' : 'sc-state'}>
       <StatusMark kind={mark} lead />
       <div className="sc-state__words">
         <Heading kind="lead" ref={leadRef} data-state={leadState}>
           {lead}
         </Heading>
         <Body>{detail}</Body>
+        {entries?.length > 0 && (
+          <dl className="sc-state__entries">
+            {entries.map(({ label, text }, i) => (
+              <Fragment key={i}>
+                <dt>{label}</dt>
+                <dd>{text}</dd>
+              </Fragment>
+            ))}
+          </dl>
+        )}
         <ResultLine>{result}</ResultLine>
       </div>
       {action}

@@ -3,6 +3,7 @@
 // where `act` is one of ACTS' keys and `batchId` the batch that button acts on. It may travel in route state, so it
 // holds no words.
 export const DRAFT_KEPT_STATUS = 'Draft kept. Cancel discards it.';
+export const DRAFT_DISCARDED_STATUS = 'Draft discarded.';
 
 // `draft` is no button: the page opened itself on the kept draft (Go to draft, a link, a reload). `edit` is Edit refused
 // with no edit kept.
@@ -20,6 +21,17 @@ export function openElsewhereStatus({ act }) {
   return `This version is open in another tab. Save or cancel it there before ${ACTS[act]}.`;
 }
 
+// The kind word a kept draft is named by.
+export function draftKindWord(record) {
+  const tasting = record.kind === 'amend' && record.amendOpener === 'record-a-tasting';
+  return { plan: 'Next version', record: 'Batch', amend: tasting ? 'Tasting' : 'Batch', edit: 'Edit' }[record.kind];
+}
+
+// The kept draft no longer fits, so the form pressed is refused (TR_Draft, part 3).
+export function misfitStatus(record, { act }) {
+  return `${draftKindWord(record)} draft kept. Discard it before ${ACTS[act]}.`;
+}
+
 // The kept draft that opened. Its own button, and the page itself, get the plain sentence; another button's names both.
 // So does `edit`: the other tab let go before the page could say it was refused, and Edit opens no kept words.
 export function keptDraftStatus(record, { act, batchId }) {
@@ -32,9 +44,8 @@ export function keptDraftStatus(record, { act, batchId }) {
     (act === 'batch' && record.kind === 'record') ||
     ((act === 'correct' || act === 'tasting') && amend && record.amendingBatchId === batchId);
   if (own) return DRAFT_KEPT_STATUS;
-  const kept = { plan: 'Next version', record: 'Batch', amend: tasting ? 'Tasting' : 'Batch', edit: 'Edit' }[record.kind];
   let words = ACTS[act];
   if (act === 'correct' && amend) words = 'correcting another batch';
   if (act === 'tasting' && tasting) words = 'recording another tasting';
-  return `${kept} draft kept. Save or cancel it before ${words}.`;
+  return `${draftKindWord(record)} draft kept. Save or cancel it before ${words}.`;
 }

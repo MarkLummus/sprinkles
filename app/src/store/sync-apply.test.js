@@ -1932,7 +1932,7 @@ describe('a draft that no longer fits holds nothing back (261224-gjd)', () => {
   it.each([
     ['plan, a row lost', () => withPayload(fittingDraft('plan', V2), (p) => delete p.rows[changedRow])],
     ['plan, a damaged payload', () => ({ ...fittingDraft('plan', V2), payload: null })],
-    ['plan, a later build\'s key that is unsafe', () => withPayload(fittingDraft('plan', V2), (p) => { p.method = 7; })],
+    ['plan, steps that are no list', () => withPayload(fittingDraft('plan', V2), (p) => { p.method = 7; })],
     ['record, a row lost', () => withPayload(fittingDraft('record', V2), (p) => { p.asMade = { 'row-gone': ['1'] }; })],
     ['record, a problem nobody knows', () => withPayload(fittingDraft('record', V2), (p) => { p.defects = ['Zing']; })],
     ['record, a later build\'s field', () => withPayload(fittingDraft('record', V2), (p) => { p.later = 'x'; })],

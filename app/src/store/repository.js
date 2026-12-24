@@ -1,7 +1,7 @@
 import { openStore } from './db.js';
 import { normaliseCode, sheetCodeProblems, SheetCodeError } from '../domain/sheetCode.js';
 import { firstVersionRefusal, sameRecord, VersionChangedError } from '../domain/firstVersion.js';
-import { draftFamily } from '../domain/draft.js';
+import { draftFamily, draftMatchesVersion, isPenDraft } from '../domain/draft.js';
 import { draftsKeptAtFirstCopy } from '../domain/firstCopyDrafts.js';
 import { countWaiting } from '../domain/waiting.js';
 import { decidePulled } from '../domain/mergeApply.js';
@@ -69,7 +69,7 @@ function familyOrNull(kind) {
 // ---------------------------------------------------------------------------
 
 const SYNC_TABLES = ['recipes', 'versions', 'batches'];
-const SYNC_STORES = [...SYNC_TABLES, 'drafts', 'syncMeta', 'kept', 'syncNotes', 'syncState', 'scales'];
+const SYNC_STORES = [...SYNC_TABLES, 'drafts', 'syncMeta', 'kept', 'syncNotes', 'syncState', 'scales', 'problems'];
 // A refusal for one of these depends on a record the store may not hold yet, so
 // the record is sent again at each run; any other reason depends on the record's
 // own body (K37).
@@ -112,9 +112,15 @@ async function inTransaction(db, storeNames, work) {
 }
 
 // The records a kept draft edits, as syncMeta keys (`tbl:id`): an amend its batch; an edit its version and its recipe,
-// the two its Save writes; every other row, an unknown kind or an amend row without a batch id included, its version.
-// A create row names a version that is not stored and cannot arrive, so it guards nothing (SYNC-06, WR-02).
-function draftGuardKeys(draft, versions) {
+// the two its Save writes; every other row, an unknown kind included, its version. A create row names a version that is
+// not stored and cannot arrive, so it guards nothing (SYNC-06, WR-02). A plan, record or amend draft that no longer fits
+// its stored version can only be read, so it guards nothing either; `catalog` is the store's { scales, problems }, read
+// in the same transaction (261224-gjd).
+function draftGuardKeys(draft, { versions, batches, catalog }) {
+  if (isPenDraft(draft)) {
+    const version = versions.find((candidate) => candidate.id === draft.versionId);
+    if (!draftMatchesVersion(draft, version, batches.filter((batch) => batch.versionId === draft.versionId), catalog)) return [];
+  }
   if (draft.kind === 'amend' && isString(draft.amendingBatchId)) return [metaKey('batches', draft.amendingBatchId)];
   const keys = [metaKey('versions', draft.versionId)];
   if (draft.kind === 'edit') {
@@ -127,14 +133,15 @@ function draftGuardKeys(draft, versions) {
 // What one sync transaction reads: the three record stores, the bases, the notes, the kept copies and the
 // drafts, held in maps that the writes below keep current, so a later record of the same call sees an earlier one.
 async function readSyncContext(tx, queued, openPens) {
-  const [recipes, versions, batches, meta, drafts, notes, kept, scales] = await Promise.all(
-    ['recipes', 'versions', 'batches', 'syncMeta', 'drafts', 'syncNotes', 'kept', 'scales'].map((name) => tx.objectStore(name).getAll()),
+  const [recipes, versions, batches, meta, drafts, notes, kept, scales, problems] = await Promise.all(
+    ['recipes', 'versions', 'batches', 'syncMeta', 'drafts', 'syncNotes', 'kept', 'scales', 'problems'].map((name) => tx.objectStore(name).getAll()),
   );
   // The pens that guard a record are read where the record is decided, not here: openPens may be a function (A25), and
   // the repository calls it in the same step as the write that decision queues, so a pen registered after the
   // caller's own read of the pens, and before the write, holds the record. A list or a Set is taken as it is. Pens and
   // drafts both carry record keys (`tbl:id`); a kept draft guards the records its kind edits, not its whole version.
-  const draftKeys = new Set(drafts.flatMap((draft) => draftGuardKeys(draft, versions)));
+  const draftGuards = new Map(drafts.map((draft) => [draft, draftGuardKeys(draft, { versions, batches, catalog: { scales, problems } })]));
+  const draftKeys = new Set([...draftGuards.values()].flat());
   const penSource = openPens ?? [];
   const staticGuard = typeof penSource === 'function' ? null : new Set([...penSource, ...draftKeys]);
   return {
@@ -150,7 +157,7 @@ async function readSyncContext(tx, queued, openPens) {
     notes: new Map(notes.map((note) => [note.key, note])),
     kept: new Map(kept.map((row) => [row.keptId, row])),
     scales,
-    drafts,
+    draftGuards,
   };
 }
 
@@ -1024,8 +1031,10 @@ export function createRepository() {
     // pen's discard after a batch save in another tab cannot delete a kept edit
     // draft, and an edit's Cancel cannot delete a pen's (T-11-46). With no kind
     // it deletes whatever is stored, as it always did, for a caller that names
-    // none.
-    async deleteDraft(versionId, kind = null) {
+    // none. With `shown`, the record a page has on it, it deletes only a stored
+    // record equal to that one, so Discard never takes words another window has
+    // written since (261224-gjd).
+    async deleteDraft(versionId, kind = null, shown = null) {
       const db = await dbPromise;
       if (kind === null) {
         await db.delete('drafts', versionId);
@@ -1037,7 +1046,7 @@ export function createRepository() {
       const queued = [];
       try {
         const stored = await tx.store.get(versionId);
-        if (!stored || familyOrNull(stored.kind) !== wanted) {
+        if (!stored || familyOrNull(stored.kind) !== wanted || (shown !== null && !sameRecord(stored, shown))) {
           done.catch(() => {});
           tx.abort();
           return false;
@@ -1426,12 +1435,12 @@ export function createRepository() {
       const probe = db.transaction('syncMeta', 'readonly');
       const [metaRows] = await Promise.all([probe.objectStore('syncMeta').getAll(), probe.done]);
       if (!metaRows.some((row) => isObject(row.incoming))) return [];
-      const tx = db.transaction(['recipes', 'versions', 'batches', 'syncMeta', 'drafts', 'syncNotes', 'kept', 'scales'], 'readonly');
+      const tx = db.transaction(['recipes', 'versions', 'batches', 'syncMeta', 'drafts', 'syncNotes', 'kept', 'scales', 'problems'], 'readonly');
       const ctx = await readSyncContext(tx, [], openPens);
       await tx.done;
       const holderOf = (key) => {
-        for (const draft of ctx.drafts) {
-          if (!draftGuardKeys(draft, [...ctx.records.versions.values()]).includes(key)) continue;
+        for (const [draft, keys] of ctx.draftGuards) {
+          if (!keys.includes(key)) continue;
           const amendingBatchId = draft.kind === 'amend' && isString(draft.amendingBatchId) ? draft.amendingBatchId : null;
           return { kind: draft.kind, versionId: draft.versionId, amendingBatchId };
         }

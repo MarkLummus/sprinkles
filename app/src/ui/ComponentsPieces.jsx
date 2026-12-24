@@ -193,6 +193,21 @@ function StateBlockSection() {
         </Still>
       </div>
       <div className="cp-row">
+        <Still board="TR_Draft" section={section} index={0} tag="With entries · a kept draft that no longer fits">
+          <StateBlock
+            mark="attention"
+            lead="Next version draft no longer fits"
+            detail="It can’t be opened on this version any more. Your words stay here until you discard them."
+            entries={[
+              { label: 'Why', text: 'Too sweet after a week.' },
+              { label: 'Sucrose', text: '30 g' },
+              { label: 'Dextrose', text: '88 g' },
+            ]}
+            action={<Button variant="outline">Discard</Button>}
+          />
+        </Still>
+      </div>
+      <div className="cp-row">
         <Live tag="Live, press Send now: the Result line answers and the Lead takes focus">
           <LiveStateBlock />
         </Live>

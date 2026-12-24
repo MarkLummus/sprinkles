@@ -54,7 +54,7 @@ describe('a Next version draft', () => {
     const lines = planOf(payload, base);
     const labels = lines.map(([label]) => label);
     expect(labels.slice(0, 7)).toEqual(['Version name', 'Why', 'From batch', 'Sheet title', 'Sheet description', 'Before you start', 'Before you start']);
-    expect(lines[2][1]).toBe('22 Aug 2026');
+    expect(lines[2][1]).toBe('2 Aug 2026');
     expect(lines[4]).toEqual(['Sheet description', 'Cleared']);
     expect(lines).toContainEqual(['Before you start', 'second note, changed']);
     expect(lines).toContainEqual(['Before you start', `Removed: ${base.authored.beforeYouStart[0].text}`]);
@@ -72,7 +72,7 @@ describe('a Next version draft', () => {
 
   it('a moved step says where it was', () => {
     let payload = penDraftFromVersion(olive);
-    payload = moveStep(payload, olive.method[1].n, -1);
+    payload = moveStep(payload, olive.method[1].n, 'up');
     const lines = planOf(payload, olive);
     expect(lines).toContainEqual(['Step 1', 'was step 2']);
     expect(lines).toContainEqual(['Step 2', 'was step 1']);

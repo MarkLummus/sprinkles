@@ -5,7 +5,7 @@ For a fresh session. Read `COMPARISON.md` beside this file first; the evidence a
 ## Where it stands, 2026-12-24
 
 - **Step 1 is live.** Quick 261224-b6q (a rename no longer blocks a kept Edit) and quick 261224-b6t (a next version keeps its parent). With them quick 261224-fkh (a save made as a check ends is sent). The app and the Worker must go out together.
-- **Step 2 is drawn and waits on Mark:** `look-one-editing-window`, `look-import-only-adds`, `look-kept-draft-no-longer-fits`, `decide-window-press-nothing-open`, `decide-new-form-beside-old-draft`. Boards `TR_*`, generator `threerules.py`.
+- **Step 2 is approved** (boards `TR_*`, generator `threerules.py`), except one line, `look-whose-change-was-kept`: To look at says whose change was kept. The app cannot tell today. Sid's reading of the smallest way: keep the device's own last sent change on its `syncMeta` row and store the answer on the kept row; nothing new is sent and no database version moves. High risk, since it touches how a sync lands. Not planned; if Mark approves it, it goes after step 5.
 - **Before each deploy:** `npm --prefix app run release-check` (about 40 minutes), which deploy requires. Any change under `app/` voids a pass.
 - **Step 3 is planned, not built:** quick 261224-gjd, the first of three. It is built after the deploy.
 - **For step 4's plan:** Import on a device that is behind could add a record that the central store holds in a newer state; "nothing unsent" does not rule it out (Sid, read, not run).
@@ -40,9 +40,8 @@ He asked for the work to start in a fresh session, after a clear. Steps 1 and 2 
 
 ## Waiting on Mark
 
-- `look-three-rules-redrawn`: the list on This device and the three reworded lines (steps 4 and 5; step 3 does not wait for it)
-- `decide-updated-message-shown-ipad`
-- `check-update-waits-for-rename-ipad`, after the next deploy
+- `look-whose-change-was-kept`, `decide-first-copy-keeps-drafts`, `bug-batch-misses-scale-imported-elsewhere`, `bug-ipad-version-reopens-after-home-screen`
+- `check-update-waits-for-rename-ipad`, ready since the deploy
 
 Do not fix a bug before he has answered its row.
 

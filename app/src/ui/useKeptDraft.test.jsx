@@ -71,7 +71,7 @@ function Harness(props) {
   const [mode, setMode] = useState('reading');
   const [penDraft, setPenDraft] = useState(null);
   const penOpenedAtRef = useRef(null);
-  const { draftRestoreDone, heldPlan, planGuard } = useKeptDraft({
+  const { draftRestoreDone, heldPlan, planGuard, misfit } = useKeptDraft({
     writer,
     versionId: props.versionId,
     recipeId: props.recipeId,
@@ -108,7 +108,7 @@ function Harness(props) {
     setPenDraft,
     discardDraft: writer.discardDraft,
   };
-  renders.push({ mode, penDraft, draftRestoreDone, heldPlan, planGuard });
+  renders.push({ mode, penDraft, draftRestoreDone, heldPlan, planGuard, misfit });
   return null;
 }
 
@@ -368,14 +368,13 @@ describe('a create draft is kept through the same hook with no version (D-18)', 
     expect(repo.deleteDraft).not.toHaveBeenCalled();
   });
 
-  it('deletes a stored create draft that does not fit and restores nothing', async () => {
+  it('leaves a stored create draft that does not fit and restores nothing', async () => {
     repo.getDraft.mockResolvedValue(createRecordOf({ recipeId: 'r-new', versionId: 'v-new', name: 'Lemon', machine: {} }));
 
     await mountCreate(blankCreate());
 
     expect(onRestoreCreate).not.toHaveBeenCalled();
-    expect(repo.deleteDraft).toHaveBeenCalledTimes(1);
-    expect(repo.deleteDraft).toHaveBeenCalledWith('v-new', 'create');
+    expect(repo.deleteDraft).not.toHaveBeenCalled();
     expect(createRenders[createRenders.length - 1].draftRestoreDone).toBe(true);
 
     // A mounted creation is always kept (D-04a): once the restore has settled
@@ -1019,11 +1018,11 @@ describe('an edit of a saved version is kept as an edit draft (D-02, D-23)', () 
     expect(repo.deleteDraft).not.toHaveBeenCalled();
   });
 
-  it('deletes a stored edit draft that no longer fits, by its kind', async () => {
+  it('leaves a stored edit draft that no longer fits, and restores nothing', async () => {
     repo.getDraft.mockResolvedValue(editRecordOf({ ...EDIT_CLEAN, machine: {} }));
     await mountEdit();
     expect(onRestoreCreate).not.toHaveBeenCalled();
-    expect(repo.deleteDraft).toHaveBeenCalledWith('v-saved', 'edit');
+    expect(repo.deleteDraft).not.toHaveBeenCalled();
   });
 });
 
@@ -1121,13 +1120,14 @@ describe('keepPlanShut (PHONE-01)', () => {
     expect(last().planGuard).toBe(true);
   });
 
-  it('still deletes a plan record that no longer fits, and its planGuard is false', async () => {
+  it('keeps a plan record that no longer fits, and its planGuard is false', async () => {
     const stale = planRecord();
     delete stale.payload.rows['row-01'];
     repo.getDraft.mockResolvedValue(structuredClone(stale));
     await mountStrict([], { keepPlanShut: true });
 
-    expect(repo.deleteDraft).toHaveBeenCalledWith(oliveOilVersion.id, 'plan');
+    expect(repo.deleteDraft).not.toHaveBeenCalled();
+    expect(last().misfit).toEqual(stale);
     expect(restorePlanSpy).not.toHaveBeenCalled();
     expect(last().heldPlan).toBeNull();
     expect(last().planGuard).toBe(false);

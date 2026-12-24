@@ -24,7 +24,7 @@ import { loadCatalog } from '../store/catalog.js';
 import { RecipePageForRoute } from '../router.jsx';
 import { EditRoute } from './EditRoute.jsx';
 import { CatalogProvider } from './CatalogContext.jsx';
-import { VERSION_CHANGED_STATUS, VERSION_HAS_BATCH_STATUS } from './useVersionPen.js';
+import { VERSION_CHANGED_STATUS, VERSION_HAS_BATCH_STATUS, VERSION_HAS_CHILD_STATUS } from './useVersionPen.js';
 import { createRecipe } from '../domain/newRecipe.js';
 import { rowFromLibraryRecord } from '../domain/versionRow.js';
 import { createBatch } from '../domain/batch.js';
@@ -216,7 +216,8 @@ describe('a Next version pen left open in another tab (STRUCT-04, D-06)', () => 
     await settle(() => formStatusOf(tabB) !== '');
 
     expect(formStatusOf(tabB)).toBe(VERSION_CHANGED_STATUS);
-    expect(VERSION_CHANGED_STATUS).toBe('This version changed in another tab. Cancel, then reload the page.');
+    // Mark's TR_Words line: it names the button that keeps the words and never sends the maker to Cancel.
+    expect(VERSION_CHANGED_STATUS).toBe('This version has changed. Save as new version instead.');
     const stored = await repository.getVersion(VERSION_ID);
     expect(sameRecord(stored, savedByA)).toBe(true);
     expect(stored.sheetTitle).toBe('Vanilla bean');
@@ -227,7 +228,7 @@ describe('a Next version pen left open in another tab (STRUCT-04, D-06)', () => 
     expect(unhandled).toEqual([]);
   });
 
-  it("cannot save over a version that gained a child since its page read it: it says the version changed, keeps the pen and its ink, and writes nothing (the store's 'has-child' refusal, CLASH-03)", async () => {
+  it("cannot save over a version that gained a child since its page read it: it says it has a later version, keeps the pen and its ink, and writes nothing (the store's 'has-child' refusal, CLASH-03)", async () => {
     const { version } = await storeVanilla();
     const tabB = await openStalePen(catalog);
     expect(buttonByText(tabB, 'Save over this version')).not.toBeNull();
@@ -239,7 +240,8 @@ describe('a Next version pen left open in another tab (STRUCT-04, D-06)', () => 
     await click(buttonByText(tabB, 'Save over this version'));
     await settle(() => formStatusOf(tabB) !== '');
 
-    expect(formStatusOf(tabB)).toBe(VERSION_CHANGED_STATUS);
+    expect(formStatusOf(tabB)).toBe(VERSION_HAS_CHILD_STATUS);
+    expect(VERSION_HAS_CHILD_STATUS).toBe('This version has a later version now. Save as new version instead.');
     const stored = await repository.getVersion(VERSION_ID);
     expect(sameRecord(stored, version)).toBe(true);
     expect(penOf(tabB)).not.toBeNull();

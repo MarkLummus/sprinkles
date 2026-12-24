@@ -39,6 +39,7 @@ const store = vi.hoisted(() => ({
 
 vi.mock('../store/repository.js', async () => {
   const { oliveOilRecipe, oliveOilVersion } = await import('../data/olive-oil.js');
+  const { SEED_CATALOG } = await import('../data/seed-catalog.js');
   store.saveDraft = vi.fn(async (record) => {
     store.drafts.set(record.versionId, structuredClone(record));
   });
@@ -74,6 +75,12 @@ vi.mock('../store/repository.js', async () => {
         return found ? structuredClone(found) : undefined;
       },
       getRecipe: async () => oliveOilRecipe,
+      // The catalog, read again with a kept record draft (261224-gjd).
+      listLibrary: async () => [],
+      listMachines: async () => [],
+      listStyles: async () => [],
+      listScales: async () => structuredClone(SEED_CATALOG.scales),
+      listProblems: async () => structuredClone(SEED_CATALOG.problems),
       saveBatch: store.saveBatch,
       saveVersion: store.saveVersion,
       createVersion: store.createVersion,
@@ -435,29 +442,33 @@ describe('a Next version draft is kept through a reload (04-09, Task 1)', () => 
     expect(store.drafts.has(VERSION)).toBe(false);
   });
 
-  it('deletes a stored draft that no longer fits its version and opens the page in reading, quietly', async () => {
+  it('keeps a stored draft that no longer fits its version: the page opens in reading, quietly, and shows its words', async () => {
     const stale = planDraftRecord();
     delete stale.payload.rows['row-01'];
     storeDraft(stale);
     const confirm = vi.spyOn(window, 'confirm');
     await mountAt(VERSION_PATH);
-    await flush(() => store.deleteDraft.mock.calls.length > 0);
+    await flush(() => keptBlock() !== null);
 
-    expect(store.deleteDraft).toHaveBeenCalledWith(VERSION, 'plan');
-    expect(store.drafts.has(VERSION)).toBe(false);
+    expect(keptBlock().textContent).toContain('Next version draft no longer fits');
+    expect(store.deleteDraft).not.toHaveBeenCalled();
+    expect(store.drafts.get(VERSION)).toEqual(stale);
     expect(nextVersionPen()).toBeNull();
     expect(current.container.querySelector('.notebook-version__acts')).not.toBeNull();
     expect(pageStatus.mock.calls.some(([message]) => message === DRAFT_KEPT_STATUS)).toBe(false);
     expect(confirm).not.toHaveBeenCalled();
   });
 
-  it('refuses a restored draft that carries a prototype key and deletes it', async () => {
+  it('refuses a restored draft that carries a prototype key, and keeps it', async () => {
     const hostile = planDraftRecord();
     hostile.payload.method[0].targets = [JSON.parse('{"label":"a","value":"b","__proto__":{"polluted":true}}')];
     storeDraft(hostile);
     await mountAt(VERSION_PATH);
-    await flush(() => store.deleteDraft.mock.calls.length > 0);
+    await flush(() => keptBlock() !== null);
+    expect(keptBlock()).not.toBeNull();
     expect(nextVersionPen()).toBeNull();
+    expect(store.deleteDraft).not.toHaveBeenCalled();
+    expect(store.drafts.has(VERSION)).toBe(true);
     expect({}.polluted).toBeUndefined();
   });
 
@@ -694,13 +705,16 @@ describe('the Correct pen keeps its draft and reopens beside its own batch (04-0
     expect(store.saveBatch).not.toHaveBeenCalled();
   });
 
-  it('a Correct draft naming a batch no longer in the store is deleted and the page reads', async () => {
+  it('a Correct draft naming a batch no longer in the store is kept, shown on the version page, and the page reads', async () => {
     store.batches = [];
-    storeDraft(amendDraftRecord());
+    const kept = amendDraftRecord();
+    storeDraft(kept);
     await mountAt(VERSION_PATH);
-    await flush(() => store.deleteDraft.mock.calls.length > 0);
-    expect(store.deleteDraft).toHaveBeenCalledWith(VERSION, 'amend');
-    expect(store.drafts.has(VERSION)).toBe(false);
+    await flush(() => keptBlock() !== null);
+    expect(keptBlock().textContent).toContain('Batch draft no longer fits');
+    expect(keptBlock().textContent).toContain('opened on this batch any more');
+    expect(store.deleteDraft).not.toHaveBeenCalled();
+    expect(store.drafts.get(VERSION)).toEqual(kept);
     expect(pen()).toBeNull();
     expect(locationNow.pathname).toBe(VERSION_PATH);
     expect(pageStatus.mock.calls.some(([message]) => message === DRAFT_KEPT_STATUS)).toBe(false);
@@ -867,16 +881,20 @@ describe('a failed read on the recipe page (WR-05)', () => {
     expect(nextVersionPen()).toBeNull();
   });
 
-  it('survives a failed delete of a stale draft: the page opens in reading with no pen', async () => {
+  it('survives a failed delete on Discard: the page stays in reading with no pen, and the draft stays shown', async () => {
     const stale = planDraftRecord();
     delete stale.payload.rows['row-01'];
     storeDraft(stale);
     store.deleteDraft.mockRejectedValueOnce(new Error('delete failed'));
     await mountAt(VERSION_PATH);
-    await flush(() => store.deleteDraft.mock.calls.length > 0);
-    await flush(() => false);
+    await flush(() => keptBlock() !== null);
+    await click(buttonByText('Discard'));
+    await flush(() => pageStatus.mock.calls.some(([message]) => message === PAGE_LOAD_ERROR));
 
-    expect(store.deleteDraft).toHaveBeenCalledWith(VERSION, 'plan');
+    expect(store.deleteDraft).toHaveBeenCalledWith(VERSION, 'plan', stale);
+    expect(pageStatus.mock.calls.at(-1)[0]).toBe(PAGE_LOAD_ERROR);
+    expect(keptBlock()).not.toBeNull();
+    expect(store.drafts.get(VERSION)).toEqual(stale);
     expect(nextVersionPen()).toBeNull();
     expect(current.container.querySelector('.notebook-version__acts')).not.toBeNull();
   });
@@ -888,6 +906,10 @@ describe('a failed read on the recipe page (WR-05)', () => {
 // pen is the button's own, the request is used once, and a kept draft wins.
 // ---------------------------------------------------------------------------
 const FROM_HOME = { pathname: VERSION_PATH, state: { startNextVersion: true } };
+
+function keptBlock() {
+  return current.container.querySelector('.notebook-kept-draft');
+}
 
 function sheetTitleField() {
   return current.container.querySelector('[aria-label="Sheet title"]');
@@ -1104,17 +1126,17 @@ describe('below 724 a kept Next version draft (PHONE-01, Mark’s B)', () => {
     expect(store.drafts.get(VERSION)).toEqual(before);
   });
 
-  it('still deletes a plan draft that no longer fits, quietly, and then offers the record acts', async () => {
+  it('keeps a plan draft that no longer fits, shows it quietly, and still draws the record acts', async () => {
     store.batches = [structuredClone(augustSecondBatch)];
     const stale = planDraftRecord();
     delete stale.payload.rows['row-01'];
     storeDraft(stale);
     await mountAt(VERSION_PATH, { width: PHONE });
-    await flush(() => store.deleteDraft.mock.calls.length > 0);
+    await flush(() => keptBlock() !== null);
     await flush(() => logButton('Record another') !== null);
 
-    expect(store.deleteDraft).toHaveBeenCalledWith(VERSION, 'plan');
-    expect(store.drafts.has(VERSION)).toBe(false);
+    expect(store.deleteDraft).not.toHaveBeenCalled();
+    expect(store.drafts.get(VERSION)).toEqual(stale);
     expect(keptNotices()).toHaveLength(0);
     expect(noPenOpen()).toBe(true);
     expect(logButton('Record another')).not.toBeNull();

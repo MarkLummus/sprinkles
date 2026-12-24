@@ -171,7 +171,7 @@ beforeEach(async () => {
   // CreationRoute opens the newest create draft, so no earlier case's may stay.
   for (const record of await repository.listDrafts()) {
     // eslint-disable-next-line no-await-in-loop
-    await repository.deleteDraft(record.versionId);
+    await repository.deleteDraft(record.versionId, record.kind);
   }
   await storeCreateDraft();
 });

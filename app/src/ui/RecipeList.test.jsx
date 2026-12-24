@@ -549,66 +549,65 @@ describe('HomeBody — an open draft takes the lead (D-18, 04-09)', () => {
     expect(draftHref(markup)).toBe('/notebook/r2/v2');
   });
 
-  it('a Correct draft links to its batch’s address while the batch is stored, and is not named when it is not', () => {
+  // 261224-gjd (TR_Draft): the newest pen draft whose version is stored is named, fitting or not, because a draft that no
+  // longer fits is read on that page.
+  it('a Correct draft links to its batch’s address while the batch is stored, and to its version when it is not', () => {
     const batch = makeBatch({ id: 'b9', versionId: 'v2' });
     const amend = correctDraftOn('v2', 'b9');
     expect(draftHref(renderBodyWithDrafts(versions, [batch], [amend]))).toBe('/notebook/r2/v2/batch/b9');
-    expect(draftLine(renderBodyWithDrafts(versions, [], [amend]))).toBeNull();
-    expect(leadOf(renderBodyWithDrafts(versions, [], [amend]))).toContain('href="/notebook/r1/v1"');
+    expect(draftHref(renderBodyWithDrafts(versions, [], [amend]))).toBe('/notebook/r2/v2');
   });
 
-  it('a stale draft is not named: a wrong shape version, or a plan missing one of the version’s rows', () => {
+  it('a draft that no longer fits is named: a wrong shape version, a plan missing a row, a damaged payload', () => {
     const wrongShape = draftOn('v2', { shapeVersion: 2 });
     const missingRow = draftOn('v2');
     delete missingRow.payload.rows[Object.keys(missingRow.payload.rows)[0]];
-    for (const stale of [wrongShape, missingRow]) {
+    for (const stale of [wrongShape, missingRow, draftOn('v2', { payload: null })]) {
       const markup = renderBodyWithDrafts(versions, [], [stale]);
-      expect(draftLine(markup)).toBeNull();
-      expect(leadOf(markup)).toContain('href="/notebook/r1/v1"');
+      expect(draftHref(markup)).toBe('/notebook/r2/v2');
+      expect(leadOf(markup)).toContain('<h2 class="home__lead-name">');
     }
   });
 
-  it('when the newest draft is stale and an older one fits, the older one is named', () => {
+  it('the newest pen draft is named whether or not an older one fits', () => {
     const staleNewest = draftOn('v1', { updatedAt: '2026-03-02T00:00:00.000Z', shapeVersion: 2 });
     const fittingOlder = draftOn('v2', { updatedAt: '2026-03-01T00:00:00.000Z' });
     const markup = renderBodyWithDrafts(versions, [], [staleNewest, fittingOlder]);
+    expect(draftHref(markup)).toBe('/notebook/r1/v1');
+  });
+
+  it('a record draft is named whatever catalog Home holds', () => {
+    const record = buildDraftRecord({
+      versionId: 'v2',
+      kind: 'record',
+      payload: { ...blankRecordPayload(), marks: { creaminess: 3 }, declaredDefects: ['NotDeclared'] },
+      now: '2026-03-01T00:00:00.000Z',
+    });
+    expect(draftHref(renderBodyWithDrafts(versions, [], [record], SEED_CATALOG))).toBe('/notebook/r2/v2');
+  });
+
+  it('a kind that is no pen draft is not named', () => {
+    const markup = renderBodyWithDrafts(versions, [], [draftOn('v2', { kind: 'later' })]);
+    expect(markup).not.toContain('home__lead-draft');
+  });
+
+  it('below 724: a Next version that fits is finished in a wider window; one that does not is gone to, and the record button stays', () => {
+    const render = (drafts) =>
+      renderToStaticMarkup(
+        <MemoryRouter>
+          <HomeBody versions={versions} batches={[]} recipes={[]} drafts={drafts} catalog={SEED_CATALOG} below724 />
+        </MemoryRouter>,
+      );
+    const fitting = render([draftOn('v2')]);
+    expect(draftLine(fitting)).toContain('Finish it in a wider window');
+    expect(leadOf(fitting)).not.toContain('Record batch');
+    const misfit = draftOn('v2');
+    delete misfit.payload.rows[Object.keys(misfit.payload.rows)[0]];
+    const markup = render([misfit]);
+    expect(draftLine(markup)).toMatch(/^<p class="home__lead-draft">Draft open on this version · <a [^>]*>Go to draft<\/a><\/p>$/);
     expect(draftHref(markup)).toBe('/notebook/r2/v2');
-  });
-
-  it('a record draft whose declared problems are outside its version’s declared problems is not named', () => {
-    const record = buildDraftRecord({
-      versionId: 'v2',
-      kind: 'record',
-      payload: { ...blankRecordPayload(), declaredDefects: ['NotDeclared'] },
-      now: '2026-03-01T00:00:00.000Z',
-    });
-    expect(draftLine(renderBodyWithDrafts(versions, [], [record]))).toBeNull();
-    const declared = { ...record, payload: { ...record.payload, declaredDefects: ['Bitter'] } };
-    expect(draftHref(renderBodyWithDrafts(versions, [], [declared]))).toBe('/notebook/r2/v2');
-  });
-
-  // The wiring: Home hands the catalog it was given to the fit check, so a mark
-  // on a core scale only that catalog holds decides whether the draft is named.
-  it('a record draft marking a core scale only the given catalog holds is named with that catalog and not with the seeded one', () => {
-    const withCreaminess = structuredClone(SEED_CATALOG);
-    withCreaminess.scales.push({
-      id: 'creaminess',
-      key: 'creaminess',
-      name: 'Creaminess',
-      low: 'thin',
-      high: 'rich',
-      kind: 'goldilocks',
-      group: 'core',
-      order: 7,
-    });
-    const record = buildDraftRecord({
-      versionId: 'v2',
-      kind: 'record',
-      payload: { ...blankRecordPayload(), marks: { creaminess: 3 } },
-      now: '2026-03-01T00:00:00.000Z',
-    });
-    expect(draftHref(renderBodyWithDrafts(versions, [], [record], withCreaminess))).toBe('/notebook/r2/v2');
-    expect(draftLine(renderBodyWithDrafts(versions, [], [record], SEED_CATALOG))).toBeNull();
+    expect(leadOf(markup)).toContain('Record batch');
+    expect(markup).not.toContain('Finish it in a wider window');
   });
 
   it('a draft whose version is not in the store is not named', () => {
@@ -1011,10 +1010,10 @@ describe('Home below 724 with a Next version draft kept (sketch 016 CONTRACT sec
     expect(widthFalse).not.toContain('home__row-draft');
   });
 
-  it('B10: a stale plan draft is not named and the actions are as built (U7)', () => {
+  it('B10: a stale plan draft is gone to, not held, and the actions are as built (U7, 261224-gjd)', () => {
     const stale = { ...mcDraft, shapeVersion: 2 };
     const markup = bodyAt([stale], true);
-    expect(draftLine(markup)).toBeNull();
+    expect(draftLine(markup)).toContain('>Go to draft</a>');
     expect(wordsIn(rowOf(markup, 'mc'))).toEqual(['Record tasting', 'Keep developing']);
     expect(markup).not.toContain('home__row-draft');
   });

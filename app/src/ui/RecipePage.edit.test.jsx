@@ -22,7 +22,8 @@ const store = vi.hoisted(() => ({
   hold: {},
 }));
 
-vi.mock('../store/repository.js', () => {
+vi.mock('../store/repository.js', async () => {
+  const { SEED_CATALOG } = await import('../data/seed-catalog.js');
   const find = (list, id) => list.find((record) => record.id === id);
   const held = (name, read) =>
     vi.fn(async (...args) => {
@@ -58,6 +59,12 @@ vi.mock('../store/repository.js', () => {
         store.drafts.delete(versionId);
         return true;
       }),
+      // The catalog, read again with a kept record draft (261224-gjd).
+      listLibrary: vi.fn(async () => []),
+      listMachines: vi.fn(async () => []),
+      listStyles: vi.fn(async () => []),
+      listScales: vi.fn(async () => structuredClone(SEED_CATALOG.scales)),
+      listProblems: vi.fn(async () => structuredClone(SEED_CATALOG.problems)),
       saveVersion: vi.fn(async () => {}),
       createVersion: vi.fn(async () => {}),
       saveBatch: vi.fn(async () => {}),
@@ -339,65 +346,81 @@ describe('Edit comes back once a restored pen draft is discarded (bug-edit-missi
   });
 });
 
-// The restore deletes a misfit draft from the store, but the page's drafts list
-// kept it, so editStateFor saw a kept draft and Edit stayed away until a reload.
-describe('Edit shows at once when a kept draft that no longer fits is dropped (bug-edit-missing-after-misfit-draft-dropped)', () => {
+// 261224-gjd: a kept draft that no longer fits is never deleted. It is left out of what decides Edit, so Edit is drawn
+// (its press is refused in words, RecipePage.misfit.test.jsx); Discard is its one end.
+describe('Edit beside a kept draft that no longer fits (bug-kept-draft-deleted-when-it-no-longer-fits)', () => {
   // A plan record whose row ids are not the version's: row-b is now row-gone,
   // as when an import replaced the version.
   function misfitPlan(version) {
     const payload = penDraftFromVersion(version);
     const { 'row-b': moved, ...rest } = payload.rows;
-    return keptDraft('plan', { ...payload, rows: { ...rest, 'row-gone': moved } });
+    return keptDraft('plan', { ...payload, versionLabel: 'less milk', rows: { ...rest, 'row-gone': moved } });
+  }
+  const block = () => root_().querySelector('.notebook-kept-draft');
+  async function mountMisfit() {
+    const { version } = seedVanilla();
+    const kept = misfitPlan(version);
+    store.drafts.set(VERSION_ID, kept);
+    await mountAt(PAGE_PATH);
+    await flush(() => block() !== null);
+    expect(block()).not.toBeNull();
+    return kept;
   }
 
-  it('draws Edit once a misfit Next version draft is deleted', async () => {
-    const { version } = seedVanilla();
-    store.drafts.set(VERSION_ID, misfitPlan(version));
-    await mountAt(PAGE_PATH);
-    await flush(() => buttonByText('Edit') !== null);
-
-    expect(repository.deleteDraft).toHaveBeenCalledWith(VERSION_ID, 'plan');
-    expect(store.drafts.has(VERSION_ID)).toBe(false);
+  it('draws Edit, keeps the record, and Discard leaves the page as with none kept', async () => {
+    const kept = await mountMisfit();
+    expect(repository.deleteDraft).not.toHaveBeenCalled();
+    expect(store.drafts.get(VERSION_ID)).toEqual(kept);
     expect(buttonByText('Cancel')).toBeNull();
     expect(actsWords()).toEqual(['Next version', 'Edit', 'Print sheet']);
-  });
+    await click(buttonByText('Edit'));
+    expect(location.pathname).toBe(PAGE_PATH);
 
-  it('draws Edit once a draft of a kind that names no family is deleted', async () => {
-    const { version } = seedVanilla();
-    store.drafts.set(VERSION_ID, { ...keptDraft('plan', penDraftFromVersion(version)), kind: 'scribble' });
-    await mountAt(PAGE_PATH);
-    await flush(() => buttonByText('Edit') !== null);
-
-    expect(repository.deleteDraft).toHaveBeenCalledWith(VERSION_ID, null);
+    await click(buttonByText('Discard'));
+    await flush(() => block() === null);
+    expect(repository.deleteDraft).toHaveBeenCalledWith(VERSION_ID, 'plan', kept);
     expect(store.drafts.has(VERSION_ID)).toBe(false);
-    expect(buttonByText('Cancel')).toBeNull();
-    expect(actsWords()).toEqual(['Next version', 'Edit', 'Print sheet']);
+    await click(buttonByText('Edit'));
+    await flush(() => location.pathname === EDIT_PATH);
+    expect(location.pathname).toBe(EDIT_PATH);
   });
 
-  it('keeps Edit away when the misfit delete fails, because the record is still stored', async () => {
+  it('leaves a draft of a kind that names no family, and draws no Edit while it is there', async () => {
     const { version } = seedVanilla();
-    store.drafts.set(VERSION_ID, misfitPlan(version));
+    const scribble = { ...keptDraft('plan', penDraftFromVersion(version)), kind: 'scribble' };
+    store.drafts.set(VERSION_ID, scribble);
+    await mountAt(PAGE_PATH);
+    await flush();
+
+    expect(repository.deleteDraft).not.toHaveBeenCalled();
+    expect(store.drafts.get(VERSION_ID)).toEqual(scribble);
+    expect(block()).toBeNull();
+    expect(actsWords()).toEqual(['Next version', 'Print sheet']);
+    await click(buttonByText('Next version'));
+    expect(buttonByText('Cancel')).not.toBeNull();
+  });
+
+  it('keeps the block and the record when Discard’s delete fails', async () => {
+    const kept = await mountMisfit();
     repository.deleteDraft.mockImplementationOnce(async () => {
       throw new Error('delete failed');
     });
-    await mountAt(PAGE_PATH);
+    await click(buttonByText('Discard'));
     await flush();
 
-    expect(buttonByText('Next version')).not.toBeNull();
-    expect(buttonByText('Edit')).toBeNull();
-    expect(buttonByText('Resume editing')).toBeNull();
-    expect(store.drafts.has(VERSION_ID)).toBe(true);
+    expect(block()).not.toBeNull();
+    expect(store.drafts.get(VERSION_ID)).toEqual(kept);
+    expect(buttonByText('Cancel')).toBeNull();
   });
 
-  it('keeps Edit away when the misfit delete deleted nothing', async () => {
-    const { version } = seedVanilla();
-    store.drafts.set(VERSION_ID, misfitPlan(version));
+  it('keeps the block when Discard deleted nothing, because another record stands there', async () => {
+    const kept = await mountMisfit();
     repository.deleteDraft.mockImplementationOnce(async () => false);
-    await mountAt(PAGE_PATH);
+    await click(buttonByText('Discard'));
     await flush();
 
-    expect(buttonByText('Next version')).not.toBeNull();
-    expect(buttonByText('Edit')).toBeNull();
+    expect(block()).not.toBeNull();
+    expect(store.drafts.get(VERSION_ID)).toEqual(kept);
   });
 });
 

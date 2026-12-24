@@ -63,9 +63,9 @@ describe('drafts, through the repository seam', () => {
 
   it('deleteDraft removes the draft and leaves the others', async () => {
     const repository = createRepository();
-    await repository.saveDraft(makeDraft('v1'));
+    await repository.saveDraft(makeDraft('v1', { kind: 'plan' }));
     await repository.saveDraft(makeDraft('v2'));
-    await repository.deleteDraft('v1');
+    await repository.deleteDraft('v1', 'pen');
     expect(await repository.getDraft('v1')).toBeUndefined();
     expect(await repository.listDrafts()).toEqual([makeDraft('v2')]);
   });
@@ -1010,13 +1010,6 @@ describe('a version’s one draft key is guarded by family (T-11-46, D-06)', () 
     expect(await repository.getDraft('v-guard')).toEqual(plan());
   });
 
-  it('deleteDraft with no kind deletes whatever is stored, as it did before', async () => {
-    const repository = createRepository();
-    await storeGuardVersions(repository);
-    await repository.saveDraft(edit());
-    await repository.deleteDraft('v-guard');
-    expect(await repository.getDraft('v-guard')).toBeUndefined();
-  });
 });
 
 // A create draft written after another tab saved the creation would be a ghost no

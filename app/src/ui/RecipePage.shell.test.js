@@ -182,7 +182,8 @@ const JOBS = [
       '.getAllBatches(',
       'setLoadFailed',
     ],
-    allow: ['react', 'react-dom', '../store/repository.js'],
+    // 261224-gjd: a kept batch is judged on the store's catalog, read with the records.
+    allow: ['react', 'react-dom', '../store/repository.js', '../store/catalog.js'],
   },
   {
     name: 'sheetView',
@@ -269,7 +270,8 @@ const JOBS = [
       ['repository.saveDraft(record)', 1],
       ['repository.deleteDraft(versionId, ', 3],
       // 261223-rsk moved these pins: one opening for the page and every button, under the version's one claim.
-      ['claimDraft(versionId)', 1],
+      // 261224-gjd moved this pin: Discard takes the version's claim too, and says the same sentence when refused.
+      ['claimDraft(versionId)', 2],
       ['function openDraft(', 1],
       ['readNow()', 2],
       // 261223-mow moved this pin: the restore's check, and the plan a re-read finds below 724.
@@ -283,10 +285,11 @@ const JOBS = [
       ['setTimeout(flushPendingDraft, 250)', 1],
       ['if (draftRestoreStartedRef.current) return;', 1],
       ['draftRestoreStartedRef.current = true', 1],
-      ['onRestorePlan(record.payload, record.penOpenedAt)', 1],
+      // 261224-gjd moved this pin: a returning Next version hands over the version it was typed on.
+      ['onRestorePlan(record.payload, record.penOpenedAt, record.typedOn)', 1],
       ['onRestoreRecord(record, ask)', 1],
       ['onPageStatus(keptDraftStatus(record, ', 1],
-      ['onPageStatus(openElsewhereStatus(', 1],
+      ['onPageStatus(openElsewhereStatus(', 2],
       ["window.addEventListener('pagehide', flushPendingDraft)", 1],
     ],
     shellLacks: [
@@ -624,10 +627,10 @@ function hasCancellationFlag(source) {
 }
 
 // Pitfall 4: the amend redirect leaves draftRestoreDone unset, so the next page
-// instance owns the draft. The text from `record.kind === 'amend'` to the first
+// instance owns the draft. The text from the look for a Correct draft's own batch to the first
 // `return;` after it.
 function amendRedirectSpan(source) {
-  const start = source.indexOf("record.kind === 'amend'");
+  const start = source.indexOf('!creating && isElsewhere(');
   if (start < 0) return null;
   const end = source.indexOf('return;', start);
   return end < 0 ? null : source.slice(start, end);
@@ -645,7 +648,7 @@ describe('the kept-draft restore keeps its order-sensitive shape (D-10, Pitfall 
     expect(span).not.toBeNull();
     expect(span).toContain('navigate(');
     expect(span).not.toContain('setDraftRestoreDone');
-    const broken = "if (record.kind === 'amend' && x) {\n  setDraftRestoreDone(true);\n  return;\n}";
+    const broken = "if (!creating && isElsewhere(record)) {\n  setDraftRestoreDone(true);\n  return;\n}";
     expect(amendRedirectSpan(broken)).toContain('setDraftRestoreDone');
   });
 });

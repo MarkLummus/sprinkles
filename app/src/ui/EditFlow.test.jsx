@@ -609,7 +609,7 @@ describe('a kept edit whose version has since gained a batch or a later version 
       expect(store.drafts.get(VERSION_ID).kind).toBe('edit');
     }
     expect(EDIT_DRAFT_HELD).toBe('This version has a Next version or a batch open in another tab. Save or cancel it there, then save.');
-    expect(EDIT_CHANGED).toBe('This version changed in another tab. Cancel, then open it again.');
+    expect(EDIT_CHANGED).toBe('This version has changed and can no longer be edited.');
     expect(EDIT_CLOSED).toBe('This version can no longer be edited.');
     // The store itself was never written to (the stand-in's refusals write nothing).
     expect(store.versions[0].sheetTitle).toBe('Vanilla');

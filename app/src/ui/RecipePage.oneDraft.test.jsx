@@ -382,38 +382,31 @@ describe('one draft per version: an opener brings kept words back (bug-pen-opene
     expect(win.notices.filter(Boolean)).toEqual([other('Next version', 'recording a batch')]);
   });
 
-  it('a draft that no longer fits is dropped on the press, and the pen pressed opens empty', async () => {
+  it('a draft that no longer fits is kept on the press: no pen opens, and the press is refused', async () => {
     const win = await openWindow(1, VERSION);
     await keep('plan', 'kept words');
     const row = await draftNow();
-    await database(['drafts'], (tx) => tx.objectStore('drafts').put({ ...row, payload: { ...row.payload, rows: {} } }));
-    await pressAndOpen(win, 'Next version');
-    expect(field(win, 'Why').value).toBe('');
-    expect(noticeOf(win)).toBe('');
-    expect(await draftNow()).toBeUndefined();
+    const misfit = { ...row, payload: { ...row.payload, rows: {} } };
+    await database(['drafts'], (tx) => tx.objectStore('drafts').put(misfit));
+    await press(win, 'Next version');
+    await settle(() => noticeOf(win) !== '');
+    expect(noticeOf(win)).toBe('Next version draft kept. Discard it before opening Next version.');
+    expect(penOpen(win)).toBe(false);
+    expect(await draftNow()).toEqual(misfit);
   });
 
-  it('the claim outlives the delete of a draft that no longer fits', async () => {
+  it('the claim is let go once a draft that no longer fits is shown, and nothing is deleted', async () => {
     await keep('plan', 'kept words');
     await database(['drafts'], (tx) => {
       tx.objectStore('drafts').get('coconut-v2').onsuccess = (event) => tx.objectStore('drafts').put({ ...event.target.result, payload: {} });
     });
-    const real = modules[0].repository.deleteDraft;
-    let letDelete;
-    const gate = new Promise((resolve) => {
-      letDelete = resolve;
-    });
-    vi.spyOn(modules[0].repository, 'deleteDraft').mockImplementationOnce(async (...args) => {
-      await gate;
-      return real(...args);
-    });
+    const deleted = vi.spyOn(modules[0].repository, 'deleteDraft');
     const win = await openWindow(1, VERSION);
     expect(penOpen(win)).toBe(false);
-    expect(await heldNow()).toHaveLength(1);
-    letDelete();
     await settle(() => false, 5);
     expect(await heldNow()).toEqual([]);
-    expect(await draftNow()).toBeUndefined();
+    expect(deleted).not.toHaveBeenCalled();
+    expect((await draftNow()).payload).toEqual({});
   });
 
   it('a draft that cannot be read: nothing opens, and the page says so in the store\'s own sentence', async () => {

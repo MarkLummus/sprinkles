@@ -878,6 +878,31 @@ describe('retrySetAside and applyHeld', () => {
     expect(await repository.applyHeld({ openPens: new Set() })).toEqual({ applied: [] });
     expect((await metaRow('recipes', R1.id)).incoming).toMatchObject({ rev: 3 });
   });
+
+  it('guard: another device\'s rename waits behind a kept edit; a Save that leaves the name and description alone lets it in, one that changed them leaves it held (bug-rename-blocks-kept-edit)', async () => {
+    for (const [description, lands] of [['', true], ['Typed here.', false]]) {
+      globalThis.indexedDB = new IDBFactory();
+      const repository = createRepository();
+      const recipe = { id: 'r-first', name: 'First', description: '' };
+      const version = { ...structuredClone(V3), id: 'v-first', recipeId: 'r-first', parentVersionId: null, sheetCode: 'ABCD-EFGH' };
+      await repository.applyFirstCopy(copyOf({ recipes: [recipe], versions: [version], batches: [] }));
+      await repository.saveDraft({ shapeVersion: 1, versionId: 'v-first', kind: 'edit', payload: {}, updatedAt: '2026-12-24T09:00:00.000Z' });
+
+      const out = await repository.applyPulled(page([record('recipes', renamed(recipe, 'Theirs'), 2, 210)]), { openPens: new Set() });
+      expect(out.held).toEqual([{ tbl: 'recipes', id: 'r-first', recipeId: 'r-first' }]);
+      expect(await repository.getRecipe('r-first')).toEqual(recipe);
+
+      const saved = await repository.saveFirstVersionOver({
+        recipe: { ...recipe, description },
+        version: { ...version, versionLabel: 'Edited' },
+        expected: { recipe, version },
+      });
+      expect(saved).toEqual({ saved: true });
+      await repository.applyHeld({ openPens: new Set() });
+      expect((await repository.getRecipe('r-first')).name).toBe(lands ? 'Theirs' : 'First');
+      expect((await repository.waitingChanges()).map((row) => row.tbl).sort()).toEqual(lands ? ['versions'] : ['recipes', 'versions']);
+    }
+  });
 });
 
 // ------------------------------------------------------------------------------------------------------------

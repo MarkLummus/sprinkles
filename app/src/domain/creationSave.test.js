@@ -8,11 +8,14 @@ import {
   buildCreation,
   creationSaveBlock,
   draftFromVersion,
+  editBase,
+  editBaseWords,
   lineSaveMessages,
   LIBRARY_ENTRY_GONE,
   NO_ROWS_MESSAGE,
   PROBLEM_REPEATED,
   sameCreateDraft,
+  withNewestWords,
 } from './creationSave.js';
 import { blankCreateDraft, buildDraftRecord, draftMatchesEdit } from './draft.js';
 import {
@@ -766,5 +769,68 @@ describe('draftFromVersion and applyEditToVersion: Edit (STRUCT-04, D-03)', () =
     expect(sameCreateDraft(draft, { ...draft, targets: { fat: ['1', '2'] } })).toBe(false);
     expect(sameCreateDraft({ ...draft, targets: { fat: ['1', '2'], pac: ['3', '4'] } }, { ...draft, targets: { pac: ['3', '4'], fat: ['1', '2'] } })).toBe(true);
     expect(sameCreateDraft(draft, setLineGrams(draft, 'row-a', 1, '401'))).toBe(false);
+  });
+});
+
+// What a kept edit began from, once the recipe or the version has moved (WR-02, bug-rename-blocks-kept-edit).
+describe('editBaseWords and withNewestWords: a kept edit after a rename', () => {
+  const start = ({ sheetTitle = 'Vanilla', name = 'Vanilla', description = 'Plain.' } = {}) => {
+    const built = build({ ...worked(), name, description });
+    return { recipe: built.recipe, version: { ...built.version, sheetTitle } };
+  };
+  const seedOf = ({ version, recipe }) => draftFromVersion(version, recipe, STYLE_ROWS);
+  const renamed = (at, words) => ({ ...at, recipe: { ...at.recipe, ...words } });
+  const older = (at) => ({ baseFingerprint: editBase(seedOf(at), at.version).baseFingerprint });
+  const baseOf = (kept, now) => editBaseWords(kept, seedOf(now), now.version);
+  const PLAIN = { name: 'Vanilla', description: 'Plain.' };
+
+  it('nothing moved, a new name, a new description, both: the words the edit began from', () => {
+    const at = start();
+    for (const kept of [editBase(seedOf(at), at.version), older(at)]) {
+      for (const words of [{}, { name: 'New' }, { description: 'New.' }, { name: 'New', description: '' }]) {
+        expect(baseOf(kept, renamed(at, words))).toEqual(PLAIN);
+      }
+    }
+  });
+
+  it('a recipe already renamed when the edit began: told by the record, and not by an older one', () => {
+    const at = start({ sheetTitle: 'First name' });
+    expect(baseOf(editBase(seedOf(at), at.version), renamed(at, { name: 'New' }))).toEqual(PLAIN);
+    expect(baseOf(older(at), renamed(at, { name: 'New' }))).toBeNull();
+    expect(baseOf(older(at), at)).toEqual(PLAIN);
+  });
+
+  it('a version saved over, in its content or in its words alone, renamed since or not: null', () => {
+    const at = start();
+    const saved = [
+      { ...at, version: { ...at.version, versionLabel: 'Other' } },
+      { recipe: { ...at.recipe, name: 'Other' }, version: { ...at.version, sheetTitle: 'Other' } },
+      { recipe: { ...at.recipe, description: 'Other.' }, version: { ...at.version, sheetDescription: 'Other.' } },
+    ];
+    for (const kept of [editBase(seedOf(at), at.version), older(at)]) {
+      for (const now of saved) {
+        expect(baseOf(kept, now)).toBeNull();
+        expect(baseOf(kept, renamed(now, { name: 'New' }))).toBeNull();
+      }
+    }
+  });
+
+  it('a record with no base, or with words its fingerprint does not bear out: null', () => {
+    const at = start({ sheetTitle: 'First name' });
+    const now = renamed(at, { name: 'New' });
+    const kept = editBase(seedOf(at), at.version);
+    expect(baseOf({}, now)).toBeNull();
+    expect(baseOf({ ...kept, baseWords: undefined }, now)).toBeNull();
+    expect(baseOf({ ...kept, baseWords: { name: 'Made up', description: 'Plain.' } }, now)).toBeNull();
+  });
+
+  it('withNewestWords takes the newest words in an untouched field only, each on its own, and writes nothing to the draft', () => {
+    const newest = { name: 'New', description: 'New.' };
+    const draft = { ...worked(), ...PLAIN };
+    const before = structuredClone(draft);
+    expect(withNewestWords(draft, PLAIN, newest)).toEqual({ ...draft, ...newest });
+    expect(withNewestWords({ ...draft, name: 'Typed' }, PLAIN, newest)).toEqual({ ...draft, name: 'Typed', description: 'New.' });
+    expect(withNewestWords({ ...draft, description: '' }, PLAIN, newest)).toEqual({ ...draft, name: 'New', description: '' });
+    expect(draft).toEqual(before);
   });
 });

@@ -28,6 +28,8 @@ import { EditRoute } from './EditRoute.jsx';
 import { EDIT_CHANGED } from './CreationPage.jsx';
 import { CatalogProvider } from './CatalogContext.jsx';
 import { createRecipe } from '../domain/newRecipe.js';
+import { renamedRecipe } from '../domain/recipe.js';
+import { fingerprint } from '../domain/firstVersion.js';
 import { rowFromLibraryRecord } from '../domain/versionRow.js';
 import { buildDraftRecord } from '../domain/draft.js';
 import { draftFromVersion } from '../domain/creationSave.js';
@@ -297,4 +299,181 @@ describe('a kept edit begun on what the version no longer says (WR-02, 261115-ht
     expect(typeof kept.baseFingerprint).toBe('string');
     expect(unhandled).toEqual([]);
   });
+});
+
+// bug-rename-blocks-kept-edit (261224-b6q): a rename writes the recipe alone, so it is no save over the version. The
+// field the maker did not touch takes the newest words, the field they typed in stands, and a version that really was
+// saved over is still refused.
+describe('a kept edit and a rename (bug-rename-blocks-kept-edit)', () => {
+  const rename = async (words) => {
+    const recipe = await repository.getRecipe(RECIPE_ID);
+    const next = renamedRecipe(recipe, { name: recipe.name, description: recipe.description, ...words });
+    await repository.saveRecipe(next, { expected: recipe });
+  };
+  // Opens Edit, types each [label, words] and leaves the page with the edit kept.
+  const keep = async (...typed) => {
+    const tab = await openTab(EDIT_PATH, catalog);
+    await settle(() => field(tab, 'Recipe name') !== null);
+    for (const [label, text] of typed) {
+      // eslint-disable-next-line no-await-in-loop
+      await type(field(tab, label), text);
+    }
+    await settle(undefined, 40);
+    await closeTab(tab);
+    const kept = await repository.getDraft(VERSION_ID);
+    expect(kept.kind).toBe('edit');
+    return kept;
+  };
+  const resume = async () => {
+    const tab = await openTab(EDIT_PATH, catalog);
+    await settle(() => field(tab, 'Recipe name') !== null);
+    await settle(undefined, 5);
+    return tab;
+  };
+  const save = async (tab) => {
+    await click(buttonByText(tab, 'Save'));
+    await settle(() => tab.location.pathname === PAGE_PATH || underSave(tab) !== null);
+  };
+  const words = (tab) => [field(tab, 'Recipe name').value, field(tab, 'Recipe description').value, field(tab, 'Version name').value];
+  const stored = async () => {
+    const [recipe, version] = [await repository.getRecipe(RECIPE_ID), await repository.getVersion(VERSION_ID)];
+    return [recipe.name, recipe.description, version.sheetTitle, version.sheetDescription, version.versionLabel];
+  };
+  // The edit as a build before this one kept it: the payload and the fingerprint of the seed, no more.
+  const keepOlder = async (typed) => {
+    const [recipe, version] = [await repository.getRecipe(RECIPE_ID), await repository.getVersion(VERSION_ID)];
+    const seed = seedOf(version, recipe);
+    const record = buildDraftRecord({ versionId: VERSION_ID, kind: 'edit', payload: { ...seed, ...typed }, now: NOW });
+    expect(await repository.saveDraft({ ...record, baseFingerprint: fingerprint(seed) })).toBe(true);
+  };
+  const refused = async (tab) => {
+    expect(underSave(tab)).toBe(EDIT_CHANGED);
+    const before = await stored();
+    const saveOver = vi.spyOn(repository, 'saveFirstVersionOver');
+    await click(buttonByText(tab, 'Save'));
+    await settle(undefined, 20);
+    expect(saveOver).not.toHaveBeenCalled();
+    expect(await stored()).toEqual(before);
+    expect((await repository.getDraft(VERSION_ID)).kind).toBe('edit');
+  };
+
+  it('a rename and a new description since: the edit comes back with both, Save saves the edit and keeps both', async () => {
+    await storeVanilla();
+    await keep(['Version name', 'Typed in Edit']);
+    await rename({ name: 'Vanilla bean', description: 'With a pod.' });
+
+    const tab = await resume();
+    expect(underSave(tab)).toBeNull();
+    expect(words(tab)).toEqual(['Vanilla bean', 'With a pod.', 'Typed in Edit']);
+    await save(tab);
+    expect(tab.location.pathname).toBe(PAGE_PATH);
+    expect(await stored()).toEqual(['Vanilla bean', 'With a pod.', 'Vanilla bean', 'With a pod.', 'Typed in Edit']);
+    expect(await repository.getDraft(VERSION_ID)).toBeUndefined();
+    expect(unhandled).toEqual([]);
+  });
+
+  it('a name typed in the edit stands over the rename; the untouched description is the newest', async () => {
+    await storeVanilla();
+    await keep(['Recipe name', 'Typed name']);
+    await rename({ name: 'Vanilla bean', description: 'With a pod.' });
+
+    const tab = await resume();
+    expect(underSave(tab)).toBeNull();
+    expect(words(tab)).toEqual(['Typed name', 'With a pod.', 'Version 1']);
+    await save(tab);
+    expect(await stored()).toEqual(['Typed name', 'With a pod.', 'Typed name', 'With a pod.', 'Version 1']);
+  });
+
+  it('a recipe renamed before the edit began and twice since, with a visit between: Save goes through', async () => {
+    await storeVanilla();
+    await rename({ name: 'Second name' });
+    await keep(['Recipe description', 'Typed description']);
+    await rename({ name: 'Third name' });
+    const visit = await resume();
+    expect(words(visit)).toEqual(['Third name', 'Typed description', 'Version 1']);
+    await settle(undefined, 40);
+    await closeTab(visit);
+    await rename({ name: 'Fourth name', description: 'Someone else wrote this.' });
+
+    const tab = await resume();
+    expect(underSave(tab)).toBeNull();
+    expect(words(tab)).toEqual(['Fourth name', 'Typed description', 'Version 1']);
+    await save(tab);
+    expect(await stored()).toEqual(['Fourth name', 'Typed description', 'Fourth name', 'Typed description', 'Version 1']);
+  });
+
+  it('a rename made in another window while the Edit page is open: Save saves the edit and keeps the new name', async () => {
+    await storeVanilla();
+    const tab = await resume();
+    await type(field(tab, 'Version name'), 'Typed in Edit');
+    await rename({ name: 'Vanilla bean' });
+    await save(tab);
+    expect(underSave(tab)).toBeNull();
+    expect(tab.location.pathname).toBe(PAGE_PATH);
+    expect(await stored()).toEqual(['Vanilla bean', '', 'Vanilla bean', '', 'Typed in Edit']);
+  });
+
+  it('an edit kept by an earlier build is saved after a rename, its typed name too', async () => {
+    await storeVanilla();
+    await keepOlder({ name: 'Typed name', versionLabel: 'Typed in Edit' });
+    await rename({ name: 'Vanilla bean', description: 'With a pod.' });
+    const tab = await resume();
+    expect(underSave(tab)).toBeNull();
+    expect(words(tab)).toEqual(['Typed name', 'With a pod.', 'Typed in Edit']);
+    await save(tab);
+    expect(await stored()).toEqual(['Typed name', 'With a pod.', 'Typed name', 'With a pod.', 'Typed in Edit']);
+  });
+
+  it('an edit that says nothing new once the recipe has its name leaves no draft', async () => {
+    await storeVanilla();
+    await keep(['Recipe name', 'Vanilla bean']);
+    await rename({ name: 'Vanilla bean' });
+    const tab = await resume();
+    await settle(undefined, 40);
+    expect(words(tab)).toEqual(['Vanilla bean', '', 'Version 1']);
+    expect(await repository.getDraft(VERSION_ID)).toBeUndefined();
+  });
+
+  it('an edit typed back to what is saved after a rename leaves no draft', async () => {
+    await storeVanilla();
+    await keep(['Version name', 'Typed in Edit']);
+    await rename({ name: 'Vanilla bean' });
+    const tab = await resume();
+    await type(field(tab, 'Version name'), 'Version 1');
+    await settle(undefined, 40);
+    expect(await repository.getDraft(VERSION_ID)).toBeUndefined();
+    expect((await stored())[0]).toBe('Vanilla bean');
+  });
+
+  it('guard: an edit kept by an earlier build of a recipe renamed before it and after it is refused as before, and kept', async () => {
+    await storeVanilla();
+    await rename({ name: 'Second name' });
+    await keepOlder({ versionLabel: 'Typed in Edit' });
+    await rename({ name: 'Third name' });
+    await refused(await resume());
+  });
+
+  const savedOver = {
+    'its Version name': { versionLabel: 'Saved over' },
+    'only its name': { name: 'Saved over' },
+  };
+  for (const [what, change] of Object.entries(savedOver)) {
+    for (const kind of ['this build', 'an earlier build']) {
+      it(`guard: a version saved over (${what}) and then renamed refuses the edit kept by ${kind}`, async () => {
+        const { recipe, version } = await storeVanilla();
+        if (kind === 'this build') await keep(['Recipe description', 'Typed description']);
+        else await keepOlder({ description: 'Typed description' });
+        const kept = await repository.getDraft(VERSION_ID);
+        const name = change.name ?? recipe.name;
+        await repository.saveFirstVersionOver({
+          recipe: { ...recipe, name },
+          version: { ...version, sheetTitle: name, versionLabel: change.versionLabel ?? version.versionLabel },
+          expected: { recipe, version },
+        });
+        await repository.saveDraft(kept);
+        await rename({ name: 'Vanilla bean' });
+        await refused(await resume());
+      });
+    }
+  }
 });

@@ -40,7 +40,8 @@ import { useSyncNotice } from './useSyncNotice.js';
 //
 // Before it reads it claims the version's one pen (openPens.js), as every pen of
 // the version does, and holds it for as long as it is mounted. With the pen open
-// in another tab the address is replaced with the page, which says so.
+// in another tab the address is replaced with the page, which says so: a look at
+// the kept draft, which writes and deletes nothing, picks the sentence.
 export function EditRoute() {
   const { recipeId, versionId } = useParams();
   const navigate = useNavigate();
@@ -91,12 +92,17 @@ export function EditRoute() {
     const asked = location.state?.asked ?? null;
     setFound(null);
     claimDraft(versionId)
-      .then((claimed) => {
+      .then(async (claimed) => {
         claim = claimed;
         if (cancelled) claim?.();
         if (cancelled || claim) return;
+        // With an edit kept there is a draft to open here; with none, or one that cannot be read, the page names Edit.
+        const kept = await Promise.resolve()
+          .then(() => repository.getDraft(versionId))
+          .catch(() => null);
+        if (cancelled) return;
         cancelled = true;
-        navigate(notebookPath(recipeId, versionId), { replace: true, state: { asked: { act: 'draft' } } });
+        navigate(notebookPath(recipeId, versionId), { replace: true, state: { asked: { act: kept?.kind === 'edit' ? 'draft' : 'edit' } } });
       })
       .then(() =>
         cancelled ? [] : Promise.all([

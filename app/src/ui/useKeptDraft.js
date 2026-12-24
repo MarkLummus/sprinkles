@@ -461,9 +461,10 @@ export function useKeptDraft({
     }
     // Nothing is restored over a foreign record, and draftStoredRef stays unset
     // so the persist effect neither writes over it nor deletes it (RESEARCH
-    // G-1b). A press goes to the edit it met.
+    // G-1b). A press goes to the edit it met; `edit`, which came back from the
+    // edit page, stays here, or the two pages would send the maker to and fro.
     if (isForeign(record)) {
-      if (ask) navigate(editPath(recipeId, versionId), { state });
+      if (ask && ask.act !== 'edit') navigate(editPath(recipeId, versionId), { state });
       settled();
       return;
     }

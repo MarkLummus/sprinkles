@@ -730,12 +730,13 @@ describe('Edit keeps the same one draft and is held by the same rule', () => {
   });
 
   it.each([null, 'window 2 words'])('a pen open in window 2 (%s), Edit pressed here: no editor opens, and it says "... before opening Edit."', async (typed) => {
+    // Window 1 stands on the version before window 2 types, so it still draws Edit: a page does not follow the store.
+    const win = await openWindow(1, EDITABLE);
     const second = await openWindow(2, EDITABLE);
     await pressAndOpen(second, 'Next version');
     if (typed) await type(second, 'Why', typed);
     await settle(() => false, 60);
     const row = await draftNow('editable-v1');
-    const win = await openWindow(1, EDITABLE);
     await press(win, 'Edit');
     await settle(() => noticeOf(win) !== '' && noticeOf(win) !== null);
     await settle(() => false, 10);

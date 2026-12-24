@@ -17,7 +17,7 @@ function input(overrides = {}) {
     baseRev: 2,
     incoming: { rev: 3, seq: 9, body: STORE_BODY },
     guarded: false,
-    waitingBatchOnVersion: false,
+    waitingOnVersion: false,
     problems: [],
     sent: null,
     answer: false,
@@ -149,12 +149,12 @@ describe('decidePulled: holds that are not a guard', () => {
     });
   });
 
-  it('holds the version a waiting local batch was made from, naming the batch', () => {
-    expect(decided({ waitingBatchOnVersion: true })).toEqual({ action: 'hold', heldFor: 'batch' });
+  it('holds the version a waiting local batch or next version was made from, naming it', () => {
+    expect(decided({ waitingOnVersion: true })).toEqual({ action: 'hold', heldFor: 'madeFrom' });
   });
 
-  it('names the waiting change before the waiting batch when both hold', () => {
-    expect(decided({ waitingBatchOnVersion: true, local: LOCAL_EDIT }).heldFor).toBe('waiting');
+  it('names the waiting change before what was made from the version when both hold', () => {
+    expect(decided({ waitingOnVersion: true, local: LOCAL_EDIT }).heldFor).toBe('waiting');
   });
 });
 
@@ -170,9 +170,9 @@ describe('decidePulled: purity and reach', () => {
     const actions = new Set();
     for (const guarded of [false, true]) {
       for (const local of [null, BASE_BODY, LOCAL_EDIT, STORE_BODY]) {
-        for (const waitingBatchOnVersion of [false, true]) {
+        for (const waitingOnVersion of [false, true]) {
           for (const rev of [1, 2, 3]) {
-            actions.add(decided({ guarded, local, waitingBatchOnVersion, incoming: { rev, seq: rev, body: STORE_BODY } }).action);
+            actions.add(decided({ guarded, local, waitingOnVersion, incoming: { rev, seq: rev, body: STORE_BODY } }).action);
           }
         }
       }

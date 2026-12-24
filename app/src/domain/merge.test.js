@@ -369,6 +369,57 @@ describe('decideChange: a new batch and the version it was made from (D-03, D-11
   });
 });
 
+describe('decideChange: a new version and the parent it was made from (D-11, D-12, D-17)', () => {
+  const PARENT = { ...VERSION, versionLabel: 'as the maker saw it' };
+  const EDITED = { ...PARENT, versionLabel: 'saved over elsewhere' };
+  const CHILD = { ...VERSION, id: 'child-1', sheetCode: 'A2', parentVersionId: PARENT.id, parentVersionLabel: PARENT.versionLabel };
+  const MADE_FROM = { versionId: PARENT.id, body: PARENT };
+  // Links for a new version whose parent the store holds at rev 4.
+  const childLinks = (overrides = {}) => versionLinks({ version: { rev: 4, body: PARENT }, versionLocked: false, keptLate: [], ...overrides });
+  const decideChild = ({ body = CHILD, madeFrom = MADE_FROM, links = childLinks(), current = null, baseRev = 0 } = {}) =>
+    decideChange({ change: change('versions', body, { baseRev, madeFrom }), current, links });
+
+  it('guard: applies it and touches nothing when the store holds the parent it was made from', () => {
+    expect(decideChild()).toEqual({ outcome: 'applied', write: true, body: CHILD, keep: null, restore: null, reason: null });
+  });
+
+  it('sets an unlocked parent back to the body it was made from and keeps the body it held, as late (D-11)', () => {
+    const result = decideChild({ links: childLinks({ version: { rev: 4, body: EDITED } }) });
+    expect(result).toMatchObject({ outcome: 'applied', write: true, keep: null });
+    expect(result.body).toEqual(CHILD);
+    expect(result.restore).toEqual({ id: PARENT.id, body: PARENT, expectedRev: 4, keep: { why: 'late', lock: 'child', body: EDITED } });
+  });
+
+  it('lands over a parent a batch or another version already locked, keeping the body it was made from (D-17)', () => {
+    const result = decideChild({ links: childLinks({ version: { rev: 4, body: EDITED }, versionLocked: true }) });
+    expect(result).toMatchObject({ outcome: 'applied', write: true, restore: null });
+    expect(result.keep).toEqual({ why: 'late', lock: 'child', tbl: 'versions', id: PARENT.id, body: PARENT });
+  });
+
+  it('guard: keeps nothing when an equal late copy of the parent is already kept (D-17)', () => {
+    const result = decideChild({ links: childLinks({ version: { rev: 4, body: EDITED }, versionLocked: true, keptLate: [{ ...PARENT }] }) });
+    expect(result).toMatchObject({ outcome: 'applied', keep: null, restore: null });
+  });
+
+  it('guard: is only applied when it names no madeFrom, as a device on an earlier build sends it', () => {
+    for (const madeFrom of [undefined, null]) {
+      const result = decideChange({ change: change('versions', CHILD, { baseRev: 0, madeFrom }), current: null, links: childLinks({ version: { rev: 4, body: EDITED } }) });
+      expect(result).toMatchObject({ outcome: 'applied', keep: null, restore: null });
+    }
+  });
+
+  it('guard: a change to a version the store already holds never moves its parent, whatever it names', () => {
+    const result = decideChild({ body: { ...CHILD, versionLabel: 'renamed' }, current: stored(CHILD, 1), baseRev: 1, links: childLinks({ version: { rev: 4, body: EDITED } }) });
+    expect(result).toMatchObject({ outcome: 'applied', keep: null, restore: null });
+  });
+
+  it('refuses a madeFrom that names another version, has no object body or carries __proto__ (K06)', () => {
+    for (const madeFrom of [[], { versionId: 'other', body: PARENT }, { versionId: PARENT.id, body: 'text' }, { versionId: PARENT.id, body: { ...PARENT, rows: PROTO_MAP() } }]) {
+      expect(decideChild({ madeFrom }), JSON.stringify(madeFrom)).toMatchObject({ outcome: 'refused', reason: 'madefrom', write: false, keep: null, restore: null });
+    }
+  });
+});
+
 describe('decideChange: a recipe or a version is one part (D-09)', () => {
   it('clashes on a stale base with different content: the incoming wins and the stored body is kept', () => {
     const current = { ...RECIPE, name: 'Store name' };

@@ -567,6 +567,273 @@ describe('late edits and the restore of a version (CLASH-03, D-11, D-17)', () =>
   });
 });
 
+describe('a next version fixes the parent it was made from (D-11, D-12, D-17)', () => {
+  const next = (parent, id) => ({
+    ...structuredClone(parent),
+    id,
+    parentVersionId: parent.id,
+    parentVersionLabel: parent.versionLabel,
+    versionLabel: id,
+    sheetCode: codeFromVersionId(id),
+  });
+  const EDIT = titled(VERSION, 'Edited on A');
+  // A link that carries no madeFrom for a version: a device on the live build, or a Worker that does not read it.
+  const liveBuild = (transport) => (path, init = {}) => {
+    if (init.method !== 'POST') return transport(path, init);
+    const sent = JSON.parse(init.body);
+    for (const one of sent.changes) if (one.tbl === 'versions') delete one.madeFrom;
+    return transport(path, { ...init, body: JSON.stringify(sent) });
+  };
+  const titles = (store) => [...store.kept.values()].map((row) => [row.why, row.id, row.body.sheetTitle]);
+  const parentIs = async (devices, body) => {
+    for (const d of devices) expect(await d.repository.getVersion(VERSION.id)).toEqual(body);
+  };
+
+  it.each([
+    ['the edit reaches the store first', ['a', 'b']],
+    ['guard: the next version reaches the store first', ['b', 'a']],
+  ])('D-11: A saves over a version while B, not having checked, makes a next version of it: the version ends as B saw it on both and the edit is a kept copy (%s)', async (_name, order) => {
+    const central = fakeCentral();
+    const devices = { a: await device(central), b: await device(central) };
+    await devices.a.repository.saveVersion(EDIT);
+    await devices.b.repository.createVersion(next(VERSION, 'next-b'));
+    for (const name of order) await devices[name].engine.run('first');
+
+    await runUntilQuiet([devices.a, devices.b]);
+
+    await parentIs([devices.a, devices.b], VERSION);
+    expect(titles(await expectConverged([devices.a, devices.b], central))).toEqual([['late-child', VERSION.id, 'Edited on A']]);
+    for (const d of [devices.a, devices.b]) expect((await d.repository.lookAtEntries())[0]).toMatchObject({ kind: 'late', lock: 'child', id: VERSION.id });
+  });
+
+  it('while the next version waits (its send cut off), B pulls the edit and the parent does not change; the next run settles it', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    await a.repository.saveVersion(EDIT);
+    await a.engine.run('a');
+    await b.repository.createVersion(next(VERSION, 'next-b'));
+    b.gate.downFrom = b.gate.count + 2; // the pull answers and the send does not
+    expect((await b.engine.run('cut')).end).toBe('offline');
+    await parentIs([b], VERSION);
+    expect(await b.repository.waitingCount()).toBe(1);
+    expect(b.engine.getState().held).toEqual([]);
+    b.gate.downFrom = Infinity;
+
+    await runUntilQuiet([b, a]);
+    await parentIs([a, b], VERSION);
+    expect(titles(await expectConverged([a, b], central))).toEqual([['late-child', VERSION.id, 'Edited on A']]);
+  });
+
+  it('a send whose reply was lost, repeated, restores once and keeps one copy', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central, { plan: { loseAnswer: 2 } });
+    await a.repository.saveVersion(EDIT);
+    await a.engine.run('a');
+    await b.repository.createVersion(next(VERSION, 'next-b'));
+    b.gate.downFrom = b.gate.count + 3; // the send arrives, its answer is lost and the link stays down
+    expect((await b.engine.run('lost')).end).toBe('offline');
+    await parentIs([b], VERSION);
+    b.gate.downFrom = Infinity;
+
+    await runUntilQuiet([b, a]);
+    await parentIs([a, b], VERSION);
+    expect(titles(await expectConverged([a, b], central))).toEqual([['late-child', VERSION.id, 'Edited on A']]);
+    expect((await theStore(central)).records.get(`versions:${VERSION.id}`).rev).toBe(3);
+  });
+
+  it('a chain made offline (a next version, its next version, a batch on that): only the first parent is put back', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    await a.repository.saveVersion(EDIT);
+    await a.engine.run('a');
+    const one = next(VERSION, 'next-one');
+    const two = next(one, 'next-two');
+    await b.repository.createVersion(one);
+    await b.repository.createVersion(two);
+    await b.repository.saveBatch(newBatch('batch-on-two', 'next-two'));
+
+    await runUntilQuiet([b, a]);
+    await parentIs([a, b], VERSION);
+    const store = await expectConverged([a, b], central);
+    expect(titles(store)).toEqual([['late-child', VERSION.id, 'Edited on A']]);
+    for (const id of ['next-one', 'next-two']) expect(store.records.get(`versions:${id}`).rev).toBe(1);
+  });
+
+  it('guard: a parent B itself saved over and then gave a next version, all unsent, ends as B saved it, and A\'s edit is a clash copy', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    const mine = titled(VERSION, 'Edited on B');
+    await a.repository.saveVersion(EDIT);
+    await a.engine.run('a');
+    await b.repository.saveVersion(mine);
+    await b.repository.createVersion(next(mine, 'next-b'));
+
+    await runUntilQuiet([b, a]);
+    await parentIs([a, b], mine);
+    expect(titles(await expectConverged([a, b], central))).toEqual([['clash', VERSION.id, 'Edited on A']]);
+  });
+
+  it.each([
+    ['guard: the batch first', 'a', 'late-batch', 'Edited on B'],
+    ['guard: the next version first', 'b', 'late-child', 'Edited on A'],
+  ])('D-17: a batch on A and a next version on B, each from its own edit: the first to arrive fixes the version, one copy (%s)', async (_name, first, why, lost) => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    const mine = titled(VERSION, 'Edited on B');
+    await a.repository.saveVersion(EDIT);
+    await a.repository.saveBatch(newBatch('batch-a', VERSION.id));
+    await b.repository.saveVersion(mine);
+    await b.repository.createVersion(next(mine, 'next-b'));
+
+    await runUntilQuiet(first === 'a' ? [a, b] : [b, a]);
+    await parentIs([a, b], first === 'a' ? EDIT : mine);
+    expect(titles(await expectConverged([a, b], central))).toEqual([[why, VERSION.id, lost]]);
+  });
+
+  it('D-17: A saves over the version and records a batch; B, not having checked, makes a next version of the old one: the version stands and the old one is a copy', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    await a.repository.saveVersion(EDIT);
+    await a.repository.saveBatch(newBatch('batch-a', VERSION.id));
+    await a.engine.run('a');
+    await b.repository.createVersion(next(VERSION, 'next-b'));
+
+    await runUntilQuiet([b, a]);
+    await parentIs([a, b], EDIT);
+    expect(titles(await expectConverged([a, b], central))).toEqual([['late-child', VERSION.id, VERSION.sheetTitle]]);
+  });
+
+  it('a third device that saved over the edit it had pulled, sent after the restore, is late too', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    const c = await device(central);
+    await a.repository.saveVersion(EDIT);
+    await a.engine.run('a');
+    await c.engine.run('c');
+    await c.repository.saveVersion(titled(EDIT, 'Edited on C'));
+    await b.repository.createVersion(next(VERSION, 'next-b'));
+
+    await runUntilQuiet([b, c, a]);
+    await parentIs([a, b, c], VERSION);
+    expect(titles(await expectConverged([a, b, c], central)).map((row) => row[2]).sort()).toEqual(['Edited on A', 'Edited on C']);
+  });
+
+  // A recipe of B's own that the store does not hold.
+  const rootOf = (template) => ({ ...structuredClone(template), id: 'own-0', recipeId: 'r-own', parentVersionId: null, parentVersionLabel: null, sheetCode: codeFromVersionId('own-0') });
+  const OWN = { id: 'r-own', name: 'Own', description: '' };
+
+  it('a parent the store holds, in a recipe that still waits here: the next version carries what it was made from', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    const root = rootOf(VERSION);
+    await a.repository.createRecipeWithVersion({ recipe: OWN, version: root });
+    await b.repository.createRecipeWithVersion({ recipe: { ...OWN, name: 'Named on B' }, version: root });
+    await a.engine.run('a');
+    // B's run ends between its pull, which gives the version a base and holds the recipe, and its send.
+    const real = b.repository.markSent;
+    b.repository.markSent = async () => {
+      throw new Error('the page went away');
+    };
+    expect((await b.engine.run('stopped')).end).toBe('failed');
+    b.repository.markSent = real;
+    await a.repository.saveVersion(titled(root, 'Edited on A'));
+    await a.engine.run('a');
+    await b.repository.createVersion(next(root, 'own-next'));
+
+    await runUntilQuiet([b, a]);
+    for (const d of [a, b]) expect(await d.repository.getVersion('own-0')).toEqual(root);
+    const late = titles(await expectConverged([a, b], central)).filter(([why]) => why === 'late-child');
+    expect(late).toEqual([['late-child', 'own-0', 'Edited on A']]);
+  });
+
+  it.each([
+    ['the second piece never arrives', {}, 3, false],
+    ['guard: the second piece lands and its reply is lost', { loseAnswer: 3 }, 4, true],
+  ])('a new recipe sent in two pieces, A pulling and saving over a version between them (%s): A has nothing set aside and every version ends as B made it', async (_name, plan, down, whole) => {
+    const largest = seedRecipeGroups.flatMap((entry) => entry.versions).reduce((x, y) => (JSON.stringify(y).length > JSON.stringify(x).length ? y : x));
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central, { plan });
+    const made = [rootOf(largest)];
+    for (let index = 1; index < 14; index += 1) made.push(next(made[index - 1], `own-${index}`));
+    await b.repository.createRecipeWithVersion({ recipe: OWN, version: made[0] });
+    for (const version of made.slice(1)) await b.repository.createVersion(version);
+    b.gate.downFrom = b.gate.count + down; // the pull, the first piece, then the link goes
+    expect((await b.engine.run('cut')).end).toBe('offline');
+    b.gate.downFrom = Infinity;
+
+    await a.engine.run('a');
+    const got = (await a.repository.listVersions()).filter((version) => version.recipeId === 'r-own').map((version) => version.id);
+    expect(got.length === made.length).toBe(whole);
+    expect((await snapshot(a.factory)).syncNotes).toEqual([]);
+    const last = made[got.length - (whole ? 2 : 1)];
+    expect(await a.repository.getVersion(last.id)).toEqual(last);
+    await a.repository.saveVersion(titled(last, 'Edited on A'));
+    await a.engine.run('a');
+
+    await runUntilQuiet([b, a]);
+    for (const version of made) expect(await a.repository.getVersion(version.id)).toEqual(version);
+    expect(titles(await expectConverged([a, b], central))).toEqual([['late-child', last.id, 'Edited on A']]);
+  });
+
+  it('guard: a next version the store refuses for its Sheet code lets its parent go: the edit from A lands on B and the refused version stays there', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    const child = next(VERSION, 'next-b');
+    await a.repository.createVersion({ ...next(VERSION, 'taken'), parentVersionId: null, parentVersionLabel: null, sheetCode: child.sheetCode });
+    await a.repository.saveVersion(EDIT);
+    await a.engine.run('a');
+    await b.repository.createVersion(child);
+
+    expect((await b.engine.run('b')).end).toBe('ok');
+
+    await parentIs([a, b], EDIT);
+    expect(await b.repository.getVersion('next-b')).toEqual(child);
+    const { syncMeta, syncNotes } = await snapshot(b.factory);
+    expect(syncMeta.filter((row) => row.incoming)).toEqual([]);
+    expect(syncNotes.find((note) => note.kind === 'unsent')).toMatchObject({ id: 'next-b', reason: 'sheetcode' });
+    expect((await theStore(central)).kept.size).toBe(0);
+  });
+
+  it('guard: D-12: a next version made offline on each device from one unchanged parent, both land with no copy and no entry', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    await a.repository.createVersion(next(VERSION, 'next-a'));
+    await b.repository.createVersion(next(VERSION, 'next-b'));
+    await runUntilQuiet([a, b]);
+    const store = await expectConverged([a, b], central, { keptWhy: [] });
+    expect(store.records.get(`versions:${VERSION.id}`).rev).toBe(1);
+    expect(await lookAt(a)).toBe(0);
+  });
+
+  it('guard: mixed builds: where the madeFrom is not sent or not read, the next version lands, nothing is refused or left waiting, and the parent is the edit, as today', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    const old = createSync({ repository: b.repository, client: createClient({ transport: liveBuild(central) }), sleep: async () => {}, locks: fakeLocks(), channel: fakeChannel() });
+    await a.repository.saveVersion(EDIT);
+    await a.engine.run('a');
+    await b.repository.createVersion(next(VERSION, 'next-b'));
+    expect((await old.run('old')).end).toBe('ok');
+    old.dispose();
+
+    await runUntilQuiet([b, a]);
+    await parentIs([a, b], EDIT);
+    await expectConverged([a, b], central, { keptWhy: [] });
+    for (const d of [a, b]) expect(await d.repository.getVersion('next-b')).toBeTruthy();
+  });
+});
+
 describe('pens and pulls (SYNC-06)', () => {
   it('SYNC-06: a pull while A has a pen open on the version holds it and lands after the pen closes', async () => {
     const central = fakeCentral();

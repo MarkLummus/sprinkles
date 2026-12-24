@@ -101,8 +101,8 @@ describe('the Worker answers the written /api contract', () => {
 });
 
 describe('the Worker answers the written sequence cases (K39)', () => {
-  it('has the five sequence cases', () => {
-    expect(API_SEQUENCES.map((one) => one.name)).toEqual(['changesClash', 'changesLateBatch', 'changesLateChild', 'changesRestore', 'changesMerged']);
+  it('has the six sequence cases', () => {
+    expect(API_SEQUENCES.map((one) => one.name)).toEqual(['changesClash', 'changesLateBatch', 'changesLateChild', 'changesRestore', 'changesRestoreByNextVersion', 'changesMerged']);
   });
 
   describe.each(API_SEQUENCES.map((one) => [one.name, one]))('%s', (name, sequence) => {

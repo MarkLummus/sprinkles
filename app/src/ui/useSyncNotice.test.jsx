@@ -873,7 +873,7 @@ describe('Save as new version from a pen holding a change (bug-sync-version-save
     return { repository: device, client };
   }
 
-  it('the page lands on the new version with "Version saved.", the held change lands on the old version, the new page is read again and the notice stays', async () => {
+  it('the page lands on the new version with "Version saved.", the old version stays as the new one was made from it, the held change is kept as a copy and the notice stays', async () => {
     const central = fakeCentral();
     const device = await joinedDevice(central);
     const other = await joinedDevice(central);
@@ -910,7 +910,7 @@ describe('Save as new version from a pen holding a change (bug-sync-version-save
     await settle(() => noticeOf(entry) === PEN_NOTICE);
     expect(noticeOf(entry)).toBe(PEN_NOTICE);
 
-    // The held change waits on a gate, so the landing comes after the page has moved to the new version.
+    // The held change waits on a gate, so it is decided after the page has moved to the new version.
     let openGate;
     const gate = new Promise((resolve) => {
       openGate = resolve;
@@ -932,7 +932,9 @@ describe('Save as new version from a pen holding a change (bug-sync-version-save
     await settle(() => seen.value.sync.applied.revision > revisionBefore);
     await settle(() => false, 20);
 
-    expect((await box.repo.getVersion(VERSION_ID)).sheetTitle).toBe('Retitled on the other device');
+    expect(await box.repo.getVersion(VERSION_ID)).toEqual(version);
+    const kept = (await box.repo.exportAll()).keptCopies.filter((row) => row.id === VERSION_ID);
+    expect(kept.map((row) => [row.why, row.body.sheetTitle])).toEqual([['late-child', 'Retitled on the other device']]);
     expect(seen.value.sync.applied.revision).toBeGreaterThan(revisionBefore);
     expect(noticeOf(entry)).toBe(VERSION_SAVED_STATUS);
     const headingAfter = entry.container.querySelector('.notebook-version__identity');

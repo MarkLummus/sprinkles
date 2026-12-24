@@ -316,6 +316,136 @@ describe('a locked version (CLASH-03)', () => {
   });
 });
 
+describe('a next version fixes the parent it was made from (D-11, D-12, D-17)', () => {
+  const V0 = version('v1', 'r1', 'V001');
+  const EDITED = version('v1', 'r1', 'V001', { notes: 'edited elsewhere' });
+  const child = (id = 'v2', { from = V0, parent = 'v1' } = {}) =>
+    change(`op-${id}`, 'versions', version(id, 'r1', `C-${id}`, { parentVersionId: parent }), from === null ? {} : { madeFrom: { versionId: parent, body: from } });
+  // The parent stands as EDITED at rev 2.
+  async function editedParent(email, more) {
+    await start(email, { more });
+    await only(email, [change('op-edit', 'versions', EDITED, { baseRev: 1 })]);
+  }
+  const keptOf = async (email) => (await keptRows(email)).map((row) => [row.tbl, row.id, row.why, row.body.notes]);
+
+  it('the parent, not locked, goes back to the body it was made from and the body it held is kept late-child; a repeat writes nothing', async () => {
+    const email = 'next-restore@sprinkles.test';
+    await editedParent(email);
+    const first = await only(email, [child()]);
+    expect(first.results[0]).toMatchObject({ outcome: 'applied', rev: 1, keptIds: ['k-op-v2-0'] });
+    expect(await stored(email, 'versions', 'v1')).toMatchObject({ rev: 3, body: V0 });
+    expect(await keptOf(email)).toEqual([['versions', 'v1', 'late-child', 'edited elsewhere']]);
+    expect(await seqsAreUnique(email)).toBe(true);
+    const before = await counts(email);
+    expect((await only(email, [child()])).results).toEqual(first.results);
+    expect(await counts(email)).toEqual(before);
+  });
+
+  it('a third device\'s edit that arrives after the restore is late-child and the parent stays', async () => {
+    const email = 'next-third@sprinkles.test';
+    await editedParent(email);
+    await only(email, [child()]);
+    const late = await only(email, [change('op-third', 'versions', version('v1', 'r1', 'V001', { notes: 'third' }), { baseRev: 2 })]);
+    expect(late.results[0].outcome).toBe('late');
+    expect(await stored(email, 'versions', 'v1')).toMatchObject({ rev: 3, body: V0 });
+    expect((await keptOf(email)).map((row) => row[3])).toEqual(['edited elsewhere', 'third']);
+  });
+
+  it.each([
+    ['a batch', 'batches', () => batch('b1', 'v1')],
+    ['another version', 'versions', () => version('v9', 'r1', 'C-v9', { parentVersionId: 'v1' })],
+  ])('the parent already locked by %s stands, the new version lands, and the body it was made from is kept once (D-17)', async (_name, tbl, body) => {
+    const email = `next-locked-${tbl}@sprinkles.test`;
+    await editedParent(email);
+    await only(email, [change('op-lock', tbl, body())]);
+    expect((await only(email, [child()])).results[0]).toMatchObject({ outcome: 'applied', keptIds: ['k-op-v2-0'] });
+    expect((await only(email, [child('v3')])).results[0].keptIds).toBeUndefined();
+    expect(await stored(email, 'versions', 'v1')).toMatchObject({ rev: 2, body: EDITED });
+    expect(await keptOf(email)).toEqual([['versions', 'v1', 'late-child', 'first']]);
+  });
+
+  it('a chain sent in one request (a next version, its next version and a batch on that) moves only the first parent', async () => {
+    const email = 'next-chain@sprinkles.test';
+    await editedParent(email);
+    const two = JSON.parse(child().body);
+    const three = version('v3', 'r1', 'C-v3', { parentVersionId: 'v2' });
+    const answer = await only(email, [
+      change('op-b3', 'batches', batch('b3', 'v3'), { madeFrom: { versionId: 'v3', body: three } }),
+      change('op-v3', 'versions', three, { madeFrom: { versionId: 'v2', body: two } }),
+      child(),
+      child('v4'),
+    ]);
+    expect(answer.results.map((result) => result.outcome)).toEqual(['applied', 'applied', 'applied', 'applied']);
+    expect((await stored(email, 'versions', 'v1')).body).toEqual(V0);
+    expect((await stored(email, 'versions', 'v2')).rev).toBe(1);
+    expect((await stored(email, 'versions', 'v3')).rev).toBe(1);
+    expect(await keptOf(email)).toEqual([['versions', 'v1', 'late-child', 'edited elsewhere']]);
+  });
+
+  it('guard: a parent as it was made from costs one row and no copy, and two next versions of it land as siblings (D-12)', async () => {
+    const email = 'next-siblings@sprinkles.test';
+    await start(email);
+    const before = await counts(email);
+    await only(email, [child()]);
+    await only(email, [child('v3')]);
+    expect(await counts(email)).toEqual({ seq: before.seq + 2, ops: before.ops + 2, records: before.records + 2, kept: 0 });
+    expect((await stored(email, 'versions', 'v1')).rev).toBe(1);
+  });
+
+  it('guard: a next version from a build that names no madeFrom is applied and leaves the parent, whatever it holds', async () => {
+    const email = 'next-old-build@sprinkles.test';
+    await editedParent(email);
+    expect((await only(email, [child('v2', { from: null })])).results[0].outcome).toBe('applied');
+    expect(await stored(email, 'versions', 'v1')).toMatchObject({ rev: 2, body: EDITED });
+    expect(await keptOf(email)).toEqual([]);
+  });
+
+  it('guard: a next version that names its madeFrom is taken, never refused (run on the unchanged code, this is the live Worker)', async () => {
+    const email = 'next-old-worker@sprinkles.test';
+    await editedParent(email);
+    expect((await only(email, [child()])).results[0].outcome).toBe('applied');
+    expect(await stored(email, 'versions', 'v2')).not.toBeNull();
+  });
+
+  it.each([
+    ['edit then next version', true],
+    ['next version then edit', false],
+  ])('Promise.all of an edit of the parent and the next version (%s) ends with the parent as it was made from and the edit kept', async (_name, editFirst) => {
+    const email = `next-race-${editFirst ? 'en' : 'ne'}@sprinkles.test`;
+    await start(email);
+    const edit = change('op-edit', 'versions', EDITED, { baseRev: 1 });
+    const sends = editFirst ? [[edit], [child()]] : [[child()], [edit]];
+    await Promise.all(sends.map((changes) => send(email, changes)));
+    expect(await stored(email, 'versions', 'v2')).not.toBeNull();
+    expect((await stored(email, 'versions', 'v1')).body).toEqual(V0);
+    expect(await keptOf(email)).toEqual([['versions', 'v1', 'late-child', 'edited elsewhere']]);
+    expect(await seqsAreUnique(email)).toBe(true);
+  });
+
+  it('an edit of the parent stored between the read and the write is seen: the send is decided again and restores', async () => {
+    const email = 'next-hook-edit@sprinkles.test';
+    await start(email);
+    const db = interfering(env.DB, [{ before: () => rewrite(email, 'versions', 'v1', EDITED) }]);
+    expect((await (await send(email, [child()], [], { db })).json()).results[0].outcome).toBe('applied');
+    expect(db.state.writes).toBe(2);
+    expect((await stored(email, 'versions', 'v1')).body).toEqual(V0);
+    expect(await keptOf(email)).toEqual([['versions', 'v1', 'late-child', 'edited elsewhere']]);
+  });
+
+  it.each([
+    ['a batch', 'batches', () => batch('b-other', 'v1')],
+    ['another version', 'versions', () => version('v-other', 'r1', 'V009', { parentVersionId: 'v1' })],
+  ])('%s stored for the parent between the restore\'s read and write rolls the restore back, and the parent stands (A8)', async (_name, tbl, body) => {
+    const email = `next-hook-lock-${tbl}@sprinkles.test`;
+    await editedParent(email);
+    const db = interfering(env.DB, [{ before: () => insertRecord(email, tbl, body()) }]);
+    expect((await (await send(email, [child()], [], { db })).json()).results[0].outcome).toBe('applied');
+    expect(db.state.writes).toBe(2);
+    expect((await stored(email, 'versions', 'v1')).body).toEqual(EDITED);
+    expect(await keptOf(email)).toEqual([['versions', 'v1', 'late-child', 'first']]);
+  });
+});
+
 describe('the order and the checks of a send', () => {
   it('a new version and its batch in one send are both applied, the batch after the version, whatever order they were sent in', async () => {
     const email = 'send-order@sprinkles.test';

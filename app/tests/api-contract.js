@@ -379,6 +379,29 @@ export const API_SEQUENCES = [
     ],
   },
   {
+    name: 'changesRestoreByNextVersion',
+    // A new version made from an older body of a parent nothing has locked (D-11): the new version stands, the parent
+    // goes back to the body it was made from, and the body it held is kept.
+    steps: [
+      { request: post([change('op-rn-r', 'recipes', R), change('op-rn-v', 'versions', V1)]), ...sentOk(['applied', 'applied']) },
+      { request: post([change('op-rn-e', 'versions', { ...V1, notes: 'second' }, { baseRev: 1, base: V1 })]), ...sentOk(['applied']) },
+      {
+        request: post([change('op-rn-c', 'versions', { ...V1, id: 'v-seq-next', sheetCode: 'SEQ-NEXT', parentVersionId: 'v-seq-1' }, { madeFrom: { versionId: 'v-seq-1', body: V1 } })]),
+        status: 200,
+        results: [{ outcome: 'applied', keptIds: 1 }],
+      },
+      {
+        request: pull(ALL),
+        status: 200,
+        items: [
+          { kind: 'record', tbl: 'versions', id: 'v-seq-1', rev: 3, body: V1 },
+          { kind: 'record', tbl: 'versions', id: 'v-seq-next', rev: 1 },
+          { kind: 'kept', tbl: 'versions', id: 'v-seq-1', why: 'late-child', body: { ...V1, notes: 'second' } },
+        ],
+      },
+    ],
+  },
+  {
     name: 'changesMerged',
     // Two edits of different parts of one batch, both from the first body: the second is merged, and the
     // answer's body holds both.

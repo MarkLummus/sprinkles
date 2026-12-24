@@ -816,6 +816,59 @@ describe('an unanswered send, the pens at the write, the chunks', () => {
     expect(sent[1].every((id) => id.startsWith('batches:'))).toBe(true);
   });
 
+  // A recipe the store does not hold, with `count` versions, each made from the one before it.
+  async function newRecipeChain(repository, template, count) {
+    let version = { ...structuredClone(template), id: 'chain-0', recipeId: 'r-chain', parentVersionId: null, parentVersionLabel: null, sheetCode: codeFromVersionId('chain-0') };
+    await repository.createRecipeWithVersion({ recipe: { id: 'r-chain', name: 'Chain', description: '' }, version });
+    for (let index = 1; index < count; index += 1) {
+      const id = `chain-${index}`;
+      version = { ...structuredClone(template), id, recipeId: 'r-chain', parentVersionId: version.id, parentVersionLabel: version.versionLabel, versionLabel: id, sheetCode: codeFromVersionId(id) };
+      await repository.createVersion(version);
+    }
+  }
+  const spySends = (d) => {
+    const sent = [];
+    const original = d.client.postChanges;
+    d.client.postChanges = (send) => (sent.push({ ids: send.changes.map((one) => one.id), bytes: JSON.stringify(send).length }), original(send));
+    return sent;
+  };
+
+  it('guard: a new recipe with 45 large versions whose first send is cut off is sent whole by the next run, and no request passes 1 MiB', async () => {
+    const largest = seedRecipeGroups.flatMap((entry) => entry.versions).reduce((a, b) => (JSON.stringify(b).length > JSON.stringify(a).length ? b : a));
+    const central = fakeCentral();
+    const a = await device(central);
+    const sent = spySends(a);
+    await newRecipeChain(a.repository, largest, 45);
+    a.gate.fail('offline', 3);
+    a.gate.queue.unshift(null, null); // the kept pass and the pull answer; the send's three tries do not
+    expect((await a.engine.run('cut')).end).toBe('offline');
+    expect(sent.length).toBeGreaterThan(0);
+
+    expect((await a.engine.run('again')).end).toBe('ok');
+
+    expect(await a.repository.waitingCount()).toBe(0);
+    for (const one of sent) expect(one.bytes).toBeLessThanOrEqual(1048576);
+    expect(await storeRecord(central, 'chain-44')).toBeTruthy();
+  });
+
+  it('a new recipe over 256 KB is cut in order: the recipe with its first version first, whatever their size, and every parent before its next version', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const sent = spySends(a);
+    await newRecipeChain(a.repository, { ...structuredClone(V1), sheetDescription: 'x'.repeat(100 * 1024) }, 4);
+
+    expect((await a.engine.run('test')).end).toBe('ok');
+    expect(sent.map((one) => one.ids)).toEqual([['r-chain', 'chain-0'], ['chain-1'], ['chain-2'], ['chain-3']]);
+
+    sent.length = 0;
+    const root = { ...structuredClone(V1), id: 'huge-0', recipeId: 'r-huge', parentVersionId: null, parentVersionLabel: null, sheetCode: codeFromVersionId('huge-0'), sheetDescription: 'x'.repeat(300 * 1024) };
+    await a.repository.createRecipeWithVersion({ recipe: { id: 'r-huge', name: 'Huge', description: '' }, version: root });
+    await a.repository.createVersion({ ...structuredClone(V1), id: 'huge-1', recipeId: 'r-huge', parentVersionId: 'huge-0', parentVersionLabel: root.versionLabel, versionLabel: 'huge-1', sheetCode: codeFromVersionId('huge-1') });
+    expect((await a.engine.run('huge')).end).toBe('ok');
+    expect(sent.map((one) => one.ids)).toEqual([['r-huge', 'huge-0'], ['huge-1']]);
+    expect(await a.repository.waitingCount()).toBe(0);
+  });
+
   it('a change whose JSON text is 1,000,001 bytes is never posted and gets an unsent note toolarge (R10)', async () => {
     const central = fakeCentral();
     const a = await device(central);

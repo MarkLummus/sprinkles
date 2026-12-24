@@ -8,6 +8,7 @@ import { createRepository } from './repository.js';
 import { DB_NAME } from './db.js';
 import { seedRecipeGroups } from '../data/seed-recipes.js';
 import { decideChange } from '../domain/merge.js';
+import { codeFromVersionId } from '../domain/sheetCode.js';
 
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory();
@@ -67,6 +68,14 @@ function rawRead(name) {
 const metaRow = async (tbl, id) => (await rawRead('syncMeta')).find((row) => row.key === `${tbl}:${id}`);
 const noteRows = () => rawRead('syncNotes');
 
+const childOf = (parent, id) => ({
+  ...structuredClone(parent),
+  id,
+  parentVersionId: parent.id,
+  parentVersionLabel: parent.versionLabel,
+  versionLabel: id,
+  sheetCode: codeFromVersionId(id),
+});
 const titled = (version, sheetTitle) => ({ ...structuredClone(version), sheetTitle });
 const tasted = (batch, note) => ({ ...structuredClone(batch), tasting: { ...structuredClone(batch.tasting), note } });
 const churned = (batch, nextTimeNote) => ({ ...structuredClone(batch), churn: { ...structuredClone(batch.churn), nextTimeNote } });
@@ -137,6 +146,27 @@ describe('waitingChanges', () => {
     expect(one.base).toEqual(B1);
     expect(one.body).toEqual(edited);
     expect(one.madeFrom).toEqual({ versionId: V1.id, body: V1 });
+  });
+
+  it('gives a next version the store does not hold its madeFrom, the stored body of its parent, and an edit to a stored one none', async () => {
+    const repository = await joinedDevice();
+    const child = childOf(V3, 'v-child');
+    await repository.createVersion(child);
+    expect(await repository.waitingChanges()).toEqual([{ tbl: 'versions', id: 'v-child', baseRev: 0, body: child, madeFrom: { versionId: V3.id, body: V3 } }]);
+    await repository.applySent([change('versions', child, 'op-c')], [result('op-c', 'applied', 1, 60)]);
+    const edited = titled(child, 'Edited');
+    await repository.saveVersion(edited);
+    expect(await repository.waitingChanges()).toEqual([{ tbl: 'versions', id: 'v-child', baseRev: 1, body: edited }]);
+  });
+
+  it('a next version in a recipe that was never sent carries its madeFrom too, and a first version has none', async () => {
+    const repository = await joinedDevice();
+    const root = { ...structuredClone(V3), id: 'v-root', recipeId: 'r-new', parentVersionId: null, parentVersionLabel: null, sheetCode: codeFromVersionId('v-root') };
+    await repository.createRecipeWithVersion({ recipe: { id: 'r-new', name: 'New', description: '' }, version: root });
+    await repository.createVersion(childOf(root, 'v-next'));
+    const waiting = new Map((await repository.waitingChanges()).map((one) => [one.id, one]));
+    expect(waiting.get('v-next').madeFrom).toEqual({ versionId: 'v-root', body: root });
+    expect(Object.hasOwn(waiting.get('v-root'), 'madeFrom')).toBe(false);
   });
 
   it('never lists a draft, and a kept draft is never sent (T-17-20)', async () => {
@@ -649,6 +679,31 @@ describe('applyPulled', () => {
       expect((await metaRow('versions', V1.id)).incoming).toMatchObject({ rev: 2 });
       const [waiting] = await repository.waitingChanges();
       expect(waiting.madeFrom.body).toEqual(V1);
+    });
+
+    it('a version a waiting next version was made from is held in the same way, in no list, and lands once that version is sent', async () => {
+      const repository = await joinedDevice();
+      const child = childOf(V3, 'v-child');
+      await repository.createVersion(child);
+      const out = await repository.applyPulled(page([record('versions', titled(V3, 'Edited elsewhere'), 2, 105)]));
+      expect(out.held).toEqual([]);
+      expect(await repository.getVersion(V3.id)).toEqual(V3);
+      expect((await metaRow('versions', V3.id)).incoming).toMatchObject({ rev: 2 });
+      expect((await repository.waitingChanges())[0].madeFrom.body).toEqual(V3);
+      expect(await repository.heldBehindDrafts({ openPens: [] })).toEqual([]);
+      await repository.applySent([change('versions', child, 'op-c')], [result('op-c', 'applied', 1, 106)]);
+      await repository.applyHeld({ openPens: [] });
+      expect((await repository.getVersion(V3.id)).sheetTitle).toBe('Edited elsewhere');
+    });
+
+    it('guard: a waiting edit of a next version the store holds does not hold its parent', async () => {
+      const repository = await joinedDevice();
+      const child = childOf(V3, 'v-child');
+      await repository.createVersion(child);
+      await repository.applySent([change('versions', child, 'op-c')], [result('op-c', 'applied', 1, 60)]);
+      await repository.saveVersion(titled(child, 'Edited'));
+      await repository.applyPulled(page([record('versions', titled(V3, 'From the store'), 2, 105)]));
+      expect((await repository.getVersion(V3.id)).sheetTitle).toBe('From the store');
     });
 
     it('an incoming equal to the local body is adopted with no record write', async () => {

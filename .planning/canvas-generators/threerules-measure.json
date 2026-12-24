@@ -1,19 +1,21 @@
 {
- "at": "2026-12-24T18:38:21.235Z",
+ "at": "2026-12-24T19:04:36.426Z",
  "webkit": {
   "heights": {
    "TR_Window": 6344,
    "TR_Controls": 5366,
-   "TR_Import": 6954,
+   "TR_Import": 6123,
    "TR_Draft": 5417,
-   "TR_Words": 3684
+   "TR_Words": 3684,
+   "TR_Drafts": 5950
   },
   "docW": {
    "TR_Window": 1366,
    "TR_Controls": 1366,
    "TR_Import": 1366,
    "TR_Draft": 1366,
-   "TR_Words": 1366
+   "TR_Words": 1366,
+   "TR_Drafts": 1366
   },
   "errors": [],
   "wa1": {
@@ -125,6 +127,7 @@
    "sectEnd": "430.6px",
    "lastEnd": "430.6px",
    "entryLines": 2,
+   "wide": "none",
    "past": "none"
   },
   "ka3": {
@@ -195,6 +198,7 @@
    "sectEnd": "618.1px",
    "lastEnd": "618.1px",
    "entryLines": 1,
+   "wide": "none",
    "past": "none"
   },
   "iq1": {
@@ -204,6 +208,7 @@
    "sectEnd": "408.1px",
    "lastEnd": "408.1px",
    "entryLines": 1,
+   "wide": "none",
    "past": "none"
   },
   "ib1": {
@@ -213,42 +218,17 @@
    "sectEnd": "423.6px",
    "lastEnd": "423.6px",
    "sectBtn": "87.1 by 44",
+   "wide": "none",
    "past": "none"
   },
   "im1": {
-   "size": "1366 by 900",
-   "sect": "640 by 71",
+   "size": "1366 by 800",
+   "sect": "640 by 93.5",
    "sectY": "306.8px",
-   "sectEnd": "408.1px",
-   "lastEnd": "697.2px",
-   "entryLines": 1,
-   "past": "none"
-  },
-  "il1": {
-   "size": "720 by 129.8",
-   "sect": "640 by 93.5",
-   "sectY": "0px",
-   "sectEnd": "129.8px",
-   "lastEnd": "129.8px",
+   "sectEnd": "430.6px",
+   "lastEnd": "586.4px",
    "entryLines": 2,
-   "past": "none"
-  },
-  "il2": {
-   "size": "720 by 129.8",
-   "sect": "640 by 93.5",
-   "sectY": "0px",
-   "sectEnd": "129.8px",
-   "lastEnd": "129.8px",
-   "entryLines": 2,
-   "past": "none"
-  },
-  "il3": {
-   "size": "720 by 129.8",
-   "sect": "640 by 93.5",
-   "sectY": "0px",
-   "sectEnd": "129.8px",
-   "lastEnd": "129.8px",
-   "entryLines": 2,
+   "wide": "none",
    "past": "none"
   },
   "ic1": {
@@ -327,6 +307,7 @@
    "sectEnd": "408.1px",
    "lastEnd": "408.1px",
    "entryLines": 1,
+   "wide": "none",
    "past": "none"
   },
   "xb2": {
@@ -336,6 +317,7 @@
    "sectEnd": "478.1px",
    "lastEnd": "478.1px",
    "entryLines": 1,
+   "wide": "none",
    "past": "none"
   },
   "xc1": {
@@ -347,22 +329,85 @@
    "size": "549 by 355.5",
    "formLines": 1,
    "past": "none"
+  },
+  "ta1": {
+   "size": "1366 by 700",
+   "sect": "640 by 281",
+   "sectY": "306.8px",
+   "sectEnd": "618.1px",
+   "lastEnd": "618.1px",
+   "entryLines": 1,
+   "wide": "none",
+   "past": "none"
+  },
+  "tb1": {
+   "size": "1366 by 760",
+   "sect": "640 by 281",
+   "sectY": "306.8px",
+   "sectEnd": "618.1px",
+   "lastEnd": "618.1px",
+   "entryLines": 1,
+   "wide": "none",
+   "past": "none"
+  },
+  "tc1": {
+   "size": "1366 by 540",
+   "sect": "640 by 93.5",
+   "sectY": "306.8px",
+   "sectEnd": "430.6px",
+   "lastEnd": "430.6px",
+   "entryLines": 2,
+   "wide": "none",
+   "past": "none"
+  },
+  "tc2": {
+   "size": "720 by 246.6",
+   "sect": "640 by 71",
+   "sectY": "0px",
+   "sectEnd": "107.3px",
+   "lastEnd": "246.6px",
+   "entryLines": 1,
+   "wide": "none",
+   "past": "none"
+  },
+  "tn1": {
+   "size": "395 by 854",
+   "footTabs": "20px",
+   "sect": "353 by 348.5",
+   "sectY": "346.8px",
+   "sectEnd": "725.6px",
+   "lastEnd": "725.6px",
+   "entryLines": 2,
+   "wide": "none",
+   "past": "none"
+  },
+  "tl1": {
+   "size": "720 by 371.6",
+   "sect": "640 by 71",
+   "sectY": "0px",
+   "sectEnd": "107.3px",
+   "lastEnd": "371.6px",
+   "entryLines": 1,
+   "wide": "none",
+   "past": "none"
   }
  },
  "chromium": {
   "heights": {
    "TR_Window": 6344,
-   "TR_Controls": 5366,
-   "TR_Import": 6898,
+   "TR_Controls": 5344,
+   "TR_Import": 6086,
    "TR_Draft": 5417,
-   "TR_Words": 3681
+   "TR_Words": 3681,
+   "TR_Drafts": 5880
   },
   "docW": {
    "TR_Window": 1366,
    "TR_Controls": 1366,
    "TR_Import": 1366,
    "TR_Draft": 1366,
-   "TR_Words": 1366
+   "TR_Words": 1366,
+   "TR_Drafts": 1366
   },
   "errors": [],
   "wa1": {
@@ -474,6 +519,7 @@
    "sectEnd": "430.6px",
    "lastEnd": "430.6px",
    "entryLines": 2,
+   "wide": "none",
    "past": "none"
   },
   "ka3": {
@@ -544,6 +590,7 @@
    "sectEnd": "618.1px",
    "lastEnd": "618.1px",
    "entryLines": 1,
+   "wide": "none",
    "past": "none"
   },
   "iq1": {
@@ -553,6 +600,7 @@
    "sectEnd": "408.1px",
    "lastEnd": "408.1px",
    "entryLines": 1,
+   "wide": "none",
    "past": "none"
   },
   "ib1": {
@@ -562,42 +610,17 @@
    "sectEnd": "423.6px",
    "lastEnd": "423.6px",
    "sectBtn": "86.3 by 44",
+   "wide": "none",
    "past": "none"
   },
   "im1": {
-   "size": "1366 by 900",
-   "sect": "640 by 71",
+   "size": "1366 by 800",
+   "sect": "640 by 93.5",
    "sectY": "306.8px",
-   "sectEnd": "408.1px",
-   "lastEnd": "697.2px",
-   "entryLines": 1,
-   "past": "none"
-  },
-  "il1": {
-   "size": "720 by 129.8",
-   "sect": "640 by 93.5",
-   "sectY": "0px",
-   "sectEnd": "129.8px",
-   "lastEnd": "129.8px",
+   "sectEnd": "430.6px",
+   "lastEnd": "586.4px",
    "entryLines": 2,
-   "past": "none"
-  },
-  "il2": {
-   "size": "720 by 129.8",
-   "sect": "640 by 93.5",
-   "sectY": "0px",
-   "sectEnd": "129.8px",
-   "lastEnd": "129.8px",
-   "entryLines": 2,
-   "past": "none"
-  },
-  "il3": {
-   "size": "720 by 129.8",
-   "sect": "640 by 93.5",
-   "sectY": "0px",
-   "sectEnd": "129.8px",
-   "lastEnd": "129.8px",
-   "entryLines": 2,
+   "wide": "none",
    "past": "none"
   },
   "ic1": {
@@ -676,6 +699,7 @@
    "sectEnd": "408.1px",
    "lastEnd": "408.1px",
    "entryLines": 1,
+   "wide": "none",
    "past": "none"
   },
   "xb2": {
@@ -685,6 +709,7 @@
    "sectEnd": "478.1px",
    "lastEnd": "478.1px",
    "entryLines": 1,
+   "wide": "none",
    "past": "none"
   },
   "xc1": {
@@ -695,6 +720,67 @@
   "xc2": {
    "size": "549 by 352.5",
    "formLines": 1,
+   "past": "none"
+  },
+  "ta1": {
+   "size": "1366 by 700",
+   "sect": "640 by 281",
+   "sectY": "306.8px",
+   "sectEnd": "618.1px",
+   "lastEnd": "618.1px",
+   "entryLines": 1,
+   "wide": "none",
+   "past": "none"
+  },
+  "tb1": {
+   "size": "1366 by 760",
+   "sect": "640 by 281",
+   "sectY": "306.8px",
+   "sectEnd": "618.1px",
+   "lastEnd": "618.1px",
+   "entryLines": 1,
+   "wide": "none",
+   "past": "none"
+  },
+  "tc1": {
+   "size": "1366 by 540",
+   "sect": "640 by 93.5",
+   "sectY": "306.8px",
+   "sectEnd": "430.6px",
+   "lastEnd": "430.6px",
+   "entryLines": 2,
+   "wide": "none",
+   "past": "none"
+  },
+  "tc2": {
+   "size": "720 by 246.6",
+   "sect": "640 by 71",
+   "sectY": "0px",
+   "sectEnd": "107.3px",
+   "lastEnd": "246.6px",
+   "entryLines": 1,
+   "wide": "none",
+   "past": "none"
+  },
+  "tn1": {
+   "size": "395 by 854",
+   "footTabs": "20px",
+   "sect": "353 by 348.5",
+   "sectY": "346.8px",
+   "sectEnd": "725.6px",
+   "lastEnd": "725.6px",
+   "entryLines": 2,
+   "wide": "none",
+   "past": "none"
+  },
+  "tl1": {
+   "size": "720 by 371.6",
+   "sect": "640 by 71",
+   "sectY": "0px",
+   "sectEnd": "107.3px",
+   "lastEnd": "371.6px",
+   "entryLines": 1,
+   "wide": "none",
    "past": "none"
   }
  }

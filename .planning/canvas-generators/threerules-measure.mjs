@@ -5,7 +5,7 @@ import { writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { webkit, chromium } from '../../app/node_modules/playwright-core/index.mjs';
-const HERE = path.dirname(fileURLToPath(import.meta.url)); const OUT = path.resolve(process.argv[2]); const KEYS = ['TR_Window', 'TR_Controls', 'TR_Import', 'TR_Draft', 'TR_Words'];
+const HERE = path.dirname(fileURLToPath(import.meta.url)); const OUT = path.resolve(process.argv[2]); const KEYS = ['TR_Window', 'TR_Controls', 'TR_Import', 'TR_Draft', 'TR_Words', 'TR_Drafts'];
 const FRAME = () => [...document.querySelectorAll('[data-measure]')].map((f) => {
   const r1 = (n) => Math.round(n * 10) / 10; const B = (e) => e.getBoundingClientRect(); const o = B(f); const wh = (e) => `${r1(B(e).width)} by ${r1(B(e).height)}`; const px = (n) => `${r1(n)}px`; const res = { size: wh(f) };
   const n = f.querySelector('.page-status'); if (n && n.textContent) { const t = n.querySelector('.page-status__words') ?? n; const s = getComputedStyle(t); const pad = t === n ? parseFloat(s.paddingTop) + parseFloat(s.paddingBottom) + 2 : 0;
@@ -15,6 +15,7 @@ const FRAME = () => [...document.querySelectorAll('[data-measure]')].map((f) => 
   const k = f.querySelector('.kept-draft'); if (k) { const s = k.querySelector('.sc-state'); res.block = wh(s); res.discard = wh(k.querySelector('button')); res.leadY = px(B(k.querySelector('.sc-lead')).top - o.top); const band = f.querySelector('.notebook-band'); if (band) { res.blockTop = px(B(s).top - B(band).bottom); res.sheetShift = px(B(k).height); } }
   const ss = [...f.querySelectorAll('.sc-section')]; if (ss.length) { res.sect = wh(ss[0].querySelector('.sc-entries') ?? ss[0]); res.sectY = px(B(ss[0]).top - o.top); res.sectEnd = px(B(ss[0]).bottom - o.top); res.lastEnd = px(B(ss.at(-1)).bottom - o.top); const sb = ss[0].querySelector('.sc-acts .sc-btn'); if (sb) res.sectBtn = wh(sb); }
   const el = f.querySelector('.sc-section .sc-entry .sc-body--quiet') ?? f.querySelector('.sc-section .sc-body--quiet'); if (el) res.entryLines = Math.round(B(el).height / parseFloat(getComputedStyle(el).lineHeight));
+  const wide = [...f.querySelectorAll('.sc-read *')].filter((e) => B(e).width > 0 && B(e).right > o.right + 0.5); if (ss.length) res.wide = wide.length ? `yes: ${[...new Set(wide.map((e) => e.className || e.tagName))].slice(0, 3).join(', ')}` : 'none';
   const fs = f.querySelector('form .form-status'); if (fs && fs.textContent) res.formLines = Math.round(B(fs).height / parseFloat(getComputedStyle(fs).lineHeight));
   const a = f.querySelector('.notebook-recipe__form-actions'); if (a) res.formEnd = px(B(a).bottom - o.top);
   const past = [...f.querySelectorAll('.page-status, .page-status *, .kept-draft *, .shell__import-errors *')].filter((e) => B(e).width > 0 && B(e).right > o.right + 0.5); res.past = past.length ? `yes: ${[...new Set(past.map((e) => e.className || e.tagName))].slice(0, 3).join(', ')}` : 'none';

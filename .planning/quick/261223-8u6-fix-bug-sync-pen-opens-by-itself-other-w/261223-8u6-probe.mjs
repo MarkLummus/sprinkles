@@ -260,11 +260,13 @@ async function keepsNarrow(ctx) {
   await sleep(1000);
   const after = [await draftLine(narrow), await recordAct(narrow)];
   check(before[0] === null && before[1] !== null && after[0] !== null && after[1] === null && !(await penIsOpen(narrow)), tag('KEEP below 724 a page read again holds a plan draft shut and offers no record act'), JSON.stringify([before, after]));
+  // 261223-rsk: a version's pen opens in one window at a time, so window 2 goes first and leaves its words kept.
+  await w2.goto('about:blank');
   await narrow.setViewportSize({ width: 1366, height: 1024 });
   const opened = await poll(() => narrow.locator(WHY).inputValue({ timeout: 500 }), (value) => value === 'window 2 plan', 8000, 100);
   check(opened.ok, tag('KEEP widening that window opens the held plan'), JSON.stringify(opened.value));
+  await closeAnyPen(narrow);
   await narrow.close();
-  await closeAnyPen(w2);
 }
 
 // The neighbours, read and not checked.
@@ -288,13 +290,10 @@ async function info(ctx) {
   field = await PENS.plan.open(w2, base);
   await typed(field, 'window 2 words');
   await w1.getByRole('button', { name: 'Next version', exact: true }).click();
-  await w1.locator(WHY).waitFor({ state: 'visible' });
   await sleep(500);
-  const untouched = await words(w1);
-  await w1.locator(WHY).fill('window 1 words'); await sleep(700);
-  const typedOver = await words(w1);
-  await cancelButton(w1).click(); await sleep(600);
-  console.log(`INFO ${tag(`R2 a pen opened by hand in window 1: store ${JSON.stringify(untouched)} while untouched, ${JSON.stringify(typedOver)} once typed in, ${JSON.stringify(await words(w1))} after its Cancel`)}`);
+  // 261223-rsk: the press opens no pen while window 2 has one, so there is nothing to type in or cancel here.
+  console.log(`INFO ${tag(`R2 Next version pressed in window 1: pen opened ${await penIsOpen(w1)}, notice ${JSON.stringify(await readNotice(w1))}, store ${JSON.stringify(await words(w1))}`)}`);
+  await closeAnyPen(w1);
   await closeAnyPen(w2);
 }
 

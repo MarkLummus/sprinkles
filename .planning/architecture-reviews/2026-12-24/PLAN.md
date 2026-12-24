@@ -1,0 +1,39 @@
+# What comes next, after the architecture reviews of 2026-12-24
+
+For a fresh session. Read `COMPARISON.md` beside this file first; the evidence and the fault numbers are there. `7ec49e7d` is live. Nothing has been built since.
+
+## Decided by Mark, 2026-12-24
+
+1. **One editing window per browser; the others can read.** Other windows open, read, search and print as normal. A control that would change something says that Sprinkles is being edited in another window and offers "Use it here", which keeps the other window's draft and swaps the two. Mark took this over blocking the other windows. (`todo-one-editing-window`)
+2. **Import adds what is missing and never replaces anything that exists.** It refuses while a draft is kept or changes are unsent. This replaces D-15 of 17-CONTEXT.md. (`todo-import-never-replaces`)
+
+Facts he gave: he rarely renames; he corrects batches, usually only the newest of a recipe in development; he uses several browsers from habit and partly to test; he does not use two windows on purpose.
+
+## Waiting on Mark
+
+- `bug-rename-blocks-kept-edit`, `bug-next-version-parent-changes-under-it`, `bug-kept-draft-deleted-when-it-no-longer-fits`, `bug-failed-sync-says-will-try-again`, `bug-same-change-on-two-devices-taken-for-repeat`
+- `bug-rename-form-can-reopen-with-old-name`, `bug-edit-drops-typed-rename`, `bug-kept-batch-deleted-after-import-elsewhere`, `bug-kept-next-version-overwrites-newer-version`
+- `decide-import-restore-old-backup`, `decide-correct-merge-by-part-or-field`
+- The three device checks for the 2026-12-24 deploy
+
+Do not fix a bug before he has answered its row.
+
+## Proposed order (each step leaves main fit to deploy)
+
+1. **The two faults he can meet in ordinary use:** `bug-rename-blocks-kept-edit` and `bug-next-version-parent-changes-under-it`. Full process: they touch drafts and the merge rules. The second extends D-11 from batches to child versions, in the domain and Worker copies of merge.js alike.
+2. **Sid, one round:** the reading window's words and the swap; Import's refusal and its result ("added", "already here"); a kept draft that no longer fits. Start from the approved boards OD_Draft and OD_Other. "This version is open in another tab" is superseded where the new rule covers it.
+3. **No draft is deleted unless the maker says so.**
+4. **Import only adds.** Checked inside the import's own transaction, not on the page alone.
+5. **One editing window.** Probably a small phase of its own (17.1), since it is a new gate: a lock held by the editing window, the swap, a frozen window, an old build in another tab, and no Web Locks on the LAN preview. Reading windows refresh when they come back into view. Land the gate first, and delete the cross-window code it makes unnecessary in a later step.
+6. **The small fixes still needed after step 5:** `bug-rename-close-drops-focus`, `bug-sync-set-aside-version-has-no-name`, `bug-sync-send-now-says-no-connection-after-sending`, `bug-sync-offline-clear-not-tried-again`, `bug-sync-lists-keep-old-name-other-window`, the check on window focus (`decide-sync-check-on-window-focus`, yes) and `bug-failed-sync-says-will-try-again`. Check first whether step 5 has already closed `bug-sync-both-windows-pen-keeps-change-held`, `bug-sync-save-waits-when-other-tab-run-ends-quiet`, `bug-sync-save-then-close-window-waits` and `bug-sync-cleared-row-drops-focus`.
+7. **ESLint, then the comment check and the comment corrections.** Trialled and sized in the session of 2026-12-23; neither has Mark's yes yet.
+8. **Phase 18, sign-out.** Its discussion must take in: an owner on every device copy and in every answer from the store; the server checking that owner; a separate local database for each person; a count of unsent work that includes clears, refused records and kept drafts, and never reads zero when it could not be read; what happens to kept drafts at sign-out and at the next sign-in; and a random key for each change (`bug-same-change-on-two-devices-taken-for-repeat`). The sign-out board exists: `.planning/sketches/021-sync-in-the-bar/sign-out.html`.
+
+Left until after v2.1: a stored list of changes to send, ending the hold behind open forms, saved versions that never change (try Edit as a new version that takes the old one's place), and drafts that travel (`todo-drafts-travel-between-devices`).
+
+## Working notes
+
+- Process by risk, agreed with Mark on 2026-12-23: the full process for drafts, saving, sync and merge; the lighter one for the rest.
+- One executor at a time in these files. A nested orchestrator's run can end while its executor still works: watch for the SUMMARY file and `git log`.
+- `architecture-review/` in the repo root is Mark's and is not committed. A deploy refuses to run while it is there.
+- Outside reviewers were run with `opencode run --model <id>#high --format json`, one throwaway worktree each; `--session <id>` continues the same conversation.

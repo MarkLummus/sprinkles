@@ -5,11 +5,11 @@ milestone_name: Central storage and hosting on Cloudflare
 current_phase: 18
 current_phase_name: Leaving a device, and the proof on Mark's devices
 status: planning
-stopped_at: Step 3 part 1 (quick 261224-gjd) built on main, not deployed; Bishop passed it; two small fixes and the release check are next. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
-last_updated: "2026-12-24T19:16:50.045Z"
+stopped_at: Quicks 261224-gjd and 261224-ov8 on main, not deployed; the release check is next, then ask Mark before the push and the deploy. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
+last_updated: "2026-12-24T23:21:36.470Z"
 last_activity: 2026-12-24
 last_activity_desc: Phase 17 complete, transitioned to Phase 18
-state_head: 692ed006c71ca24b8cdd8f0dcc029706a407b2e3
+state_head: 1e40069071d1141d6e083aa3bcdb542b83f24da5
 progress:
   total_phases: 7
   completed_phases: 6
@@ -32,7 +32,7 @@ See: .planning/PROJECT.md (updated 2026-12-23)
 Phase: 18 — Leaving a device, and the proof on Mark's devices
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-24 - Built quick task 261224-gjd: The app no longer deletes a kept draft by itself
+Last activity: 2026-12-24 - Completed quick task 261224-ov8: Discard on a kept draft says what happened
 
 Progress: [█████████░] 86% (6 of 7 v2.1 phases)
 
@@ -374,6 +374,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 261224-fkh | A save made as a check ends is sent (bug-save-as-check-ends-waits) | 2026-12-24 | 486e50f9 | [261224-fkh-a-save-made-as-a-check-ends-is-sent](./quick/261224-fkh-a-save-made-as-a-check-ends-is-sent/) |
 | 261224-dyg | One release check that deploy requires | 2026-12-24 | 91359b3c | [261224-dyg-one-release-check-that-deploy-requires](./quick/261224-dyg-one-release-check-that-deploy-requires/) |
 | 261224-gjd | The app no longer deletes a kept draft by itself: pens (bug-kept-draft-deleted-when-it-no-longer-fits, part 1 of 3) | 2026-12-24 | 692ed006 | [261224-gjd-a-kept-draft-is-never-deleted-by-the-app](./quick/261224-gjd-a-kept-draft-is-never-deleted-by-the-app/) |
+| 261224-ov8 | Discard on a kept draft that no longer fits: right words when it fails, is refused, or the draft is already gone | 2026-12-24 | 1e400690 | [261224-ov8-discard-on-a-kept-draft-that-no-longer-f](./quick/261224-ov8-discard-on-a-kept-draft-that-no-longer-f/) |
 
 ### Roadmap Evolution
 
@@ -418,8 +419,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-24T12:21:31.667Z
-Stopped at: Step 3 part 1 (quick 261224-gjd) built on main, not deployed. Start at "Resume here" in .planning/architecture-reviews/2026-12-24/PLAN.md
+Last session: 2026-12-24T19:41:49.799Z
+Stopped at: Quicks 261224-gjd and 261224-ov8 on main, not deployed; the release check is next, then ask Mark before the push and the deploy. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
 Resume file: None
 
 ## Operator Next Steps

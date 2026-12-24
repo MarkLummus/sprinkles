@@ -4,9 +4,9 @@ For a fresh session. Read `COMPARISON.md` beside this file first; the evidence a
 
 ## Resume here (written 2026-12-24, evening)
 
-`e46b2a3b` is live: step 1 and quick 261224-fkh. On main since then, not deployed and not pushed: quick 261224-gjd (step 3, first part). Mark said to build nothing more in that session.
+`e46b2a3b` is live: step 1 and quick 261224-fkh. On main since then, not deployed and not pushed: quick 261224-gjd (step 3, first part) and quick 261224-ov8 (Discard's three notices, Mark's words).
 
-1. **Bishop passed quick 261224-gjd:** safe to land (`261224-gjd-VERIFICATION.md`). Findings 4 and 5 are small faults of this change and are not fixed yet: Discard on a draft that is already gone says nothing and drops the focus; a failed or refused Discard uses the words for opening. Fix them before the release check (the words for a failed Discard need Mark or Sid). Findings 2 and 3 need two windows and go with step 5.
+1. **Done:** Bishop passed both quicks. Findings 2 and 3 of `261224-gjd-VERIFICATION.md` and both findings of `261224-ov8-VERIFICATION.md` need two windows and go with step 5.
 2. **Then** `npm --prefix app run release-check` (about 40 minutes, nothing else running beside it), then ask Mark before the push and the deploy.
 3. **After that deploy:** every browser needs Update, since a window on the old build still deletes a draft that no longer fits. Close `bug-kept-draft-deleted-when-it-no-longer-fits` and `bug-kept-batch-deleted-after-import-elsewhere`. Add a device check for the block on the iPad.
 4. **Then step 3, second part** (a kept Edit), and step 4, whose boards are approved.
@@ -17,7 +17,7 @@ For a fresh session. Read `COMPARISON.md` beside this file first; the evidence a
 - **Step 1 is live.** Quick 261224-b6q (a rename no longer blocks a kept Edit) and quick 261224-b6t (a next version keeps its parent). With them quick 261224-fkh (a save made as a check ends is sent). The app and the Worker must go out together.
 - **Step 2 is approved** (boards `TR_*`, generator `threerules.py`). The new line on TR_Import part 3, whose change was kept, is not built: Mark dropped it on 2026-12-24 for names in Phase 18 (step 8).
 - **Before each deploy:** `npm --prefix app run release-check` (about 40 minutes), which deploy requires. Any change under `app/` voids a pass.
-- **Step 3, first part, is built on main, not deployed:** quick 261224-gjd (Next version, Batch, Correct and Tasting drafts). Bishop passed it; two small fixes and a release check follow. Second part, not planned: a kept Edit that no longer fits is read on the version's page. The third part goes to Phase 18.
+- **Step 3, first part, is built on main, not deployed:** quick 261224-gjd (Next version, Batch, Correct and Tasting drafts). Bishop passed it, and its two small fixes (quick 261224-ov8); a release check follows. Second part, not planned: a kept Edit that no longer fits is read on the version's page. The third part goes to Phase 18.
 - **For step 4's plan:** Import on a device that is behind could add a record that the central store holds in a newer state; "nothing unsent" does not rule it out (Sid, read, not run).
 
 ## Decided by Mark, 2026-12-24

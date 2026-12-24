@@ -41,5 +41,5 @@ Left until after v2.1: a stored list of changes to send, ending the hold behind 
 
 - Process by risk, agreed with Mark on 2026-12-23: the full process for drafts, saving, sync and merge; the lighter one for the rest.
 - One executor at a time in these files. A nested orchestrator's run can end while its executor still works: watch for the SUMMARY file and `git log`.
-- `architecture-review/` in the repo root is Mark's and is not committed. A deploy refuses to run while it is there.
+- `architecture-review/` in the repo root is Astra's review and follow-up, run by Mark; committed 2026-12-24 at his word.
 - Outside reviewers were run with `opencode run --model <id>#high --format json`, one throwaway worktree each; `--session <id>` continues the same conversation.

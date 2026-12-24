@@ -275,6 +275,30 @@ async function twoWindows(engine, context, base) {
   check(shown && pressed && (await valueOf(textarea(a, 'Why'))) === 'window two words', `${engine} LOSS window 1 then opens window 2's words`, [await valueOf(textarea(a, 'Why')), await blockWords(a)]);
 }
 
+// 4b (261224-ov8): Discard on a draft that window 2 has already ended.
+async function gone(engine, context, base) {
+  const a = await context.newPage();
+  await go(a, base, COCONUT);
+  await typeNextVersion(a, { name: 'First', why: 'first words', grams: [] });
+  await leave(a, base);
+  const row = await draftOf(a, 'coconut-v2');
+  delete row.payload.rows['row-03'];
+  await db(a, 'put', 'drafts', row);
+  await go(a, base, COCONUT);
+  const c = await context.newPage();
+  await go(c, base, COCONUT);
+  await press(c, 'Discard');
+  await until(async () => (await draftOf(c, 'coconut-v2')) === null, 3000);
+  await a.bringToFront();
+  const shown = await has(block(a));
+  const reached = shown && (await tabTo(a, 'Discard').catch(() => false));
+  if (reached) await a.keyboard.press('Enter');
+  await until(async () => !(await has(block(a))), 3000);
+  await sleep(300);
+  const seen = [shown, reached, await notice(a), await a.evaluate(() => document.activeElement?.className), await has(block(a))];
+  check(shown && reached && !seen[4] && seen[2] === 'This draft is already gone.' && seen[3].includes('notebook-version__identity'), `${engine} LOSS Discard on a draft window 2 has ended says so and the version's heading has the focus`, seen);
+}
+
 // 5: the right backup imported in the window that shows the block.
 async function backup(engine, context, base) {
   const a = await context.newPage();
@@ -376,7 +400,7 @@ async function older(engine, context, base) {
 
 const DESK = { viewport: { width: 1366, height: 1024 } };
 const HAND = { viewport: { width: 393, height: 852 }, hasTouch: true };
-const SCENES = [[kept, DESK], [twoWindows, DESK], [backup, DESK], [moved, DESK], [phone, HAND], [older, DESK]];
+const SCENES = [[kept, DESK], [twoWindows, DESK], [gone, DESK], [backup, DESK], [moved, DESK], [phone, HAND], [older, DESK]];
 
 async function run(engine, type, options, base) {
   const browser = await type.launch(options);

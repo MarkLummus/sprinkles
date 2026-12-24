@@ -59,7 +59,7 @@ export const RELEASE = {
       args: [],
       engines: null,
       env: { PROBE_DIST: 'plain' },
-      last: 'PROBE PASS 56 checks',
+      last: 'PROBE PASS 58 checks',
     },
     probe('261224-b6t', '261224-b6t-a-next-version-keeps-its-parent-as-it-wa', 33),
     probe('261223-mow', '261223-mow-the-recipe-page-reads-again-in-place-wit', 38),

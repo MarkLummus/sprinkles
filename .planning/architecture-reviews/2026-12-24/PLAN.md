@@ -9,12 +9,18 @@ For a fresh session. Read `COMPARISON.md` beside this file first; the evidence a
 
 Facts he gave: he rarely renames; he corrects batches, usually only the newest of a recipe in development; he uses several browsers from habit and partly to test; he does not use two windows on purpose.
 
+## Answered by Mark, 2026-12-24 (nothing started)
+
+- **Fix:** `bug-rename-blocks-kept-edit`, `bug-next-version-parent-changes-under-it` (with the rule batches already have, D-11), `bug-kept-draft-deleted-when-it-no-longer-fits` (never delete a draft unless he says so), `bug-failed-sync-says-will-try-again`, `bug-same-change-on-two-devices-taken-for-repeat` (with the work on sign-out)
+- `decide-import-restore-old-backup`: leave it out for now; Import only adds.
+
+He asked for the work to start in a fresh session, after a clear. Steps 1 and 2 below can then run side by side: step 1 changes `app/`, step 2 is Sid's and does not.
+
 ## Waiting on Mark
 
-- `bug-rename-blocks-kept-edit`, `bug-next-version-parent-changes-under-it`, `bug-kept-draft-deleted-when-it-no-longer-fits`, `bug-failed-sync-says-will-try-again`, `bug-same-change-on-two-devices-taken-for-repeat`
-- `bug-rename-form-can-reopen-with-old-name`, `bug-edit-drops-typed-rename`, `bug-kept-batch-deleted-after-import-elsewhere`, `bug-kept-next-version-overwrites-newer-version`
-- `decide-import-restore-old-backup`, `decide-correct-merge-by-part-or-field`
-- The three device checks for the 2026-12-24 deploy
+- `bug-rename-form-can-reopen-with-old-name`, `bug-edit-drops-typed-rename`, `bug-kept-batch-deleted-after-import-elsewhere` (covered by the fix for drafts that no longer fit), `bug-kept-next-version-overwrites-newer-version` (its known route closes when Import only adds)
+- `decide-correct-merge-by-part-or-field` (by part is what is live)
+- The three device checks for the 2026-12-24 deploy: `check-update-waits-for-rename-ipad`, `check-page-keeps-place-ipad`, `check-one-draft-two-windows-mac`
 
 Do not fix a bug before he has answered its row.
 

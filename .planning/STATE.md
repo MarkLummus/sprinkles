@@ -5,11 +5,11 @@ milestone_name: Central storage and hosting on Cloudflare
 current_phase: 18
 current_phase_name: Leaving a device, and the proof on Mark's devices
 status: planning
-stopped_at: Phase 17 complete, ready to plan Phase 18
-last_updated: "2026-12-24T09:22:11.479Z"
+stopped_at: "Architecture reviews compared; waiting on Mark (.planning/architecture-reviews/2026-12-24/COMPARISON.md)"
+last_updated: "2026-12-24T12:21:32.332Z"
 last_activity: 2026-12-24
 last_activity_desc: Phase 17 complete, transitioned to Phase 18
-state_head: ee9ae7d14ce12ca419d020e13acc38dbe4daa5e1
+state_head: 7ec49e7d0304b6824c8830c6deb7cfceb084d0e4
 progress:
   total_phases: 7
   completed_phases: 6
@@ -411,8 +411,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-23T04:45:21.511Z
-Stopped at: Phase 17 complete, ready to plan Phase 18
+Last session: 2026-12-24T12:21:31.667Z
+Stopped at: Architecture reviews compared; waiting on Mark. The batch of small sync fixes, ESLint, the comment cleanup and Phase 18 are on hold
 Resume file: None
 
 ## Operator Next Steps

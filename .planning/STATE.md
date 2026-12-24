@@ -6,10 +6,10 @@ current_phase: 18
 current_phase_name: Leaving a device, and the proof on Mark's devices
 status: planning
 stopped_at: Phase 17 complete, ready to plan Phase 18
-last_updated: "2026-12-24T01:00:40.779Z"
-last_activity: 2026-12-23
+last_updated: "2026-12-24T09:22:11.479Z"
+last_activity: 2026-12-24
 last_activity_desc: Phase 17 complete, transitioned to Phase 18
-state_head: 92cfab47d7df7e2fad80892b3d18114e37ebdf7f
+state_head: ee9ae7d14ce12ca419d020e13acc38dbe4daa5e1
 progress:
   total_phases: 7
   completed_phases: 6
@@ -32,7 +32,7 @@ See: .planning/PROJECT.md (updated 2026-12-23)
 Phase: 18 — Leaving a device, and the proof on Mark's devices
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-23 - Completed quick task 261223-mow: The recipe page reads again in place, with no remount
+Last activity: 2026-12-24 - Completed quick task 261223-rsk: One draft per version, one window at a time
 
 Progress: [█████████░] 86% (6 of 7 v2.1 phases)
 
@@ -365,6 +365,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 261223-8u6 | A page read again opens no pen that was not open in that window (bug-sync-pen-opens-by-itself-other-window) | 2026-12-23 | f56ca8e5 | .planning/quick/261223-8u6-fix-bug-sync-pen-opens-by-itself-other-w |
 | 62 | The policy page's date says 22 Dec 2026 (decide-policy-page-date) | 2026-12-23 | b543fbca | — |
 | 261223-mow | The recipe page reads again in place, with no remount (bug-sync-arriving-change-scrolls-page-to-top) | 2026-12-23 | 92cfab47 | [261223-mow-the-recipe-page-reads-again-in-place-wit](./quick/261223-mow-the-recipe-page-reads-again-in-place-wit/) |
+| 261223-rsk | One draft per version: an opener brings kept words back, and one window at a time has the pen (bug-pen-opened-over-kept-draft-loses-words) | 2026-12-24 | ee9ae7d1 | [261223-rsk-one-draft-per-version-an-opener-brings-k](./quick/261223-rsk-one-draft-per-version-an-opener-brings-k/) |
 
 ### Roadmap Evolution
 

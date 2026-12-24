@@ -429,14 +429,15 @@ describe('Resume editing while an edit draft is kept (D-04, D-23)', () => {
     expect(lines).toEqual(['Edit kept. Finish it in a wider window.']);
   });
 
-  it('opens no pen for a startNextVersion route intent', async () => {
+  it('a startNextVersion route intent goes to the edit page, with what was pressed, and opens no pen (OD_Other)', async () => {
     const { version } = seedVanilla();
     store.drafts.set(VERSION_ID, keptEdit(version));
     await mountAt(PAGE_PATH, { state: { startNextVersion: true } });
     await flush();
 
     expect(root_().querySelector('form[aria-label="Next version"]')).toBeNull();
-    expect(buttonByText('Resume editing')).not.toBeNull();
+    expect(location.pathname).toBe(EDIT_PATH);
+    expect(location.state).toEqual({ asked: { act: 'next' } });
     expect(store.drafts.get(VERSION_ID).kind).toBe('edit');
     expect(repository.deleteDraft).not.toHaveBeenCalled();
   });

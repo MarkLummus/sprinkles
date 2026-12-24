@@ -1,0 +1,738 @@
+// @vitest-environment jsdom
+//
+// 261223-rsk: one draft per version, in one window (OD_Draft, OD_Other; Mark, 2026-12-23). Two windows of one device:
+// each has its own copy of every app module (its own claims, its own drafts writer, its own store connection) over the
+// one fake database, and the browser's Web Locks are Node's own, shared by both. Window 1 presses; window 2 kept the
+// words or has the pen open. Everything is done through the page's own controls. Titles beginning "guard:" name what has
+// to stay as it is.
+//
+// repository.js opens its connection when its module loads, so the fake must exist first.
+import 'fake-indexeddb/auto';
+import { locks as nodeLocks } from 'node:worker_threads';
+import { StrictMode, act } from 'react';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createRoot } from 'react-dom/client';
+import { MemoryRouter, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router';
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+const VERSION = '/notebook/coconut/coconut-v2';
+const X = `${VERSION}/batch/coconut-v2-batch-01`;
+const Y = `${VERSION}/batch/coconut-v2-batch-02`;
+const EDITABLE = '/notebook/editable/editable-v1';
+const KEPT = 'Draft kept. Cancel discards it.';
+const LOAD_ERROR = 'Couldn’t open your recipes. Try reloading.';
+const elsewhere = (act_) => `This version is open in another tab. Save or cancel it there before ${act_}.`;
+const other = (kind, act_) => `${kind} draft kept. Save or cancel it before ${act_}.`;
+const HERE = elsewhere('opening the draft here');
+
+let modules = [];
+let records = null;
+let open = [];
+let viewportWidth = 1280;
+let mounting = null;
+let widthListeners = new Set();
+let originalMatchMedia = null;
+
+async function loadWindow() {
+  vi.resetModules();
+  const { repository } = await import('../store/repository.js');
+  const { seedIfEmpty } = await import('../store/seed.js');
+  await seedIfEmpty(repository);
+  return {
+    repository,
+    RecipePageForRoute: (await import('../router.jsx')).RecipePageForRoute,
+    EditRoute: (await import('./EditRoute.jsx')).EditRoute,
+    CatalogProvider: (await import('./CatalogContext.jsx')).CatalogProvider,
+    catalog: await (await import('../store/catalog.js')).loadCatalog(repository),
+  };
+}
+
+const database = (stores, work) =>
+  new Promise((resolve, reject) => {
+    const request = indexedDB.open('sprinkles');
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      const tx = db.transaction(stores, 'readwrite');
+      work(tx);
+      tx.oncomplete = () => {
+        db.close();
+        resolve();
+      };
+      tx.onerror = () => reject(tx.error);
+    };
+  });
+
+beforeAll(async () => {
+  modules = [await loadWindow(), await loadWindow()];
+  const { repository } = modules[0];
+  const batch = await repository.getBatch('coconut-v2-batch-01');
+  const recipe = await repository.getRecipe('olive-oil-ice-cream');
+  const version = await repository.getVersion('olive-oil-ice-cream-v1');
+  records = {
+    batches: [batch, { ...batch, id: 'coconut-v2-batch-02', churn: { ...batch.churn, churnDate: '2026-12-20', atTheMachine: 'the second batch' }, tasting: null }],
+    versions: [await repository.getVersion('coconut-v2'), { ...version, id: 'editable-v1', recipeId: 'editable', sheetCode: 'ZZZZ-2222' }],
+    recipes: [{ ...recipe, id: 'editable', name: 'Editable' }],
+  };
+}, 60000);
+
+beforeEach(async () => {
+  await database(['drafts', 'batches', 'versions', 'recipes'], (tx) => {
+    tx.objectStore('drafts').clear();
+    for (const [name, rows] of Object.entries(records)) for (const row of rows) tx.objectStore(name).put(row);
+  });
+  Object.defineProperty(globalThis.navigator, 'locks', { value: nodeLocks, configurable: true });
+  Element.prototype.scrollIntoView = vi.fn();
+  viewportWidth = 1280;
+  widthListeners = new Set();
+  originalMatchMedia = window.matchMedia;
+  window.matchMedia = (query) => {
+    const max = query.match(/max-width:\s*([\d.]+)px/);
+    const min = query.match(/min-width:\s*([\d.]+)px/);
+    const matches = max ? viewportWidth <= Number(max[1]) : min ? viewportWidth >= Number(min[1]) : false;
+    return {
+      matches,
+      media: query,
+      addEventListener: (_type, listener) => widthListeners.add({ owner: mounting, query, listener }),
+      removeEventListener: (_type, listener) => {
+        for (const entry of widthListeners) if (entry.listener === listener) widthListeners.delete(entry);
+      },
+    };
+  };
+});
+
+afterEach(async () => {
+  vi.restoreAllMocks();
+  for (const win of [...open]) await close(win);
+  window.matchMedia = originalMatchMedia;
+  delete Element.prototype.scrollIntoView;
+  await settle(() => false, 2);
+  expect((await nodeLocks.query()).held.filter((lock) => lock.name.startsWith('sprinkles-draft:'))).toEqual([]);
+  delete globalThis.navigator.locks;
+});
+
+async function settle(until = () => false, turns = 100) {
+  for (let i = 0; i < turns; i += 1) {
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 5)));
+    if (until()) return true;
+  }
+  return false;
+}
+
+// Window n (1 or 2) at an address. `notices` is every sentence its page has said, in order.
+async function openWindow(n, path, { width = 1280, strict = false, state = null } = {}) {
+  const { RecipePageForRoute, EditRoute, CatalogProvider, catalog, repository } = modules[n - 1];
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  const win = { container, root, repository, notices: [], path: null, state: null, go: null };
+  function Where() {
+    const location = useLocation();
+    win.path = location.pathname;
+    win.state = location.state;
+    win.go = useNavigate();
+    return null;
+  }
+  const watch = new MutationObserver(() => {
+    const words = container.querySelector('.page-status')?.textContent ?? '';
+    if (words !== (win.notices.at(-1) ?? '')) win.notices.push(words);
+  });
+  watch.observe(container, { childList: true, subtree: true, characterData: true });
+  open.push(win);
+  viewportWidth = width;
+  mounting = win;
+  const tree = (
+    <CatalogProvider initialCatalog={catalog}>
+      <MemoryRouter initialEntries={[{ pathname: path, state }]}>
+        <Where />
+        <Routes>
+          <Route element={<Outlet context={0} />}>
+            <Route path="/notebook/:recipeId/:versionId" element={<RecipePageForRoute />} />
+            <Route path="/notebook/:recipeId/:versionId/batch/:batchId" element={<RecipePageForRoute />} />
+            <Route path="/notebook/:recipeId/:versionId/edit" element={<EditRoute />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </CatalogProvider>
+  );
+  await act(async () => root.render(strict ? <StrictMode>{tree}</StrictMode> : tree));
+  await settle(() => container.querySelector('.notebook') !== null);
+  await settle(() => false, 6);
+  return win;
+}
+async function close(win) {
+  await act(async () => win.root.unmount());
+  win.container.remove();
+  open = open.filter((entry) => entry !== win);
+  await settle(() => false, 3);
+}
+async function setWidth(win, width) {
+  viewportWidth = width;
+  mounting = win;
+  await act(async () => {
+    for (const { owner, query, listener } of [...widthListeners]) if (owner === win) listener({ matches: window.matchMedia(query).matches });
+  });
+}
+
+const buttonOf = (win, words) => [...win.container.querySelectorAll('button')].find((button) => button.textContent.trim() === words) ?? null;
+const field = (win, label) => win.container.querySelector(`textarea[aria-label="${label}"]`);
+const noticeOf = (win) => win.container.querySelector('.page-status')?.textContent ?? null;
+const penOpen = (win) => buttonOf(win, 'Cancel') !== null;
+const draftNow = (id = 'coconut-v2') => modules[0].repository.getDraft(id);
+const heldNow = async () => (await nodeLocks.query()).held.map((lock) => lock.name).filter((name) => name.startsWith('sprinkles-draft:'));
+
+function clickNow(win, words) {
+  buttonOf(win, words).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+}
+async function press(win, words) {
+  buttonOf(win, words).focus();
+  await act(async () => clickNow(win, words));
+}
+async function pressAndOpen(win, words) {
+  await press(win, words);
+  await settle(() => penOpen(win));
+  await settle(() => false, 3);
+}
+async function type(win, label, value) {
+  const element = field(win, label);
+  const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+  await act(async () => {
+    setter.call(element, value);
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
+// The four pens of a version: the address, the button and the field typed in. Record tasting is the band's, below 724,
+// and acts on the newest batch, so a tasting of batch 1 is asked for the way the band asks on another address.
+const PENS = {
+  plan: { path: VERSION, words: 'Next version', label: 'Why' },
+  record: { path: VERSION, words: 'Record another', label: 'At the machine' },
+  correct: { path: X, words: 'Correct', label: 'At the machine' },
+  tasting: { path: X, state: { startTasting: true }, label: 'How did it turn out?' },
+  edit: { path: EDITABLE, words: 'Edit', label: 'Version name' },
+};
+async function penIn2(kind, words = null) {
+  const { path, state, words: button, label } = PENS[kind];
+  const win = await openWindow(2, path, { state });
+  if (button) await pressAndOpen(win, button);
+  await settle(() => field(win, label) !== null);
+  if (words !== null) await type(win, label, words);
+  return win;
+}
+// Words typed in window 2, and window 2 closed.
+async function keep(kind, words) {
+  await close(await penIn2(kind, words));
+  await settle(() => false, 4);
+}
+
+describe('one draft per version: an opener brings kept words back (bug-pen-opened-over-kept-draft-loses-words)', () => {
+  // [kept, the button's address, the button, the notice]
+  const PAIRS = [
+    ['plan', VERSION, 'Next version', KEPT],
+    ['plan', VERSION, 'Record another', other('Next version', 'recording a batch')],
+    ['plan', X, 'Correct', other('Next version', 'correcting a batch')],
+    ['record', VERSION, 'Record another', KEPT],
+    ['record', VERSION, 'Next version', other('Batch', 'opening Next version')],
+    ['record', X, 'Correct', other('Batch', 'correcting a batch')],
+    ['correct', X, 'Correct', KEPT],
+    ['correct', X, 'Next version', other('Batch', 'opening Next version')],
+    ['correct', Y, 'Record another', other('Batch', 'recording a batch')],
+    ['correct', Y, 'Correct', other('Batch', 'correcting another batch')],
+    ['tasting', X, 'Correct', KEPT],
+    ['tasting', Y, 'Next version', other('Tasting', 'opening Next version')],
+    ['tasting', X, 'Record another', other('Tasting', 'recording a batch')],
+    ['tasting', Y, 'Correct', other('Tasting', 'correcting another batch')],
+  ];
+  it.each(PAIRS)('%s kept, on %s, %s pressed: "%s"', async (kind, path, words, notice) => {
+    const win = await openWindow(1, path);
+    await keep(kind, 'kept words');
+    const row = await draftNow();
+    expect(row).toBeDefined();
+    await pressAndOpen(win, words);
+    expect(field(win, PENS[kind].label).value).toBe('kept words');
+    expect(win.notices.filter(Boolean)).toEqual([notice]);
+    expect(win.path).toBe(kind === 'correct' || kind === 'tasting' ? X : path);
+    expect(win.state?.asked).toBeUndefined();
+    // Past the 250 ms debounce: the row is the same words of the same kind.
+    await settle(() => false, 60);
+    const after = await draftNow();
+    expect([after.kind, after.payload, after.amendingBatchId]).toEqual([row.kind, row.payload, row.amendingBatchId]);
+    // Cancel discards what was shown, and the button then opens its own pen, empty.
+    await press(win, 'Cancel');
+    await settle(() => !penOpen(win));
+    await settle(() => false, 5);
+    expect(await draftNow()).toBeUndefined();
+    await pressAndOpen(win, words);
+    expect(penOpen(win)).toBe(true);
+    expect(noticeOf(win)).toBe('');
+  });
+
+  it.each([
+    ['plan', other('Next version', 'recording a tasting')],
+    ['record', other('Batch', 'recording a tasting')],
+    ['correct', other('Batch', 'recording a tasting')],
+    ['tasting', other('Tasting', 'recording another tasting')],
+  ])('%s kept, and Home\'s Record tasting of the other batch arrives: one notice, "%s"', async (kind, notice) => {
+    await keep(kind, 'kept words');
+    const win = await openWindow(1, Y, { state: { startTasting: true } });
+    await settle(() => penOpen(win));
+    expect(field(win, PENS[kind].label).value).toBe('kept words');
+    expect(win.notices.filter(Boolean)).toEqual([notice]);
+  });
+
+  it('a batch kept, and Home\'s Next version arrives: one notice, both buttons named', async () => {
+    await keep('record', 'kept words');
+    const win = await openWindow(1, VERSION, { state: { startNextVersion: true } });
+    await settle(() => penOpen(win));
+    expect(field(win, 'At the machine').value).toBe('kept words');
+    expect(win.notices.filter(Boolean)).toEqual([other('Batch', 'opening Next version')]);
+  });
+
+  it('below 724 a kept tasting comes back on Record tasting, at the Tasted date, and Cancel gives focus back to it', async () => {
+    const win = await openWindow(1, VERSION, { width: 393 });
+    const second = await openWindow(2, VERSION, { width: 393 });
+    await pressAndOpen(second, 'Record tasting');
+    await type(second, 'How did it turn out?', 'kept words');
+    await close(second);
+    await pressAndOpen(win, 'Record tasting');
+    expect(field(win, 'How did it turn out?').value).toBe('kept words');
+    expect(win.notices.filter(Boolean)).toEqual([KEPT]);
+    expect(document.activeElement.closest('label').textContent).toContain('Tasted');
+    await press(win, 'Cancel');
+    await settle(() => !penOpen(win));
+    expect(document.activeElement === buttonOf(win, 'Record tasting')).toBe(true);
+  });
+
+  it('below 724 a Next version kept since the page opened: the press opens nothing and says nothing, the held line shows, the button is gone and the heading has focus', async () => {
+    const win = await openWindow(1, VERSION, { width: 393 });
+    await keep('plan', 'kept words');
+    const row = await draftNow();
+    await press(win, 'Record tasting');
+    await settle(() => win.container.querySelector('.notebook-version__draft') !== null);
+    await settle(() => false, 60);
+    expect(win.container.querySelector('.notebook-version__draft').textContent).toContain('Finish it in a wider window.');
+    expect(penOpen(win)).toBe(false);
+    expect(buttonOf(win, 'Record tasting')).toBeNull();
+    expect(win.notices.filter(Boolean)).toEqual([]);
+    expect(document.activeElement === win.container.querySelector('.notebook-version__identity')).toBe(true);
+    expect(await draftNow()).toEqual(row);
+    expect(await heldNow()).toEqual([]);
+    // The press is spent: widening is the page's own opening.
+    await setWidth(win, 1280);
+    await settle(() => penOpen(win));
+    expect(field(win, 'Why').value).toBe('kept words');
+    expect(win.notices.filter(Boolean)).toEqual([KEPT]);
+  });
+
+  it('below 724 a kept batch comes back on the band\'s Record another, and Cancel gives focus back to the band', async () => {
+    const win = await openWindow(1, '/notebook/pineapple/pineapple-v1', { width: 393 });
+    const second = await openWindow(2, '/notebook/pineapple/pineapple-v1');
+    await pressAndOpen(second, 'Record another');
+    await type(second, 'At the machine', 'kept words');
+    await close(second);
+    const band = () => win.container.querySelector('.notebook-version__acts .notebook-action');
+    expect(band().textContent.trim()).toBe('Record another');
+    await act(async () => band().click());
+    await settle(() => penOpen(win));
+    expect(field(win, 'At the machine').value).toBe('kept words');
+    await press(win, 'Cancel');
+    await settle(() => !penOpen(win));
+    expect(document.activeElement === band()).toBe(true);
+  });
+
+  it('pressed while the page\'s own draft read is still out: the kept words open, not a fresh pen', async () => {
+    await keep('plan', 'kept words');
+    const real = modules[0].repository.getDraft;
+    let letRead;
+    const gate = new Promise((resolve) => {
+      letRead = resolve;
+    });
+    const reads = vi.spyOn(modules[0].repository, 'getDraft').mockImplementationOnce(async (id) => {
+      await gate;
+      return real(id);
+    });
+    const win = await openWindow(1, VERSION);
+    expect(reads).toHaveBeenCalledTimes(1);
+    await press(win, 'Record another');
+    await settle(() => false, 10);
+    expect(penOpen(win)).toBe(false);
+    letRead();
+    await settle(() => penOpen(win));
+    expect(field(win, 'Why').value).toBe('kept words');
+    expect(win.notices.filter(Boolean)).toEqual([other('Next version', 'recording a batch')]);
+  });
+
+  it('a draft that no longer fits is dropped on the press, and the pen pressed opens empty', async () => {
+    const win = await openWindow(1, VERSION);
+    await keep('plan', 'kept words');
+    const row = await draftNow();
+    await database(['drafts'], (tx) => tx.objectStore('drafts').put({ ...row, payload: { ...row.payload, rows: {} } }));
+    await pressAndOpen(win, 'Next version');
+    expect(field(win, 'Why').value).toBe('');
+    expect(noticeOf(win)).toBe('');
+    expect(await draftNow()).toBeUndefined();
+  });
+
+  it('the claim outlives the delete of a draft that no longer fits', async () => {
+    await keep('plan', 'kept words');
+    await database(['drafts'], (tx) => {
+      tx.objectStore('drafts').get('coconut-v2').onsuccess = (event) => tx.objectStore('drafts').put({ ...event.target.result, payload: {} });
+    });
+    const real = modules[0].repository.deleteDraft;
+    let letDelete;
+    const gate = new Promise((resolve) => {
+      letDelete = resolve;
+    });
+    vi.spyOn(modules[0].repository, 'deleteDraft').mockImplementationOnce(async (...args) => {
+      await gate;
+      return real(...args);
+    });
+    const win = await openWindow(1, VERSION);
+    expect(penOpen(win)).toBe(false);
+    expect(await heldNow()).toHaveLength(1);
+    letDelete();
+    await settle(() => false, 5);
+    expect(await heldNow()).toEqual([]);
+    expect(await draftNow()).toBeUndefined();
+  });
+
+  it('a draft that cannot be read: nothing opens, and the page says so in the store\'s own sentence', async () => {
+    const win = await openWindow(1, VERSION);
+    vi.spyOn(modules[0].repository, 'getDraft').mockRejectedValueOnce(new Error('made to fail'));
+    await press(win, 'Next version');
+    await settle(() => noticeOf(win) !== '');
+    expect(noticeOf(win)).toBe(LOAD_ERROR);
+    expect(penOpen(win)).toBe(false);
+    await settle(() => false, 3);
+    expect(await heldNow()).toEqual([]);
+    await pressAndOpen(win, 'Next version');
+    expect(penOpen(win)).toBe(true);
+  });
+
+  it('two presses while one opening is out: one pen opens, the last one pressed', async () => {
+    const win = await openWindow(1, VERSION);
+    await act(async () => {
+      clickNow(win, 'Next version');
+      clickNow(win, 'Record another');
+    });
+    await settle(() => penOpen(win));
+    expect(field(win, 'At the machine')).not.toBeNull();
+    expect(field(win, 'Why')).toBeNull();
+    expect(await heldNow()).toHaveLength(1);
+  });
+
+  it('a kept batch opened after a tasting was saved on the same page starts clean: focus on Churned', async () => {
+    const win = await openWindow(1, Y, { width: 393 });
+    await pressAndOpen(win, 'Record tasting');
+    await type(win, 'How did it turn out?', 'a tasting');
+    await press(win, 'Save batch');
+    await settle(() => !penOpen(win));
+    await keep('record', 'kept words');
+    await pressAndOpen(win, 'Record another');
+    expect(field(win, 'At the machine').value).toBe('kept words');
+    expect(document.activeElement.closest('label').textContent).toContain('Churned');
+  });
+});
+
+describe('one window at a time has the pen of a version', () => {
+  const HELD = [
+    ['plan', null, VERSION, 'Next version', 'opening Next version'],
+    ['plan', 'typed', VERSION, 'Record another', 'recording a batch'],
+    ['plan', null, X, 'Correct', 'correcting a batch'],
+    ['record', null, VERSION, 'Next version', 'opening Next version'],
+    ['record', 'typed', VERSION, 'Record another', 'recording a batch'],
+    ['correct', null, VERSION, 'Next version', 'opening Next version'],
+    ['correct', 'typed', X, 'Correct', 'correcting a batch'],
+    ['correct', 'typed', Y, 'Correct', 'correcting a batch'],
+    ['tasting', 'typed', VERSION, 'Record another', 'recording a batch'],
+  ];
+  it.each(HELD)('%s open in window 2 (%s), on %s, %s pressed: nothing opens and it says "... before %s."', async (kind, typed, path, words, act_) => {
+    const win = await openWindow(1, path);
+    const second = await penIn2(kind, typed);
+    await settle(() => false, 60);
+    const row = await draftNow();
+    const button = buttonOf(win, words);
+    await press(win, words);
+    await settle(() => noticeOf(win) !== '');
+    expect(noticeOf(win)).toBe(elsewhere(act_));
+    expect(penOpen(win)).toBe(false);
+    expect(document.activeElement === button).toBe(true);
+    expect(buttonOf(win, words) === button).toBe(true);
+    expect(win.path).toBe(path);
+    await settle(() => false, 60);
+    expect(await draftNow()).toEqual(row);
+    // Window 2 cancels: the next press here opens an empty pen, and nothing was said meanwhile.
+    await press(second, 'Cancel');
+    await settle(() => !penOpen(second));
+    await settle(() => false, 5);
+    expect(win.notices.filter(Boolean)).toEqual([elsewhere(act_)]);
+    await pressAndOpen(win, words);
+    expect(penOpen(win)).toBe(true);
+    expect(noticeOf(win)).toBe('');
+  });
+
+  it('window 2 closes with words: the next press here brings them back', async () => {
+    const win = await openWindow(1, VERSION);
+    const second = await penIn2('plan', 'window 2 words');
+    await press(win, 'Next version');
+    await settle(() => noticeOf(win) !== '');
+    await close(second);
+    await pressAndOpen(win, 'Next version');
+    expect(field(win, 'Why').value).toBe('window 2 words');
+    expect(noticeOf(win)).toBe(KEPT);
+  });
+
+  it('pressed in both windows at the same moment, 10 times: one pen opens, and the other window gives the notice', async () => {
+    const win = await openWindow(1, VERSION);
+    const second = await openWindow(2, VERSION);
+    for (let i = 0; i < 10; i += 1) {
+      const [first, last] = i % 2 === 0 ? [win, second] : [second, win];
+      await act(async () => {
+        clickNow(first, 'Next version');
+        clickNow(last, 'Record another');
+      });
+      await settle(() => penOpen(first) || penOpen(last));
+      await settle(() => false, 5);
+      expect([penOpen(first), penOpen(last)].filter(Boolean)).toHaveLength(1);
+      const [winner, loser, act_] = penOpen(first) ? [first, last, 'recording a batch'] : [last, first, 'opening Next version'];
+      expect(noticeOf(loser)).toBe(elsewhere(act_));
+      await press(winner, 'Cancel');
+      await settle(() => !penOpen(winner));
+      await settle(() => false, 3);
+    }
+  });
+
+  it.each([
+    ['plan', VERSION],
+    ['correct', VERSION],
+    ['correct', X],
+  ])('the page opened on %s kept and open in window 2, at %s: it opens for reading, says why, and moves nowhere', async (kind, path) => {
+    const second = await penIn2(kind, 'window 2 words');
+    await settle(() => false, 60);
+    const row = await draftNow();
+    const win = await openWindow(1, path);
+    await settle(() => noticeOf(win) !== '');
+    expect(win.notices.filter(Boolean)).toEqual([HERE]);
+    expect(penOpen(win)).toBe(false);
+    expect(win.path).toBe(path);
+    await close(win);
+    await settle(() => false, 60);
+    expect(await draftNow()).toEqual(row);
+    expect(field(second, PENS[kind].label).value).toBe('window 2 words');
+  });
+
+  it('a draft that no longer fits is not deleted by a page that opens while window 2 has the pen', async () => {
+    await penIn2('plan', 'window 2 words');
+    await settle(() => false, 60);
+    const misfit = { ...(await draftNow()), payload: {} };
+    await database(['drafts'], (tx) => tx.objectStore('drafts').put(misfit));
+    await openWindow(1, VERSION);
+    await settle(() => false, 10);
+    expect(await draftNow()).toEqual(misfit);
+  });
+
+  it('guard: the page opened with an untouched pen in window 2 says nothing, and asks for nobody\'s pen', async () => {
+    await penIn2('plan');
+    const win = await openWindow(1, VERSION);
+    await settle(() => false, 10);
+    expect(win.notices.filter(Boolean)).toEqual([]);
+    expect(penOpen(win)).toBe(false);
+  });
+
+  it('Home\'s Record tasting and Next version arriving while window 2 has the pen say their own act, once', async () => {
+    const second = await penIn2('record', 'window 2 words');
+    await settle(() => false, 60);
+    let win = await openWindow(1, Y, { state: { startTasting: true } });
+    await settle(() => noticeOf(win) !== '');
+    expect(win.notices.filter(Boolean)).toEqual([elsewhere('recording a tasting')]);
+    expect(penOpen(win)).toBe(false);
+    await close(win);
+    win = await openWindow(1, VERSION, { state: { startNextVersion: true } });
+    await settle(() => noticeOf(win) !== '');
+    expect(win.notices.filter(Boolean)).toEqual([elsewhere('opening Next version')]);
+    expect(field(second, 'At the machine').value).toBe('window 2 words');
+  });
+
+  it('below 724 a plan open in window 2 is held shut with nothing said, and widening opens nothing and says why', async () => {
+    const second = await penIn2('plan', 'window 2 words');
+    await settle(() => false, 60);
+    const win = await openWindow(1, VERSION, { width: 393 });
+    expect(win.container.querySelector('.notebook-version__draft')).not.toBeNull();
+    expect(win.notices.filter(Boolean)).toEqual([]);
+    await setWidth(win, 1280);
+    await settle(() => noticeOf(win) !== '');
+    expect(win.notices.filter(Boolean)).toEqual([HERE]);
+    expect(penOpen(win)).toBe(false);
+    expect(buttonOf(win, 'Next version')).not.toBeNull();
+    expect(field(second, 'Why').value).toBe('window 2 words');
+  });
+
+  it('guard: below 724 a Next version request opens nothing and says nothing, with the pen open in window 2 or not', async () => {
+    const second = await penIn2('plan');
+    let win = await openWindow(1, VERSION, { width: 393, state: { startNextVersion: true } });
+    await settle(() => false, 10);
+    expect([penOpen(win), win.notices.filter(Boolean)]).toEqual([false, []]);
+    await close(win);
+    await close(second);
+    win = await openWindow(1, VERSION, { width: 393, state: { startNextVersion: true } });
+    await settle(() => false, 10);
+    expect([penOpen(win), win.notices.filter(Boolean)]).toEqual([false, []]);
+  });
+
+  it('guard: another version of the recipe is free', async () => {
+    await penIn2('plan', 'window 2 words');
+    const win = await openWindow(1, '/notebook/coconut/coconut-v1');
+    await pressAndOpen(win, 'Record another');
+    expect(penOpen(win)).toBe(true);
+    expect(noticeOf(win)).toBe('');
+  });
+});
+
+describe('the claim is always let go, and never refuses its own window', () => {
+  it('Cancel and a press at once: the press waits for the discard to land, and opens an empty pen', async () => {
+    const win = await openWindow(1, VERSION);
+    await pressAndOpen(win, 'Next version');
+    await type(win, 'Why', 'thrown away');
+    await settle(() => false, 60);
+    const real = modules[0].repository.deleteDraft;
+    let letDelete;
+    const gate = new Promise((resolve) => {
+      letDelete = resolve;
+    });
+    vi.spyOn(modules[0].repository, 'deleteDraft').mockImplementationOnce(async (...args) => {
+      await gate;
+      return real(...args);
+    });
+    await press(win, 'Cancel');
+    await press(win, 'Next version');
+    await settle(() => false, 10);
+    expect(penOpen(win)).toBe(false);
+    expect(await heldNow()).toHaveLength(1);
+    letDelete();
+    await settle(() => penOpen(win));
+    expect(field(win, 'Why').value).toBe('');
+    expect(noticeOf(win)).toBe('');
+  });
+
+  it('guard: leaving the page with words and coming back at once opens the draft', async () => {
+    const win = await openWindow(1, VERSION);
+    await pressAndOpen(win, 'Record another');
+    await type(win, 'At the machine', 'its own words');
+    await act(async () => win.go('/notebook/coconut/coconut-v1'));
+    await act(async () => win.go(VERSION));
+    await settle(() => penOpen(win));
+    expect(field(win, 'At the machine').value).toBe('its own words');
+    expect(win.notices.filter(Boolean)).toEqual([KEPT]);
+  });
+
+  it.each(['while the claim is asked for', 'while the draft is read'])('guard: leaving the page %s: nothing is held, and nothing opens or moves', async (when) => {
+    const win = await openWindow(1, VERSION);
+    await keep('correct', 'kept words');
+    if (when === 'while the draft is read') {
+      const real = modules[0].repository.getDraft;
+      vi.spyOn(modules[0].repository, 'getDraft').mockImplementationOnce(async (id) => {
+        await new Promise((resolve) => setTimeout(resolve, 60));
+        return real(id);
+      });
+    }
+    await act(async () => {
+      clickNow(win, 'Next version');
+      if (when === 'while the draft is read') await new Promise((resolve) => setTimeout(resolve, 20));
+      win.go('/notebook/coconut/coconut-v1');
+    });
+    await settle(() => false, 30);
+    expect(win.path).toBe('/notebook/coconut/coconut-v1');
+    expect(penOpen(win)).toBe(false);
+    expect(await heldNow()).toEqual([]);
+  });
+
+  it('guard: a saved Correct leaves nothing held', async () => {
+    const win = await openWindow(1, X);
+    await pressAndOpen(win, 'Correct');
+    await press(win, 'Save batch');
+    await settle(() => !penOpen(win));
+    await settle(() => false, 5);
+    expect(await heldNow()).toEqual([]);
+  });
+
+  it.each([false, true])('the pen is held for as long as it is open, in StrictMode: %s', async (strict) => {
+    await keep('plan', 'kept words');
+    const win = await openWindow(1, VERSION, { strict });
+    await settle(() => penOpen(win));
+    expect(await heldNow()).toEqual(['sprinkles-draft:coconut-v2']);
+    await press(win, 'Cancel');
+    await settle(() => !penOpen(win));
+    await settle(() => false, 5);
+    expect(await heldNow()).toEqual([]);
+    await pressAndOpen(win, 'Next version');
+    expect(await heldNow()).toEqual(['sprinkles-draft:coconut-v2']);
+    expect(noticeOf(win)).toBe('');
+  });
+
+  it('with no Web Locks the kept words come back, and a pen open in window 2 is not known', async () => {
+    delete globalThis.navigator.locks;
+    const win = await openWindow(1, VERSION);
+    await keep('record', 'kept words');
+    await pressAndOpen(win, 'Next version');
+    expect(field(win, 'At the machine').value).toBe('kept words');
+    expect(noticeOf(win)).toBe(other('Batch', 'opening Next version'));
+    await press(win, 'Cancel');
+    await settle(() => !penOpen(win));
+    await penIn2('plan');
+    await pressAndOpen(win, 'Next version');
+    expect(penOpen(win)).toBe(true);
+    expect(noticeOf(win)).toBe('');
+  });
+});
+
+describe('Edit keeps the same one draft and is held by the same rule', () => {
+  it.each([
+    ['Next version', other('Edit', 'opening Next version')],
+    ['Record batch', other('Edit', 'recording a batch')],
+  ])('an edit kept, %s pressed: the Edit page opens with its words and says "%s"', async (words, notice) => {
+    const win = await openWindow(1, EDITABLE);
+    await keep('edit', 'kept words');
+    await press(win, words);
+    await settle(() => win.path === `${EDITABLE}/edit` && field(win, 'Version name') !== null);
+    await settle(() => noticeOf(win) !== '');
+    expect(win.path).toBe(`${EDITABLE}/edit`);
+    expect(field(win, 'Version name').value).toBe('kept words');
+    expect(win.notices.filter(Boolean)).toEqual([notice]);
+    expect(win.state).toBeNull();
+    expect((await draftNow('editable-v1')).kind).toBe('edit');
+  });
+
+  it.each([null, 'window 2 words'])('an Edit open in window 2 (%s): a press here gives the notice, and a second Edit goes to the page for reading', async (typed) => {
+    const win = await openWindow(1, EDITABLE);
+    const second = await penIn2('edit', typed);
+    await settle(() => false, 60);
+    const row = await draftNow('editable-v1');
+    await press(win, 'Next version');
+    await settle(() => noticeOf(win) !== '');
+    expect(noticeOf(win)).toBe(elsewhere('opening Next version'));
+    expect(penOpen(win)).toBe(false);
+    await close(win);
+    const again = await openWindow(1, `${EDITABLE}/edit`);
+    await settle(() => noticeOf(again));
+    expect(again.path).toBe(EDITABLE);
+    expect(penOpen(again)).toBe(false);
+    expect(again.notices.filter(Boolean)).toEqual([HERE]);
+    expect(await draftNow('editable-v1')).toEqual(row);
+    await press(second, 'Cancel');
+    await settle(() => second.path === EDITABLE);
+    await press(again, typed ? 'Resume editing' : 'Edit');
+    await settle(() => again.path === `${EDITABLE}/edit` && field(again, 'Version name') !== null);
+    expect(penOpen(again)).toBe(true);
+  });
+
+  it('a pen open in window 2: the Edit page is not opened here', async () => {
+    const second = await openWindow(2, EDITABLE);
+    await pressAndOpen(second, 'Next version');
+    const win = await openWindow(1, EDITABLE);
+    await press(win, 'Edit');
+    await settle(() => false, 30);
+    expect(win.path).toBe(EDITABLE);
+    expect(penOpen(win)).toBe(false);
+  });
+});

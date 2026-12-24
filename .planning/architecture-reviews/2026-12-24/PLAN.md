@@ -23,10 +23,17 @@ Facts he gave: he rarely renames; he corrects batches, usually only the newest o
 
 He asked for the work to start in a fresh session, after a clear. Steps 1 and 2 below can then run side by side: step 1 changes `app/`, step 2 is Sid's and does not.
 
+## Answered by Mark in chat, later on 2026-12-24
+
+- `decide-window-press-nothing-open`: it just works. The notice shows only when a form is open in the other window (step 5).
+- `decide-words-change-shows-once-you-save`: Sid rewords the three lines with the one editing window.
+- `decide-correct-merge-by-part-or-field`: by part, as it works now.
+- Fix: `bug-rename-form-can-reopen-with-old-name` and `bug-edit-drops-typed-rename` (step 6), `bug-kept-batch-deleted-after-import-elsewhere` (step 3).
+- Defer: `bug-kept-next-version-overwrites-newer-version`, retested as part of step 4; `bug-parent-shows-other-change-after-cut-check`; `bug-own-save-listed-as-late-edit`.
+
 ## Waiting on Mark
 
-- `bug-rename-form-can-reopen-with-old-name`, `bug-edit-drops-typed-rename`, `bug-kept-batch-deleted-after-import-elsewhere` (covered by the fix for drafts that no longer fit), `bug-kept-next-version-overwrites-newer-version` (its known route closes when Import only adds)
-- `decide-correct-merge-by-part-or-field` (by part is what is live)
+- `decide-new-form-beside-old-draft` (he wants to discuss it), and the looks `look-one-editing-window`, `look-import-only-adds`, `look-kept-draft-no-longer-fits`
 - The three device checks for the 2026-12-24 deploy: `check-update-waits-for-rename-ipad`, `check-page-keeps-place-ipad`, `check-one-draft-two-windows-mac`
 
 Do not fix a bug before he has answered its row.
@@ -35,10 +42,10 @@ Do not fix a bug before he has answered its row.
 
 1. **The two faults he can meet in ordinary use:** `bug-rename-blocks-kept-edit` and `bug-next-version-parent-changes-under-it`. Full process: they touch drafts and the merge rules. The second extends D-11 from batches to child versions, in the domain and Worker copies of merge.js alike.
 2. **Sid, one round:** the reading window's words and the swap; Import's refusal and its result ("added", "already here"); a kept draft that no longer fits. Start from the approved boards OD_Draft and OD_Other. "This version is open in another tab" is superseded where the new rule covers it.
-3. **No draft is deleted unless the maker says so.**
-4. **Import only adds.** Checked inside the import's own transaction, not on the page alone.
+3. **No draft is deleted unless the maker says so.** With `bug-kept-batch-deleted-after-import-elsewhere`.
+4. **Import only adds.** Checked inside the import's own transaction, not on the page alone. Then run the steps of `bug-kept-next-version-overwrites-newer-version` again: it closes if they no longer reach the fault.
 5. **One editing window.** Probably a small phase of its own (17.1), since it is a new gate: a lock held by the editing window, the swap, a frozen window, an old build in another tab, and no Web Locks on the LAN preview. Reading windows refresh when they come back into view. Land the gate first, and delete the cross-window code it makes unnecessary in a later step.
-6. **The small fixes still needed after step 5:** `bug-rename-close-drops-focus`, `bug-sync-set-aside-version-has-no-name`, `bug-sync-send-now-says-no-connection-after-sending`, `bug-sync-offline-clear-not-tried-again`, `bug-sync-lists-keep-old-name-other-window`, the check on window focus (`decide-sync-check-on-window-focus`, yes) and `bug-failed-sync-says-will-try-again`. Check first whether step 5 has already closed `bug-sync-both-windows-pen-keeps-change-held`, `bug-sync-save-waits-when-other-tab-run-ends-quiet`, `bug-sync-save-then-close-window-waits` and `bug-sync-cleared-row-drops-focus`.
+6. **The small fixes still needed after step 5:** `bug-rename-form-can-reopen-with-old-name`, `bug-edit-drops-typed-rename`, `bug-rename-close-drops-focus`, `bug-sync-set-aside-version-has-no-name`, `bug-sync-send-now-says-no-connection-after-sending`, `bug-sync-offline-clear-not-tried-again`, `bug-sync-lists-keep-old-name-other-window`, the check on window focus (`decide-sync-check-on-window-focus`, yes) and `bug-failed-sync-says-will-try-again`. Check first whether step 5 has already closed `bug-sync-both-windows-pen-keeps-change-held`, `bug-sync-save-waits-when-other-tab-run-ends-quiet`, `bug-sync-save-then-close-window-waits` and `bug-sync-cleared-row-drops-focus`.
 7. **ESLint, then the comment check and the comment corrections.** Trialled and sized in the session of 2026-12-23; neither has Mark's yes yet.
 8. **Phase 18, sign-out.** Its discussion must take in: an owner on every device copy and in every answer from the store; the server checking that owner; a separate local database for each person; a count of unsent work that includes clears, refused records and kept drafts, and never reads zero when it could not be read; what happens to kept drafts at sign-out and at the next sign-in; and a random key for each change (`bug-same-change-on-two-devices-taken-for-repeat`). The sign-out board exists: `.planning/sketches/021-sync-in-the-bar/sign-out.html`.
 

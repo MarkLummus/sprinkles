@@ -276,6 +276,7 @@ export function useKeptDraft({
   onRestoreCreate,
   onMisfitDeleted = () => {},
   keepPlanShut = false,
+  afterRead = (run) => run(),
   onPageStatus,
   navigate,
 }) {
@@ -317,9 +318,10 @@ export function useKeptDraft({
   const createDraftRef = useRef(createDraft);
   createDraftRef.current = createDraft;
 
-  // The records on the page when the draft's read resolves: the page may have been read again since that read began.
+  // The records and the pens' restores as the newest render has them: the page may have been read again since the
+  // draft's read began.
   const recordsRef = useRef(null);
-  recordsRef.current = { version, batches };
+  recordsRef.current = { version, batches, onRestorePlan, onRestoreRecord };
 
   // Restore (D-15): once the version and its batches are read, look for this
   // version's draft. A record that no longer fits (an import replaced the
@@ -334,108 +336,122 @@ export function useKeptDraft({
     const createDraftAtRead = createDraftRef.current;
     Promise.resolve()
       .then(() => repository.getDraft(versionId))
+      // A stored draft is judged and opened on what the page is reading, not on the records before it: the page says
+      // when that is (useRecipeData's restoreAfterRead).
       .then((record) => {
-        // Every outcome of a read ends the widening re-read, in the same update
-        // as the outcome's own state.
-        setPlanRestoring(false);
-        // A final discard is out or done: restore nothing and announce
-        // nothing, but let the persist effect run if the delete then fails.
-        if (endedRef.current) {
-          setDraftRestoreDone(true);
-          return;
-        }
-        if (!record) {
-          setDraftRestoreDone(true);
-          return;
-        }
-        // A record of another family on this key is someone else's (an edit's on
-        // the recipe page, a pen's on the edit page): leave it alone. Nothing is
-        // restored, draftStoredRef stays unset so the persist effect neither
-        // writes over it nor deletes it (RESEARCH G-1b). A kind that names no
-        // family is garbage, and falls through to the fit check below.
-        let kindKnown = true;
-        let foreign = false;
-        try {
-          foreign = draftFamily(record.kind) !== family;
-        } catch {
-          kindKnown = false;
-        }
-        if (foreign) {
-          setDraftRestoreDone(true);
-          return;
-        }
-        const fits = creating
-          ? creationKind === 'edit'
-            ? draftMatchesEdit(record)
-            : draftMatchesCreate(record)
-          : draftMatchesVersion(record, recordsRef.current.version, recordsRef.current.batches, catalog);
-        if (!fits) {
-          // A record of this page's own family that no longer fits is deleted
-          // quietly, by its kind; one that names no family is deleted whatever
-          // it is (null), as it always was.
-          Promise.resolve()
-            .then(() => repository.deleteDraft(versionId, kindKnown ? record.kind : null))
-            // Once the delete has removed the record the caller hears of it, so a
-            // page that holds its own drafts list can drop it too
-            // (bug-edit-missing-after-misfit-draft-dropped). A rejected delete, or
-            // one that deleted nothing, tells no one.
-            .then((deleted) => {
-              if (deleted) onMisfitDeleted();
-            })
-            .catch(() => {});
-          setDraftRestoreDone(true);
-          return;
-        }
-        // A pen the maker opened while the read was out wins over the stored
-        // one; the persist effect then keeps whichever is open. The stored
-        // record is still there, so a pen that goes clean deletes it and one
-        // that stays dirty writes over it. A creation is the same: a payload
-        // the editor replaced while the read was out is what the maker typed,
-        // and it wins. The record is still in the store, so it is marked as
-        // present: the persist effect writes the typed draft over it, or, when
-        // the maker cleared it back to blank, deletes it.
-        if (creating ? createDraftRef.current !== createDraftAtRead : modeRef.current !== 'reading') {
-          draftStoredRef.current = true;
-          setDraftRestoreDone(true);
-          return;
-        }
-        // A Correct draft belongs to its own batch's address: the head, the
-        // axes snapshot and the amend save all name the batch the URL shows,
-        // so this page never edits a batch it is not showing. Opened on any
-        // other address of the version, the address is replaced with the
-        // batch's own and nothing is restored here. The persist effect stays
-        // off on this instance (draftRestoreDone is not set), so it cannot
-        // delete the draft the next instance, keyed by that batch, reads.
-        if (!creating && record.kind === 'amend' && batchId !== record.amendingBatchId) {
-          navigate(notebookPath(version.recipeId, version.id, record.amendingBatchId), { replace: true });
-          return;
-        }
-        // Below 724 a fitting plan record is left where it is: nothing is
-        // restored or announced and draftStoredRef stays unset, so the persist
-        // effect neither writes over it nor deletes it, as for a foreign record.
-        if (!creating && record.kind === 'plan' && keepPlanShutRef.current) {
-          setHeldPlan(record);
-          setDraftRestoreDone(true);
-          return;
-        }
-        draftStoredRef.current = true;
-        if (creating) {
-          onRestoreCreate(record.payload);
-        } else if (record.kind === 'plan') {
-          onRestorePlan(record.payload, record.penOpenedAt);
-        } else {
-          // A new batch's record ('record') opens on any of the version's
-          // addresses; a Correct draft ('amend') only on its own batch's,
-          // which the redirect above has already settled.
-          onRestoreRecord(record);
-        }
-        onPageStatus(DRAFT_KEPT_STATUS);
-        setDraftRestoreDone(true);
+        if (!record) restore(record);
+        // Run at once or when the page has read; a throw then is taken as one now.
+        else afterRead(() => {
+          try {
+            restore(record);
+          } catch {
+            failed();
+          }
+        });
       })
-      .catch(() => {
-        setPlanRestoring(false);
+      .catch(failed);
+    function failed() {
+      setPlanRestoring(false);
+      setDraftRestoreDone(true);
+    }
+    function restore(record) {
+      // Every outcome of a read ends the widening re-read, in the same update
+      // as the outcome's own state.
+      setPlanRestoring(false);
+      // A final discard is out or done: restore nothing and announce
+      // nothing, but let the persist effect run if the delete then fails.
+      if (endedRef.current) {
         setDraftRestoreDone(true);
-      });
+        return;
+      }
+      if (!record) {
+        setDraftRestoreDone(true);
+        return;
+      }
+      // A record of another family on this key is someone else's (an edit's on
+      // the recipe page, a pen's on the edit page): leave it alone. Nothing is
+      // restored, draftStoredRef stays unset so the persist effect neither
+      // writes over it nor deletes it (RESEARCH G-1b). A kind that names no
+      // family is garbage, and falls through to the fit check below.
+      let kindKnown = true;
+      let foreign = false;
+      try {
+        foreign = draftFamily(record.kind) !== family;
+      } catch {
+        kindKnown = false;
+      }
+      if (foreign) {
+        setDraftRestoreDone(true);
+        return;
+      }
+      const fits = creating
+        ? creationKind === 'edit'
+          ? draftMatchesEdit(record)
+          : draftMatchesCreate(record)
+        : draftMatchesVersion(record, recordsRef.current.version, recordsRef.current.batches, catalog);
+      if (!fits) {
+        // A record of this page's own family that no longer fits is deleted
+        // quietly, by its kind; one that names no family is deleted whatever
+        // it is (null), as it always was.
+        Promise.resolve()
+          .then(() => repository.deleteDraft(versionId, kindKnown ? record.kind : null))
+          // Once the delete has removed the record the caller hears of it, so a
+          // page that holds its own drafts list can drop it too
+          // (bug-edit-missing-after-misfit-draft-dropped). A rejected delete, or
+          // one that deleted nothing, tells no one.
+          .then((deleted) => {
+            if (deleted) onMisfitDeleted();
+          })
+          .catch(() => {});
+        setDraftRestoreDone(true);
+        return;
+      }
+      // A pen the maker opened while the read was out wins over the stored
+      // one; the persist effect then keeps whichever is open. The stored
+      // record is still there, so a pen that goes clean deletes it and one
+      // that stays dirty writes over it. A creation is the same: a payload
+      // the editor replaced while the read was out is what the maker typed,
+      // and it wins. The record is still in the store, so it is marked as
+      // present: the persist effect writes the typed draft over it, or, when
+      // the maker cleared it back to blank, deletes it.
+      if (creating ? createDraftRef.current !== createDraftAtRead : modeRef.current !== 'reading') {
+        draftStoredRef.current = true;
+        setDraftRestoreDone(true);
+        return;
+      }
+      // A Correct draft belongs to its own batch's address: the head, the
+      // axes snapshot and the amend save all name the batch the URL shows,
+      // so this page never edits a batch it is not showing. Opened on any
+      // other address of the version, the address is replaced with the
+      // batch's own and nothing is restored here. The persist effect stays
+      // off on this instance (draftRestoreDone is not set), so it cannot
+      // delete the draft the next instance, keyed by that batch, reads.
+      if (!creating && record.kind === 'amend' && batchId !== record.amendingBatchId) {
+        navigate(notebookPath(version.recipeId, version.id, record.amendingBatchId), { replace: true });
+        return;
+      }
+      // Below 724 a fitting plan record is left where it is: nothing is
+      // restored or announced and draftStoredRef stays unset, so the persist
+      // effect neither writes over it nor deletes it, as for a foreign record.
+      if (!creating && record.kind === 'plan' && keepPlanShutRef.current) {
+        setHeldPlan(record);
+        setDraftRestoreDone(true);
+        return;
+      }
+      draftStoredRef.current = true;
+      if (creating) {
+        onRestoreCreate(record.payload);
+      } else if (record.kind === 'plan') {
+        recordsRef.current.onRestorePlan(record.payload, record.penOpenedAt);
+      } else {
+        // A new batch's record ('record') opens on any of the version's
+        // addresses; a Correct draft ('amend') only on its own batch's,
+        // which the redirect above has already settled.
+        recordsRef.current.onRestoreRecord(record);
+      }
+      onPageStatus(DRAFT_KEPT_STATUS);
+      setDraftRestoreDone(true);
+    }
   }, [version, loadFailed, creating, restoreRound]);
 
   // The window widened to 724 or more with a plan record held: read it again

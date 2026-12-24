@@ -235,13 +235,15 @@ async function lateRead(ctx) {
   const stands = (await recipeName(w1)) === old;
   check(stands, tag('PLACE while a slow read is out the page stands as it was'), JSON.stringify(await recipeName(w1)));
   if (stands) {
-    await w1.getByRole('button', { name: 'Next version', exact: true }).click();
-    await w1.locator(WHY).fill('typed over a slow read');
+    // A pen no longer opens while a read is out (the last case), so what can be open over one is the Rename form.
+    const field = w1.locator('textarea[aria-label="Recipe name"]');
+    await w1.getByRole('button', { name: 'Rename', exact: true }).click();
+    await field.fill('typed over a slow read');
     await sleep(5000);
-    check((await w1.locator(WHY).inputValue()) === 'typed over a slow read' && (await recipeName(w1)) === old, tag('PLACE a pen opened while the read was out: the read is not taken under it'), JSON.stringify(await recipeName(w1)));
+    check((await field.inputValue()) === 'typed over a slow read', tag('PLACE a Rename opened while the read was out: the read is not taken under it'));
     await cancelButton(w1).click();
     const shown = await poll(() => recipeName(w1), (value) => value === name, 8000, 50);
-    check(shown.ok && !(await penIsOpen(w1)), tag('PLACE the page reads once more when the pen closes'), JSON.stringify(shown.value));
+    check(shown.ok, tag('PLACE the page reads once more when the form closes'), JSON.stringify(shown.value));
   }
   await closeAnyPen(w1);
 }

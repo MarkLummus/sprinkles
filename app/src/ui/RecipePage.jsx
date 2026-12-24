@@ -121,7 +121,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
   // restore that waits on loadFailed (useRecipeData owns them). A change from
   // another device, or another window's Save, raises `revision` (router.jsx) and
   // the page reads again in place.
-  const { version, setVersion, versions, setVersions, batches, setBatches, drafts, setDrafts, loadFailed, recipe, setRecipe, citedBatch, parentVersion, allBatches } = useRecipeData(versionId, {
+  const { version, setVersion, versions, setVersions, batches, setBatches, drafts, setDrafts, loadFailed, recipe, setRecipe, citedBatch, parentVersion, allBatches, pressAfterRead, restoreAfterRead } = useRecipeData(versionId, {
     revision,
     held: mode !== 'reading' || renaming,
     isOpen: () => openRef.current.mode !== 'reading' || openRef.current.renaming,
@@ -295,6 +295,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
     // as the Cancel discard's does (T-11-56).
     onMisfitDeleted: () => setDrafts((kept) => kept.filter((record) => record.versionId !== versionId)),
     keepPlanShut: below724,
+    afterRead: restoreAfterRead,
     onPageStatus,
     navigate,
   });
@@ -312,18 +313,34 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
   // Home's Record tasting, a route intent and a stale press all stop here.
   // handleStartDeveloping also refuses below 724: Next version has no control
   // there, and only a route intent or a link from history state still asks.
-  const handleStartDeveloping = () => {
-    if (editState !== 'editing' && !planHeld && !below724) startDeveloping();
+  //
+  // While the page is reading again a press waits and then runs through the
+  // openers of the render that drew the read (useRecipeData's pressAfterRead), so
+  // every answer above, and the batch, is looked at as it is then. A batch is
+  // handed on by its id: one that has gone, or for a tasting one already tasted,
+  // opens nothing.
+  const openersRef = useRef(null);
+  openersRef.current = {
+    developing() {
+      if (editState !== 'editing' && !planHeld && !below724) startDeveloping();
+    },
+    recording(options) {
+      if (editState !== 'editing' && !planHeld) startRecording(options);
+    },
+    tasting(batchId) {
+      const batch = batches.find((candidate) => candidate.id === batchId);
+      if (!planHeld && batch && !batch.tasting) startTasting(batch);
+    },
+    amending(batchId, options) {
+      const batch = batches.find((candidate) => candidate.id === batchId);
+      if (planHeld || !batch || (options?.opener === 'record-a-tasting' && batch.tasting)) return;
+      startAmending(batch, options);
+    },
   };
-  const handleStartRecording = (options) => {
-    if (editState !== 'editing' && !planHeld) startRecording(options);
-  };
-  const handleStartTasting = (batch) => {
-    if (!planHeld) startTasting(batch);
-  };
-  const handleStartAmending = (batch, options) => {
-    if (!planHeld) startAmending(batch, options);
-  };
+  const handleStartDeveloping = () => pressAfterRead(() => openersRef.current.developing());
+  const handleStartRecording = (options) => pressAfterRead(() => openersRef.current.recording(options));
+  const handleStartTasting = ({ id }) => pressAfterRead(() => openersRef.current.tasting(id));
+  const handleStartAmending = ({ id }, options) => pressAfterRead(() => openersRef.current.amending(id, options));
 
   // The route intents (useRouteIntents): the band's Record tasting and Home's
   // Next version ask for a pen through route state, each consumed once after the

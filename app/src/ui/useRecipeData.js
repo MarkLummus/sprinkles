@@ -19,6 +19,15 @@ import { repository } from '../store/repository.js';
 // a failure included, is not taken, and the page reads once more when it closes.
 // A read begun before a pen opened, or before a newer read, is dropped.
 // `onLanding(records)` runs in the update that draws them.
+//
+// While a read is out the old records still stand, so no pen opens on them: a
+// press on a pen's opener waits (`pressAfterRead`, one press at most, the last
+// one) and runs in the task that draws the read, through the render that drew
+// it. It is dropped when the read fails, when a pen or the Rename form opens
+// first, and with the page. The kept draft's restore waits too
+// (`restoreAfterRead`) and goes first, so kept words are never passed over; when
+// the wait ends without a read it runs over the records the page has.
+//
 // The drafts are asked for once `draftsSettled`, the page's own write or delete
 // of a draft that is still out, is done, so that what Cancel deleted is not read
 // back.
@@ -57,9 +66,34 @@ export function useRecipeData(versionId, { revision, held, isOpen, onLanding, dr
   const shownRef = useRef(null);
   const onLandingRef = useRef(onLanding);
   onLandingRef.current = onLanding;
+  const revisionRef = useRef(revision);
+  revisionRef.current = revision;
+  // The revision whose read failed, or null; what waits for the read that is out.
+  const failedRef = useRef(null);
+  const pressRef = useRef(null);
+  const restoreRef = useRef(null);
+
+  const readOut = () => shownRef.current !== revisionRef.current && failedRef.current !== revisionRef.current;
+  function pressAfterRead(run) {
+    if (!readOut()) run();
+    // With the Rename form open no read is made, and the records stay old: the press opens nothing.
+    else if (!isOpen()) pressRef.current = run;
+  }
+  function restoreAfterRead(run) {
+    if (!readOut() || isOpen()) run();
+    else restoreRef.current = run;
+  }
+  function takeWaiting() {
+    const waiting = { press: pressRef.current, restore: restoreRef.current };
+    pressRef.current = null;
+    restoreRef.current = null;
+    return waiting;
+  }
 
   useEffect(() => {
     if (held) {
+      failedRef.current = null;
+      takeWaiting().restore?.();
       // The kept draft's pen can open just after a read failed: the pen is shown, over the records the page has.
       setLoadFailed(false);
       return undefined;
@@ -81,9 +115,17 @@ export function useRecipeData(versionId, { revision, held, isOpen, onLanding, dr
           setAllBatches(records.allBatches);
           setLoadFailed(false);
         });
+        // The draw above has given the page its newest openers.
+        const { press, restore } = takeWaiting();
+        restore?.();
+        if (press && !isOpen()) press();
       },
       () => {
-        if (!cancelled && !isOpen()) setLoadFailed(true);
+        if (cancelled || isOpen()) return;
+        failedRef.current = revision;
+        takeWaiting().restore?.();
+        // Not over a pen the restore has just opened.
+        if (!isOpen()) setLoadFailed(true);
       },
     );
     return () => {
@@ -99,5 +141,5 @@ export function useRecipeData(versionId, { revision, held, isOpen, onLanding, dr
   const citedBatch = allBatches.find((batch) => batch.id === version?.citedBatchId) ?? null;
   const parentVersion = versions.find((candidate) => candidate.id === version?.parentVersionId) ?? null;
 
-  return { version, setVersion, versions, setVersions, batches, setBatches, drafts, setDrafts, loadFailed, recipe, setRecipe, citedBatch, parentVersion, allBatches };
+  return { version, setVersion, versions, setVersions, batches, setBatches, drafts, setDrafts, loadFailed, recipe, setRecipe, citedBatch, parentVersion, allBatches, pressAfterRead, restoreAfterRead };
 }

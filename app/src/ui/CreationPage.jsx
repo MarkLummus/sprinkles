@@ -38,7 +38,7 @@ import {
   UNPLACED_STEP,
 } from '../domain/creationSteps.js';
 import { displayNumbers } from '../domain/stepNumbers.js';
-import { applyEditToVersion, buildCreation, creationSaveBlock, lineSaveMessages } from '../domain/creationSave.js';
+import { applyEditToVersion, buildCreation, creationSaveBlock, draftFromVersion, lineSaveMessages, withNewestWords } from '../domain/creationSave.js';
 import {
   addNote,
   addRow,
@@ -188,9 +188,11 @@ function editRefusalLine(reason) {
 // Save-over expects to still be stored; `closedReason` is the reason the
 // version can no longer be edited when a kept edit opens on one (the line is
 // shown from the first render; Save re-checks inside the transaction);
-// `baseFingerprint` is the base this page's edit records carry, from the edit
-// route (WR-02); `asked` is the button that met this kept edit, or null.
-export function CreationPage({ record, justStarted = false, mode = 'create', cleanPayload = null, stored = null, closedReason = null, baseFingerprint = null, asked = null }) {
+// `baseWords` is the recipe name and description a kept edit began from, null
+// when it is refused or none is kept: a field that still says them shows
+// cleanPayload's; `base` is the base keys this page's edit records carry, from
+// the edit route (WR-02); `asked` is the button that met this kept edit, or null.
+export function CreationPage({ record, justStarted = false, mode = 'create', cleanPayload = null, stored = null, closedReason = null, baseWords = null, base = null, asked = null }) {
   // Hooks first, in this order, above any early return.
   const navigate = useNavigate();
   const [notice, announce] = usePageNotice();
@@ -203,7 +205,12 @@ export function CreationPage({ record, justStarted = false, mode = 'create', cle
   // may hold only recipeId, versionId and name, so the first state and every
   // restore lay the payload over the blank one, then repair a draft whose uses
   // and portions disagree without losing a typed amount (normalizeAllocation).
-  const [createDraft, setCreateDraftState] = useState(() => normalizeAllocation(normalizeCreateDraft(record.payload)));
+  // A kept edit's untouched name and description are the recipe's newest.
+  const opened = (payload) => {
+    const draft = normalizeAllocation(normalizeCreateDraft(payload));
+    return baseWords ? withNewestWords(draft, baseWords, cleanPayload) : draft;
+  };
+  const [createDraft, setCreateDraftState] = useState(() => opened(record.payload));
   const { catalog } = useCatalog();
   // Save (MAKE-10). savingRef is the lock and the gate in one: it is set before
   // the first await, so a second press does nothing, and setCreateDraft below
@@ -269,9 +276,9 @@ export function CreationPage({ record, justStarted = false, mode = 'create', cle
     creating: true,
     creationKind,
     cleanPayload,
-    baseFingerprint,
+    base,
     createDraft,
-    onRestoreCreate: (payload) => setCreateDraft(normalizeAllocation(normalizeCreateDraft(payload))),
+    onRestoreCreate: (payload) => setCreateDraft(opened(payload)),
     // Right after Start the draft is kept but the maker knows it: say nothing.
     onPageStatus: (message, options) => {
       if (justStarted && message === DRAFT_KEPT_STATUS) return;
@@ -748,11 +755,17 @@ export function CreationPage({ record, justStarted = false, mode = 'create', cle
         // Save-over (STRUCT-04, D-03): the edit's content laid over the stored
         // version, written in one transaction that re-checks, inside itself,
         // that the version still may be edited and is still what this page read.
-        const { recipe, version } = applyEditToVersion({ ...stored, draft: createDraft, libraryById, styles: catalog.styles });
+        // The recipe is read again just before it: one renamed in another window
+        // since keeps its new words in a field the maker did not touch.
         // The save starts in a deferred call so endDraft, which is handed the
         // save's own promise, still runs ahead of it: a flush during the save
         // waits for it (15-13, T-15-43).
-        const savePromise = Promise.resolve().then(() => repository.saveFirstVersionOver({ recipe, version, expected: stored }));
+        const savePromise = Promise.resolve().then(async () => {
+          const expected = { version: stored.version, recipe: (await repository.getRecipe(stored.recipe.id)) ?? stored.recipe };
+          const draft = withNewestWords(createDraft, cleanPayload, draftFromVersion(expected.version, expected.recipe, catalog.styles));
+          const records = applyEditToVersion({ ...expected, draft, libraryById, styles: catalog.styles });
+          return repository.saveFirstVersionOver({ ...records, expected });
+        });
         writer.endDraft(savePromise);
         ended = true;
         const result = await savePromise;
@@ -769,7 +782,7 @@ export function CreationPage({ record, justStarted = false, mode = 'create', cle
           return;
         }
         if (mountedRef.current) {
-          navigate(notebookPath(recipe.id, version.id), { replace: true, state: { focusVersion: true, saved: 'edited' } });
+          navigate(notebookPath(stored.recipe.id, stored.version.id), { replace: true, state: { focusVersion: true, saved: 'edited' } });
         }
         return;
       }

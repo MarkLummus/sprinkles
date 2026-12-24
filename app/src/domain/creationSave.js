@@ -13,7 +13,7 @@ import { creationTargets, PROBLEM_WORD_LIMIT, SCALE_WORD_LIMITS, wordLimitMessag
 import { addGrams, checkAllocation, groupRows, liveSteps, rowLines, UNPLACED_STEP } from './creationSteps.js';
 import { CREATE_DRAFT_KEYS } from './draft.js';
 import { FIGURE_SPECS } from './figures.js';
-import { sameRecord } from './firstVersion.js';
+import { fingerprint, sameRecord } from './firstVersion.js';
 import { gramsDraftMessage, parseGramsDraft, REQUIRED, stepRequiredFields } from './lineage.js';
 import { createRecipe } from './newRecipe.js';
 import { recipeNameMessage } from './recipe.js';
@@ -364,6 +364,50 @@ export function draftFromVersion(version, recipe, styles) {
  */
 export function sameCreateDraft(a, b) {
   return CREATE_DRAFT_KEYS.every((key) => sameRecord(a[key] ?? null, b[key] ?? null));
+}
+
+/**
+ * editBase(seed, version) -> the keys an edit record carries beside its payload,
+ * so a later open can tell what moved since the edit began (WR-02): the
+ * fingerprint of the seed, the fingerprint of the version record as stored, and
+ * the recipe's name and description. A rename writes the recipe alone.
+ */
+export function editBase(seed, version) {
+  return {
+    baseFingerprint: fingerprint(seed),
+    baseVersion: fingerprint(version),
+    baseWords: { name: seed.name, description: seed.description },
+  };
+}
+
+/**
+ * editBaseWords(kept, seed, version) -> the { name, description } the kept edit
+ * began from, or null when the version was saved over since, or that cannot be
+ * told. `seed` and `version` are as they are stored now. The words are the
+ * seed's when nothing moved. Else they are the record's own while the version is
+ * still the record the edit began on, and otherwise the version's Sheet words,
+ * which a rename leaves alone and a save over the version writes: all that an
+ * edit kept before records carried baseVersion can show. Words count only when
+ * the seed with them in it has the base's fingerprint.
+ */
+export function editBaseWords(kept, seed, version) {
+  const words = [{ name: seed.name, description: seed.description }];
+  if (kept.baseVersion === fingerprint(version)) words.push(kept.baseWords);
+  words.push({ name: version.sheetTitle, description: version.sheetDescription });
+  return words.find((base) => fingerprint({ ...seed, ...base }) === kept.baseFingerprint) ?? null;
+}
+
+/**
+ * withNewestWords(draft, base, newest) -> the draft with the newest recipe name
+ * and description in each of the two fields that still says what `base` says; a
+ * field the maker changed stands.
+ */
+export function withNewestWords(draft, base, newest) {
+  return {
+    ...draft,
+    name: draft.name === base.name ? newest.name : draft.name,
+    description: draft.description === base.description ? newest.description : draft.description,
+  };
 }
 
 /**

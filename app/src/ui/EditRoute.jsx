@@ -2,8 +2,8 @@ import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { repository } from '../store/repository.js';
 import { draftMatchesEdit } from '../domain/draft.js';
-import { firstVersionRefusal, fingerprint } from '../domain/firstVersion.js';
-import { draftFromVersion } from '../domain/creationSave.js';
+import { firstVersionRefusal } from '../domain/firstVersion.js';
+import { draftFromVersion, editBase, editBaseWords } from '../domain/creationSave.js';
 import { normalizeCreateDraft } from '../domain/creation.js';
 import { normalizeAllocation } from '../domain/creationSteps.js';
 import { notebookPath } from './notebookPaths.js';
@@ -14,6 +14,10 @@ import { claimDraft, penKey, registerOpenPen } from './openPens.js';
 import { flushAllKeptDrafts, refusedEditAct } from './useKeptDraft.js';
 import { PageNoticeContext } from './PageNotice.jsx';
 import { useSyncNotice } from './useSyncNotice.js';
+
+// The base keys a kept edit carries, as they are: one kept by an earlier build has fewer, or none.
+const keptBase = (record) =>
+  Object.fromEntries(['baseFingerprint', 'baseVersion', 'baseWords'].filter((key) => key in record).map((key) => [key, record[key]]));
 
 // The /notebook/:recipeId/:versionId/edit wrapper (Phase 11, STRUCT-04, D-01,
 // D-06): opens the creation editor over a saved first version that has no batch
@@ -29,11 +33,12 @@ import { useSyncNotice } from './useSyncNotice.js';
 //     version's page, touching nothing;
 //   - a kept edit draft opens the editor on it, with the version's refusal (if
 //     any) already standing under Save: a version that gained a batch or a
-//     later version stays reachable until Cancel. A kept edit whose base is not
-//     the fingerprint of what the version means now opens with 'changed'
-//     standing under Save, and Save is refused, never re-based (WR-02): another
-//     tab saved over the version since the edit began, or the draft was kept
-//     before edits carried a base;
+//     later version stays reachable until Cancel. A kept edit whose version was
+//     saved over since it began, or that was kept before edits carried a base,
+//     opens with 'changed' standing under Save, and Save is refused, never
+//     re-based (WR-02). A rename since then is no such change: a name or a
+//     description the maker did not touch takes the newest one, and the edit
+//     goes on from there (editBaseWords, withNewestWords);
 //   - no kept edit and a version that can no longer be edited replaces the
 //     address with the page;
 //   - otherwise the editor opens on what the saved version means.
@@ -127,9 +132,9 @@ export function EditRoute() {
           return;
         }
         const seed = normalizeAllocation(normalizeCreateDraft(draftFromVersion(version, recipe, catalog.styles)));
-        const seedFingerprint = fingerprint(seed);
-        // Strict inequality: an absent or non-string base reads as changed.
-        const baseChanged = keptEdit !== null && keptEdit.baseFingerprint !== seedFingerprint;
+        // The recipe's words the kept edit began from; null when the version was saved over since, or that cannot be told.
+        const baseWords = keptEdit && editBaseWords(keptEdit, seed, version);
+        const baseChanged = keptEdit !== null && baseWords === null;
         if (asked) navigate({ pathname: location.pathname }, { replace: true, state: null });
         setFound({
           asked,
@@ -138,8 +143,9 @@ export function EditRoute() {
           seed,
           keptEdit,
           refusal: keptEdit ? (refusal ?? (baseChanged ? 'changed' : null)) : null,
-          // A kept edit keeps its own base; only a fresh edit takes the seed's.
-          baseFingerprint: keptEdit ? keptEdit.baseFingerprint : seedFingerprint,
+          baseWords,
+          // A refused edit keeps its own base; any other goes on from the seed.
+          base: baseChanged ? keptBase(keptEdit) : editBase(seed, version),
         });
       })
       .catch(() => {
@@ -153,7 +159,7 @@ export function EditRoute() {
 
   if (found === null) return null;
   if (found.notFound) return <RecipeNotFound />;
-  const { asked, version, recipe, seed, keptEdit, refusal, baseFingerprint } = found;
+  const { asked, version, recipe, seed, keptEdit, refusal, baseWords, base } = found;
   return (
     <PageNoticeContext value={registerNotice}>
       <CreationPage
@@ -163,7 +169,8 @@ export function EditRoute() {
         cleanPayload={seed}
         stored={{ version, recipe }}
         closedReason={refusal}
-        baseFingerprint={baseFingerprint}
+        baseWords={baseWords}
+        base={base}
         justStarted={false}
         asked={asked}
       />

@@ -167,7 +167,7 @@ function seedPlanDraft() {
 }
 
 describe('a kept plan draft restores once under React.StrictMode', () => {
-  it('restores the pen once: one read, one notice, the draft’s version name', async () => {
+  it('restores the pen once: one look and one read under the claim, one notice, the draft’s version name', async () => {
     seedPlanDraft();
     store.getDraft.mockClear();
     await mountStrict(VERSION_PATH);
@@ -175,7 +175,7 @@ describe('a kept plan draft restores once under React.StrictMode', () => {
     expect(nextVersionPen()).not.toBeNull();
     expect(versionNameField().value).toBe('strict mode check');
     expect(pageStatus.mock.calls.filter(([message]) => message === DRAFT_KEPT_STATUS)).toHaveLength(1);
-    expect(store.getDraft).toHaveBeenCalledTimes(1);
+    expect(store.getDraft).toHaveBeenCalledTimes(2);
   });
 
   it('Save over this version reads the draft zero more times', async () => {
@@ -184,13 +184,13 @@ describe('a kept plan draft restores once under React.StrictMode', () => {
     store.saveVersion.mockClear();
     await mountStrict(VERSION_PATH);
     expect(nextVersionPen()).not.toBeNull();
-    expect(store.getDraft).toHaveBeenCalledTimes(1);
+    expect(store.getDraft).toHaveBeenCalledTimes(2);
 
     await click(buttonByText('Save over this version'));
     await flush(() => store.saveVersion.mock.calls.length > 0);
     await flush(() => false);
 
     expect(store.saveVersion).toHaveBeenCalledTimes(1);
-    expect(store.getDraft).toHaveBeenCalledTimes(1);
+    expect(store.getDraft).toHaveBeenCalledTimes(2);
   });
 });

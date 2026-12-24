@@ -121,13 +121,13 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
   // restore that waits on loadFailed (useRecipeData owns them). A change from
   // another device, or another window's Save, raises `revision` (router.jsx) and
   // the page reads again in place.
-  const { version, setVersion, versions, setVersions, batches, setBatches, drafts, setDrafts, loadFailed, recipe, setRecipe, citedBatch, parentVersion, allBatches, pressAfterRead, restoreAfterRead } = useRecipeData(versionId, {
+  const { version, setVersion, versions, setVersions, batches, setBatches, drafts, setDrafts, loadFailed, recipe, setRecipe, citedBatch, parentVersion, allBatches, afterRead } = useRecipeData(versionId, {
     revision,
     held: mode !== 'reading' || renaming,
     isOpen: () => openRef.current.mode !== 'reading' || openRef.current.renaming,
     draftsSettled: () => draftWriter.inflightRef.current,
     onLanding(records) {
-      focusedRef.current = document.activeElement;
+      noteFocus();
       holdStoredPlan(records);
     },
   });
@@ -246,11 +246,14 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
   }, [recipeName]);
 
   // A page read again keeps its controls' nodes, and so its focus. When the change took away the control that had
-  // focus, the version heading takes it and the page is not scrolled (decide-sync-focus-when-control-gone).
-  // focusedRef is what had focus as the read landed; the body and the bar never go with a read of this page.
+  // focus, or a press found a plan held shut and its button went, the version heading takes it and the page is not
+  // scrolled (decide-sync-focus-when-control-gone). focusedRef is what had focus then; the body and the bar never go.
   const rootRef = useRef(null);
   const focusedRef = useRef(null);
-  useEffect(() => {
+  function noteFocus() {
+    focusedRef.current = document.activeElement;
+  }
+  function focusHeadingIfGone() {
     const focused = focusedRef.current;
     focusedRef.current = null;
     if (!focused || focused.isConnected) return;
@@ -258,7 +261,8 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
     if (!heading) return;
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
-  }, [version]);
+  }
+  useEffect(focusHeadingIfGone, [version]);
 
   // The window's phone cut (724), read once here, above the early returns, like
   // every hook: the kept-draft restore below needs it, and so do the band, the
@@ -267,11 +271,11 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
 
   // Kept drafts (04-09, D-14 to D-17): the restore, persist and pagehide
   // effects live in useKeptDraft, called after the version pen so it can take
-  // the pen's restorePlan (D-08). draftRestoreDone gates the route intents below.
+  // the pen's restorePlan (D-08). Its openDraft is how every pen below opens.
   // Below 724 the phone opens no pen, so a Next version draft is left shut
   // (keepPlanShut, PHONE-01, CONTRACT section 2); planGuard is the page's one
   // answer to whether one is held (T-12-53).
-  const { draftRestoreDone, heldPlan, planGuard, holdStoredPlan } = useKeptDraft({
+  const { heldPlan, planGuard, holdStoredPlan, openDraft } = useKeptDraft({
     writer: draftWriter,
     versionId,
     recipeId,
@@ -294,59 +298,55 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
     // the entry lets Edit show without a reload. The trim waits for the delete,
     // as the Cancel discard's does (T-11-56).
     onMisfitDeleted: () => setDrafts((kept) => kept.filter((record) => record.versionId !== versionId)),
+    onUnread: () => onPageStatus(PAGE_LOAD_ERROR),
+    onHold: noteFocus,
     keepPlanShut: below724,
-    afterRead: restoreAfterRead,
+    isPenOpen: () => openRef.current.mode !== 'reading',
+    afterRead,
     onPageStatus,
     navigate,
   });
   const planHeld = planGuard;
 
-  // D-04's safety net: while an edit is kept, neither pen opens, whatever asks
-  // (the buttons are not drawn, and a route intent that waits for the drafts
-  // read finds the edit and is consumed opening nothing).
-  //
-  // PHONE-01 (CONTRACT section 9, Mark's B on decide-p12-record-with-draft-held):
-  // while a Next version draft is held shut, from below 724 or from the
-  // moment the window widens until the re-read settles, no pen of any kind
-  // opens either: a record, tasting, correct or fresh Next version pen would
-  // write over the held draft's one key, or delete it. The band's record act,
-  // Home's Record tasting, a route intent and a stale press all stop here.
-  // handleStartDeveloping also refuses below 724: Next version has no control
-  // there, and only a route intent or a link from history state still asks.
-  //
-  // While the page is reading again a press waits and then runs through the
-  // openers of the render that drew the read (useRecipeData's pressAfterRead), so
-  // every answer above, and the batch, is looked at as it is then. A batch is
-  // handed on by its id: one that has gone, or for a tasting one already tasted,
-  // opens nothing.
+  useEffect(focusHeadingIfGone, [heldPlan]);
+
+  // The openers. Every one asks useKeptDraft's openDraft, which claims the
+  // version's one pen and reads the kept draft first, so kept words of any kind
+  // come back in place of the pen pressed and are never written over (a kept
+  // edit sends the press to the edit page, and below 724 a Next version draft
+  // stays held shut, PHONE-01). The pressed pen opens only when nothing is kept,
+  // through the openers of the newest render, so the records are looked at as
+  // they are then. A batch is handed on by its id: one that has gone, or for a
+  // tasting one already tasted, opens nothing. Next version also refuses below
+  // 724: it has no control there, and only a route intent or a link from
+  // history state still asks.
   const openersRef = useRef(null);
   openersRef.current = {
-    developing() {
-      if (editState !== 'editing' && !planHeld && !below724) startDeveloping();
-    },
-    recording(options) {
-      if (editState !== 'editing' && !planHeld) startRecording(options);
-    },
+    developing: startDeveloping,
+    recording: startRecording,
     tasting(batchId) {
       const batch = batches.find((candidate) => candidate.id === batchId);
-      if (!planHeld && batch && !batch.tasting) startTasting(batch);
+      if (batch && !batch.tasting) startTasting(batch);
     },
     amending(batchId, options) {
       const batch = batches.find((candidate) => candidate.id === batchId);
-      if (planHeld || !batch || (options?.opener === 'record-a-tasting' && batch.tasting)) return;
+      if (!batch || (options?.opener === 'record-a-tasting' && batch.tasting)) return;
       startAmending(batch, options);
     },
   };
-  const handleStartDeveloping = () => pressAfterRead(() => openersRef.current.developing());
-  const handleStartRecording = (options) => pressAfterRead(() => openersRef.current.recording(options));
-  const handleStartTasting = ({ id }) => pressAfterRead(() => openersRef.current.tasting(id));
-  const handleStartAmending = ({ id }, options) => pressAfterRead(() => openersRef.current.amending(id, options));
+  const handleStartDeveloping = () => {
+    if (!below724) openDraft({ act: 'next', open: () => openersRef.current.developing() });
+  };
+  const handleStartRecording = (options) => openDraft({ act: 'batch', opener: options?.opener, open: () => openersRef.current.recording(options) });
+  const handleStartTasting = ({ id }) => openDraft({ act: 'tasting', batchId: id, open: () => openersRef.current.tasting(id) });
+  const handleStartAmending = ({ id }, options) =>
+    openDraft({ act: options?.opener === 'record-a-tasting' ? 'tasting' : 'correct', batchId: id, open: () => openersRef.current.amending(id, options) });
 
   // The route intents (useRouteIntents): the band's Record tasting and Home's
-  // Next version ask for a pen through route state, each consumed once after the
-  // draft restore. The openers are the record pen's handleStartAmending and
-  // the version pen's handleStartDeveloping.
-  useRouteIntents({ location, navigate, mode, batchId, batches, draftRestoreDone, versions, drafts, version, onStartAmending: handleStartAmending, onStartDeveloping: handleStartDeveloping });
+  // Next version ask for a pen through route state, and a press that met a draft
+  // of another batch brings what it asked for along; each is used once and goes
+  // the way its button does.
+  useRouteIntents({ location, navigate, batchId, batches, versions, drafts, version, onStartAmending: handleStartAmending, onStartDeveloping: handleStartDeveloping, onAsked: openDraft });
 
   // Escape (D-27): closes only an untouched pen, and does nothing at all
   // once the pen holds ink — Cancel is the one exit, so a stray key can

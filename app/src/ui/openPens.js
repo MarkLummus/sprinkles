@@ -108,6 +108,37 @@ export async function devicePenVersionIds() {
   return ids;
 }
 
+// The one pen of a version (261223-rsk): an exclusive lock on the version's one draft, asked for before the kept draft is
+// read and held until the pen has closed and its last write or delete has landed. The pens' own locks above are shared
+// and only tell the sync engine what to hold back; this one is what keeps two tabs from opening one draft.
+const DRAFT_PREFIX = 'sprinkles-draft:';
+// versionId -> the end of this tab's newest claim on it.
+const claims = new Map();
+
+// Resolves to the call that lets go of the claim, or to null when another tab has it. A claim this tab is letting go of
+// is waited for, so no tab is refused because of itself. With no Web Locks nobody is asked and the answer is a claim.
+export async function claimDraft(versionId) {
+  const locks = locksNow();
+  if (!locks || typeof locks.request !== 'function') return () => {};
+  let letGo = () => {};
+  const held = new Promise((resolve) => {
+    letGo = resolve;
+  });
+  const granted = await new Promise((answer) => {
+    const ended = Promise.resolve(claims.get(versionId))
+      .then(() =>
+        locks.request(DRAFT_PREFIX + versionId, { ifAvailable: true }, (lock) => {
+          answer(lock !== null);
+          return lock === null ? undefined : held;
+        }),
+      )
+      // A request the browser would not take says nothing about another tab.
+      .catch(() => answer(true));
+    claims.set(versionId, ended);
+  });
+  return granted ? letGo : null;
+}
+
 // This tab's name for its life lock, made on the first call: a random string from Math.random and the clock, because
 // crypto.randomUUID is missing outside a secure context (the LAN preview). One tab has one name.
 let tabName = null;

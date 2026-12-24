@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { repository } from '../store/repository.js';
 import { draftMatchesEdit } from '../domain/draft.js';
 import { firstVersionRefusal, fingerprint } from '../domain/firstVersion.js';
@@ -10,7 +10,7 @@ import { notebookPath } from './notebookPaths.js';
 import { useCatalog } from './CatalogContext.jsx';
 import { CreationPage } from './CreationPage.jsx';
 import { RecipeNotFound } from './RecipePage.jsx';
-import { penKey, registerOpenPen } from './openPens.js';
+import { claimDraft, penKey, registerOpenPen } from './openPens.js';
 import { flushAllKeptDrafts } from './useKeptDraft.js';
 import { PageNoticeContext } from './PageNotice.jsx';
 import { useSyncNotice } from './useSyncNotice.js';
@@ -37,9 +37,14 @@ import { useSyncNotice } from './useSyncNotice.js';
 //   - no kept edit and a version that can no longer be edited replaces the
 //     address with the page;
 //   - otherwise the editor opens on what the saved version means.
+//
+// Before it reads it claims the version's one pen (openPens.js), as every pen of
+// the version does, and holds it for as long as it is mounted. With the pen open
+// in another tab the address is replaced with the page, which says so.
 export function EditRoute() {
   const { recipeId, versionId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { catalog } = useCatalog();
   const [found, setFound] = useState(null);
 
@@ -81,10 +86,20 @@ export function EditRoute() {
 
   useEffect(() => {
     let cancelled = false;
+    let claim = null;
+    // The button that met the kept edit on the version's page: used once, then dropped from the entry's state.
+    const asked = location.state?.asked ?? null;
     setFound(null);
-    Promise.resolve()
+    claimDraft(versionId)
+      .then((claimed) => {
+        claim = claimed;
+        if (cancelled) claim?.();
+        if (cancelled || claim) return;
+        cancelled = true;
+        navigate(notebookPath(recipeId, versionId), { replace: true, state: { asked: { act: 'draft' } } });
+      })
       .then(() =>
-        Promise.all([
+        cancelled ? [] : Promise.all([
           repository.getVersion(versionId),
           repository.getRecipe(recipeId),
           repository.listVersions(),
@@ -112,7 +127,9 @@ export function EditRoute() {
         const seedFingerprint = fingerprint(seed);
         // Strict inequality: an absent or non-string base reads as changed.
         const baseChanged = keptEdit !== null && keptEdit.baseFingerprint !== seedFingerprint;
+        if (asked) navigate({ pathname: location.pathname }, { replace: true, state: null });
         setFound({
+          asked,
           version,
           recipe,
           seed,
@@ -127,12 +144,13 @@ export function EditRoute() {
       });
     return () => {
       cancelled = true;
+      if (claim) flushAllKeptDrafts().then(claim, claim);
     };
   }, [recipeId, versionId]);
 
   if (found === null) return null;
   if (found.notFound) return <RecipeNotFound />;
-  const { version, recipe, seed, keptEdit, refusal, baseFingerprint } = found;
+  const { asked, version, recipe, seed, keptEdit, refusal, baseFingerprint } = found;
   return (
     <PageNoticeContext value={registerNotice}>
       <CreationPage
@@ -144,6 +162,7 @@ export function EditRoute() {
         closedReason={refusal}
         baseFingerprint={baseFingerprint}
         justStarted={false}
+        asked={asked}
       />
     </PageNoticeContext>
   );

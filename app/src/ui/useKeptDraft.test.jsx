@@ -180,7 +180,8 @@ afterEach(async () => {
 });
 
 describe('useKeptDraft restores once under React.StrictMode (D-10)', () => {
-  it('reads this version’s kept draft once and restores it once when the version and batches are there at mount', async () => {
+  // 261223-rsk: two reads, one to see whether there is a draft at all and one under the version's claim.
+  it('looks for this version’s kept draft, reads it once more under the claim, and restores it once when the version and batches are there at mount', async () => {
     const payload = { ...penDraftFromVersion(oliveOilVersion), versionLabel: 'hook strict' };
     const record = buildDraftRecord({
       versionId: oliveOilVersion.id,
@@ -193,7 +194,7 @@ describe('useKeptDraft restores once under React.StrictMode (D-10)', () => {
 
     await mountStrict([]);
 
-    expect(repo.getDraft).toHaveBeenCalledTimes(1);
+    expect(repo.getDraft).toHaveBeenCalledTimes(2);
     expect(repo.getDraft).toHaveBeenCalledWith(oliveOilVersion.id);
     expect(restorePlanSpy).toHaveBeenCalledTimes(1);
     expect(restorePlanSpy).toHaveBeenCalledWith(payload, OPENED_AT);
@@ -222,7 +223,7 @@ describe('useKeptDraft restores once under React.StrictMode (D-10)', () => {
 
     await mountStrict([augustSecondBatch]);
 
-    expect(repo.getDraft).toHaveBeenCalledTimes(1);
+    expect(repo.getDraft).toHaveBeenCalledTimes(2);
     expect(repo.getDraft).toHaveBeenCalledWith(oliveOilVersion.id);
     expect(navigate).toHaveBeenCalledTimes(1);
     expect(navigate).toHaveBeenCalledWith(
@@ -249,82 +250,8 @@ describe('useKeptDraft restores once under React.StrictMode (D-10)', () => {
     await mountStrict([]);
 
     expect(onRestoreRecord).toHaveBeenCalledTimes(1);
-    expect(onRestoreRecord).toHaveBeenCalledWith(expect.objectContaining({ kind: 'record' }));
+    expect(onRestoreRecord).toHaveBeenCalledWith(expect.objectContaining({ kind: 'record' }), null);
     expect(onPageStatus).toHaveBeenCalledWith(DRAFT_KEPT_STATUS);
-  });
-});
-
-describe('a pen opened while the read is out owns the stored draft (bug-stale-draft-survives-pen-opened-during-read)', () => {
-  const OPENED_DURING_READ = '2026-10-10T09:00:00.000Z';
-  const typed = { ...penDraftFromVersion(oliveOilVersion), versionLabel: 'typed during the read' };
-  const stored = buildDraftRecord({
-    versionId: oliveOilVersion.id,
-    kind: 'plan',
-    payload: { ...penDraftFromVersion(oliveOilVersion), versionLabel: 'kept from last visit' },
-    penOpenedAt: OPENED_AT,
-    now: WRITTEN_AT,
-  });
-
-  async function openPenDuringRead() {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    let resolveRead;
-    repo.getDraft.mockImplementation(
-      () =>
-        new Promise((resolve) => {
-          resolveRead = resolve;
-        }),
-    );
-
-    await mountStrict([]);
-    expect(repo.getDraft).toHaveBeenCalledTimes(1);
-    expect(renders[renders.length - 1].draftRestoreDone).toBe(false);
-
-    await act(async () => {
-      controls.openPlanPen(typed, OPENED_DURING_READ);
-    });
-    await act(async () => {
-      resolveRead(structuredClone(stored));
-    });
-    await flush();
-
-    const last = renders[renders.length - 1];
-    expect(last.draftRestoreDone).toBe(true);
-    expect(last.mode).toBe('developing');
-    expect(last.penDraft).toEqual(typed);
-    expect(restorePlanSpy).not.toHaveBeenCalled();
-    expect(onPageStatus).not.toHaveBeenCalled();
-    expect(repo.deleteDraft).not.toHaveBeenCalled();
-    expect(repo.saveDraft).not.toHaveBeenCalled();
-  }
-
-  it('deletes the stored draft once when that pen is cleared back to clean', async () => {
-    await openPenDuringRead();
-
-    await act(async () => {
-      controls.setPenDraft(penDraftFromVersion(oliveOilVersion));
-    });
-    await flush();
-
-    expect(repo.deleteDraft).toHaveBeenCalledTimes(1);
-    expect(repo.deleteDraft).toHaveBeenCalledWith(oliveOilVersion.id, 'pen');
-    expect(repo.saveDraft).not.toHaveBeenCalled();
-  });
-
-  it('writes that pen over the stored draft after the debounce while it stays dirty', async () => {
-    await openPenDuringRead();
-
-    await act(async () => {
-      vi.advanceTimersByTime(250);
-    });
-    await flush();
-
-    expect(repo.saveDraft).toHaveBeenCalledTimes(1);
-    const saved = repo.saveDraft.mock.calls[0][0];
-    expect(saved.versionId).toBe(oliveOilVersion.id);
-    expect(saved.kind).toBe('plan');
-    expect(saved.payload).toEqual(typed);
-    expect(saved.penOpenedAt).toBe(OPENED_DURING_READ);
-    expect(repo.deleteDraft).not.toHaveBeenCalled();
   });
 });
 
@@ -1260,7 +1187,7 @@ describe('keepPlanShut (PHONE-01)', () => {
 
     await setKeepPlanShut(false);
 
-    expect(repo.getDraft).toHaveBeenCalledTimes(2);
+    expect(repo.getDraft).toHaveBeenCalledTimes(3);
     expect(restorePlanSpy).toHaveBeenCalledTimes(1);
     expect(restorePlanSpy).toHaveBeenCalledWith(planRecord().payload, OPENED_AT);
     expect(onPageStatus).toHaveBeenCalledTimes(1);

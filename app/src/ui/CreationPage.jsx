@@ -5,6 +5,7 @@ import { FieldFeedback } from './FieldFeedback.jsx';
 import { RecipeSheet } from './RecipeSheet.jsx';
 import { sheetView } from './sheetView.js';
 import { DRAFT_KEPT_STATUS, useDraftWriter, useKeptDraft } from './useKeptDraft.js';
+import { keptDraftStatus } from './draftNotice.js';
 import { PageNotice, usePageNotice } from './PageNotice.jsx';
 import { PAGE_LOAD_ERROR } from './RecipePage.jsx';
 import { useCatalog } from './CatalogContext.jsx';
@@ -188,8 +189,8 @@ function editRefusalLine(reason) {
 // version can no longer be edited when a kept edit opens on one (the line is
 // shown from the first render; Save re-checks inside the transaction);
 // `baseFingerprint` is the base this page's edit records carry, from the edit
-// route (WR-02).
-export function CreationPage({ record, justStarted = false, mode = 'create', cleanPayload = null, stored = null, closedReason = null, baseFingerprint = null }) {
+// route (WR-02); `asked` is the button that met this kept edit, or null.
+export function CreationPage({ record, justStarted = false, mode = 'create', cleanPayload = null, stored = null, closedReason = null, baseFingerprint = null, asked = null }) {
   // Hooks first, in this order, above any early return.
   const navigate = useNavigate();
   const [notice, announce] = usePageNotice();
@@ -274,7 +275,8 @@ export function CreationPage({ record, justStarted = false, mode = 'create', cle
     // Right after Start the draft is kept but the maker knows it: say nothing.
     onPageStatus: (message, options) => {
       if (justStarted && message === DRAFT_KEPT_STATUS) return;
-      announce(message, options);
+      // A press on the version's page that met this kept edit is named (OD_Other).
+      announce(asked && message === DRAFT_KEPT_STATUS ? keptDraftStatus(record, asked) : message, options);
     },
     navigate,
   });

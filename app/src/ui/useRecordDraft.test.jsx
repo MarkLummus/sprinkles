@@ -371,7 +371,7 @@ describe('useRecordDraft', () => {
     }
   });
 
-  it('restore() reopens a kept new record or a kept correction and leaves the blocks', () => {
+  it('restore() reopens a kept new record or a kept correction and clears the blocks of the pen before it (261223-rsk)', () => {
     const { state, unmount } = mount();
     try {
       blockedDatePen(state);
@@ -381,7 +381,7 @@ describe('useRecordDraft', () => {
       });
       expect(state.hook.draft).toBe(payload);
       expect(state.hook.amendingBatchId).toBe(null);
-      expect(state.hook.blockedDateMessage).toBe(CHURN_DATE_BLOCKED_MESSAGE);
+      expect(state.hook.blockedDateMessage).toBe(null);
 
       const baseline = draftFromBatch(batch());
       act(() => {

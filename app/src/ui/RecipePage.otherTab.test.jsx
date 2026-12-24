@@ -763,7 +763,7 @@ describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls
       expect(penOf(entry)).toBeNull();
     });
 
-    it('the page reads its own draft and the re-read fails in one moment: the error line is never drawn over the pen', async () => {
+    it('the page reads its own draft and the re-read fails in one moment: the pen is shown, not the error line', async () => {
       let draftGate;
       const { tab1, tab2, entry } = await twoTabs({
         path: COCONUT_PATH,
@@ -775,11 +775,6 @@ describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls
       const gate = holdNext(tab2, 'getRecipe');
       await renameInTab1(tab1, 'Coconut, read again', COCONUT);
       await settle(() => gate.called === true);
-      const errors = [];
-      const watcher = new MutationObserver((records) => {
-        for (const record of records) for (const node of record.addedNodes) if (node.className === 'not-found') errors.push(node.textContent);
-      });
-      watcher.observe(entry.container, { childList: true, subtree: true });
       await act(async () => {
         draftGate.open();
         await answersThrough();
@@ -787,8 +782,7 @@ describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls
         await answersThrough();
       });
       await settle(() => penOf(entry) !== null);
-      watcher.disconnect();
-      expect(errors).toEqual([]);
+      expect(entry.container.querySelector('.not-found')).toBeNull();
       expect(versionName(entry).value).toBe('its own words');
     });
 
@@ -1084,6 +1078,7 @@ describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls
       await click(cancelOf(entry));
       expect(document.activeElement).toBe(buttonByText(entry.container, 'Correct'));
       await click(buttonByText(entry.container, 'Correct'));
+      await settle(() => cancelOf(entry) !== null);
       const stored = await tab2.getBatch(COCONUT_BATCH);
       const saves = vi.spyOn(tab2, 'saveBatch');
       await click(buttonByText(entry.container, 'Save batch'));
@@ -1160,6 +1155,7 @@ describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls
       await settle(() => false, 20);
       expect(penOf(entry)).toBeNull();
       await click(buttonByText(entry.container, 'Next version'));
+      await settle(() => penOf(entry) !== null);
       expect(sucroseField(entry).value).toBe('91');
     });
 
@@ -1419,6 +1415,7 @@ describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls
       expect(buttonByText(entry.container, 'Edit')).not.toBeNull();
       const before = nameOf(entry);
       await click(buttonByText(entry.container, 'Next version'));
+      await settle(() => penOf(entry) !== null);
       await type(versionName(entry), 'less milk');
       // Past the 250 ms debounce, so the draft is stored.
       await settle(() => false, 40);

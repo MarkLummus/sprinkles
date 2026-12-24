@@ -1,7 +1,8 @@
 // 17-09 (SYNC-06, K50, A25): the pens open in this tab and, through Web Locks, in every tab of the device. A fake
 // navigator.locks stands for the browser's, and a second import of the module for a second tab.
+import { locks as nodeLocks } from 'node:worker_threads';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { devicePenVersionIds, openPenVersionIds, registerOpenPen, subscribeOpenPens } from './openPens.js';
+import { claimDraft, devicePenVersionIds, openPenVersionIds, registerOpenPen, subscribeOpenPens } from './openPens.js';
 import * as pens from './openPens.js';
 
 // A shared-mode Web Locks object: a request is granted on a later tick when `grantLate` is set, held until its
@@ -289,5 +290,80 @@ describe('bug-sync-closed-window-pen-keeps-change-held: the tab lock', () => {
     await tick();
     const ids = await devicePenVersionIds();
     expect([...ids].filter((id) => id.startsWith('sprinkles-tab:') || id.includes('other-'))).toEqual([]);
+  });
+});
+
+describe('the one pen of a version (261223-rsk)', () => {
+  const secondTab = async () => {
+    vi.resetModules();
+    return (await import('./openPens.js')).claimDraft;
+  };
+  const turn = () => new Promise((resolve) => setTimeout(resolve, 5));
+
+  beforeEach(() => vi.stubGlobal('navigator', { locks: nodeLocks }));
+
+  it('one tab has it at a time: another tab gets null, and gets it once it is let go', async () => {
+    const claimInTab2 = await secondTab();
+    const letGo = await claimDraft('v1');
+    expect(letGo).toBeTypeOf('function');
+    expect(await claimInTab2('v1')).toBeNull();
+    const other = await claimInTab2('v2');
+    expect(other).toBeTypeOf('function');
+    other();
+    letGo();
+    await turn();
+    const theirs = await claimInTab2('v1');
+    expect(theirs).toBeTypeOf('function');
+    expect(await claimDraft('v1')).toBeNull();
+    theirs();
+    await turn();
+    const again = await claimDraft('v1');
+    expect(again).toBeTypeOf('function');
+    again();
+  });
+
+  it('asked for by two tabs at once, 20 times: exactly one gets it', async () => {
+    const claimInTab2 = await secondTab();
+    for (let i = 0; i < 20; i += 1) {
+      const both = i % 2 === 0 ? [claimDraft('v1'), claimInTab2('v1')] : [claimInTab2('v1'), claimDraft('v1')];
+      const got = (await Promise.all(both)).filter(Boolean);
+      expect(got).toHaveLength(1);
+      got[0]();
+      await turn();
+    }
+  });
+
+  it('a tab never refuses itself: its next claim waits for the one it is letting go of', async () => {
+    const first = await claimDraft('v1');
+    let second;
+    const asked = claimDraft('v1').then((letGo) => {
+      second = letGo;
+    });
+    await turn();
+    expect(second).toBeUndefined();
+    first();
+    await asked;
+    expect(second).toBeTypeOf('function');
+    second();
+  });
+
+  it('is no pen of the sync engine: its lock is not in the list of open pens', async () => {
+    const letGo = await claimDraft('v1');
+    expect((await nodeLocks.query()).held.map((lock) => lock.name)).toContain('sprinkles-draft:v1');
+    expect([...(await devicePenVersionIds())]).toEqual([]);
+    letGo();
+    await turn();
+  });
+
+  it.each([
+    ['no Web Locks', undefined],
+    ['a request the browser throws on', { request: () => { throw new Error('refused'); } }],
+    ['a request the browser rejects', { request: async () => { throw new Error('refused'); } }],
+  ])('%s: the answer is a claim, so nothing is refused', async (_name, locks) => {
+    vi.stubGlobal('navigator', { locks });
+    const letGo = await claimDraft('v1');
+    expect(letGo).toBeTypeOf('function');
+    letGo();
+    expect(await claimDraft('v1')).toBeTypeOf('function');
   });
 });

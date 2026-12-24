@@ -124,13 +124,20 @@ export function useBatchRecording({
   // Record another or Record batch) or 'band' (the band's, below 724), so
   // Cancel returns focus to it.
   function handleStartRecording({ opener = 'log' } = {}) {
-    batchSaveLockRef.current = false;
-    setBatchSaveAction(null);
-    setFocusBatchAttempt(null);
     onPageStatus('');
     amendFromRef.current = null;
     recordPen.openNew(opener);
-    setAddTastingAttempt(null);
+    enterRecording();
+  }
+
+  // What a record pen starts from, whichever way it opens: nothing of the pen
+  // before it is left. `tasting` puts focus on the Tasted date.
+  function enterRecording({ tasting = false } = {}) {
+    batchSaveLockRef.current = false;
+    setBatchSaveAction(null);
+    setFocusBatchAttempt(null);
+    if (tasting) addTastingAttemptRef.current += 1;
+    setAddTastingAttempt(tasting ? addTastingAttemptRef.current : null);
     setTastingStatus('');
     setRecordStatus('');
     setRemoveTastingAttempt(null);
@@ -301,24 +308,10 @@ export function useBatchRecording({
   // "churned {date}"); no board draws another, and the word Correct is only
   // the log head's opener, unmounted while any pen is open.
   function handleStartAmending(batch, { opener = 'correct' } = {}) {
-    batchSaveLockRef.current = false;
-    setBatchSaveAction(null);
-    setFocusBatchAttempt(null);
     onPageStatus('');
     amendFromRef.current = batch;
     recordPen.openAmend(batch, opener);
-    if (opener === 'record-a-tasting') {
-      addTastingAttemptRef.current += 1;
-      setAddTastingAttempt(addTastingAttemptRef.current);
-    } else {
-      setAddTastingAttempt(null);
-    }
-    setTastingStatus('');
-    setRecordStatus('');
-    setRemoveTastingAttempt(null);
-    setRestoreAttempt(null);
-    setFormStatus('');
-    setMode('recording');
+    enterRecording({ tasting: opener === 'record-a-tasting' });
   }
 
   // The recipe band's Record tasting (sketch 011 decision 30, answer 1;
@@ -538,11 +531,13 @@ export function useBatchRecording({
   }
 
   // The kept record draft's restore (useKeptDraft's onRestoreRecord): the pen
-  // takes the record and the page enters recording.
-  function restoreRecord(record) {
+  // takes the record and the page enters recording. `ask` is the button that
+  // brought it back, or null for the page itself: after a press a kept tasting's
+  // window goes to the Tasted date, where Record tasting takes it.
+  function restoreRecord(record, ask) {
     amendFromRef.current = record.kind === 'record' ? null : (batches.find((batch) => batch.id === record.amendingBatchId) ?? null);
-    recordPen.restore(record);
-    setMode('recording');
+    recordPen.restore(record, ask?.opener);
+    enterRecording({ tasting: Boolean(ask) && record.kind === 'amend' && record.amendOpener === 'record-a-tasting' && record.payload.tastingOpen });
   }
 
   return {

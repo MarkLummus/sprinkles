@@ -4,12 +4,17 @@ import { buildDraftRecord, draftFamily, draftMatchesCreate, draftMatchesEdit, dr
 import { sameCreateDraft } from '../domain/creationSave.js';
 import { derivePenState, isPenDraftDirty } from '../domain/penDraft.js';
 import { isDraftDirty } from '../domain/recordDraft.js';
-import { notebookPath } from './notebookPaths.js';
+import { editPath, notebookPath } from './notebookPaths.js';
+import { DRAFT_KEPT_STATUS, keptDraftStatus, openElsewhereStatus } from './draftNotice.js';
+import { claimDraft } from './openPens.js';
 
 // The page notice a restored draft announces (D-15; sketch 010 decide-p4-draft-kept-words
 // C, screen-draft-kept-words.html). Sent with no options, so the router's
 // PageStatus clears it after its own five seconds and nothing persists it.
-export const DRAFT_KEPT_STATUS = 'Draft kept. Cancel discards it.';
+export { DRAFT_KEPT_STATUS };
+
+// What the page asks for when it opens itself, with no button pressed.
+const PAGE_ASK = { act: 'draft' };
 
 // The kept draft's writer (Phase 8 cut 5, D-08). It owns the three refs the
 // draft effects share and the two functions that write or end a draft, and it
@@ -247,9 +252,19 @@ export async function flushAllKeptDrafts() {
 // no pen, so a fitting Next version draft is left where it is, shut and untouched,
 // and comes back as `heldPlan`. `planGuard` is the page's one answer to whether a
 // plan draft is held: true while one is held, while the re-read after the window
-// widens is out, and below 724 until the first restore read has settled. Every pen
-// opener on the page refuses while it is true, so no pen can win the late-read rule
-// below and the persist effect can neither delete nor write over the held record.
+// widens is out, and below 724 until the first restore read has settled. While it is
+// true the page draws no record act and no Correct; a press that comes all the same
+// meets the held record in openDraft, as every press does.
+//
+// `openDraft(ask)` is the one way a version's pen opens (261223-rsk): the page's own
+// arrival calls it with nothing, a button and a route intent with what was pressed
+// (draftNotice.js's ask, plus `open`, the pressed pen's own opener). One opening is
+// out at a time, and the last button pressed is the one it answers. It claims the
+// version's one pen (openPens.js), reads the kept draft, waits for the page's own
+// read (`afterRead`), and then opens the kept draft, or the pressed pen when none is
+// kept. Another tab holding the claim is said in words and nothing is touched. The
+// claim is let go once no pen came of it, or once the pen has closed and its last
+// write or delete has landed, and with the page.
 export function useKeptDraft({
   writer,
   versionId,
@@ -275,8 +290,11 @@ export function useKeptDraft({
   createDraft,
   onRestoreCreate,
   onMisfitDeleted = () => {},
+  onUnread = () => {},
+  onHold = () => {},
   keepPlanShut = false,
-  afterRead = (run) => run(),
+  isPenOpen = () => false,
+  afterRead = (run) => run(true),
   onPageStatus,
   navigate,
 }) {
@@ -310,11 +328,8 @@ export function useKeptDraft({
   const [restoreRound, setRestoreRound] = useState(0);
   const keepPlanShutRef = useRef(keepPlanShut);
   keepPlanShutRef.current = keepPlanShut;
-  const modeRef = useRef(mode);
-  modeRef.current = mode;
-  // The creation's counterpart of modeRef: the payload the editor holds now,
-  // compared with the one it held when the read began (a changed one means the
-  // maker typed while the read was out).
+  // The payload a creation's editor holds now, compared with the one it held
+  // when the read began (a changed one means the maker typed while it was out).
   const createDraftRef = useRef(createDraft);
   createDraftRef.current = createDraft;
 
@@ -323,136 +338,212 @@ export function useKeptDraft({
   const recordsRef = useRef(null);
   recordsRef.current = { version, batches, onRestorePlan, onRestoreRecord };
 
-  // Restore (D-15): once the version and its batches are read, look for this
-  // version's draft. A record that no longer fits (an import replaced the
+  // The opening that is out: the button it answers (the last one pressed, null for the page itself) and whether one
+  // is out at all; the claim this page holds, and whether the page has gone.
+  const askRef = useRef(null);
+  const openingRef = useRef(false);
+  const claimRef = useRef(null);
+  const goneRef = useRef(false);
+
+  function letGo() {
+    const claim = claimRef.current;
+    claimRef.current = null;
+    if (claim) flushAllKeptDrafts().then(claim, claim);
+  }
+
+  function openDraft(ask = null) {
+    if (ask) askRef.current = ask;
+    if (openingRef.current) return;
+    openingRef.current = true;
+    findDraft().catch(failed);
+  }
+
+  // A record of another family on this key is someone else's: an edit's on the recipe page, a pen's on the edit page.
+  // A kind that names no family is garbage, and nobody's.
+  function familyOf(record) {
+    try {
+      return draftFamily(record.kind);
+    } catch {
+      return null;
+    }
+  }
+  const isForeign = (record) => ![family, null].includes(familyOf(record));
+  function fitsPage(record) {
+    if (!creating) return draftMatchesVersion(record, recordsRef.current.version, recordsRef.current.batches, catalog);
+    return creationKind === 'edit' ? draftMatchesEdit(record) : draftMatchesCreate(record);
+  }
+
+  // A fitting Next version draft below 724 is left where it is (keepPlanShut): not opened, said or claimed, and
+  // draftStoredRef stays unset, so the persist effect neither writes over it nor deletes it. True when it was that.
+  function holdShut(record) {
+    if (creating || record.kind !== 'plan' || !keepPlanShutRef.current || !fitsPage(record)) return false;
+    onHold();
+    setHeldPlan(record);
+    settled();
+    return true;
+  }
+
+  async function findDraft() {
+    // One turn, so that a route intent asking in the page's first effects is the one answered.
+    await undefined;
+    const read = () => repository.getDraft(versionId);
+    const createDraftAtRead = createDraftRef.current;
+    let record;
+    if (creating || askRef.current === null) record = await read();
+    if (!creating) {
+      // A page that only arrives claims nothing until there is something to open or to delete, so it refuses nobody.
+      if (askRef.current === null) {
+        if (!record || isForeign(record)) {
+          settled();
+          return;
+        }
+        if (holdShut(record)) return;
+      }
+      claimRef.current = await claimDraft(versionId);
+      if (claimRef.current === null) {
+        if (!goneRef.current) onPageStatus(openElsewhereStatus(askRef.current ?? PAGE_ASK));
+        settled();
+        return;
+      }
+      if (!goneRef.current) record = await read();
+    }
+    if (goneRef.current) {
+      letGo();
+      return;
+    }
+    // A stored draft is judged and opened on what the page is reading, not on the records before it.
+    afterRead((fresh) => {
+      try {
+        landDraft(record, fresh, createDraftAtRead);
+      } catch {
+        failed();
+      }
+    });
+  }
+
+  function failed() {
+    // The store could not be read: whether words are kept is not known, so a press opens nothing and says so.
+    if (askRef.current && !goneRef.current) onUnread();
+    settled();
+  }
+
+  // The end of every opening but the move to a draft's own batch. `open` is the pressed pen's own opener, given only
+  // when nothing is kept.
+  function settled(open) {
+    openingRef.current = false;
+    askRef.current = null;
+    setPlanRestoring(false);
+    setDraftRestoreDone(true);
+    open?.();
+    if (!isPenOpen()) letGo();
+  }
+
+  // Restore (D-15). A record that no longer fits (an import replaced the
   // version, the batch it corrects is gone) is deleted quietly and the page
-  // opens in reading; one that fits reopens its pen with the ink and the page
-  // notice. Restoring sets state only: nothing is written to versions or
-  // batches until the maker presses Save, and nothing is asked (no dialog).
+  // opens as if none were kept; one that fits reopens its pen with the ink and
+  // the page notice. Restoring sets state only: nothing is written to versions
+  // or batches until the maker presses Save, and nothing is asked (no dialog).
+  // `fresh` is false when the read the opening waited for never came.
+  function landDraft(record, fresh, createDraftAtRead) {
+    const ask = askRef.current;
+    // What was pressed, for the address a kept draft takes the maker to.
+    const state = ask ? { asked: { act: ask.act, batchId: ask.batchId } } : undefined;
+    // A final discard is out or done: restore nothing and announce nothing,
+    // but let the persist effect run if the delete then fails. A press whose
+    // read never came opens nothing.
+    if (endedRef.current || (ask && !fresh)) {
+      settled();
+      return;
+    }
+    if (!record) {
+      settled(ask?.open);
+      return;
+    }
+    // Nothing is restored over a foreign record, and draftStoredRef stays unset
+    // so the persist effect neither writes over it nor deletes it (RESEARCH
+    // G-1b). A press goes to the edit it met.
+    if (isForeign(record)) {
+      if (ask) navigate(editPath(recipeId, versionId), { state });
+      settled();
+      return;
+    }
+    if (!fitsPage(record)) {
+      // A record of this page's own family that no longer fits is deleted
+      // quietly, by its kind; one that names no family is deleted whatever
+      // it is (null), as it always was. The claim outlives the delete.
+      const deleted = Promise.resolve()
+        .then(() => repository.deleteDraft(versionId, familyOf(record) === null ? null : record.kind))
+        // Once the delete has removed the record the caller hears of it, so a
+        // page that holds its own drafts list can drop it too
+        // (bug-edit-missing-after-misfit-draft-dropped). A rejected delete, or
+        // one that deleted nothing, tells no one.
+        .then((gone) => {
+          if (gone) onMisfitDeleted();
+        })
+        .catch(() => {})
+        .then(() => {
+          if (inflightRef.current === deleted) inflightRef.current = null;
+          return true;
+        });
+      inflightRef.current = deleted;
+      settled(ask?.open);
+      return;
+    }
+    // A creation's payload the editor replaced while the read was out is what
+    // the maker typed, and it wins. The record is still in the store, so it is
+    // marked as present: the persist effect writes the typed draft over it, or,
+    // when the maker cleared it back to blank, deletes it.
+    if (creating && createDraftRef.current !== createDraftAtRead) {
+      draftStoredRef.current = true;
+      settled();
+      return;
+    }
+    // A Correct draft belongs to its own batch's address: the head, the
+    // axes snapshot and the amend save all name the batch the URL shows,
+    // so this page never edits a batch it is not showing. Opened on any
+    // other address of the version, the address is replaced with the
+    // batch's own and nothing is restored here; the button pressed travels
+    // along, so the page that opens the draft can name it. The persist effect
+    // stays off on this instance (draftRestoreDone is not set), so it cannot
+    // delete the draft the next instance, keyed by that batch, reads.
+    if (!creating && record.kind === 'amend' && batchId !== record.amendingBatchId) {
+      navigate(notebookPath(recipeId, versionId, record.amendingBatchId), { replace: true, state });
+      return;
+    }
+    if (holdShut(record)) return;
+    draftStoredRef.current = true;
+    if (creating) {
+      onRestoreCreate(record.payload);
+    } else if (record.kind === 'plan') {
+      recordsRef.current.onRestorePlan(record.payload, record.penOpenedAt);
+    } else {
+      // A new batch's record ('record') opens on any of the version's
+      // addresses; a Correct draft ('amend') only on its own batch's,
+      // which the redirect above has already settled.
+      recordsRef.current.onRestoreRecord(record, ask);
+    }
+    onPageStatus(keptDraftStatus(record, ask ?? PAGE_ASK));
+    settled();
+  }
+
+  // The page's own opening, once the version and its batches are read.
   useEffect(() => {
     if (draftRestoreStartedRef.current) return;
     if (!creating && (!version || version.recipeId !== recipeId || loadFailed)) return;
     draftRestoreStartedRef.current = true;
-    const createDraftAtRead = createDraftRef.current;
-    Promise.resolve()
-      .then(() => repository.getDraft(versionId))
-      // A stored draft is judged and opened on what the page is reading, not on the records before it: the page says
-      // when that is (useRecipeData's restoreAfterRead).
-      .then((record) => {
-        if (!record) restore(record);
-        // Run at once or when the page has read; a throw then is taken as one now.
-        else afterRead(() => {
-          try {
-            restore(record);
-          } catch {
-            failed();
-          }
-        });
-      })
-      .catch(failed);
-    function failed() {
-      setPlanRestoring(false);
-      setDraftRestoreDone(true);
-    }
-    function restore(record) {
-      // Every outcome of a read ends the widening re-read, in the same update
-      // as the outcome's own state.
-      setPlanRestoring(false);
-      // A final discard is out or done: restore nothing and announce
-      // nothing, but let the persist effect run if the delete then fails.
-      if (endedRef.current) {
-        setDraftRestoreDone(true);
-        return;
-      }
-      if (!record) {
-        setDraftRestoreDone(true);
-        return;
-      }
-      // A record of another family on this key is someone else's (an edit's on
-      // the recipe page, a pen's on the edit page): leave it alone. Nothing is
-      // restored, draftStoredRef stays unset so the persist effect neither
-      // writes over it nor deletes it (RESEARCH G-1b). A kind that names no
-      // family is garbage, and falls through to the fit check below.
-      let kindKnown = true;
-      let foreign = false;
-      try {
-        foreign = draftFamily(record.kind) !== family;
-      } catch {
-        kindKnown = false;
-      }
-      if (foreign) {
-        setDraftRestoreDone(true);
-        return;
-      }
-      const fits = creating
-        ? creationKind === 'edit'
-          ? draftMatchesEdit(record)
-          : draftMatchesCreate(record)
-        : draftMatchesVersion(record, recordsRef.current.version, recordsRef.current.batches, catalog);
-      if (!fits) {
-        // A record of this page's own family that no longer fits is deleted
-        // quietly, by its kind; one that names no family is deleted whatever
-        // it is (null), as it always was.
-        Promise.resolve()
-          .then(() => repository.deleteDraft(versionId, kindKnown ? record.kind : null))
-          // Once the delete has removed the record the caller hears of it, so a
-          // page that holds its own drafts list can drop it too
-          // (bug-edit-missing-after-misfit-draft-dropped). A rejected delete, or
-          // one that deleted nothing, tells no one.
-          .then((deleted) => {
-            if (deleted) onMisfitDeleted();
-          })
-          .catch(() => {});
-        setDraftRestoreDone(true);
-        return;
-      }
-      // A pen the maker opened while the read was out wins over the stored
-      // one; the persist effect then keeps whichever is open. The stored
-      // record is still there, so a pen that goes clean deletes it and one
-      // that stays dirty writes over it. A creation is the same: a payload
-      // the editor replaced while the read was out is what the maker typed,
-      // and it wins. The record is still in the store, so it is marked as
-      // present: the persist effect writes the typed draft over it, or, when
-      // the maker cleared it back to blank, deletes it.
-      if (creating ? createDraftRef.current !== createDraftAtRead : modeRef.current !== 'reading') {
-        draftStoredRef.current = true;
-        setDraftRestoreDone(true);
-        return;
-      }
-      // A Correct draft belongs to its own batch's address: the head, the
-      // axes snapshot and the amend save all name the batch the URL shows,
-      // so this page never edits a batch it is not showing. Opened on any
-      // other address of the version, the address is replaced with the
-      // batch's own and nothing is restored here. The persist effect stays
-      // off on this instance (draftRestoreDone is not set), so it cannot
-      // delete the draft the next instance, keyed by that batch, reads.
-      if (!creating && record.kind === 'amend' && batchId !== record.amendingBatchId) {
-        navigate(notebookPath(version.recipeId, version.id, record.amendingBatchId), { replace: true });
-        return;
-      }
-      // Below 724 a fitting plan record is left where it is: nothing is
-      // restored or announced and draftStoredRef stays unset, so the persist
-      // effect neither writes over it nor deletes it, as for a foreign record.
-      if (!creating && record.kind === 'plan' && keepPlanShutRef.current) {
-        setHeldPlan(record);
-        setDraftRestoreDone(true);
-        return;
-      }
-      draftStoredRef.current = true;
-      if (creating) {
-        onRestoreCreate(record.payload);
-      } else if (record.kind === 'plan') {
-        recordsRef.current.onRestorePlan(record.payload, record.penOpenedAt);
-      } else {
-        // A new batch's record ('record') opens on any of the version's
-        // addresses; a Correct draft ('amend') only on its own batch's,
-        // which the redirect above has already settled.
-        recordsRef.current.onRestoreRecord(record);
-      }
-      onPageStatus(DRAFT_KEPT_STATUS);
-      setDraftRestoreDone(true);
-    }
+    openDraft();
   }, [version, loadFailed, creating, restoreRound]);
+
+  // The claim goes when the pen has closed, and with the page.
+  const penOpen = mode !== 'reading';
+  useEffect(() => (penOpen ? letGo : undefined), [penOpen]);
+  useEffect(() => {
+    goneRef.current = false;
+    return () => {
+      goneRef.current = true;
+      letGo();
+    };
+  }, []);
 
   // The window widened to 724 or more with a plan record held: read it again
   // through the one restore effect above, which restores it as a fresh load at
@@ -570,5 +661,5 @@ export function useKeptDraft({
     const stored = drafts.find((record) => record.versionId === versionId && record.kind === 'plan');
     setHeldPlan(draftMatchesVersion(stored, read, readBatches, catalog) ? stored : null);
   }
-  return { draftRestoreDone, heldPlan, planGuard, holdStoredPlan };
+  return { draftRestoreDone, heldPlan, planGuard, holdStoredPlan, openDraft };
 }

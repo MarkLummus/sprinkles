@@ -1243,7 +1243,8 @@ describe('a held plan draft when the window widens (PHONE-01, review item 3)', (
     expect(versionNameField().value).toBe('less milk');
     expect(keptNotices()).toHaveLength(1);
     expect(store.drafts.get(VERSION)).toEqual(before);
-    expect(store.getDraftCalls).toBe(2);
+    // The look that was held, and the read under the claim.
+    expect(store.getDraftCalls).toBe(3);
   });
 
   it('when the held re-read is rejected: no pen opens, the guard releases, and the plan record is still stored', async () => {

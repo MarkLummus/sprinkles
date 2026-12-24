@@ -6,7 +6,7 @@ import { sameCreateDraft } from '../domain/creationSave.js';
 import { derivePenState, isPenDraftDirty } from '../domain/penDraft.js';
 import { isDraftDirty } from '../domain/recordDraft.js';
 import { editPath, notebookPath } from './notebookPaths.js';
-import { DRAFT_DISCARDED_STATUS, DRAFT_KEPT_STATUS, keptDraftStatus, misfitStatus, openElsewhereStatus } from './draftNotice.js';
+import { DRAFT_DISCARDED_STATUS, DRAFT_GONE_STATUS, DRAFT_KEPT_STATUS, DRAFT_NOT_DISCARDED_STATUS, keptDraftStatus, misfitStatus, openElsewhereStatus } from './draftNotice.js';
 import { claimDraft } from './openPens.js';
 
 // The page notice a restored draft announces (D-15; sketch 010 decide-p4-draft-kept-words
@@ -727,7 +727,7 @@ export function useKeptDraft({
     }
   }
 
-  // Discard: the record on the page and no other. It waits for the version's claim, so it acts only while its own block
+  // Discard: the record on the page and no other. It waits for the version's claim, so it deletes only while its own block
   // still stands and nothing has opened meanwhile.
   async function discardMisfit() {
     const shown = misfitRef.current;
@@ -738,24 +738,32 @@ export function useKeptDraft({
     const claim = await claimDraft(versionId);
     try {
       if (claim === null) {
-        if (!goneRef.current) onPageStatus(openElsewhereStatus({ act: 'draft' }));
+        if (!goneRef.current) onPageStatus(openElsewhereStatus({ act: 'discard' }));
         return;
       }
-      if (goneRef.current || isPenOpen() || openingRef.current || misfitRef.current !== shown) return;
-      const deleted = Promise.resolve().then(() => repository.deleteDraft(versionId, shown.kind, shown));
-      // Where a flush looks: the version's claim and an app update wait for the delete.
-      landed = deleted.then(() => true, () => false);
-      inflightRef.current = landed;
-      const gone = await deleted;
+      if (goneRef.current || isPenOpen() || openingRef.current) return;
+      // Null: a page read again took the block away while the press waited, so the store is only asked why.
+      const standing = misfitRef.current === shown;
+      if (!standing && misfitRef.current !== null) return;
+      let deleted = false;
+      if (standing) {
+        const out = Promise.resolve().then(() => repository.deleteDraft(versionId, shown.kind, shown));
+        // Where a flush looks: the version's claim and an app update wait for the delete.
+        landed = out.then(() => true, () => false);
+        inflightRef.current = landed;
+        deleted = await out;
+      }
+      // Nothing deleted: another window has ended the draft, or has written another in its place.
+      const other = deleted ? null : await repository.getDraft(versionId);
       if (goneRef.current) return;
-      if (!gone) again = true;
+      if (other) again = standing;
       else {
         setMisfit(null);
         onDiscarded();
-        onPageStatus(DRAFT_DISCARDED_STATUS);
+        onPageStatus(deleted ? DRAFT_DISCARDED_STATUS : DRAFT_GONE_STATUS);
       }
     } catch {
-      if (!goneRef.current) onUnread();
+      if (!goneRef.current && misfitRef.current !== null) onPageStatus(DRAFT_NOT_DISCARDED_STATUS);
     } finally {
       if (landed !== null && inflightRef.current === landed) inflightRef.current = null;
       discardingRef.current = false;

@@ -4,9 +4,11 @@
 // holds no words.
 export const DRAFT_KEPT_STATUS = 'Draft kept. Cancel discards it.';
 export const DRAFT_DISCARDED_STATUS = 'Draft discarded.';
+export const DRAFT_NOT_DISCARDED_STATUS = 'Couldn’t discard the draft. Try again.';
+export const DRAFT_GONE_STATUS = 'This draft is already gone.';
 
 // `draft` is no button: the page opened itself on the kept draft (Go to draft, a link, a reload). `edit` is Edit refused
-// with no edit kept.
+// with no edit kept. `discard` is the kept draft's own Discard, refused, and is never an ask.
 const ACTS = {
   draft: 'opening the draft here',
   next: 'opening Next version',
@@ -14,6 +16,7 @@ const ACTS = {
   correct: 'correcting a batch',
   tasting: 'recording a tasting',
   edit: 'opening Edit',
+  discard: 'discarding the draft here',
 };
 
 // The version's pen is open in another tab: nothing opened here.

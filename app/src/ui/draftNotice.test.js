@@ -1,7 +1,7 @@
 // 261223-rsk: the words of OD_Draft and OD_Other (approved by Mark 2026-12-23), every pair of their table, and his
 // words for Edit refused with no edit kept (decide-words-edit-open-in-another-tab, the same day).
 import { describe, expect, it } from 'vitest';
-import { DRAFT_KEPT_STATUS, keptDraftStatus, openElsewhereStatus } from './draftNotice.js';
+import { DRAFT_DISCARDED_STATUS, DRAFT_KEPT_STATUS, draftKindWord, keptDraftStatus, misfitStatus, openElsewhereStatus } from './draftNotice.js';
 
 const plan = { kind: 'plan', amendOpener: 'correct' };
 // A new batch's record can carry the opener of a correction made before it: its kind decides.
@@ -62,5 +62,34 @@ describe('the kept draft that opened', () => {
     [edit, { act: 'batch' }, 'Edit draft kept. Save or cancel it before recording a batch.'],
   ])('another button gets both named (%#): %s', (kept, ask, words) => {
     expect(keptDraftStatus(kept, ask)).toBe(words);
+  });
+});
+
+// 261224-gjd (TR_Draft part 3): the kept draft no longer fits, so the form pressed is refused.
+describe('a kept draft that no longer fits', () => {
+  it.each([
+    [plan, 'Next version'],
+    [record, 'Batch'],
+    [correct, 'Batch'],
+    [tasting, 'Tasting'],
+  ])('%#: its kind word', (kept, word) => {
+    expect(draftKindWord(kept)).toBe(word);
+  });
+
+  it.each([
+    ['next', 'opening Next version'],
+    ['batch', 'recording a batch'],
+    ['correct', 'correcting a batch'],
+    ['tasting', 'recording a tasting'],
+    ['edit', 'opening Edit'],
+  ])('%s: "... Discard it before %s."', (act, words) => {
+    expect(misfitStatus(plan, { act })).toBe(`Next version draft kept. Discard it before ${words}.`);
+    // The board's five endings only: never "another", whatever batch the kept correction names.
+    expect(misfitStatus(correct, { act, batchId: 'y' })).toBe(`Batch draft kept. Discard it before ${words}.`);
+    expect(misfitStatus(tasting, { act, batchId: 'y' })).toBe(`Tasting draft kept. Discard it before ${words}.`);
+  });
+
+  it('a discarded draft says so', () => {
+    expect(DRAFT_DISCARDED_STATUS).toBe('Draft discarded.');
   });
 });

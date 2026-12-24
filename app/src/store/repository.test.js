@@ -979,6 +979,37 @@ describe('a version’s one draft key is guarded by family (T-11-46, D-06)', () 
     expect(await createRepository().deleteDraft('v-nothing', 'plan')).toBe(false);
   });
 
+  // 261224-gjd: Discard deletes exactly the record whose words are on the page.
+  it('deleteDraft with a shown record deletes only an equal one, in its one transaction', async () => {
+    const repository = createRepository();
+    await storeGuardVersions(repository);
+    const shown = plan();
+    await repository.saveDraft({ ...shown, updatedAt: '2030-01-01T00:00:00.000Z' });
+    expect(await repository.deleteDraft('v-guard', 'plan', shown)).toBe(false);
+    expect(await repository.getDraft('v-guard')).toEqual({ ...shown, updatedAt: '2030-01-01T00:00:00.000Z' });
+    await repository.saveDraft(shown);
+    expect(await repository.deleteDraft('v-guard', 'edit', shown)).toBe(false);
+    expect(await repository.getDraft('v-guard')).toEqual(shown);
+    expect(await repository.deleteDraft('v-guard', 'plan', structuredClone(shown))).toBe(true);
+    expect(await repository.getDraft('v-guard')).toBeUndefined();
+    expect(await repository.deleteDraft('v-guard', 'plan', shown)).toBe(false);
+  });
+
+  it('a delete of a shown draft whose transaction aborts leaves it stored', async () => {
+    const repository = createRepository();
+    await storeGuardVersions(repository);
+    await repository.saveDraft(plan());
+    const real = IDBObjectStore.prototype.delete;
+    const spy = vi.spyOn(IDBObjectStore.prototype, 'delete').mockImplementation(function cut(key) {
+      const request = real.call(this, key);
+      this.transaction.abort();
+      return request;
+    });
+    await expect(repository.deleteDraft('v-guard', 'plan', plan())).rejects.toBeDefined();
+    spy.mockRestore();
+    expect(await repository.getDraft('v-guard')).toEqual(plan());
+  });
+
   it('deleteDraft with no kind deletes whatever is stored, as it did before', async () => {
     const repository = createRepository();
     await storeGuardVersions(repository);

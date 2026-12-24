@@ -2,6 +2,7 @@
 // engine here gets its own injected locks and its own channel, because Node has a real navigator.locks and a
 // process-wide BroadcastChannel that would otherwise be shared by every "device" of a test (Bishop's note on
 // lines 23, 143 and 209); a `locks: null` passed in is never defaulted back.
+import { fittingDraft } from '../../tests/kept-drafts.js';
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -1502,7 +1503,7 @@ describe("another tab's run: the ran message and its receipt (plan 17-13)", () =
 // Quick 261218-t4l: the records a draft or pen holds back, in the snapshot (sketch 021 decisions 19 to 22)
 // ---------------------------------------------------------------------------------------------------------------
 describe('the held list in the snapshot (261218-t4l)', () => {
-  const planDraft = (versionId) => ({ shapeVersion: 1, versionId, kind: 'plan', payload: {}, amendingBatchId: null, updatedAt: '2026-12-16T09:00:00.000Z' });
+  const planDraft = (versionId) => fittingDraft('plan', versionId === V1.id ? V1 : null);
   const heldKeys = (engine) => engine.getState().held.map((entry) => entry.key);
 
   it('a run that holds a version behind a kept plan draft puts it in held; an engine opened over the same store reads it at its first re-read', async () => {

@@ -8,6 +8,7 @@
 // engine's states, so every line barLine orders can be put on the bar at will. Nothing here is a browser: jsdom has
 // no layout, so the widths and the header's height are read from shell.css by shell.test.js and conformed by plan
 // 17-15.
+import { fittingDraft } from '../../tests/kept-drafts.js';
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { StrictMode, act, useContext, useEffect } from 'react';
@@ -757,7 +758,7 @@ describe('a change held behind a draft in the bar (261218-t4l)', () => {
   it('the tracer: a device that keeps a plan draft on a version whose pulled change is held shows no item until known, then "1 change not shown", and never Up to date on the way', async () => {
     const repository = await joinedDevice();
     const [version] = await repository.listVersions();
-    await repository.saveDraft({ shapeVersion: 1, versionId: version.id, kind: 'plan', payload: {}, amendingBatchId: null, updatedAt: '2026-12-16T09:00:00.000Z' });
+    await repository.saveDraft(fittingDraft('plan', version));
     const pulled = { kind: 'record', tbl: 'versions', id: version.id, rev: 1000, seq: 100000, body: JSON.stringify({ ...version, sheetTitle: 'Retitled on another device' }) };
     const out = await repository.applyPulled({ items: [pulled], cursor: 100000, next: false }, { openPens: new Set() });
     expect(out.held).toHaveLength(1);

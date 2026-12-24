@@ -13,6 +13,7 @@ import {
   draftMatchesEdit,
   draftMatchesVersion,
   isCreateDraftDirty,
+  isPenDraft,
   newestDraft,
 } from './draft.js';
 import { isScaleDefinition, problemNames } from './catalog.js';
@@ -863,5 +864,33 @@ describe('draftFamily: whose a version’s one draft key is (D-06)', () => {
 
   it('throws a TypeError for any other value', () => {
     for (const value of ['', 'other', undefined, null, 7]) expect(() => draftFamily(value)).toThrow(TypeError);
+  });
+});
+
+// 261224-gjd: a pen draft keeps the version its form had, so that its words can be read once it no longer fits.
+describe('typedOn and isPenDraft', () => {
+  const build = (extra) => buildDraftRecord({ versionId: oliveOilVersion.id, kind: 'plan', payload: planPayload(), now: NOW, ...extra });
+
+  it('the key is written only when given, as a copy', () => {
+    expect('typedOn' in build({})).toBe(false);
+    expect('typedOn' in build({ typedOn: undefined })).toBe(false);
+    const version = structuredClone(oliveOilVersion);
+    const record = build({ typedOn: version });
+    version.sheetTitle = 'changed afterwards';
+    expect(record.typedOn).toEqual(oliveOilVersion);
+  });
+
+  it('a record with typedOn fits as one without it does', () => {
+    const record = build({ typedOn: oliveOilVersion });
+    expect(draftMatchesVersion(record, oliveOilVersion, [], SEED_CATALOG)).toBe(true);
+    expect(DRAFT_SHAPE_VERSION).toBe(1);
+  });
+
+  it.each(['plan', 'record', 'amend'])('a %s record is a pen draft, fitting or not', (kind) => {
+    expect(isPenDraft({ kind, payload: null })).toBe(true);
+  });
+
+  it.each([null, undefined, 'plan', [], {}, { kind: 'edit' }, { kind: 'create' }, { kind: 'later' }])('%j is not', (record) => {
+    expect(isPenDraft(record)).toBe(false);
   });
 });

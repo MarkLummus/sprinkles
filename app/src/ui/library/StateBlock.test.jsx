@@ -217,3 +217,36 @@ describe('library StateBlock', () => {
     }
   });
 });
+
+// 261224-gjd (TR_Draft): the block can list entries, the kept words, after its detail.
+describe('library StateBlock entries', () => {
+  const entries = [
+    { label: 'Why', text: 'Too sweet.' },
+    { label: 'Dextrose', text: '88 g' },
+    { label: 'Dextrose', text: '<b>not markup</b>' },
+  ];
+
+  it('draws them as a list of terms after the detail, as text, and takes the entries class', () => {
+    const { node, unmount } = mount(<StateBlock mark="attention" lead="Kept" detail="Why it stands." entries={entries} action={<Button>Discard</Button>} />);
+    expect(node.className).toBe('sc-state sc-state--entries');
+    const list = node.querySelector('dl.sc-state__entries');
+    expect(list.previousElementSibling.textContent).toBe('Why it stands.');
+    expect([...list.children].map((child) => `${child.tagName} ${child.textContent}`)).toEqual(['DT Why', 'DD Too sweet.', 'DT Dextrose', 'DD 88 g', 'DT Dextrose', 'DD <b>not markup</b>']);
+    expect(list.querySelector('b')).toBeNull();
+    unmount();
+  });
+
+  it.each([undefined, []])('with entries %j it is the block as before', (none) => {
+    const { node, unmount } = mount(<StateBlock mark="up-to-date" lead="Up to date" detail="Last sent 14:02." entries={none} />);
+    expect(node.className).toBe('sc-state');
+    expect(node.querySelector('dl')).toBeNull();
+    unmount();
+  });
+
+  it('its stylesheet: top aligned, a name column, one column under 724', () => {
+    const css = readFileSync(path.join(HERE, 'StateBlock.css'), 'utf8');
+    expect(css).toMatch(/\.sc-state--entries\s*{[^}]*align-items:\s*flex-start/);
+    expect(css).toMatch(/\.sc-state__entries\s*{[^}]*grid-template-columns:\s*max-content minmax\(0, 1fr\)/);
+    expect(css.slice(css.indexOf('@media'))).toMatch(/\.sc-state__entries\s*{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/);
+  });
+});

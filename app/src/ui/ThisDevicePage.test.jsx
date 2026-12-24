@@ -6,6 +6,7 @@
 // (the status item, the region, the count) is in Shell.behind.test.jsx. The rest runs over the real provider: a
 // joined device on a real IndexedDB (fake-indexeddb) and one fake central store (tests/fake-central.js), so the
 // engine's own states and answers are what the page shows.
+import { fittingDraft } from '../../tests/kept-drafts.js';
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { act } from 'react';
@@ -1342,7 +1343,7 @@ describe('Not shown yet on This device (261218-t4l; change-held-behind-draft.htm
     const repository = await joinedDevice(central);
     await makeEntries(repository, ['clash']);
     const version = coconut.versions[1];
-    await repository.saveDraft({ shapeVersion: 1, versionId: version.id, kind: 'plan', payload: {}, amendingBatchId: null, updatedAt: '2026-12-16T09:00:00.000Z' });
+    await repository.saveDraft(fittingDraft('plan', version));
     const pulled = { kind: 'record', tbl: 'versions', id: version.id, rev: 1000, seq: 100000, body: JSON.stringify({ ...version, sheetTitle: 'Retitled on another device' }) };
     expect((await repository.applyPulled({ items: [pulled], cursor: 100000, next: false }, { openPens: new Set() })).held).toHaveLength(1);
     const { transport } = controlled(central);

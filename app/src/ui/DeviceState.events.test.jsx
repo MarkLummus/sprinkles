@@ -916,3 +916,264 @@ describe('the provider gives its listeners and its timer back', () => {
     expect(gets(watch.requests)).toHaveLength(1);
   });
 });
+
+// A save made as a check ends (bug-save-as-check-ends-waits). The sweep places one act at every answer the repository
+// gives during a run, before the engine goes on, so that no moment of a run is left out.
+describe('a save made at any moment of a run is sent (bug-save-as-check-ends-waits)', { timeout: 180000 }, () => {
+  async function withFakeClock(work) {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      return await work();
+    } finally {
+      vi.useRealTimers();
+    }
+  }
+
+  // The repository with a step between each of its answers and whoever asked. `runs` counts the runs that asked for
+  // the lease, one each (there is no Web Lock here).
+  function answered(repository) {
+    const hook = { onAnswer: null, runs: 0 };
+    const wrapped = new Proxy(repository, {
+      get(target, name) {
+        const value = target[name];
+        if (typeof value !== 'function') return value;
+        return (...args) => {
+          const out = value.apply(target, args);
+          if (typeof out?.then !== 'function') return out;
+          return out.then(async (result) => {
+            if (name === 'takeSyncLease') hook.runs += 1;
+            await hook.onAnswer?.();
+            return result;
+          });
+        };
+      },
+    });
+    return { hook, wrapped };
+  }
+
+  // A mounted, joined device whose open run has ended. `raw` is the repository the test acts on, uncounted; `mode`
+  // makes the next requests end a run by name.
+  async function swept({ clashes = 0 } = {}) {
+    const central = fakeCentral();
+    const mode = { value: 'passes' };
+    let other = null;
+    const otherDevice = async () => {
+      if (other) return other;
+      const { repository } = await joinedDevice(central);
+      const engine = createSync({ repository, client: createClient({ transport: central }), sleep: async () => {}, channel: null });
+      other = { repository, engine };
+      return other;
+    };
+    const { repository: raw } = await joinedDevice(central);
+    // Each round keeps one copy on this device, so there is one more thing to Clear.
+    if (clashes > 0) {
+      const b = await otherDevice();
+      const a = createSync({ repository: raw, client: createClient({ transport: central }), sleep: async () => {}, channel: null });
+      for (let round = 0; round < clashes; round += 1) {
+        for (const [device, engine, from] of [[b.repository, b.engine, 'B'], [raw, a, 'A']]) {
+          if (from === 'B') await engine.run('before');
+          const [recipe] = await device.listRecipes();
+          await device.saveRecipe({ ...recipe, description: `From ${from} ${round}` });
+          await engine.run('clash');
+        }
+      }
+      a.dispose();
+      expect(await raw.lookAtEntries()).toHaveLength(clashes);
+    }
+    const watch = watched(async (path, init) => {
+      if (mode.value === 'signedOut') return { type: 'opaqueredirect', status: 0, ok: false, headers: new Headers() };
+      if (mode.value === 'failed') return new Response('{}', { status: 500, headers: { 'Content-Type': 'application/json' } });
+      if (mode.value === 'updating') return new Response(JSON.stringify({ error: 'updating' }), { status: 503, headers: { 'Content-Type': 'application/json' } });
+      return central(path, init);
+    });
+    const { hook, wrapped } = answered(raw);
+    await mountProvider({ repository: wrapped, client: watch.client });
+    await settled(() => seen.value?.known === true && seen.value.sync.running === false && seen.value.sync.lastCheckedAt !== null);
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
+    watch.requests.length = 0;
+    return { central, raw, hook, mode, otherDevice, ...watch };
+  }
+
+  // The causes of each end, and how each is lifted.
+  const CAUSES = {
+    ok: { set: async () => {}, lift: async () => {} },
+    offline: { set: async (d) => void (d.control.offline = true), lift: async (d) => void (d.control.offline = false) },
+    failed: { set: async (d) => void (d.mode.value = 'failed'), lift: async (d) => void (d.mode.value = 'passes') },
+    signedOut: { set: async (d) => void (d.mode.value = 'signedOut'), lift: async (d) => void (d.mode.value = 'passes') },
+    updating: { set: async (d) => void (d.mode.value = 'updating'), lift: async (d) => void (d.mode.value = 'passes') },
+    busy: {
+      set: async (d) => void (await d.raw.takeSyncLease('another tab', Date.now(), 60000)),
+      lift: async (d) => void (await d.raw.releaseSyncLease('another tab')),
+    },
+  };
+
+  let serial = 0;
+  async function rename(raw, index = 0) {
+    const recipe = (await raw.listRecipes())[index];
+    serial += 1;
+    await raw.saveRecipe({ ...recipe, name: `Renamed ${serial}` });
+  }
+
+  const unsent = async (raw) => (await raw.waitingCount()) + (await raw.pendingClears()).length;
+  const running = () => seen.value.sync.running;
+  async function atRest() {
+    await pump(4);
+    await pumpUntil(() => running() === false);
+    await pump(4);
+  }
+  const press = () =>
+    act(async () => {
+      await seen.value.run('press');
+    });
+
+  // One run with `deed` done when its answer number k arrives. Answers false when the run has no k answers.
+  async function runWithDeedAt(d, k, deed) {
+    let count = 0;
+    let done = null;
+    d.hook.onAnswer = async () => {
+      count += 1;
+      if (count !== k) return;
+      d.hook.onAnswer = null;
+      done = deed();
+      await done.awaited;
+    };
+    await press();
+    d.hook.onAnswer = null;
+    if (done === null) return false;
+    await act(async () => {
+      await done.whole;
+    });
+    return true;
+  }
+  const awaited = (work) => () => {
+    const whole = work();
+    return { whole, awaited: whole };
+  };
+  const notAwaited = (work) => () => ({ whole: work(), awaited: undefined });
+
+  // The sweep: k goes up until the run has no more answers. `lost` are the answers after which something still waited
+  // a second and a run after the cause was lifted; `extra` those followed by a request in the next 4 s.
+  async function sweep(d, { cause, before = async () => {}, deed }) {
+    const lost = [];
+    const extra = [];
+    let k = 1;
+    for (; k < 100; k += 1) {
+      await atRest();
+      await cause.set(d);
+      // No rest after it: the run starts with this Save's recount still out, as a press just after a Save does.
+      await before(d);
+      const fired = await runWithDeedAt(d, k, deed);
+      await atRest();
+      await cause.lift(d);
+      if (!fired) break;
+      await advance(1000);
+      await atRest();
+      if ((await unsent(d.raw)) > 0) {
+        lost.push(k);
+        await press();
+        await atRest();
+        expect(await unsent(d.raw)).toBe(0);
+      }
+      const made = d.requests.length;
+      await advance(4000);
+      await atRest();
+      if (d.requests.length !== made) extra.push(k);
+    }
+    return { answers: k - 1, lost, extra };
+  }
+
+  // The fewest answers a run of each kind has, so that a sweep of nothing cannot pass.
+  const SAVES = [
+    ['ok, nothing to send', 'ok', 16, false],
+    ['ok, something sent', 'ok', 28, true],
+    ['offline', 'offline', 8, false],
+    ['failed', 'failed', 9, false],
+    ['signedOut', 'signedOut', 9, false],
+    ['updating', 'updating', 9, false],
+    ['busy', 'busy', 4, false],
+  ];
+
+  it.each(SAVES)('a Save at each answer of a run that ends %s', async (_, end, atLeast, sends) => {
+    const d = await swept();
+    await withFakeClock(async () => {
+      const swept_ = await sweep(d, {
+        cause: CAUSES[end],
+        before: sends ? () => rename(d.raw) : undefined,
+        deed: awaited(() => rename(d.raw, 1)),
+      });
+      expect(swept_.answers).toBeGreaterThanOrEqual(atLeast);
+      expect({ lost: swept_.lost, extra: swept_.extra }).toEqual({ lost: [], extra: [] });
+    });
+  });
+
+  it.each(SAVES.filter(([, end]) => end === 'ok'))('a Save started and not awaited at each answer of a run that ends %s', async (_, end, atLeast, sends) => {
+    const d = await swept();
+    await withFakeClock(async () => {
+      const swept_ = await sweep(d, {
+        cause: CAUSES[end],
+        before: sends ? () => rename(d.raw) : undefined,
+        deed: notAwaited(() => rename(d.raw, 1)),
+      });
+      expect(swept_.answers).toBeGreaterThanOrEqual(atLeast);
+      expect({ lost: swept_.lost, extra: swept_.extra }).toEqual({ lost: [], extra: [] });
+    });
+  });
+
+  it.each(SAVES.filter(([, end]) => end === 'ok'))('a Clear at each answer of a run that ends %s', async (_, end, atLeast, sends) => {
+    const d = await swept({ clashes: atLeast + 8 });
+    await withFakeClock(async () => {
+      const swept_ = await sweep(d, {
+        cause: CAUSES[end],
+        before: sends ? () => rename(d.raw) : undefined,
+        deed: awaited(async () => d.raw.clearEntry((await d.raw.lookAtEntries())[0])),
+      });
+      expect(swept_.answers).toBeGreaterThanOrEqual(atLeast);
+      expect({ lost: swept_.lost, extra: swept_.extra }).toEqual({ lost: [], extra: [] });
+    });
+  });
+
+  // With the cause not lifted: the one follow-up run, then nothing. `later` are the runs in the 8 s after it, which
+  // for an Offline end is the first of its own tries.
+  it.each([
+    ['offline', 1],
+    ['failed', 0],
+    ['signedOut', 0],
+    ['updating', 0],
+    ['busy', 0],
+  ])('a Save during a run that keeps ending %s is followed by one run', async (end, later) => {
+    const d = await swept();
+    await withFakeClock(async () => {
+      await CAUSES[end].set(d);
+      const from = d.hook.runs;
+      expect(await runWithDeedAt(d, 3, awaited(() => rename(d.raw)))).toBe(true);
+      await atRest();
+      expect(d.hook.runs - from).toBe(1);
+      await advance(1000);
+      await atRest();
+      expect(d.hook.runs - from).toBe(2);
+      for (let second = 0; second < 8; second += 1) {
+        await advance(1000);
+        await atRest();
+      }
+      expect(d.hook.runs - from).toBe(2 + later);
+      expect(await d.raw.waitingCount()).toBe(1);
+    });
+  });
+
+  it("a run that lands another device's change, with no save here, is followed by no run", async () => {
+    const d = await swept();
+    const b = await d.otherDevice();
+    await rename(b.repository);
+    expect((await b.engine.run('b')).end).toBe('ok');
+    await withFakeClock(async () => {
+      const revision = seen.value.sync.applied.revision;
+      const from = d.hook.runs;
+      await press();
+      await atRest();
+      expect(seen.value.sync.applied.revision).toBe(revision + 1);
+      await advance(8000);
+      await atRest();
+      expect(d.hook.runs - from).toBe(1);
+    });
+  });
+});

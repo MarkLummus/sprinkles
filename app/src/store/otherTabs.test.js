@@ -79,12 +79,12 @@ async function twoTabs() {
 }
 
 describe('bug-sync-clear-not-told-to-other-tab: a maker write is told to the device\'s other tabs', () => {
-  it('a recipe save is heard by the other tab with the recipe id, and by its own tab with no argument', async () => {
+  it('a recipe save is heard by the other tab with the recipe id, and by its own tab as a save', async () => {
     const { tabA, heardA, heardB } = await twoTabs();
     await tabA.saveRecipe({ ...structuredClone(R1), name: 'Renamed' }, { expected: R1 });
     await flush();
     expect(heardA).toHaveBeenCalledTimes(1);
-    expect(heardA).toHaveBeenCalledWith();
+    expect(heardA).toHaveBeenCalledWith({ saved: true });
     expect(heardB).toHaveBeenCalledTimes(1);
     expect(heardB).toHaveBeenCalledWith({ otherTab: true, recipeIds: [R1.id] });
   });
@@ -170,6 +170,6 @@ describe('bug-sync-clear-not-told-to-other-tab: a maker write is told to the dev
     lone.subscribeStoreChange(heard);
     await lone.saveRecipe({ ...structuredClone(R1), name: 'Alone' }, { expected: R1 });
     expect(heard).toHaveBeenCalledTimes(1);
-    expect(heard).toHaveBeenCalledWith();
+    expect(heard).toHaveBeenCalledWith({ saved: true });
   });
 });

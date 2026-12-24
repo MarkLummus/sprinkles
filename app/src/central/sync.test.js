@@ -1173,6 +1173,34 @@ describe('newWork', () => {
     expect(await c.repository.waitingCount()).toBe(1);
   });
 
+  it("a Save after the first run's last read, with a second run joined that fails before it reads, ends with newWork true (bug-save-as-check-ends-waits)", async () => {
+    const a = await device(fakeCentral());
+    const lastRead = a.repository.heldBehindDrafts;
+    let second = null;
+    const spy = vi.spyOn(a.repository, 'heldBehindDrafts').mockImplementation(async (...args) => {
+      const held = await lastRead(...args);
+      spy.mockRestore();
+      second = a.engine.run('joined');
+      a.gate.fail('stopped', 3);
+      await a.repository.saveVersion(titled(V1, 'Saved as the check ended'));
+      return held;
+    });
+
+    const result = await a.engine.run('first');
+
+    expect(second).not.toBeNull();
+    expect(result).toEqual({ end: 'failed', newWork: true });
+    expect(await a.repository.waitingCount()).toBe(1);
+  });
+
+  it('a Save at rest, after a run, does not make the next failed run end with newWork true (K41)', async () => {
+    const a = await device(fakeCentral());
+    await a.engine.run('before');
+    await a.repository.saveVersion(titled(V1, 'Saved at rest'));
+    a.gate.fail('stopped', 3);
+    expect(await a.engine.run('after')).toEqual({ end: 'failed', newWork: false });
+  });
+
   it("a Clear made while the run's send is out makes the run end with newWork true, and the next run sends it (bug-sync-clear-during-sync-waits)", async () => {
     const central = fakeCentral();
     const a = await device(central);

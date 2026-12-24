@@ -6,7 +6,7 @@ For a fresh session. Read `COMPARISON.md` beside this file first; the evidence a
 
 - **Step 1 is built on main, not deployed.** Quick 261224-b6q (a rename no longer blocks a kept Edit) and quick 261224-b6t (a next version keeps its parent). The app and the Worker must go out together.
 - **Step 2 is drawn and waits on Mark:** `look-one-editing-window`, `look-import-only-adds`, `look-kept-draft-no-longer-fits`, `decide-window-press-nothing-open`, `decide-new-form-beside-old-draft`. Boards `TR_*`, generator `threerules.py`.
-- **Before the next deploy, once:** the probes of 261224-b6q, 261224-b6t, 261224-62h, 261223-rsk, 261223-mow and 261223-8u6; `17-sync-walk.mjs` with `--clash`, `--late`, `--pens`, `--two-tabs`, `--offline`, `--import` and the default mode; `17-cpu-harness.mjs`. Main is not cleared for deploy until these have run.
+- **Before the next deploy, once:** `npm --prefix app run release-check`, which deploy requires, and `17-cpu-harness.mjs` by hand for 261224-b6t (a reading, not in the check). Main is not cleared for deploy until both have run.
 - **For step 4's plan:** Import on a device that is behind could add a record that the central store holds in a newer state; "nothing unsent" does not rule it out (Sid, read, not run).
 
 ## Decided by Mark, 2026-12-24

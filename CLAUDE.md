@@ -107,8 +107,8 @@ saving, sync, merge, sign-in, ownership, database changes.
 - Prove save order, repeats, conflicts and interrupted writes in Vitest and workerd. Use a browser for what
   needs one: focus, locks, several windows, page lifecycle, offline. Window and draft-lock work therefore
   keeps more browser testing.
-- Do not rerun earlier jobs' probes or walks. List them in the SUMMARY under "For the release run"; they run
-  once before a deploy, and main is not cleared for deploy until they pass.
+- Do not rerun earlier probes or walks; `npm --prefix app run release-check` runs the list, which deploy
+  requires. A new probe is one entry in `app/scripts/release-checks.mjs`.
 - Sonnet builds. Run read-only work side by side, and builds that share files one at a time.
 - A fault the change caused, or one that blocks the release, is fixed in the job. Any other goes on Mark's
   List as its own row and starts no work.

@@ -502,7 +502,7 @@ async function edit(ctx) {
     const what = `a pen open in window 2${typed ? ' with words' : ', untouched'}, Edit pressed here:`;
     check((await pathOf(w1)) === EDITABLE && !(await penIsOpen(w1)), tag(`HOLD ${what} no editor opens`), JSON.stringify([await pathOf(w1), await readNotice(w1)]));
     check((await readNotice(w1)) === NO_EDIT_WORDS, tag(`HOLD ${what} the page says "${NO_EDIT_WORDS}"`), JSON.stringify(await readNotice(w1)));
-    check(JSON.stringify(await draftOf(w1, 'editable-v1')) === JSON.stringify(row), tag(`KEEP ${what} the stored draft is as window 2 left it`));
+    check(JSON.stringify(await draftOf(w1, 'editable-v1')) === JSON.stringify(row), tag(`${typed ? 'HOLD' : 'KEEP'} ${what} the stored draft is as window 2 left it`));
     await away(w1);
     await cancel(w2);
     if ((await draftOf(w2, 'editable-v1')) !== null) await clearDraft(w2, 'editable-v1');

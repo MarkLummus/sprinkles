@@ -415,6 +415,7 @@ describe('one draft per version: an opener brings kept words back (bug-pen-opene
 
   it('two presses while one opening is out: one pen opens, the last one pressed', async () => {
     const win = await openWindow(1, VERSION);
+    const reads = vi.spyOn(modules[0].repository, 'getDraft');
     await act(async () => {
       clickNow(win, 'Next version');
       clickNow(win, 'Record another');
@@ -423,6 +424,12 @@ describe('one draft per version: an opener brings kept words back (bug-pen-opene
     expect(field(win, 'At the machine')).not.toBeNull();
     expect(field(win, 'Why')).toBeNull();
     expect(await heldNow()).toHaveLength(1);
+    // A second opening would wait unseen behind the first one's claim and read the draft once the pen closed.
+    await press(win, 'Cancel');
+    await settle(() => !penOpen(win));
+    await settle(() => false, 10);
+    expect(reads).toHaveBeenCalledTimes(1);
+    expect(await heldNow()).toEqual([]);
   });
 
   it('a kept batch opened after a tasting was saved on the same page starts clean: focus on Churned', async () => {

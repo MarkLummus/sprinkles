@@ -1,6 +1,13 @@
 # What comes next, after the architecture reviews of 2026-12-24
 
-For a fresh session. Read `COMPARISON.md` beside this file first; the evidence and the fault numbers are there. `7ec49e7d` is live. Nothing has been built since.
+For a fresh session. Read `COMPARISON.md` beside this file first; the evidence and the fault numbers are there. `7ec49e7d` is live.
+
+## Where it stands, 2026-12-24
+
+- **Step 1 is built on main, not deployed.** Quick 261224-b6q (a rename no longer blocks a kept Edit) and quick 261224-b6t (a next version keeps its parent). The app and the Worker must go out together.
+- **Step 2 is drawn and waits on Mark:** `look-one-editing-window`, `look-import-only-adds`, `look-kept-draft-no-longer-fits`, `decide-window-press-nothing-open`, `decide-new-form-beside-old-draft`. Boards `TR_*`, generator `threerules.py`.
+- **Before the next deploy, once:** the probes of 261224-b6q, 261224-b6t, 261224-62h, 261223-rsk, 261223-mow and 261223-8u6; `17-sync-walk.mjs` with `--clash`, `--late`, `--pens`, `--two-tabs`, `--offline`, `--import` and the default mode; `17-cpu-harness.mjs`. Main is not cleared for deploy until these have run.
+- **For step 4's plan:** Import on a device that is behind could add a record that the central store holds in a newer state; "nothing unsent" does not rule it out (Sid, read, not run).
 
 ## Decided by Mark, 2026-12-24
 
@@ -9,7 +16,7 @@ For a fresh session. Read `COMPARISON.md` beside this file first; the evidence a
 
 Facts he gave: he rarely renames; he corrects batches, usually only the newest of a recipe in development; he uses several browsers from habit and partly to test; he does not use two windows on purpose.
 
-## Answered by Mark, 2026-12-24 (nothing started)
+## Answered by Mark, 2026-12-24 (the first two are built)
 
 - **Fix:** `bug-rename-blocks-kept-edit`, `bug-next-version-parent-changes-under-it` (with the rule batches already have, D-11), `bug-kept-draft-deleted-when-it-no-longer-fits` (never delete a draft unless he says so), `bug-failed-sync-says-will-try-again`, `bug-same-change-on-two-devices-taken-for-repeat` (with the work on sign-out)
 - `decide-import-restore-old-backup`: leave it out for now; Import only adds.

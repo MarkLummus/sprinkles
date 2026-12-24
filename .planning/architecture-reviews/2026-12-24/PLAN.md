@@ -26,6 +26,7 @@ He asked for the work to start in a fresh session, after a clear. Steps 1 and 2 
 ## Answered by Mark in chat, later on 2026-12-24
 
 - `decide-window-press-nothing-open`: it just works. The notice shows only when a form is open in the other window (step 5).
+- `decide-new-form-beside-old-draft`: no, discard the old draft first. One draft per version stands, and no second draft is stored (step 3). `TR_Draft` was drawn with the other choice recommended; Sid settles the board to this answer after Mark's look.
 - `decide-words-change-shows-once-you-save`: Sid rewords the three lines with the one editing window.
 - `decide-correct-merge-by-part-or-field`: by part, as it works now.
 - Fix: `bug-rename-form-can-reopen-with-old-name` and `bug-edit-drops-typed-rename` (step 6), `bug-kept-batch-deleted-after-import-elsewhere` (step 3).
@@ -33,7 +34,7 @@ He asked for the work to start in a fresh session, after a clear. Steps 1 and 2 
 
 ## Waiting on Mark
 
-- `decide-new-form-beside-old-draft` (he wants to discuss it), and the looks `look-one-editing-window`, `look-import-only-adds`, `look-kept-draft-no-longer-fits`
+- The looks `look-one-editing-window`, `look-import-only-adds`, `look-kept-draft-no-longer-fits`
 - The three device checks for the 2026-12-24 deploy: `check-update-waits-for-rename-ipad`, `check-page-keeps-place-ipad`, `check-one-draft-two-windows-mac`
 
 Do not fix a bug before he has answered its row.

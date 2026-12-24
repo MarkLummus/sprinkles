@@ -35,6 +35,8 @@ function label(kind, cmd, args) {
     if (rest[0] === 'rev-parse' && rest[1] === 'main') return 'git-rev-main';
     if (rest[0] === 'rev-parse' && rest[1] === 'origin/main') return 'git-rev-origin';
     if (rest[0] === 'rev-parse' && rest[1] === 'HEAD') return 'git-rev-head';
+    if (rest[0] === 'rev-parse' && rest[1] === '--git-common-dir') return 'git-common-dir';
+    if (rest[0] === 'rev-parse' && rest[1] === 'HEAD:app') return 'git-tree';
     if (rest[0] === 'show') return 'git-show';
     return `git-${rest[0]}`;
   }
@@ -79,7 +81,7 @@ const WORKER_TREE = [
 const PACKAGE_JSON = JSON.stringify({ dependencies: { idb: '8.0.3', jose: '6.2.18' }, devDependencies: { vitest: '5.0.0' } });
 const LOCK_JSON = JSON.stringify({ packages: { 'node_modules/idb': { version: '8.0.3' }, 'node_modules/jose': { version: '6.2.18' } } });
 
-// A fake run in which every step passes. `over` replaces any part of it.
+// A fake run in which every step passes, with a release-check record. `over` replaces any part of it.
 function makeRun(over = {}) {
   const calls = [];
   const raw = [];
@@ -93,6 +95,7 @@ function makeRun(over = {}) {
   let branchCount = 0;
   let versionsCount = 0;
   let atDeploy;
+  const asked = []; // the release-check record paths deploy asked for
   const answers = over.answers ?? {};
   const fail = over.fail ?? {};
 
@@ -114,6 +117,8 @@ function makeRun(over = {}) {
       case 'git-rev-head': return { status: 0, stdout: `${over.headCommit ?? COMMIT}\n`, stderr: '' };
       case 'git-rev-main': return { status: 0, stdout: `${COMMIT}\n`, stderr: '' };
       case 'git-rev-origin': return { status: 0, stdout: `${over.originCommit ?? COMMIT}\n`, stderr: '' };
+      case 'git-common-dir': return { status: 0, stdout: '.git\n', stderr: '' };
+      case 'git-tree': return { status: 0, stdout: `${'c'.repeat(40)}\n`, stderr: '' };
       case 'git-show': {
         const spec = args[args.length - 1];
         if (over.showMissing?.some((tail) => spec.endsWith(tail))) return { status: 128, stdout: '', stderr: 'FAKE-STDERR-TEXT' };
@@ -190,8 +195,16 @@ function makeRun(over = {}) {
     exec,
     spawn,
     fetch: fetchFn,
-    exists: over.exists ?? (() => true),
+    exists: over.exists ?? ((file) => {
+      if (!file.includes('/release-check/')) return true;
+      asked.push(file);
+      return over.recorded ? over.recorded(asked.length) : true;
+    }),
     read: (file) => {
+      if (file.startsWith('/repo/.planning/')) {
+        if (over.unreadable && file.endsWith(over.unreadable)) throw new Error(`ENOENT ${file}`);
+        return `// ${file}\n`;
+      }
       if (file === '/repo/app/package.json') return PACKAGE_JSON;
       if (file === '/repo/app/package-lock.json') return LOCK_JSON;
       const installed = file.match(/^\/repo\/app\/node_modules\/(.+)\/package\.json$/)?.[1];
@@ -202,7 +215,7 @@ function makeRun(over = {}) {
     stage,
     log: (line) => logs.push(line),
   };
-  return { deps, calls, raw, logs, staged, links, requested, removed: () => removed, atDeploy: () => atDeploy };
+  return { deps, calls, raw, logs, staged, links, requested, asked, removed: () => removed, atDeploy: () => atDeploy };
 }
 
 const text = (run) => run.logs.join('\n');
@@ -216,18 +229,18 @@ describe('the full chain', () => {
     expect(run.logs.at(-1)).toBe('DEPLOY PASS');
     expect(run.calls).toEqual([
       'git-top', 'git-branch', 'git-status', 'git-ls-files', 'git-fetch', 'git-rev-main', 'git-rev-origin',
-      'keychain-check', 'keychain-check', 'tests',
+      'keychain-check', 'keychain-check', 'git-common-dir', 'git-tree', 'tests',
       'stage-make', 'git-show', 'stage-write', 'git-ls-tree', 'git-show', 'stage-write', 'git-show', 'stage-write', 'git-show', 'stage-write',
       'stage-link', 'build', 'stage-list', 'bundle', 'stage-list',
-      'secret', 'secret', 'git-rev-head', 'git-branch', 'git-status', 'stage-list', 'migrate-apply', 'migrate-list', 'deploy', 'stage-remove',
+      'secret', 'secret', 'git-rev-head', 'git-branch', 'git-status', 'stage-list', 'git-common-dir', 'git-tree', 'migrate-apply', 'migrate-list', 'deploy', 'stage-remove',
     ]);
   });
 
   it('with a subdomain, ALTERNATES comes before the deploy and VERSIONS after it, and the outside check covers every address', async () => {
     const run = makeRun({ config: ACCT });
     expect(await runDeploy(run.deps)).toBe(0);
-    expect(run.calls.slice(-12)).toEqual([
-      'secret', 'secret', 'versions', 'git-rev-head', 'git-branch', 'git-status', 'stage-list', 'migrate-apply', 'migrate-list', 'deploy', 'versions', 'stage-remove',
+    expect(run.calls.slice(-14)).toEqual([
+      'secret', 'secret', 'versions', 'git-rev-head', 'git-branch', 'git-status', 'stage-list', 'git-common-dir', 'git-tree', 'migrate-apply', 'migrate-list', 'deploy', 'versions', 'stage-remove',
     ]);
     expect(text(run)).toContain('GATE PASS alternates');
     expect(text(run)).toContain('GATE PASS recheck');
@@ -442,6 +455,52 @@ describe('each gate refusing in turn', () => {
     const run = makeRun({ porcelain: ' M .impeccable/config.json\0 M .planning/state.json\0' });
     expect(await runDeploy(run.deps)).toBe(0);
     expect(text(run)).toContain('GATE PASS clean');
+  });
+});
+
+describe('RELEASE-CHECK: the app goes up only with a recorded pass of the release check', () => {
+  const COMMAND = 'npm --prefix app run release-check';
+
+  it('with no record it is refused before the suite, the build and any secret, naming the command', async () => {
+    const run = makeRun({ recorded: () => false });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toContain('GATE FAIL release-check:');
+    expect(text(run)).toContain(COMMAND);
+    for (const later of ['tests', 'stage-make', 'build', 'secret', 'deploy']) expect(run.calls).not.toContain(later);
+  });
+
+  it("with a record it passes, asking for the app/ tree's record under the common git directory", async () => {
+    const run = makeRun();
+    expect(await runDeploy(run.deps)).toBe(0);
+    expect(text(run)).toContain('GATE PASS release-check');
+    expect(run.asked).toHaveLength(2);
+    expect(run.asked[0]).toMatch(new RegExp(`^/repo/\\.git/release-check/${'c'.repeat(40)}-[0-9a-f]{64}\\.json$`));
+    expect(run.asked[1]).toBe(run.asked[0]);
+  });
+
+  it('a script file that cannot be read is a refusal, not a throw', async () => {
+    const run = makeRun({ unreadable: '15-offline-walk.mjs' });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toMatch(/GATE FAIL release-check: .*15-offline-walk\.mjs cannot be read/);
+    expect(text(run)).toContain(COMMAND);
+    expect(text(run)).not.toContain('unexpected error');
+    expect(run.calls).not.toContain('tests');
+  });
+
+  it('the record gone by the recheck is GATE FAIL recheck, and nothing is uploaded', async () => {
+    const run = makeRun({ recorded: (n) => n === 1 });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toContain('GATE FAIL recheck: the release check changed since the gates; nothing was uploaded');
+    for (const later of ['migrate-apply', 'deploy']) expect(run.calls).not.toContain(later);
+    expect(run.removed()).toBe(1);
+  });
+
+  it('--placeholder needs no record and says so in one line', async () => {
+    const run = makeRun({ argv: ['--placeholder'], recorded: () => false });
+    expect(await runDeploy(run.deps)).toBe(0);
+    expect(run.logs.filter((line) => line.includes('release-check'))).toEqual(['SKIP release-check: placeholder, no page of the app']);
+    expect(run.asked).toEqual([]);
+    expect(run.calls).not.toContain('git-tree');
   });
 });
 

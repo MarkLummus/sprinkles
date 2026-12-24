@@ -6,17 +6,23 @@
 //
 // Lines: LOSS is words that were lost or not brought back, HOLD is a pen that must not open while another window has one
 // (both fail on a build without the change), BOARD is the notice against the drawing's own measures, KEEP is what must
-// stay as it was (passes on both builds), INFO is a reading and no check.
+// stay as it was (passes on both builds), INFO is a reading and no check. STALE lines are the fix round's: a draft judged,
+// or a pen opened, on records older than the store's, the Rename form's words, and Edit refused in place (they fail on a
+// build of 40ca770e). WALK is the random walk of two windows.
 //
-// Usage from the repo root, about four minutes an engine, one engine at a time. PROBE_DIST is a scratch build made with
+// PROBE_PLAIN is a second scratch build, made without SPRINKLES_CENTRAL (the LAN preview's), served as plain files: there
+// a page is never told of another window's save. Without it the plain step fails.
+//
+// Usage from the repo root, about seven minutes an engine, one engine at a time. PROBE_DIST is a scratch build made with
 // SPRINKLES_CENTRAL=on, never app/dist; TMPDIR keeps the walk's scratch sites in a folder of the caller's; PROBE_SHOTS
 // (optional) is a folder for the pictures to lay beside the boards.
-//   TMPDIR=<scratch> PROBE_DIST=<scratch build> WRANGLER=app/node_modules/.bin/wrangler \
+//   TMPDIR=<scratch> PROBE_DIST=<scratch build> PROBE_PLAIN=<plain scratch build> WRANGLER=app/node_modules/.bin/wrangler \
 //     node .planning/quick/261223-rsk-one-draft-per-version-an-opener-brings-k/261223-rsk-probe.mjs --engine=webkit|chrome
 // It ends "PROBE PASS <n> checks" (exit 0) or "PROBE FAIL <m> lines, <n> passed" (exit 1).
 //
 // The engines are Playwright WebKit and the installed Google Chrome on the Mac. Nothing here is device-verified.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { chromium, webkit } from '../../../app/node_modules/playwright-core/index.mjs';
 import * as walk from '../../phases/17-changes-travel-between-the-devices/17-sync-walk.mjs';
@@ -439,6 +445,21 @@ async function sameMoment(ctx) {
 }
 
 // ---- a kept Edit ------------------------------------------------------------------------------------------------------------------
+// Edit pressed on the version's page and refused: focus on the button, the page where it was, no history entry.
+async function inPlace({ tag, w1 }, name, words, what) {
+  await w1.setViewportSize({ width: 1366, height: 420 });
+  await button(w1, name).focus();
+  await w1.evaluate(() => { window.scrollTo(0, 120); document.querySelector('.notebook').__probe = 'page'; });
+  await sleep(100);
+  const look = () => w1.evaluate(() => ({ y: Math.round(scrollY), entries: history.length, page: document.querySelector('.notebook')?.__probe === 'page' }));
+  const before = await look();
+  await w1.keyboard.press('Enter');
+  await noticeIs(w1, words);
+  await sleep(600);
+  const after = await look();
+  check((await focusOf(w1)) === name && JSON.stringify(after) === JSON.stringify(before) && before.y > 0, tag(`STALE ${what}, ${name} pressed here: it is refused in place (focus, scroll, history, the same page)`), JSON.stringify([await focusOf(w1), before, after]));
+  await w1.setViewportSize(WIDE);
+}
 async function edit(ctx) {
   const { tag, w1, w2, base } = ctx;
   const EDIT_PATH = `${EDITABLE}/edit`;
@@ -485,8 +506,7 @@ async function edit(ctx) {
   // An edit kept and open in window 2, Resume editing pressed here: the board's sentence stays.
   await openPenIn(w2, base, 'edit'); await typeIn(w2, 'edit', 'window 2 edits again');
   await go(w1, base, EDITABLE);
-  await button(w1, 'Resume editing').click();
-  await sleep(900);
+  await inPlace(ctx, 'Resume editing', HERE_WORDS, 'an edit kept and open in window 2');
   check((await pathOf(w1)) === EDITABLE && !(await penIsOpen(w1)) && (await readNotice(w1)) === HERE_WORDS, tag(`HOLD an edit kept and open in window 2, Resume editing pressed here: no editor, and "${HERE_WORDS}"`), JSON.stringify([await pathOf(w1), await readNotice(w1)]));
   await away(w1);
   await cancel(w2);
@@ -497,8 +517,7 @@ async function edit(ctx) {
     await openPenIn(w2, base, 'planE');
     if (typed) await typeIn(w2, 'planE', 'window 2 next version');
     const row = await draftOf(w1, 'editable-v1');
-    await button(w1, 'Edit').click();
-    await sleep(900);
+    await inPlace(ctx, 'Edit', NO_EDIT_WORDS, `a pen open in window 2${typed ? ' with words' : ', untouched'}`);
     const what = `a pen open in window 2${typed ? ' with words' : ', untouched'}, Edit pressed here:`;
     check((await pathOf(w1)) === EDITABLE && !(await penIsOpen(w1)), tag(`HOLD ${what} no editor opens`), JSON.stringify([await pathOf(w1), await readNotice(w1)]));
     check((await readNotice(w1)) === NO_EDIT_WORDS, tag(`HOLD ${what} the page says "${NO_EDIT_WORDS}"`), JSON.stringify(await readNotice(w1)));
@@ -580,7 +599,7 @@ async function underRead(ctx) {
   await sleep(300);
   await button(w1, 'Next version').click();
   await sleep(800);
-  check(!(await penIsOpen(w1)), tag('KEEP a press while the page reads a change waits for the read'));
+  check(await penIsOpen(w1), tag('STALE a press while the page\'s own read is slow asks the store itself, and does not wait for it'));
   const back = await poll(() => fieldValue(w1, MACHINE), (value) => value === 'kept under a read', 6000, 50);
   check(back.ok && (await readNotice(w1)) === other('Batch', 'opening Next version'), tag('LOSS and then the kept words open, with the notice of both buttons'), JSON.stringify([back.value, await readNotice(w1)]));
   check((await recipeName(w1)) === `Base ${serial}`, tag('KEEP over the page as the read brought it'), JSON.stringify(await recipeName(w1)));
@@ -742,7 +761,186 @@ async function timing(ctx) {
 
 // The boards first, over the seed as it stands; the probe's own rows after that.
 const rows = ({ w1 }) => putRaw(w1);
-const STEPS = { board, rows, plain, pairs, heldElsewhere, windowTwoEnds, arrivals, oneWindow, sameMoment, edit, phone, underRead, noLocks, timing };
+
+// ---- records older than the store's ---------------------------------------------------------------------------------------------------------
+const RENAME = 'textarea[aria-label="Recipe name"]';
+const openRename = async (page, words) => { await button(page, 'Rename').click(); await page.locator(RENAME).waitFor(); await page.locator(RENAME).fill(words); };
+// The pen's own Cancel: with the Rename form open there are two.
+const penCancel = (page) => page.locator('button:not(.notebook-recipe__form button)', { hasText: /^Cancel$/ }).first();
+const PEN_FIELDS = [WHY, MACHINE, NOTE];
+const penShown = (page) => page.evaluate((fields) => { for (const f of fields) { const e = document.querySelector(f); if (e) return { f, v: e.value }; } return null; }, PEN_FIELDS);
+const saveNewBatch = async (page, words) => {
+  await button(page, 'Record another').click();
+  await page.locator(MACHINE).first().fill(words);
+  await page.locator('input[type="date"]').first().fill('2026-12-22');
+  const from = await pathOf(page);
+  await page.getByRole('button', { name: 'Save batch', exact: true }).last().click();
+  await poll(() => pathOf(page), (where) => where !== from, 8000, 50);
+  await button(page, 'Correct').waitFor();
+};
+const CLEAN = ['coconut-v2', 'editable-v1', 'standard-base-v2'];
+const cleanUp = async ({ w1, w2, base }) => { await away(w2); await w1.goto(`${base}/privacy`, { waitUntil: 'load' }); for (const id of CLEAN) await clearDraft(w1, id); };
+// `where` names the build. With Rename open a page that is told does not read either; on the plain build it is never told.
+async function stale(ctx, where, renamings) {
+  const { tag, w1, w2, base } = ctx;
+  await w1.setViewportSize(WIDE); await w2.setViewportSize(WIDE);
+  for (const renaming of renamings) {
+    const build = `${where}${renaming ? ', Rename open here' : ''}:`;
+    // A hosted page with nothing open is told of the save, so there these passed before the fix round too.
+    const how = `${where === 'hosted build' && !renaming ? 'KEEP' : 'STALE'} ${build}`;
+    const typedName = `typed ${(serial += 1)}`;
+    const stands = async () => !renaming || (await fieldValue(w1, RENAME)) === typedName;
+
+    // a Correct kept on a batch this page has never read
+    await go(w1, base, COCO); if (renaming) await openRename(w1, typedName);
+    await go(w2, base, COCO); await saveNewBatch(w2, 'a new batch'); await sleep(300);
+    const batchPath = await pathOf(w2);
+    await button(w2, 'Correct').click(); await w2.locator(MACHINE).first().fill('corrected in window 2'); await sleep(500); await away(w2);
+    await button(w1, 'Next version').click();
+    const back = await poll(() => fieldValue(w1, MACHINE), (value) => value === 'corrected in window 2', 4000, 50);
+    check(back.ok && (await pathOf(w1)) === batchPath && (await readNotice(w1)) === other('Batch', 'opening Next version'), tag(`${how} a Correct kept on a batch window 2 has just saved comes back on Next version`), JSON.stringify([back.value, await readNotice(w1)]));
+    check((await draftOf(w1, 'coconut-v2'))?.payload.atTheMachine === 'corrected in window 2', tag(`${how} and the store still holds it`));
+    if (renaming) check(await stands(), tag(`KEEP ${build} and the name typed in Rename stands`), JSON.stringify(await fieldValue(w1, RENAME)));
+    await cleanUp(ctx);
+
+    // a Next version kept on a version whose rows window 2 has changed (an Edit that takes a row away)
+    await go(w1, base, EDITABLE); if (renaming) await openRename(w1, typedName);
+    await go(w2, base, EDITABLE); await button(w2, 'Edit').click(); await w2.locator(EDIT_NAME).first().waitFor();
+    await w2.getByRole('button', { name: /^remove /i }).last().click(); await sleep(150);
+    await button(w2, 'Save').click(); await poll(() => pathOf(w2), (path_) => path_ === EDITABLE, 8000, 50);
+    await button(w2, 'Next version').click(); await w2.locator(WHY).fill('typed over fewer rows'); await sleep(500); await away(w2);
+    await button(w1, 'Next version').click();
+    const plan = await poll(() => fieldValue(w1, WHY), (value) => value === 'typed over fewer rows', 4000, 50);
+    check(plan.ok && (await readNotice(w1)) === KEPT && (await draftOf(w1, 'editable-v1')) !== null, tag(`${how} a Next version kept after window 2's Edit took a row away comes back`), JSON.stringify([plan.value, await readNotice(w1)]));
+    if (renaming) check(await stands(), tag(`KEEP ${build} and the name typed in Rename stands then too`), JSON.stringify(await fieldValue(w1, RENAME)));
+    await cleanUp(ctx);
+
+    // nothing kept: the pen has window 2's figure (bug-pen-opens-on-old-figures-while-rename-open)
+    const grams = String(200 + (serial += 1));
+    await go(w1, base, BASE2); if (renaming) await openRename(w1, typedName);
+    await go(w2, base, BASE2); await button(w2, 'Next version').click();
+    await w2.getByLabel('Sucrose, grams', { exact: true }).fill(grams); await w2.getByLabel('Version name', { exact: true }).fill('v2');
+    await button(w2, 'Save over this version').click(); await button(w2, 'Next version').waitFor(); await sleep(200);
+    await button(w1, 'Next version').click(); await w1.locator(WHY).waitFor();
+    const seen = await w1.getByLabel('Sucrose, grams', { exact: true }).inputValue();
+    check(seen === grams && (await stands()), tag(`${how} Next version opens on the figure window 2 has just saved`), JSON.stringify([seen, grams]));
+    await penCancel(w1).click(); await sleep(300);
+    check(await stands(), tag(`KEEP ${build} Cancel closes the pen and nothing else`));
+    await cleanUp(ctx);
+  }
+}
+async function staleHosted(ctx) {
+  const { tag, w1, b, base } = ctx;
+  await stale(ctx, 'hosted build', [false, true]);
+  // the same figure from another device
+  await go(w1, base, BASE2); await waitBar(w1, 'Up to date', 20000);
+  await b.page.goto(base + BASE2, { waitUntil: 'load' }); await nudge(b.page); await sleep(1500);
+  await openRename(w1, 'typed under a pull');
+  const shown = () => w1.evaluate(() => [...document.querySelectorAll('tr, li')].filter((row) => /Sucrose/.test(row.textContent)).map((row) => row.textContent.replace(/\s+/g, ' ').trim())[0] ?? '');
+  const old = await shown();
+  await walk.saveOverWithGrams(b.page, base, 91); await waitBar(b.page, 'Up to date', 20000);
+  await nudge(w1);
+  const pulled = await poll(async () => (await readDb(w1, ['versions'])).stores.versions.find((row) => row.id === 'standard-base-v2').rows.find((row) => /Sucrose/.test(row.ingredientName)).portions[0].grams, (value) => value === 91, 15000, 100);
+  await sleep(500);
+  check(pulled.ok && (await shown()) === old, tag('KEEP another device\'s change under Rename: the page is not redrawn'), JSON.stringify([pulled.value, old, await shown()]));
+  await button(w1, 'Next version').click(); await w1.locator(WHY).waitFor();
+  const seen = await w1.getByLabel('Sucrose, grams', { exact: true }).inputValue();
+  check(seen === '91' && (await fieldValue(w1, RENAME)) === 'typed under a pull', tag('STALE another device\'s change under Rename: Next version opens on the new figure, and the typed name stands'), JSON.stringify([seen, await fieldValue(w1, RENAME)]));
+  await penCancel(w1).click(); await sleep(200); await cancel(w1);
+  check((await noticeIs(w1, 'Updated from another device.')).ok && /91\s*g/.test(await shown()), tag('KEEP and once both have closed the page shows it and says "Updated from another device."'), JSON.stringify([await readNotice(w1), await shown()]));
+  await cleanUp(ctx);
+}
+
+// ---- a random walk of two windows, Rename among the acts ---------------------------------------------------------------------------------------
+async function randomWalk(ctx, where, seed, steps) {
+  const { tag, base, context } = ctx;
+  let state = seed * 7919;
+  const random = () => { state = (state * 1103515245 + 12345) % 2147483648; return state / 2147483648; };
+  const pick = (list) => list[Math.floor(random() * list.length)];
+  const OPEN = ['Next version', 'Record another', 'Correct', 'Record tasting'];
+  const errors = [];
+  const fresh = async () => { const page = await context.newPage(); page.setDefaultTimeout(6000); page.on('pageerror', (error) => errors.push(String(error))); await page.setViewportSize(WIDE); return page; };
+  const wins = [await fresh(), await fresh()];
+  for (const page of wins) await go(page, base, pick([COCO, X, Y]));
+  const inApp = async (page) => (await pathOf(page)).startsWith(COCO);
+  let live = null; let refused = 0; let back = 0; let renamed = 0; let saved = 0; const problems = []; const log = [];
+  for (let i = 0; i < steps && problems.length < 3; i += 1) {
+    const k = Math.floor(random() * 2); let page = wins[k];
+    if (!(await inApp(page))) await go(page, base, pick([COCO, X, Y]));
+    const pen = await penShown(page); const form = await fieldValue(page, RENAME);
+    const op = pick(pen ? ['type', 'type', 'type', 'cancel', 'cancel', 'save', 'save', 'reload', 'home', 'close', 'width', 'rename'] : ['press', 'press', 'press', 'press', 'press', 'both', 'rename', 'rename', 'reload', 'goto', 'width', 'home']);
+    let what = `${i} w${k + 1} ${op}`;
+    const typedName = form;
+    let mustStand = false;
+    try {
+      if (op === 'press') {
+        const there = []; for (const name of OPEN) if (await has(page, name)) there.push(name);
+        if (there.length) { const name = pick(there); what += ` ${name}`; await button(page, name).click({ timeout: 1500 }).catch(() => {}); mustStand = typedName !== null; }
+      } else if (op === 'both') {
+        await Promise.all(wins.map(async (win) => { if ((await inApp(win)) && !(await penShown(win)) && (await has(win, 'Correct'))) await button(win, 'Correct').click({ timeout: 1500 }).catch(() => {}); }));
+      } else if (op === 'type') { const words = `token-${seed}-${i}`; await page.locator(pen.f).first().fill(words); live = words; await sleep(pick([0, 120, 300])); what += ` ${words}`; } else if (op === 'cancel') { await penCancel(page).click(); live = null; mustStand = typedName !== null; } else if (op === 'save') {
+        const date = page.locator('input[type="date"]').first();
+        if (pen.f !== WHY && (await date.count())) { if ((await date.inputValue()) === '') await date.fill('2026-12-22'); await page.getByRole('button', { name: 'Save batch', exact: true }).last().click(); const done = await poll(() => penShown(page), (value) => value === null, 4000, 50); if (done.ok) { live = null; saved += 1; } }
+      } else if (op === 'rename') {
+        if (form === null) { await openRename(page, `name ${seed} ${i}`); renamed += 1; } else await page.locator('.notebook-recipe__form').getByRole('button', { name: 'Cancel', exact: true }).click();
+      } else if (op === 'reload') await page.reload({ waitUntil: 'load' });
+      else if (op === 'home') await page.locator('.shell__brand a').first().click();
+      else if (op === 'goto') await go(page, base, pick([COCO, X, Y]));
+      else if (op === 'width') await page.setViewportSize(page.viewportSize().width === 1366 ? NARROW : WIDE);
+      else if (op === 'close') { await page.close(); wins[k] = await fresh(); page = wins[k]; await go(page, base, pick([COCO, X, Y])); }
+    } catch (error) { what += ` ! ${String(error.message).split('\n')[0]}`; }
+    await sleep(450);
+    const pens = []; const notices = [];
+    for (const win of wins) { pens.push((await inApp(win)) ? await penShown(win) : null); notices.push(await readNotice(win)); }
+    if (notices.some((words) => /another tab/.test(words))) refused += 1;
+    if (notices.some((words) => /raft kept/.test(words))) back += 1;
+    const row = await draftOf(wins[0], 'coconut-v2'); const rowText = row ? JSON.stringify(row.payload) : '';
+    const held = await claimsHeld(wins[0]);
+    log.push(`${what} | live ${live} | ${JSON.stringify(pens.map((p) => p?.v ?? null))} | row ${row ? row.kind : 'none'} | ${JSON.stringify(notices)} | ${held.length}`);
+    const wrong = [];
+    if (pens[0] && pens[1]) wrong.push('two pens');
+    if (live && !rowText.includes(live)) wrong.push('the words typed last are not in the store');
+    if (!live && row) wrong.push('a draft nobody typed is left');
+    if (live) for (const p of pens) if (p && p.v !== live) wrong.push('a pen does not show the kept words');
+    if (!pens[0] && !pens[1] && held.length) wrong.push('a claim with no pen');
+    if (mustStand && (await fieldValue(page, RENAME)) !== typedName) wrong.push('the words typed in Rename are gone');
+    if (wrong.length) { problems.push(`${wrong.join(', ')}: ${log.slice(-5).join(' // ')}`); live = row ? (rowText.match(/token-[\d-]+/) ?? [null])[0] : null; }
+  }
+  check(problems.length === 0 && errors.length === 0, tag(`WALK ${where}, seed ${seed}, ${steps} steps with Rename, saves and widths: one pen, no words lost, no claim left`), [...problems, ...errors].join('\n    ').slice(0, 3000));
+  console.log(`INFO ${tag(`walk ${where}: ${JSON.stringify({ refused, back, renamed, saved })}`)}`);
+  for (const page of wins) await page.close().catch(() => {});
+  await cleanUp(ctx);
+}
+
+// ---- the build with no central store -------------------------------------------------------------------------------------------------------------
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
+const serveFiles = (dir) => new Promise((resolve) => {
+  const server = http.createServer((request, response) => {
+    const asked = path.join(dir, path.normalize(new URL(request.url, 'http://x').pathname));
+    const file = existsSync(asked) && statSync(asked).isFile() ? asked : path.join(dir, 'index.html');
+    response.setHeader('content-type', TYPES[path.extname(file)] ?? 'application/octet-stream');
+    response.end(readFileSync(file));
+  });
+  server.listen(0, '127.0.0.1', () => resolve({ base: `http://127.0.0.1:${server.address().port}`, close: () => server.close() }));
+});
+async function plainBuild({ tag, browser }) {
+  const dir = process.env.PROBE_PLAIN;
+  if (!dir || !existsSync(path.join(dir, 'index.html'))) { fail(tag('PROBE_PLAIN names no build')); return; }
+  const site = await serveFiles(dir);
+  const context = await browser.newContext({ viewport: WIDE, ...(browser.browserType().name() === 'webkit' ? { serviceWorkers: 'block' } : {}) });
+  try {
+    const w1 = await context.newPage(); const w2 = await context.newPage();
+    for (const page of [w1, w2]) page.setDefaultTimeout(8000);
+    const ctx = { tag, context, w1, w2, base: site.base };
+    await go(w1, site.base, COCO);
+    await putRaw(w1);
+    await stale(ctx, 'plain build', [false, true]);
+    await randomWalk(ctx, 'plain build', seedOf(11), 90);
+  } finally { await context.close(); site.close(); }
+}
+const seedOf = (seed) => Number(args.find((a) => a.startsWith('--seed='))?.slice('--seed='.length) ?? seed);
+const hostedWalk = (ctx) => randomWalk(ctx, 'hosted build', seedOf(7), 90);
+const STEPS = { board, rows, plain, pairs, heldElsewhere, windowTwoEnds, arrivals, oneWindow, sameMoment, edit, phone, underRead, staleHosted, hostedWalk, plainBuild, noLocks, timing };
 for (const [engine, launcher, options] of ENGINES) {
   const tag = (line) => `${engine} ${line}`;
   let entry = null; let browser = null;

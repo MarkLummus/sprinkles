@@ -603,6 +603,31 @@ describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls
     };
     return gate;
   }
+  // A slow store: every call of `method` from now on, the page's own read and a pen's, reads at once and hands its
+  // answer over when `open` is called, or fails when `fail` is. Calls made after that go through.
+  function holdAll(tab, method) {
+    const real = tab[method].bind(tab);
+    const gate = {};
+    const answer = new Promise((resolve, reject) => {
+      gate.open = () => {
+        gate.done = true;
+        resolve();
+      };
+      gate.fail = () => {
+        gate.done = true;
+        reject(new Error('read failed'));
+      };
+    });
+    answer.catch(() => {});
+    tab[method] = async (...args) => {
+      if (gate.done) return real(...args);
+      gate.called = true;
+      const value = await real(...args);
+      await answer;
+      return value;
+    };
+    return gate;
+  }
   // Lets the gates' answers go all the way through: microtasks only, so React has had no task of its own to draw in.
   const answersThrough = async () => {
     for (let i = 0; i < 20; i += 1) {
@@ -673,7 +698,7 @@ describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls
     async function readOut(method = 'getVersion') {
       const windows = await twoTabs();
       const before = nameOf(windows.entry);
-      const gate = holdNext(windows.tab2, method);
+      const gate = holdAll(windows.tab2, method);
       await renameInTab1(windows.tab1, 'Renamed in tab 1');
       await settle(() => gate.called === true);
       // The page stands as it was while the read is out.
@@ -1020,7 +1045,7 @@ describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls
   const pageError = (entry) => entry.container.querySelector('.not-found')?.textContent ?? null;
   // The change is in the store and the page's read of it is out, its last answer held back.
   async function readHeld(windows, write) {
-    const gate = holdNext(windows.tab2, 'getRecipe');
+    const gate = holdAll(windows.tab2, 'getRecipe');
     await changeRecords(windows, write);
     await settle(() => gate.called === true);
     return gate;
@@ -1110,6 +1135,36 @@ describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls
     });
   });
 
+  describe.each(TRIGGERS)('bug-pen-opens-on-old-figures-while-rename-open, after %s', (_name, trigger) => {
+    it.each([
+      ['Next version', PAGE_PATH, sucroseTo(91), (entry) => sucroseField(entry), '91'],
+      ['Correct', BATCH_PATH, atTheMachine('window 2 words'), (entry) => machineField(entry), 'window 2 words'],
+    ])('%s pressed with Rename open: the pen has the new value, the typed name stands, and the page reads the change once both have closed', async (words, path, write, fieldOf, value) => {
+      const windows = await twoTabs({ path, withOther: trigger.withOther });
+      const { entry } = windows;
+      const old = nameOf(entry);
+      await click(buttonByText(bandOf(entry), 'Rename'));
+      await type(nameField(entry), 'typed here');
+      await changeRecords(windows, write);
+      await settle(() => false, 10);
+      // The page itself does not follow while the form is open.
+      expect(bandOf(entry).querySelector('.notebook-recipe__form')).not.toBeNull();
+      await click(buttonByText(entry.container, words));
+      await settle(() => fieldOf(entry) !== null);
+      expect(fieldOf(entry).value).toBe(value);
+      expect(nameField(entry).value).toBe('typed here');
+      const pen = penOf(entry) ?? entry.container.querySelector('.batch-margin--pen');
+      await click(buttonByText(pen, 'Cancel'));
+      expect(nameField(entry).value).toBe('typed here');
+      await click(buttonByText(bandOf(entry), 'Cancel'));
+      await settle(() => nameOf(entry) !== null);
+      await settle(() => false, 10);
+      expect(nameOf(entry)).toBe(old);
+      expect(noticeOf(entry)).toBe(trigger.notice);
+      expect(cancelOf(entry)).toBeNull();
+    });
+  });
+
   describe('the press that waits', () => {
     it('two presses: the last one opens, once, and Cancel goes back to its button', async () => {
       const windows = await twoTabs();
@@ -1129,34 +1184,40 @@ describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls
       expect(cancelOf(entry)).toBeNull();
     });
 
-    it('Rename opened meanwhile drops it: no pen once Rename closes and the page has read', async () => {
+    it('Rename opened meanwhile: the pen opens on what the store has, the words typed in Rename stay, and the page reads the recipe once both have closed', async () => {
       const windows = await twoTabs();
-      const { entry } = windows;
+      const { tab1, entry } = windows;
+      const old = nameOf(entry);
       const gate = await readHeld(windows, sucroseTo(91));
       await pressAndWait(entry, 'Next version');
+      await renameInTab1(tab1, 'Renamed in tab 1');
       await click(buttonByText(bandOf(entry), 'Rename'));
+      await type(nameField(entry), 'typed here');
       gate.open();
-      await settle(() => false, 10);
+      await settle(() => penOf(entry) !== null);
+      expect(sucroseField(entry).value).toBe('91');
+      expect(nameField(entry).value).toBe('typed here');
+      expect(document.title).toContain(old);
+      await click(buttonByText(penOf(entry), 'Cancel'));
       await click(buttonByText(bandOf(entry), 'Cancel'));
-      await settle(() => false, 20);
+      await settle(() => nameOf(entry) === 'Renamed in tab 1');
+      expect(nameOf(entry)).toBe('Renamed in tab 1');
       expect(cancelOf(entry)).toBeNull();
     });
 
-    it('with Rename open over a read that was dropped, a press opens nothing, then or later', async () => {
+    it('with Rename open over a read that was dropped, a press opens the pen on what the store has', async () => {
       const windows = await twoTabs();
       const { entry } = windows;
       const gate = await readHeld(windows, sucroseTo(91));
       await click(buttonByText(bandOf(entry), 'Rename'));
+      await type(nameField(entry), 'typed here');
       await click(buttonByText(entry.container, 'Next version'));
       await settle(() => false, 10);
       expect(penOf(entry)).toBeNull();
       gate.open();
-      await click(buttonByText(bandOf(entry), 'Cancel'));
-      await settle(() => false, 20);
-      expect(penOf(entry)).toBeNull();
-      await click(buttonByText(entry.container, 'Next version'));
       await settle(() => penOf(entry) !== null);
       expect(sucroseField(entry).value).toBe('91');
+      expect(nameField(entry).value).toBe('typed here');
     });
 
     it.each([
@@ -1177,7 +1238,7 @@ describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls
       const atOnce = focused();
       expect(atOnce[0]).not.toBe('BODY');
       await click(cancelOf(entry));
-      const gate = holdNext(windows.tab2, 'getRecipe');
+      const gate = holdAll(windows.tab2, 'getRecipe');
       await renameInTab1(tab1, 'Read again', path === PAGE_PATH ? RECIPE_ID : COCONUT);
       await settle(() => gate.called === true);
       await pressAndWait(entry, words);
@@ -1204,7 +1265,7 @@ describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls
       const { tab1, entry } = windows;
       const gate = await readHeld(windows, sucroseTo(91));
       await pressAndWait(entry, 'Next version');
-      const second = holdNext(windows.tab2, 'getRecipe');
+      const second = holdAll(windows.tab2, 'getRecipe');
       await renameInTab1(tab1, 'Renamed in tab 1');
       await settle(() => second.called === true);
       gate.open();
@@ -1218,12 +1279,9 @@ describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls
     it('Correct on a batch the read no longer has opens nothing', async () => {
       const windows = await twoTabs({ path: BATCH_PATH });
       const { tab2, entry } = windows;
-      const gate = holdNext(tab2, 'getRecipe');
+      const gate = holdAll(tab2, 'getRecipe');
       const batches = tab2.listBatchesForVersion.bind(tab2);
-      tab2.listBatchesForVersion = async () => {
-        tab2.listBatchesForVersion = batches;
-        return [];
-      };
+      tab2.listBatchesForVersion = async () => [];
       await changeRecords(windows, atTheMachine('window 2 words'));
       await settle(() => gate.called === true);
       await pressAndWait(entry, 'Correct');
@@ -1232,6 +1290,7 @@ describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls
       expect(entry.container.querySelector('.notebook-log').textContent).toContain('Not yet churned');
       expect(cancelOf(entry)).toBeNull();
       // The press is spent: the next read, which has the batch again, opens nothing.
+      tab2.listBatchesForVersion = batches;
       await renameInTab1(windows.tab1, 'Coconut, read again', COCONUT);
       await settle(() => nameOf(entry) === 'Coconut, read again');
       await settle(() => false, 10);
@@ -1252,6 +1311,25 @@ describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls
       await settle(() => false, 20);
       expect(buttonByText(entry.container, 'Record another')).not.toBeNull();
       expect(cancelOf(entry)).toBeNull();
+    });
+
+    it('a read of the page\'s own that is older than a press\'s does not land over it', async () => {
+      viewportWidth = 393;
+      const windows = await twoTabs({ path: BATCH_PATH });
+      const { tab1, tab2, entry } = windows;
+      const gate = holdNext(tab2, 'getRecipe');
+      await renameInTab1(tab1, 'Coconut, read again', COCONUT);
+      await settle(() => gate.called === true);
+      // A save the page is never told of, after its read had the batches.
+      const untold = createRepository();
+      const batch = await untold.getBatch(COCONUT_BATCH);
+      await untold.saveBatch({ ...batch, tasting: (await untold.getBatch('coconut-v1-batch-01')).tasting }, { expected: batch });
+      await click(buttonByText(entry.container, 'Record tasting'));
+      await settle(() => buttonByText(entry.container, 'Record tasting') === null);
+      gate.open();
+      await settle(() => false, 10);
+      expect(buttonByText(entry.container, 'Record tasting')).toBeNull();
+      expect(buttonByText(entry.container, 'Record another')).not.toBeNull();
     });
 
     it('below 724, a plan window 2 kept meanwhile holds it: the read brings the plan, and no pen opens', async () => {
@@ -1296,7 +1374,7 @@ describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls
           beforePage(tab2);
         },
       });
-      const gate = holdNext(windows.tab2, 'getRecipe');
+      const gate = holdAll(windows.tab2, 'getRecipe');
       await renameInTab1(windows.tab1, 'Coconut, read again', COCONUT);
       await settle(() => gate.called === true);
       // The draft is read while the change is still out: no pen yet.
@@ -1321,32 +1399,19 @@ describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls
       expect(await tab2.getDraft(COCONUT_V2)).toBeDefined();
     });
 
-    it('the read fails: the pen opens with its words over the page as it was, and no error line is drawn', async () => {
-      const { entry, gate } = await bothOut('plan', COCONUT_PATH);
-      const errors = [];
-      const watcher = new MutationObserver((records) => {
-        for (const record of records) for (const node of record.addedNodes) if (node.className === 'not-found') errors.push(node.textContent);
-      });
-      watcher.observe(entry.container, { childList: true, subtree: true });
+    it('the read fails: no pen opens on records nobody could read, the error line shows, and the kept words stay until a press brings them back', async () => {
+      const { tab1, entry, gate } = await bothOut('plan', COCONUT_PATH);
       gate.fail();
+      await settle(() => pageError(entry) !== null);
+      await settle(() => false, 10);
+      expect(pageError(entry)).toBe(PAGE_LOAD_ERROR);
+      expect(cancelOf(entry)).toBeNull();
+      expect((await tab1.getDraft(COCONUT_V2)).payload.versionLabel).toBe('its own words');
+      await renameInTab1(tab1, 'Coconut, once more', COCONUT);
+      await settle(() => nameOf(entry) === 'Coconut, once more');
+      await click(buttonByText(entry.container, 'Next version'));
       await settle(() => penOf(entry) !== null);
-      await settle(() => false, 5);
-      watcher.disconnect();
-      expect(errors).toEqual([]);
       expect(nameIn(entry).value).toBe('its own words');
-    });
-
-    it('after a read that failed, the read made at Cancel is waited for too', async () => {
-      const { tab2, entry, gate } = await bothOut('plan', COCONUT_PATH);
-      gate.fail();
-      await settle(() => penOf(entry) !== null);
-      const again = holdNext(tab2, 'getRecipe');
-      await click(buttonByText(penOf(entry), 'Cancel'));
-      await settle(() => again.called === true);
-      await pressAndWait(entry, 'Next version');
-      await arrive(again, entry);
-      expect(nameOf(entry)).toBe('Coconut, read again');
-      expect(penOf(entry)).not.toBeNull();
     });
 
     it('a Correct draft is saved onto the batch as the read brought it, as on a fresh load', async () => {
@@ -1370,9 +1435,10 @@ describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls
       expect(saves.mock.calls[0][1].expected).toEqual(stored);
     });
 
-    it('Rename opened meanwhile: the pen opens with its words, over the page as it was', async () => {
-      const { entry } = await bothOut('plan', COCONUT_PATH);
+    it('Rename opened meanwhile: the pen opens with its words beside the form', async () => {
+      const { entry, gate } = await bothOut('plan', COCONUT_PATH);
       await click(buttonByText(bandOf(entry), 'Rename'));
+      gate.open();
       await settle(() => penOf(entry) !== null);
       expect(nameIn(entry).value).toBe('its own words');
     });
@@ -1437,7 +1503,7 @@ describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls
         await held;
         return real(...args);
       };
-      const last = holdNext(tab2, 'getRecipe');
+      const last = holdAll(tab2, 'getRecipe');
       await click(buttonByText(penOf(entry), 'Cancel'));
       await settle(() => false, 10);
       release();

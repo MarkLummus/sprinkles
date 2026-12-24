@@ -82,7 +82,12 @@ beforeAll(async () => {
 beforeEach(async () => {
   await database(['drafts', 'batches', 'versions', 'recipes'], (tx) => {
     tx.objectStore('drafts').clear();
-    for (const [name, rows] of Object.entries(records)) for (const row of rows) tx.objectStore(name).put(row);
+    // A batch another test saved goes, and what stood at the start is put back.
+    const ours = records.versions.map((version) => version.id);
+    tx.objectStore('batches').getAll().onsuccess = (event) => {
+      for (const batch of event.target.result) if (ours.includes(batch.versionId)) tx.objectStore('batches').delete(batch.id);
+      for (const [name, rows] of Object.entries(records)) for (const row of rows) tx.objectStore(name).put(row);
+    };
   });
   Object.defineProperty(globalThis.navigator, 'locks', { value: nodeLocks, configurable: true });
   Element.prototype.scrollIntoView = vi.fn();
@@ -201,6 +206,17 @@ async function type(win, label, value) {
   const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
   await act(async () => {
     setter.call(element, value);
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
+// A new batch is refused with no churn date.
+async function dateIt(win) {
+  const element = win.container.querySelector('input[type="date"]');
+  if (element === null || element.value !== '') return;
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+  await act(async () => {
+    setter.call(element, '2026-12-22');
     element.dispatchEvent(new Event('input', { bubbles: true }));
   });
 }
@@ -696,6 +712,288 @@ describe('the claim is always let go, and never refuses its own window', () => {
   });
 });
 
+// These windows have no central store, so neither is ever told of the other's save (the LAN preview's build), and with the
+// Rename form open a page that is told does not read either.
+describe.each([[false], [true]])('window 2 has saved since window 1 read its page; Rename open in window 1: %s', (renaming) => {
+  async function window1(path, options) {
+    const win = await openWindow(1, path, options);
+    if (renaming) {
+      await press(win, 'Rename');
+      await type(win, 'Recipe name', 'typed in Rename');
+    }
+    return win;
+  }
+  const renameStands = (win) => {
+    if (renaming) expect(field(win, 'Recipe name').value).toBe('typed in Rename');
+  };
+  const sucroseIn = (win) => win.container.querySelector('textarea[aria-label^="Sucrose"]');
+  const sucroseTo = async (id, grams) => {
+    const { repository } = modules[1];
+    const version = await repository.getVersion(id);
+    const rows = version.rows.map((row) => (/sucrose/i.test(row.ingredientName) ? { ...row, portions: [{ ...row.portions[0], grams }, ...row.portions.slice(1)] } : row));
+    await repository.saveVersion({ ...version, rows }, { expected: version });
+  };
+
+  it('a kept Correct of a batch window 1 has not read comes back on that batch, and is not deleted', async () => {
+    const win = await window1(VERSION);
+    const second = await openWindow(2, VERSION);
+    await pressAndOpen(second, 'Record another');
+    await type(second, 'At the machine', 'a new batch');
+    await dateIt(second);
+    await press(second, 'Save batch');
+    await settle(() => second.path !== VERSION && buttonOf(second, 'Correct') !== null);
+    const batchPath = second.path;
+    await pressAndOpen(second, 'Correct');
+    await type(second, 'At the machine', 'kept words');
+    await close(second);
+    const row = await draftNow();
+    expect(row.kind).toBe('amend');
+
+    await press(win, 'Next version');
+    await settle(() => field(win, 'At the machine') !== null);
+    await settle(() => false, 5);
+    expect(await draftNow()).toEqual(row);
+    expect(field(win, 'At the machine')?.value).toBe('kept words');
+    expect(win.path).toBe(batchPath);
+    expect(win.notices.filter(Boolean)).toEqual([other('Batch', 'opening Next version')]);
+    renameStands(win);
+  });
+
+  it('a kept Next version of a version whose rows changed comes back over the version as it is now', async () => {
+    const win = await window1(EDITABLE);
+    const { repository } = modules[1];
+    const version = await repository.getVersion('editable-v1');
+    const gone = version.rows.at(-1).id;
+    const without = (step) => ({ ...step, uses: step.uses?.filter((id) => id !== gone) });
+    await repository.saveVersion({ ...version, rows: version.rows.slice(0, -1), method: version.method.map(without) }, { expected: version });
+    await keep('planE', 'kept words');
+    const row = await draftNow('editable-v1');
+    await press(win, 'Next version');
+    await settle(() => field(win, 'Why') !== null);
+    await settle(() => false, 60);
+    expect(field(win, 'Why').value).toBe('kept words');
+    expect((await draftNow('editable-v1')).payload).toEqual(row.payload);
+    expect(win.notices.filter(Boolean)).toEqual([KEPT]);
+    renameStands(win);
+  });
+
+  it('nothing kept: Next version opens on the grams as they are now', async () => {
+    const win = await window1(EDITABLE);
+    await sucroseTo('editable-v1', 91);
+    await press(win, 'Next version');
+    await settle(() => field(win, 'Why') !== null);
+    expect(sucroseIn(win).value).toBe('91');
+    renameStands(win);
+  });
+
+  it('nothing kept: Correct opens on the batch as it is now', async () => {
+    const win = await window1(X);
+    const { repository } = modules[1];
+    const batch = await repository.getBatch('coconut-v2-batch-01');
+    await repository.saveBatch({ ...batch, churn: { ...batch.churn, atTheMachine: 'window 2 words' } }, { expected: batch });
+    await press(win, 'Correct');
+    await settle(() => field(win, 'At the machine') !== null);
+    expect(field(win, 'At the machine').value).toBe('window 2 words');
+    renameStands(win);
+  });
+
+  it('nothing kept, and window 2 has corrected the batch and tasted it: the phone\'s Record tasting opens nothing and the page shows the tasting', async () => {
+    const win = await window1(Y, { width: 393 });
+    const { repository } = modules[1];
+    const batch = await repository.getBatch('coconut-v2-batch-02');
+    await repository.saveBatch({ ...batch, tasting: (await repository.getBatch('coconut-v1-batch-01')).tasting }, { expected: batch });
+    await press(win, 'Record tasting');
+    await settle(() => buttonOf(win, 'Record tasting') === null);
+    expect(buttonOf(win, 'Record tasting')).toBeNull();
+    expect(field(win, 'How did it turn out?')).toBeNull();
+    expect(await heldNow()).toEqual([]);
+    renameStands(win);
+  });
+
+  it('the store has lost the version: nothing opens, and the kept draft is not deleted', async () => {
+    const win = await window1(EDITABLE);
+    await keep('planE', 'kept words');
+    const row = await draftNow('editable-v1');
+    await database(['versions'], (tx) => tx.objectStore('versions').delete('editable-v1'));
+    await press(win, 'Next version');
+    await settle(() => false, 20);
+    expect(field(win, 'Why')).toBeNull();
+    expect(await draftNow('editable-v1')).toEqual(row);
+    expect(await heldNow()).toEqual([]);
+    renameStands(win);
+  });
+
+  if (renaming) it('the recipe under the form is not redrawn by a press, and is read once the form has closed', async () => {
+    const win = await window1(VERSION);
+    const { repository } = modules[1];
+    const recipe = await repository.getRecipe('coconut');
+    const title = document.title;
+    await repository.saveRecipe({ ...recipe, name: 'Renamed in window 2' }, { expected: recipe });
+    await press(win, 'Next version');
+    await settle(() => field(win, 'Why') !== null);
+    expect(document.title).toBe(title);
+    renameStands(win);
+    await act(async () => win.container.querySelector('form[aria-label="Next version"]').querySelector('button').click());
+    await press(win, 'Cancel');
+    await settle(() => win.container.querySelector('.notebook-recipe__name')?.textContent === 'Renamed in window 2');
+    expect(win.container.querySelector('.notebook-recipe__name').textContent).toBe('Renamed in window 2');
+    await repository.saveRecipe(recipe, { expected: { ...recipe, name: 'Renamed in window 2' } });
+  });
+});
+
+describe('a Rename form open when a pen\'s kept draft is another batch\'s', () => {
+  async function carried() {
+    await keep('correct', 'kept words');
+    const row = await draftNow();
+    await database(['drafts'], (tx) => tx.objectStore('drafts').clear());
+    const win = await openWindow(1, Y);
+    await database(['drafts'], (tx) => tx.objectStore('drafts').put(row));
+    await press(win, 'Rename');
+    await type(win, 'Recipe name', 'typed in Rename');
+    await press(win, 'Next version');
+    await settle(() => win.path === X && field(win, 'At the machine') !== null);
+    await settle(() => false, 5);
+    return win;
+  }
+
+  it.each([
+    ['Record tasting, for a newer batch than the one on screen', { width: 393 }, X, 'Record tasting', null, Y],
+    ['Save batch', {}, VERSION, 'Record another', 'Save batch', null],
+  ])('%s moves to another address, and the form goes along', async (_name, options, path, words, save, to) => {
+    const win = await openWindow(1, path, options);
+    await press(win, 'Rename');
+    await type(win, 'Recipe name', 'typed in Rename');
+    await press(win, words);
+    if (save) {
+      await settle(() => field(win, 'At the machine') !== null);
+      await dateIt(win);
+      await press(win, save);
+    }
+    await settle(() => win.path !== path);
+    await settle(() => false, 10);
+    expect(win.path).not.toBe(path);
+    if (to) expect(win.path).toBe(to);
+    expect(field(win, 'Recipe name').value).toBe('typed in Rename');
+  });
+
+  it('the form is not carried twice: the page after the next opens with it closed', async () => {
+    const win = await carried();
+    expect(field(win, 'Recipe name').value).toBe('typed in Rename');
+    await act(async () => win.go(Y));
+    await settle(() => win.path === X && field(win, 'At the machine') !== null);
+    expect(field(win, 'At the machine').value).toBe('kept words');
+    expect(field(win, 'Recipe name')).toBeNull();
+  });
+
+  it('the form saves against the recipe it was filled from', async () => {
+    await keep('correct', 'kept words');
+    const row = await draftNow();
+    await database(['drafts'], (tx) => tx.objectStore('drafts').clear());
+    const win = await openWindow(1, Y);
+    await database(['drafts'], (tx) => tx.objectStore('drafts').put(row));
+    const recipe = await modules[1].repository.getRecipe('coconut');
+    await press(win, 'Rename');
+    await type(win, 'Recipe name', 'typed in Rename');
+    await modules[1].repository.saveRecipe({ ...recipe, description: 'from window 2' }, { expected: recipe });
+    await press(win, 'Next version');
+    await settle(() => win.path === X && field(win, 'At the machine') !== null);
+    const saves = vi.spyOn(modules[0].repository, 'saveRecipe').mockResolvedValue(undefined);
+    await act(async () => [...win.container.querySelectorAll('.notebook-recipe__form button')].find((entry) => entry.textContent.trim() === 'Save').click());
+    expect(saves.mock.calls[0][1].expected).toEqual(recipe);
+    await modules[1].repository.saveRecipe(recipe, { expected: { ...recipe, description: 'from window 2' } });
+  });
+});
+
+describe('a page left while a Save is out', () => {
+  const heldCall = (method) => {
+    const real = modules[0].repository[method];
+    let go;
+    const gate = new Promise((resolve) => {
+      go = resolve;
+    });
+    vi.spyOn(modules[0].repository, method).mockImplementationOnce(async (...args) => {
+      await gate;
+      return real(...args);
+    });
+    return () => go();
+  };
+  it.each([
+    ['Record another', 'At the machine', 'Save batch', 'saveBatch', VERSION],
+    ['Correct', 'At the machine', 'Save batch', 'saveBatch', X],
+    ['Next version', 'Version name', 'Save as new version', 'createVersion', VERSION],
+    ['Next version', 'Version name', 'Save over this version', 'saveVersion', EDITABLE],
+  ])('%s, %s typed, %s: the version is not free until the save and its delete have ended, so window 2 loses nothing', async (words, label, save, method, path) => {
+    const win = await openWindow(1, path);
+    await pressAndOpen(win, words);
+    await type(win, label, 'saved slowly');
+    await dateIt(win);
+    await settle(() => false, 60);
+    const end = heldCall(method);
+    await press(win, save);
+    await act(async () => win.go('/notebook/coconut/coconut-v1'));
+    const second = await openWindow(2, path);
+    await press(second, 'Next version');
+    await settle(() => noticeOf(second) !== '');
+    expect(noticeOf(second)).toBe(elsewhere('opening Next version'));
+    const real = modules[0].repository.deleteDraft;
+    vi.spyOn(modules[0].repository, 'deleteDraft').mockImplementationOnce(async (...args) => {
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      return real(...args);
+    });
+    end();
+    await settle(() => false, 6);
+    expect(await heldNow()).toHaveLength(1);
+    await settle(() => false, 20);
+    expect(await heldNow()).toEqual([]);
+    await pressAndOpen(second, 'Next version');
+    await type(second, 'Why', 'window 2 words');
+    await settle(() => false, 60);
+    expect((await draftNow(path === EDITABLE ? 'editable-v1' : 'coconut-v2')).payload.reason).toBe('window 2 words');
+    if (method === 'createVersion') await database(['versions'], (tx) => {
+      tx.objectStore('versions').getAll().onsuccess = (event) => {
+        for (const version of event.target.result) if (version.versionLabel === 'saved slowly') tx.objectStore('versions').delete(version.id);
+      };
+    });
+  });
+});
+
+describe('Edit pressed on the version\'s page is refused in place', () => {
+  it.each([
+    ['Edit', 'planE', null, NO_EDIT],
+    ['Edit', 'edit', null, NO_EDIT],
+    ['Resume editing', 'edit', 'window 2 words', HERE],
+  ])('%s, with %s open in window 2 (%s): focus stays on the button, no address is entered, and it says "%s"', async (words, kind, typed, notice) => {
+    if (typed) await keep('edit', 'kept before');
+    const win = await openWindow(1, EDITABLE);
+    const second = typed ? await openWindow(2, `${EDITABLE}/edit`) : await penIn2(kind);
+    await settle(() => penOpen(second));
+    const button = buttonOf(win, words);
+    const paths = [];
+    const watch = setInterval(() => paths.push(win.path), 1);
+    await press(win, words);
+    await settle(() => noticeOf(win) !== '');
+    clearInterval(watch);
+    expect(noticeOf(win)).toBe(notice);
+    expect([...new Set(paths)]).toEqual([EDITABLE]);
+    expect(document.activeElement === button).toBe(true);
+    expect(button.isConnected).toBe(true);
+    await act(async () => win.go(-1));
+    expect(win.path).toBe(EDITABLE);
+  });
+
+  it('guard: a version that can no longer be edited stays on its page, and Edit goes', async () => {
+    const win = await openWindow(1, EDITABLE);
+    const { repository } = modules[1];
+    const batch = await repository.getBatch('coconut-v2-batch-01');
+    await repository.saveBatch({ ...batch, id: 'late', versionId: 'editable-v1' });
+    await press(win, 'Edit');
+    await settle(() => buttonOf(win, 'Edit') === null);
+    expect(buttonOf(win, 'Edit')).toBeNull();
+    expect(win.path).toBe(EDITABLE);
+    expect(await heldNow()).toEqual([]);
+  });
+});
+
 describe('Edit keeps the same one draft and is held by the same rule', () => {
   it.each([
     ['Next version', other('Edit', 'opening Next version')],
@@ -786,7 +1084,6 @@ describe('Edit keeps the same one draft and is held by the same rule', () => {
 
   it('the other tab lets go while the refused Edit page is looking: nothing opens, nothing is said and nothing is held', async () => {
     const second = await penIn2('edit');
-    const win = await openWindow(1, EDITABLE);
     const real = modules[0].repository.getDraft;
     let go;
     const gate = new Promise((resolve) => {
@@ -797,7 +1094,8 @@ describe('Edit keeps the same one draft and is held by the same rule', () => {
       await gate;
       return found;
     });
-    await press(win, 'Edit');
+    // The address itself: on the version's page the button is refused in place.
+    const win = await openWindow(1, `${EDITABLE}/edit`);
     await settle(() => looks.mock.calls.length > 0);
     expect(win.path).toBe(`${EDITABLE}/edit`);
     await press(second, 'Cancel');

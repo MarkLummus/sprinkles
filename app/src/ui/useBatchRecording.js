@@ -67,6 +67,7 @@ export function useBatchRecording({
   setRecordStatus,
   onPageStatus,
   discardDraft,
+  savingRef,
   navigate,
 }) {
   // The record pen's draft, its amend target, baseline and opener, its
@@ -450,7 +451,7 @@ export function useBatchRecording({
         return;
       }
       // The page shows the batch as stored: a part another device changed shows at once.
-      Promise.resolve().then(() => repository.saveBatch(record, { expected: amendedFrom })).then(
+      savingRef.current = Promise.resolve().then(() => repository.saveBatch(record, { expected: amendedFrom })).then(
         () => repository.getBatch(record.id).then((stored) => stored ?? record, () => record),
       ).then((stored) => {
         discardDraft();
@@ -482,7 +483,7 @@ export function useBatchRecording({
       return;
     }
 
-    Promise.resolve().then(() => repository.saveBatch(record)).then(() => {
+    savingRef.current = Promise.resolve().then(() => repository.saveBatch(record)).then(() => {
       discardDraft();
       setBatches((prev) => [...prev, record]);
       setMode('reading');

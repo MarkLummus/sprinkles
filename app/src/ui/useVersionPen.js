@@ -34,8 +34,10 @@ export const VERSION_HAS_BATCH_STATUS = 'This version has a batch now. Save as n
 // kept draft's restore. It does no draft IO: it receives discardDraft from
 // useDraftWriter. announce and onPageStatus keep those names on purpose, so
 // RecipePage.test.jsx can still find which channel each status constant goes
-// through by the name of the function it is passed to.
-export function useVersionPen({ version, versions, batches, setMode, setVersion, setVersions, announce, onPageStatus, discardDraft, navigate }) {
+// through by the name of the function it is passed to. savingRef holds the
+// newest save until it has ended, its draft's delete asked for: the version's
+// claim is not let go before (useKeptDraft).
+export function useVersionPen({ version, versions, batches, setMode, setVersion, setVersions, announce, onPageStatus, discardDraft, savingRef, navigate }) {
   // The plan's own pen draft, its blocked-save message and the field that
   // message names (usePenDraft owns all three).
   const versionPen = usePenDraft();
@@ -212,7 +214,7 @@ export function useVersionPen({ version, versions, batches, setMode, setVersion,
       announce(VERSION_SAVE_ERROR);
       return;
     }
-    Promise.resolve().then(() => repository.createVersion(child)).then(() => {
+    savingRef.current = Promise.resolve().then(() => repository.createVersion(child)).then(() => {
       // The parent's draft: this page's own version id, deleted before the
       // navigation that unmounts the page.
       discardDraft();
@@ -254,7 +256,7 @@ export function useVersionPen({ version, versions, batches, setMode, setVersion,
       announce(VERSION_SAVE_ERROR);
       return;
     }
-    Promise.resolve().then(() => repository.saveVersion(updated, { expected: version })).then(() => {
+    savingRef.current = Promise.resolve().then(() => repository.saveVersion(updated, { expected: version })).then(() => {
       discardDraft();
       setVersion(updated);
       setVersions((prev) => prev.map((existing) => (existing.id === updated.id ? updated : existing)));

@@ -135,6 +135,7 @@ const nextTimeField = () => pen().querySelector('textarea[aria-label="Next time"
 
 async function correct() {
   await click(current.container.querySelector('.batch-row__correct'));
+  await flush(() => pen() !== null);
   expect(pen()).not.toBeNull();
 }
 
@@ -214,6 +215,7 @@ describe('an amend saved over a batch that changed under its pen (A25)', () => {
     await mountAt(VERSION_PATH);
     const save = vi.spyOn(box.repo, 'saveBatch');
     await click(buttonByText(current.container, 'Record another') ?? buttonByText(current.container, 'Record batch'));
+    await flush(() => pen() !== null);
     expect(pen()).not.toBeNull();
     await setValue(pen().querySelector('input[type="date"]'), '2026-12-01');
     await saveBatch();
@@ -257,6 +259,7 @@ describe('an amend saved over a batch that changed under its pen (A25)', () => {
     expect(save).not.toHaveBeenCalled();
 
     await click(buttonByText(current.container, 'Record another') ?? buttonByText(current.container, 'Record batch'));
+    await flush(() => pen() !== null);
     await setValue(pen().querySelector('input[type="date"]'), '2026-12-02');
     await saveBatch();
 

@@ -16,9 +16,13 @@ import { renameUpdateBlockedStatus, useHoldUpdate } from './shellUpdate.js';
 // initiallyRenaming/initialError are test-only seams (RecipeBand.test.jsx)
 // for driving the open/blocked states through renderToStaticMarkup, which
 // runs no effects and no interaction.
-export function RecipeBand({ recipe, onSave, onRenamingChange = () => {}, initiallyRenaming = false, initialError = null }) {
-  const [renaming, setRenaming] = useState(initiallyRenaming);
-  const [fields, setFields] = useState({ name: recipe.name, description: recipe.description });
+//
+// formRef holds the open form as it stands, or null. When a pen moves the maker
+// to another address of the recipe, the page there gets it back as `carried` and
+// opens the form as it was, so what was typed is not lost.
+export function RecipeBand({ recipe, onSave, onRenamingChange = () => {}, formRef = { current: null }, carried = null, initiallyRenaming = false, initialError = null }) {
+  const [renaming, setRenaming] = useState(initiallyRenaming || carried !== null);
+  const [fields, setFields] = useState(carried?.fields ?? { name: recipe.name, description: recipe.description });
   const [error, setError] = useState(initialError);
   const [status, setStatus] = useState('');
   const [saving, setSaving] = useState(false);
@@ -26,7 +30,8 @@ export function RecipeBand({ recipe, onSave, onRenamingChange = () => {}, initia
   const renameButtonRef = useRef(null);
   // The recipe the form's fields were filled from: the prop at mount and again at each opening. The save is built
   // on this one and handed over as the recipe the form read, for the store to check against (plan 17-09, F1).
-  const filledFromRef = useRef(recipe);
+  const filledFromRef = useRef(carried?.filledFrom ?? recipe);
+  formRef.current = renaming ? { fields, filledFrom: filledFromRef.current } : null;
 
   // Tells the page while the Rename form is open, so a change pulled from another device waits for it (plan 17-12,
   // K64). The cleanup says it is closed when the form closes or the band goes.

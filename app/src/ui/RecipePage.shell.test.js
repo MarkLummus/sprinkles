@@ -264,13 +264,14 @@ const JOBS = [
     call: 'useKeptDraft(',
     hook: true,
     markers: [
-      ['repository.getDraft(versionId)', 1],
+      // The opening's reads, and the look that picks a refused Edit's sentence.
+      ['repository.getDraft(versionId)', 2],
       ['repository.saveDraft(record)', 1],
       ['repository.deleteDraft(versionId, ', 3],
       // 261223-rsk moved these pins: one opening for the page and every button, under the version's one claim.
       ['claimDraft(versionId)', 1],
       ['function openDraft(', 1],
-      ['afterRead(', 1],
+      ['readNow()', 2],
       // 261223-mow moved this pin: the restore's check, and the plan a re-read finds below 724.
       ['draftMatchesVersion(', 2],
       ['buildDraftRecord(', 3],

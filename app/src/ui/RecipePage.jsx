@@ -71,7 +71,7 @@ function PageLoadFailed() {
 // The brief's book spread, in semantic regions, each wearing its
 // plain-language name. The margin's derived-advisories block (FORM2-02)
 // renders nothing visible when the version has none — no placeholder text.
-export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}, onRenamingChange = () => {}, revision = 0 }) {
+export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}, onRenamingChange = () => {}, revision = 0, carriedRenameRef = { current: null } }) {
   const { recipeId, versionId, batchId } = useParams();
   const navigate = useNavigate();
   // The catalog (the core scales and problems the tables hold) is read here,
@@ -121,13 +121,13 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
   // restore that waits on loadFailed (useRecipeData owns them). A change from
   // another device, or another window's Save, raises `revision` (router.jsx) and
   // the page reads again in place.
-  const { version, setVersion, versions, setVersions, batches, setBatches, drafts, setDrafts, loadFailed, recipe, setRecipe, citedBatch, parentVersion, allBatches, afterRead } = useRecipeData(versionId, {
+  const { version, setVersion, versions, setVersions, batches, setBatches, drafts, setDrafts, loadFailed, recipe, setRecipe, citedBatch, parentVersion, allBatches, readNow } = useRecipeData(versionId, {
     revision,
     held: mode !== 'reading' || renaming,
     isOpen: () => openRef.current.mode !== 'reading' || openRef.current.renaming,
     draftsSettled: () => draftWriter.inflightRef.current,
     onLanding(records) {
-      noteFocus();
+      focusedRef.current = document.activeElement;
       holdStoredPlan(records);
     },
   });
@@ -141,6 +141,19 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
   // must not be offered (T-11-56), and a failed delete trims nothing. An edit,
   // a create or an unknown kind stays in the list, as the store leaves it.
   const draftWriter = useDraftWriter(versionId);
+  // The Rename form as it stands, and the one the last page left for this one: a pen's own move, to its draft's batch or
+  // to what it has saved, makes a new page of the same recipe, and what is typed in the form goes along.
+  const renameFormRef = useRef(null);
+  const [carriedRename] = useState(() => carriedRenameRef.current);
+  useEffect(() => {
+    carriedRenameRef.current = null;
+  }, []);
+  const navigateWithForm = (...to) => {
+    carriedRenameRef.current = renameFormRef.current;
+    navigate(...to);
+  };
+  // The newest save of either pen, for useKeptDraft: a page left while it is out keeps the version's claim until it ends.
+  const savingRef = useRef(null);
   // flushAllKeptDrafts waits for the writer's newest write and for a final discard's delete, not for a pen's plain
   // discard, so the delete is put where the flush looks (inflightRef): a pen's open-pen registration (router.jsx)
   // is let go only once the Cancel's delete has landed, and the change held for the pen is then applied over no
@@ -202,7 +215,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
     handleUndoRemove,
     handleSaveBatch,
     handleCancelRecording,
-  } = useBatchRecording({ version, catalog, batches, batchId, setBatches, setMode, announce, setFormStatus, setTastingStatus, setRecordStatus, onPageStatus, discardDraft, navigate });
+  } = useBatchRecording({ version, catalog, batches, batchId, setBatches, setMode, announce, setFormStatus, setTastingStatus, setRecordStatus, onPageStatus, discardDraft, savingRef, navigate: navigateWithForm });
   const {
     penDraft,
     blockedMessage,
@@ -226,7 +239,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
     handleRemovePenNote,
     handleSaveAsNewVersion,
     handleSaveOverVersion,
-  } = useVersionPen({ version, versions, batches, setMode, setVersion, setVersions, announce, onPageStatus, discardDraft, navigate });
+  } = useVersionPen({ version, versions, batches, setMode, setVersion, setVersions, announce, onPageStatus, discardDraft, savingRef, navigate: navigateWithForm });
 
   // STRUCT-04 (plan 11-12): whether this version can be edited, is being
   // edited, or neither; null until the version is read. The version, its batches,
@@ -246,14 +259,12 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
   }, [recipeName]);
 
   // A page read again keeps its controls' nodes, and so its focus. When the change took away the control that had
-  // focus, or a press found a plan held shut and its button went, the version heading takes it and the page is not
-  // scrolled (decide-sync-focus-when-control-gone). focusedRef is what had focus then; the body and the bar never go.
+  // focus, or a press found one and its button went, the version heading takes it and the page is not scrolled
+  // (decide-sync-focus-when-control-gone). focusedRef is what had focus as the records landed; the body and the bar
+  // never go.
   const rootRef = useRef(null);
   const focusedRef = useRef(null);
-  function noteFocus() {
-    focusedRef.current = document.activeElement;
-  }
-  function focusHeadingIfGone() {
+  useEffect(() => {
     const focused = focusedRef.current;
     focusedRef.current = null;
     if (!focused || focused.isConnected) return;
@@ -261,8 +272,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
     if (!heading) return;
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
-  }
-  useEffect(focusHeadingIfGone, [version]);
+  }, [version]);
 
   // The window's phone cut (724), read once here, above the early returns, like
   // every hook: the kept-draft restore below needs it, and so do the band, the
@@ -299,16 +309,14 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
     // as the Cancel discard's does (T-11-56).
     onMisfitDeleted: () => setDrafts((kept) => kept.filter((record) => record.versionId !== versionId)),
     onUnread: () => onPageStatus(PAGE_LOAD_ERROR),
-    onHold: noteFocus,
+    savingRef,
     keepPlanShut: below724,
     isPenOpen: () => openRef.current.mode !== 'reading',
-    afterRead,
+    readNow,
     onPageStatus,
-    navigate,
+    navigate: navigateWithForm,
   });
   const planHeld = planGuard;
-
-  useEffect(focusHeadingIfGone, [heldPlan]);
 
   // The openers. Every one asks useKeptDraft's openDraft, which claims the
   // version's one pen and reads the kept draft first, so kept words of any kind
@@ -317,11 +325,15 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
   // stays held shut, PHONE-01). The pressed pen opens only when nothing is kept,
   // through the openers of the newest render, so the records are looked at as
   // they are then. A batch is handed on by its id: one that has gone, or for a
-  // tasting one already tasted, opens nothing. Next version also refuses below
-  // 724: it has no control there, and only a route intent or a link from
-  // history state still asks.
+  // tasting one already tasted, opens nothing. Edit asks the same way before it
+  // goes to its page, so a refusal is said here, with focus on the button. Next
+  // version also refuses below 724: it has no control there, and only a route
+  // intent or a link from history state still asks.
   const openersRef = useRef(null);
   openersRef.current = {
+    editing() {
+      if (editState !== null) navigate(editPath(recipeId, versionId));
+    },
     developing: startDeveloping,
     recording: startRecording,
     tasting(batchId) {
@@ -334,6 +346,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
       startAmending(batch, options);
     },
   };
+  const handleEdit = () => openDraft({ act: 'edit', open: () => openersRef.current.editing() });
   const handleStartDeveloping = () => {
     if (!below724) openDraft({ act: 'next', open: () => openersRef.current.developing() });
   };
@@ -513,7 +526,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
     <div className="notebook" ref={rootRef}>
       <header className="notebook-band">
         <div className="notebook-band__grid">
-          <RecipeBand recipe={recipe} onSave={handleSaveRecipe} onRenamingChange={handleRenamingChange} />
+          <RecipeBand recipe={recipe} onSave={handleSaveRecipe} onRenamingChange={handleRenamingChange} formRef={renameFormRef} carried={carriedRename} />
 
           <VersionRow
             version={version}
@@ -548,7 +561,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
             ownDraft={openPen === null ? heldPlan : null}
             planHeld={planHeld}
             editState={editState}
-            onEdit={() => navigate(editPath(version.recipeId, version.id))}
+            onEdit={handleEdit}
           />
 
           <GoToBatch batches={batches} onGo={handleGoToBatch} />

@@ -59,6 +59,8 @@ export function RecipePageForRoute() {
   }, []);
   // A Rename is no pen (the Import guard stays on penOpen), but a pulled change must not land over what is typed in it.
   const [renaming, setRenaming] = useState(false);
+  // An open Rename form crosses a move a pen makes within the recipe; it stands outside the keyed page.
+  const carriedRenameRef = useRef(null);
   const guardImport = useContext(ImportGuardContext);
   const registerPageNotice = useContext(PageNoticeContext);
 
@@ -165,6 +167,7 @@ export function RecipePageForRoute() {
         onPageStatus={announcePageStatus}
         onPenOpenChange={onPenOpenChange}
         onRenamingChange={setRenaming}
+        carriedRenameRef={carriedRenameRef}
       />
     </>
   );

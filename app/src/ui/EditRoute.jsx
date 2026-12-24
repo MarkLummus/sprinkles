@@ -11,7 +11,7 @@ import { useCatalog } from './CatalogContext.jsx';
 import { CreationPage } from './CreationPage.jsx';
 import { RecipeNotFound } from './RecipePage.jsx';
 import { claimDraft, penKey, registerOpenPen } from './openPens.js';
-import { flushAllKeptDrafts } from './useKeptDraft.js';
+import { flushAllKeptDrafts, refusedEditAct } from './useKeptDraft.js';
 import { PageNoticeContext } from './PageNotice.jsx';
 import { useSyncNotice } from './useSyncNotice.js';
 
@@ -96,13 +96,10 @@ export function EditRoute() {
         claim = claimed;
         if (cancelled) claim?.();
         if (cancelled || claim) return;
-        // With an edit kept there is a draft to open here; with none, or one that cannot be read, the page names Edit.
-        const kept = await Promise.resolve()
-          .then(() => repository.getDraft(versionId))
-          .catch(() => null);
+        const act = await refusedEditAct(versionId);
         if (cancelled) return;
         cancelled = true;
-        navigate(notebookPath(recipeId, versionId), { replace: true, state: { asked: { act: kept?.kind === 'edit' ? 'draft' : 'edit' } } });
+        navigate(notebookPath(recipeId, versionId), { replace: true, state: { asked: { act } } });
       })
       .then(() =>
         cancelled ? [] : Promise.all([

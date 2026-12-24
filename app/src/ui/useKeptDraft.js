@@ -13,6 +13,16 @@ import { claimDraft } from './openPens.js';
 // PageStatus clears it after its own five seconds and nothing persists it.
 export { DRAFT_KEPT_STATUS };
 
+// Which sentence a refused Edit gets: with an edit kept there is a draft to open here; with none, or one that cannot be
+// read, Edit is named. A look only.
+export async function refusedEditAct(versionId) {
+  try {
+    return (await repository.getDraft(versionId))?.kind === 'edit' ? 'draft' : 'edit';
+  } catch {
+    return 'edit';
+  }
+}
+
 // What the page asks for when it opens itself, with no button pressed.
 const PAGE_ASK = { act: 'draft' };
 
@@ -260,11 +270,12 @@ export async function flushAllKeptDrafts() {
 // arrival calls it with nothing, a button and a route intent with what was pressed
 // (draftNotice.js's ask, plus `open`, the pressed pen's own opener). One opening is
 // out at a time, and the last button pressed is the one it answers. It claims the
-// version's one pen (openPens.js), reads the kept draft, waits for the page's own
-// read (`afterRead`), and then opens the kept draft, or the pressed pen when none is
-// kept. Another tab holding the claim is said in words and nothing is touched. The
-// claim is let go once no pen came of it, or once the pen has closed and its last
-// write or delete has landed, and with the page.
+// version's one pen (openPens.js), reads the kept draft and the page's records from
+// the store (`readNow`), draws them, and then opens the kept draft, or the pressed
+// pen when none is kept: a draft is never judged, and no pen opened, on records
+// older than the store's. Another tab holding the claim is said in words and
+// nothing is touched. The claim is let go once no pen came of it, or once the pen
+// has closed and its last save, write or delete has landed, and with the page.
 export function useKeptDraft({
   writer,
   versionId,
@@ -291,10 +302,10 @@ export function useKeptDraft({
   onRestoreCreate,
   onMisfitDeleted = () => {},
   onUnread = () => {},
-  onHold = () => {},
+  savingRef = { current: null },
   keepPlanShut = false,
   isPenOpen = () => false,
-  afterRead = (run) => run(true),
+  readNow = async () => () => true,
   onPageStatus,
   navigate,
 }) {
@@ -333,8 +344,7 @@ export function useKeptDraft({
   const createDraftRef = useRef(createDraft);
   createDraftRef.current = createDraft;
 
-  // The records and the pens' restores as the newest render has them: the page may have been read again since the
-  // draft's read began.
+  // The records and the pens' restores as the newest render has them: an opening draws the store's records first.
   const recordsRef = useRef(null);
   recordsRef.current = { version, batches, onRestorePlan, onRestoreRecord };
 
@@ -348,7 +358,8 @@ export function useKeptDraft({
   function letGo() {
     const claim = claimRef.current;
     claimRef.current = null;
-    if (claim) flushAllKeptDrafts().then(claim, claim);
+    // A save still out ends first, and with it the delete of the draft it ends.
+    if (claim) Promise.resolve(savingRef.current).then(flushAllKeptDrafts).then(() => inflightRef.current).then(claim, claim);
   }
 
   function openDraft(ask = null) {
@@ -377,7 +388,6 @@ export function useKeptDraft({
   // draftStoredRef stays unset, so the persist effect neither writes over it nor deletes it. True when it was that.
   function holdShut(record) {
     if (creating || record.kind !== 'plan' || !keepPlanShutRef.current || !fitsPage(record)) return false;
-    onHold();
     setHeldPlan(record);
     settled();
     return true;
@@ -389,8 +399,10 @@ export function useKeptDraft({
     const read = () => repository.getDraft(versionId);
     const createDraftAtRead = createDraftRef.current;
     let record;
+    let land;
     if (creating || askRef.current === null) record = await read();
-    if (!creating) {
+    if (creating) land = await readNow();
+    else {
       // A page that only arrives claims nothing until there is something to open or to delete, so it refuses nobody.
       if (askRef.current === null) {
         if (!record || isForeign(record)) {
@@ -401,29 +413,25 @@ export function useKeptDraft({
       }
       claimRef.current = await claimDraft(versionId);
       if (claimRef.current === null) {
-        if (!goneRef.current) onPageStatus(openElsewhereStatus(askRef.current ?? PAGE_ASK));
+        const ask = askRef.current ?? PAGE_ASK;
+        const act = ask.act === 'edit' ? await refusedEditAct(versionId) : ask.act;
+        if (!goneRef.current) onPageStatus(openElsewhereStatus({ act }));
         settled();
         return;
       }
-      if (!goneRef.current) record = await read();
+      if (!goneRef.current) [record, land] = await Promise.all([read(), readNow()]);
     }
     if (goneRef.current) {
       letGo();
       return;
     }
-    // A stored draft is judged and opened on what the page is reading, not on the records before it.
-    afterRead((fresh) => {
-      try {
-        landDraft(record, fresh, createDraftAtRead);
-      } catch {
-        failed();
-      }
-    });
+    if (land()) landDraft(record, createDraftAtRead);
+    else settled();
   }
 
   function failed() {
-    // The store could not be read: whether words are kept is not known, so a press opens nothing and says so.
-    if (askRef.current && !goneRef.current) onUnread();
+    // The store could not be read: a press opens nothing and says so, and so does the page itself over a draft it found.
+    if ((askRef.current || claimRef.current) && !goneRef.current) onUnread();
     settled();
   }
 
@@ -443,15 +451,14 @@ export function useKeptDraft({
   // opens as if none were kept; one that fits reopens its pen with the ink and
   // the page notice. Restoring sets state only: nothing is written to versions
   // or batches until the maker presses Save, and nothing is asked (no dialog).
-  // `fresh` is false when the read the opening waited for never came.
-  function landDraft(record, fresh, createDraftAtRead) {
+  // The page shows the store's records by now.
+  function landDraft(record, createDraftAtRead) {
     const ask = askRef.current;
     // What was pressed, for the address a kept draft takes the maker to.
     const state = ask ? { asked: { act: ask.act, batchId: ask.batchId } } : undefined;
     // A final discard is out or done: restore nothing and announce nothing,
-    // but let the persist effect run if the delete then fails. A press whose
-    // read never came opens nothing.
-    if (endedRef.current || (ask && !fresh)) {
+    // but let the persist effect run if the delete then fails.
+    if (endedRef.current) {
       settled();
       return;
     }
@@ -461,10 +468,11 @@ export function useKeptDraft({
     }
     // Nothing is restored over a foreign record, and draftStoredRef stays unset
     // so the persist effect neither writes over it nor deletes it (RESEARCH
-    // G-1b). A press goes to the edit it met; `edit`, which came back from the
-    // edit page, stays here, or the two pages would send the maker to and fro.
+    // G-1b). A press goes to the edit it met; an `edit` with no button (it came
+    // back from the edit page) stays here, or the two pages would send the maker
+    // to and fro.
     if (isForeign(record)) {
-      if (ask && ask.act !== 'edit') navigate(editPath(recipeId, versionId), { state });
+      if (ask && (ask.act !== 'edit' || ask.open)) navigate(editPath(recipeId, versionId), { state });
       settled();
       return;
     }

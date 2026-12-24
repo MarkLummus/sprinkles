@@ -20,11 +20,12 @@ import { repository } from '../store/repository.js';
 // A read begun before a pen opened, or before a newer read, is dropped.
 // `onLanding(records)` runs in the update that draws them.
 //
-// While a read is out the old records still stand, so no pen opens on them: the
-// page's one opening (useKeptDraft) waits (`afterRead`) and runs in the task that
-// draws the read, through the render that drew it. It is called with true then,
-// and with false when the read fails or the Rename form opens first; it goes
-// with the page.
+// A pen never opens on the page's word: its opening (useKeptDraft) asks for the
+// store's records as they are then (`readNow`), whether or not the page was told
+// of a change, and draws them with the call it gets back, in the task that opens
+// the pen. With the Rename form open that draws everything but the recipe, whose
+// form keeps what is typed in it, and the page reads once more when it closes. A
+// read of the page's own that is still out then is dropped.
 //
 // The drafts are asked for once `draftsSettled`, the page's own write or delete
 // of a draft that is still out, is done, so that what Cancel deleted is not read
@@ -60,63 +61,57 @@ export function useRecipeData(versionId, { revision, held, isOpen, onLanding, dr
   // instead of rendering without data, and the draft restore never starts, so a
   // kept draft is never judged against reads that did not happen.
   const [loadFailed, setLoadFailed] = useState(false);
-  // The revision the page shows, or null before the first read is taken.
+  // The revision the page shows, or null before the first read is taken and
+  // while the page shows what was drawn around the Rename form.
   const shownRef = useRef(null);
   const onLandingRef = useRef(onLanding);
   onLandingRef.current = onLanding;
   const revisionRef = useRef(revision);
   revisionRef.current = revision;
-  // The revision whose read failed, or null; what waits for the read that is out.
-  const failedRef = useRef(null);
-  const waitingRef = useRef(null);
 
-  const readOut = () => shownRef.current !== revisionRef.current && failedRef.current !== revisionRef.current;
-  function afterRead(run) {
-    if (!readOut()) run(true);
-    // With the Rename form open no read is made, and the records stay old.
-    else if (isOpen()) run(false);
-    else waitingRef.current = run;
+  // Drawn before this task ends, so no press can open a pen on the old records and have the new ones under it.
+  // Answers whether there is a page to open a pen on: not when the version or its recipe has gone, which with the
+  // Rename form open is not drawn at all.
+  function land(records, read) {
+    const renaming = isOpen();
+    const there = Boolean(records.version && records.recipe);
+    if (renaming && !there) return false;
+    shownRef.current = renaming ? null : read;
+    flushSync(() => {
+      onLandingRef.current(records);
+      setVersion(records.version);
+      if (!renaming) setRecipe(records.recipe);
+      setBatches(records.batches);
+      setVersions(records.versions);
+      setDrafts(records.drafts);
+      setAllBatches(records.allBatches);
+      setLoadFailed(false);
+    });
+    return there;
   }
-  function runWaiting(fresh) {
-    const run = waitingRef.current;
-    waitingRef.current = null;
-    run?.(fresh);
+
+  // For an opening, which knows that no pen is open: the store as it is now. A change the page is told of while the
+  // read is out is read too.
+  async function readNow() {
+    let read;
+    let records;
+    do {
+      read = revisionRef.current;
+      records = await readRecords(versionId, draftsSettled());
+    } while (read !== revisionRef.current);
+    return () => land(records, read);
   }
 
   useEffect(() => {
-    if (held) {
-      failedRef.current = null;
-      runWaiting(false);
-      // The kept draft's pen can open just after a read failed: the pen is shown, over the records the page has.
-      setLoadFailed(false);
-      return undefined;
-    }
-    if (shownRef.current === revision) return undefined;
+    if (held || shownRef.current === revision) return undefined;
     let cancelled = false;
+    const dropped = () => cancelled || isOpen() || shownRef.current === revision;
     readRecords(versionId, draftsSettled()).then(
       (records) => {
-        if (cancelled || isOpen()) return;
-        shownRef.current = revision;
-        // Drawn before this task ends, so no press can open a pen on the old records and have the new ones under it.
-        flushSync(() => {
-          onLandingRef.current(records);
-          setVersion(records.version);
-          setRecipe(records.recipe);
-          setBatches(records.batches);
-          setVersions(records.versions);
-          setDrafts(records.drafts);
-          setAllBatches(records.allBatches);
-          setLoadFailed(false);
-        });
-        // The draw above has given the page its newest openers.
-        runWaiting(true);
+        if (!dropped()) land(records, revision);
       },
       () => {
-        if (cancelled || isOpen()) return;
-        failedRef.current = revision;
-        runWaiting(false);
-        // Not over a pen the kept draft has just opened.
-        if (!isOpen()) setLoadFailed(true);
+        if (!dropped()) setLoadFailed(true);
       },
     );
     return () => {
@@ -132,5 +127,5 @@ export function useRecipeData(versionId, { revision, held, isOpen, onLanding, dr
   const citedBatch = allBatches.find((batch) => batch.id === version?.citedBatchId) ?? null;
   const parentVersion = versions.find((candidate) => candidate.id === version?.parentVersionId) ?? null;
 
-  return { version, setVersion, versions, setVersions, batches, setBatches, drafts, setDrafts, loadFailed, recipe, setRecipe, citedBatch, parentVersion, allBatches, afterRead };
+  return { version, setVersion, versions, setVersions, batches, setBatches, drafts, setDrafts, loadFailed, recipe, setRecipe, citedBatch, parentVersion, allBatches, readNow };
 }

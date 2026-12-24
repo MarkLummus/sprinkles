@@ -63,6 +63,10 @@ Facts that bear on them:
 - **Whether to stop holding changes back behind an open form:** Carbon and DeepSeek yes, Kimi yes within its redesign, Astra no. It would retire "N changes not shown", which Mark approved.
 - **Draft identity:** Astra, Kimi and DeepSeek want an id per draft, Carbon a key per kind and target. Mark decided on one draft per version on 2026-12-23.
 
+## Decided by Mark, 2026-12-24
+
+One editing window per browser, with the other windows able to read; and Import never replaces anything that exists. What follows from it is in `PLAN.md`.
+
 ## Recommendation (the orchestrator's, for Mark to decide)
 
 1. **Two rules now:** one active window per browser; Import never replaces anything that exists, and refuses while a draft is kept or changes are unsent.

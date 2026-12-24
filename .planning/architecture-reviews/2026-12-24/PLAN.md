@@ -6,8 +6,8 @@ For a fresh session. Read `COMPARISON.md` beside this file first; the evidence a
 
 `e46b2a3b` is live: step 1 and quick 261224-fkh. On main since then, not deployed and not pushed: quick 261224-gjd (step 3, first part). Mark said to build nothing more in that session.
 
-1. **Bishop's check of quick 261224-gjd.** If `261224-gjd-VERIFICATION.md` is not in its folder, the check did not finish: run it again. The SUMMARY's "For Bishop" says what to try; its suite, builds and probe need no repeat.
-2. **Fix what it finds**, if it blocks. Then `npm --prefix app run release-check` (about 40 minutes, nothing else running beside it), then ask Mark before the push and the deploy.
+1. **Bishop passed quick 261224-gjd:** safe to land (`261224-gjd-VERIFICATION.md`). Findings 4 and 5 are small faults of this change and are not fixed yet: Discard on a draft that is already gone says nothing and drops the focus; a failed or refused Discard uses the words for opening. Fix them before the release check (the words for a failed Discard need Mark or Sid). Findings 2 and 3 need two windows and go with step 5.
+2. **Then** `npm --prefix app run release-check` (about 40 minutes, nothing else running beside it), then ask Mark before the push and the deploy.
 3. **After that deploy:** every browser needs Update, since a window on the old build still deletes a draft that no longer fits. Close `bug-kept-draft-deleted-when-it-no-longer-fits` and `bug-kept-batch-deleted-after-import-elsewhere`. Add a device check for the block on the iPad.
 4. **Then step 3, second part** (a kept Edit), and step 4, whose boards are approved.
 5. **The workflow review with Mark is half done.** Decided: the risk table, the release check, and the principle that a program enforces what a program can check and the prose rule goes. Still to do, one decision at a time: one job-check command (tests and both builds), a check that refuses a badly formed Mark's List row (first confirm that a Claude Code hook can block the write), the split and cut of the List section in `CLAUDE.md`, a shorter `CLAUDE.md`, shorter replies. Its text: `/Users/mark/Documents/projects/sprinkles-reviews/CLAUDE-md-workflow-review.md`, outside the repository at his word.
@@ -17,7 +17,7 @@ For a fresh session. Read `COMPARISON.md` beside this file first; the evidence a
 - **Step 1 is live.** Quick 261224-b6q (a rename no longer blocks a kept Edit) and quick 261224-b6t (a next version keeps its parent). With them quick 261224-fkh (a save made as a check ends is sent). The app and the Worker must go out together.
 - **Step 2 is approved** (boards `TR_*`, generator `threerules.py`). The new line on TR_Import part 3, whose change was kept, is not built: Mark dropped it on 2026-12-24 for names in Phase 18 (step 8).
 - **Before each deploy:** `npm --prefix app run release-check` (about 40 minutes), which deploy requires. Any change under `app/` voids a pass.
-- **Step 3, first part, is built on main, not deployed:** quick 261224-gjd (Next version, Batch, Correct and Tasting drafts). Bishop is checking it; a release check follows. Second part, not planned: a kept Edit that no longer fits is read on the version's page. The third part goes to Phase 18.
+- **Step 3, first part, is built on main, not deployed:** quick 261224-gjd (Next version, Batch, Correct and Tasting drafts). Bishop passed it; two small fixes and a release check follow. Second part, not planned: a kept Edit that no longer fits is read on the version's page. The third part goes to Phase 18.
 - **For step 4's plan:** Import on a device that is behind could add a record that the central store holds in a newer state; "nothing unsent" does not rule it out (Sid, read, not run).
 
 ## Decided by Mark, 2026-12-24

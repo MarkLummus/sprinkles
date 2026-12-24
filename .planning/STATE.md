@@ -5,7 +5,7 @@ milestone_name: Central storage and hosting on Cloudflare
 current_phase: 18
 current_phase_name: Leaving a device, and the proof on Mark's devices
 status: planning
-stopped_at: Step 3 part 1 (quick 261224-gjd) built on main, not deployed; Bishop's check and the release check are next. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
+stopped_at: Step 3 part 1 (quick 261224-gjd) built on main, not deployed; Bishop passed it; two small fixes and the release check are next. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
 last_updated: "2026-12-24T19:16:50.045Z"
 last_activity: 2026-12-24
 last_activity_desc: Phase 17 complete, transitioned to Phase 18

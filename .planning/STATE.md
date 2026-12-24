@@ -5,11 +5,11 @@ milestone_name: Central storage and hosting on Cloudflare
 current_phase: 18
 current_phase_name: Leaving a device, and the proof on Mark's devices
 status: planning
-stopped_at: "Architecture reviews done and two rules decided; next steps in .planning/architecture-reviews/2026-12-24/PLAN.md"
-last_updated: "2026-12-24T12:21:32.332Z"
+stopped_at: Architecture reviews done and two rules decided; next steps in .planning/architecture-reviews/2026-12-24/PLAN.md
+last_updated: "2026-12-24T13:21:26.652Z"
 last_activity: 2026-12-24
 last_activity_desc: Phase 17 complete, transitioned to Phase 18
-state_head: 7ec49e7d0304b6824c8830c6deb7cfceb084d0e4
+state_head: b354103eee319ec60a811d2795e385a5309cbd21
 progress:
   total_phases: 7
   completed_phases: 6
@@ -32,7 +32,7 @@ See: .planning/PROJECT.md (updated 2026-12-23)
 Phase: 18 — Leaving a device, and the proof on Mark's devices
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-24 - Completed quick task 261224-62h: A kept Correct draft keeps what changed since it was typed
+Last activity: 2026-12-24 - Completed quick task 261224-b6q: A rename no longer blocks Save on a kept Edit
 
 Progress: [█████████░] 86% (6 of 7 v2.1 phases)
 
@@ -368,6 +368,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 261223-mow | The recipe page reads again in place, with no remount (bug-sync-arriving-change-scrolls-page-to-top) | 2026-12-23 | 92cfab47 | [261223-mow-the-recipe-page-reads-again-in-place-wit](./quick/261223-mow-the-recipe-page-reads-again-in-place-wit/) |
 | 261223-rsk | One draft per version: an opener brings kept words back, and one window at a time has the pen (bug-pen-opened-over-kept-draft-loses-words) | 2026-12-24 | ee9ae7d1 | [261223-rsk-one-draft-per-version-an-opener-brings-k](./quick/261223-rsk-one-draft-per-version-an-opener-brings-k/) |
 | 261224-62h | A kept Correct draft keeps what changed since it was typed (bug-kept-correct-draft-overwrites-newer-batch) | 2026-12-24 | 29b65202 | [261224-62h-a-kept-correct-draft-keeps-what-changed-](./quick/261224-62h-a-kept-correct-draft-keeps-what-changed-/) |
+| 261224-b6q | A rename no longer blocks Save on a kept Edit | 2026-12-24 | b354103e | [261224-b6q-a-rename-does-not-block-save-on-a-kept-e](./quick/261224-b6q-a-rename-does-not-block-save-on-a-kept-e/) |
 
 ### Roadmap Evolution
 

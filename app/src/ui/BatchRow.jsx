@@ -500,6 +500,8 @@ export function BatchRow({
   batchSaveAction = null,
   focusBatchOnMount = false,
   focusBatchAttempt = null,
+  // A kept draft that opened by itself after a re-read takes no focus (261224-gjd).
+  quietOpen = false,
   onChangeRecordField,
   onChangeSegment,
   onClearSegment,
@@ -867,7 +869,7 @@ export function BatchRow({
                   aria-required={churnDateRequired ? 'true' : undefined}
                   aria-invalid={blockedDateMessage ? 'true' : undefined}
                   aria-describedby={blockedDateMessage ? CHURN_DATE_ERROR_ID : undefined}
-                  autoFocus={addTastingAttempt == null}
+                  autoFocus={addTastingAttempt == null && !quietOpen}
                   ref={churnDateRef}
                   value={draft.churnDate}
                   onChange={(event) => {

@@ -73,6 +73,8 @@ export function VersionRow({
   onSaveOverVersion,
   onToggleShowChanges = () => {},
   focusVersionOnMount = false,
+  // A kept draft that opened by itself after a re-read takes no focus (261224-gjd).
+  quietOpen = false,
   // The Version name field's own blocked-save state (03.5-04 Task 3,
   // moved whole from Headnote.jsx): versionLineBlockedAttempt is an
   // attempt counter (WR-01's pattern) so a second consecutive block still
@@ -254,7 +256,7 @@ export function VersionRow({
               rows="1"
               className="ink-field"
               required
-              autoFocus
+              autoFocus={!quietOpen}
               disabled={saveAction !== null}
               placeholder="e.g. less oil"
               value={penDraft.versionLabel}

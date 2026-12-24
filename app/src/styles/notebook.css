@@ -66,6 +66,11 @@
    (sketch 011 decision 16 — the log moves below the Sheet first). The gap
    is the set gutter (32), the same value that separates the page margins
    from the Sheet and the log. */
+.notebook-kept-draft {
+  /* The kept words of a draft that no longer fits (TR_Draft, 261224-gjd): between the band and the Sheet. */
+  padding: 0 0 var(--gap-l);
+}
+
 .notebook-body {
   display: flex;
   gap: var(--app-notebook-gutter);
@@ -2089,6 +2094,10 @@
 @media (max-width: 723.98px) {
   .notebook {
     padding: 0 0 var(--app-notebook-frame-pad-b-phone);
+  }
+
+  .notebook-kept-draft {
+    padding-inline: var(--gap-page);
   }
 
   /* The creation band stacks and stretches (sketch 013 writes this at 759.98;

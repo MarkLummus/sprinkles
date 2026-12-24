@@ -651,7 +651,7 @@ export function createRepository() {
     // { saved: false, reason }: 'gone', 'not-first', 'has-batch', 'has-child',
     // 'unlinked-row' (firstVersionRefusal), then 'draft-held' (a draft of
     // another kind holds the version's key: restructuring the version beneath a
-    // pen's draft would make its next restore delete it), then 'changed' (the
+    // pen's draft would leave it unable to open again), then 'changed' (the
     // stored version or recipe is no longer expected). A refusal writes nothing
     // and leaves every draft where it is. Nothing has been queued when a
     // refusal aborts the transaction, and an aborted transaction rejects its
@@ -1026,20 +1026,15 @@ export function createRepository() {
         throw error;
       }
     },
-    // deleteDraft(versionId, kind): with a kind it deletes only when the stored
+    // deleteDraft(versionId, kind, shown): it deletes only when the stored
     // record's family is that kind's family, and resolves whether it deleted: a
     // pen's discard after a batch save in another tab cannot delete a kept edit
-    // draft, and an edit's Cancel cannot delete a pen's (T-11-46). With no kind
-    // it deletes whatever is stored, as it always did, for a caller that names
-    // none. With `shown`, the record a page has on it, it deletes only a stored
-    // record equal to that one, so Discard never takes words another window has
-    // written since (261224-gjd).
-    async deleteDraft(versionId, kind = null, shown = null) {
+    // draft, and an edit's Cancel cannot delete a pen's (T-11-46). With `shown`,
+    // the record a page has on it, it deletes only a stored record equal to that
+    // one, so Discard never takes words another window has written since
+    // (261224-gjd).
+    async deleteDraft(versionId, kind, shown = null) {
       const db = await dbPromise;
-      if (kind === null) {
-        await db.delete('drafts', versionId);
-        return true;
-      }
       const wanted = draftFamily(kind);
       const tx = db.transaction('drafts', 'readwrite');
       const done = tx.done;

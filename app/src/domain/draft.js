@@ -308,8 +308,9 @@ function fitsPlanShape(payload, version) {
  * be left out for a plan or Correct draft; a record draft with none throws a
  * TypeError (a caller bug, not a draft that does not fit, so the restore's
  * catch ends the restore and keeps the draft).
- * A draft saved before an import replaced its version fails here, and the page
- * deletes it quietly instead of throwing in isPenDraftDirty.
+ * A draft saved before an import replaced its version fails here: the page
+ * keeps it and shows its words (keptWords.js) instead of throwing in
+ * isPenDraftDirty.
  */
 export function draftMatchesVersion(record, version, batches, catalog) {
   if (!isPlainObject(record) || !isPlainObject(version)) return false;
@@ -365,8 +366,8 @@ export function draftMatchesVersion(record, version, batches, catalog) {
 // The check accepts any half-made state. Saved-record validity (isScaleDefinition,
 // unique problem words, parsed grams, a scale key that is no core key, a
 // portion's step and a step's uses that resolve) is Save's job in Phase 11,
-// because a failed restore deletes the whole draft and a maker must never lose
-// one for being incomplete.
+// because a draft that does not fit cannot be opened and a maker must never
+// lose one for being incomplete.
 //
 // A row keeps its library link and its grams as typed, never the copied
 // figures: the version copies the figures when it is stored (LIB-08).
@@ -379,14 +380,15 @@ export function draftMatchesVersion(record, version, batches, catalog) {
 // watermark, which it adds as an optional key.
 //
 // The cost of a later change: draftMatchesCreate refuses an unknown key and a
-// value that fails its field's check, and the hook's restore deletes a draft
+// value that fails its field's check, and the hook's restore opens no draft
 // that does not fit. A new optional key leaves every kept create draft fitting
 // (an absent optional field reads as its blank value). A renamed, removed or
 // newly required key, or a narrowed check, makes every create draft kept
-// before the change fail at its next restore, and the restore deletes it. What
-// is lost is at most a half-made creation kept on that device, never a saved
-// recipe, version or batch. CREATE_DRAFT_KEYS is pinned by draft.test.js, so
-// a payload change is Mark's decision.
+// before the change fail at its next restore: the record is left, but the
+// first keystroke in the editor writes over it. What is lost is at most a
+// half-made creation kept on that device, never a saved recipe, version or
+// batch. CREATE_DRAFT_KEYS is pinned by draft.test.js, so a payload change is
+// Mark's decision.
 
 function isNonEmptyString(value) {
   return typeof value === 'string' && value !== '';

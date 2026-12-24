@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { repository } from '../store/repository.js';
-import { buildDraftRecord, draftFamily, draftMatchesCreate, draftMatchesEdit, draftMatchesVersion } from '../domain/draft.js';
+import { buildDraftRecord, draftFamily, draftMatchesCreate, draftMatchesEdit, draftMatchesVersion, isPenDraft } from '../domain/draft.js';
+import { sameRecord } from '../domain/canonical.js';
 import { sameCreateDraft } from '../domain/creationSave.js';
 import { derivePenState, isPenDraftDirty } from '../domain/penDraft.js';
 import { isDraftDirty } from '../domain/recordDraft.js';
 import { editPath, notebookPath } from './notebookPaths.js';
-import { DRAFT_KEPT_STATUS, keptDraftStatus, openElsewhereStatus } from './draftNotice.js';
+import { DRAFT_DISCARDED_STATUS, DRAFT_KEPT_STATUS, keptDraftStatus, misfitStatus, openElsewhereStatus } from './draftNotice.js';
 import { claimDraft } from './openPens.js';
 
 // The page notice a restored draft announces (D-15; sketch 010 decide-p4-draft-kept-words
@@ -266,6 +267,13 @@ export async function flushAllKeptDrafts() {
 // true the page draws no record act and no Correct; a press that comes all the same
 // meets the held record in openDraft, as every press does.
 //
+// A plan, record or amend draft that no longer fits its stored version is never deleted (261224-gjd, TR_Draft): it
+// comes back as `misfit`, the page shows its words, every opening on the version is refused in words, and
+// `discardMisfit` is its one end. A re-read that finds the shown draft fits again (`holdStored`) runs the page's own
+// opening. That opening is not the maker's: it waits while the Rename form is open, and the pen it opens takes the
+// focus only when the focus was inside the block (`quietOpen` otherwise, which the pens' mount focus reads).
+// `arrivedQuiet` carries that across the move to a Correct draft's own batch.
+//
 // `openDraft(ask)` is the one way a version's pen opens (261223-rsk): the page's own
 // arrival calls it with nothing, a button and a route intent with what was pressed
 // (draftNotice.js's ask, plus `open`, the pressed pen's own opener). One opening is
@@ -300,7 +308,10 @@ export function useKeptDraft({
   base = null,
   createDraft,
   onRestoreCreate,
-  onMisfitDeleted = () => {},
+  onDiscarded = () => {},
+  isRenaming = () => false,
+  blockHasFocus = () => false,
+  arrivedQuiet = false,
   onUnread = () => {},
   savingRef = { current: null },
   keepPlanShut = false,
@@ -346,7 +357,25 @@ export function useKeptDraft({
 
   // The records and the pens' restores as the newest render has them: an opening draws the store's records first.
   const recordsRef = useRef(null);
-  recordsRef.current = { version, batches, onRestorePlan, onRestoreRecord };
+  recordsRef.current = { version, batches, catalog, onRestorePlan, onRestoreRecord };
+
+  // The opening a re-read started, until it has ended; and whether the pen about to open takes no focus.
+  const rereadRef = useRef(false);
+  const [quietOpen, setQuietOpen] = useState(false);
+  // The kept pen draft that no longer fits, shown on the page to read or discard. Set by an opening or a re-read; only a
+  // read of the store that finds none here, or one that fits and has opened or is held, clears it.
+  const [misfit, setShownMisfit] = useState(null);
+  const misfitRef = useRef(null);
+  const discardingRef = useRef(false);
+  function setMisfit(record) {
+    // Read again and the same: the object stays, so a Discard waiting on it still finds its own block.
+    if (record !== null && misfitRef.current !== null && sameRecord(record, misfitRef.current)) return;
+    misfitRef.current = record;
+    setShownMisfit(record);
+  }
+  // The version the open pen's draft was typed on: a restored draft's own (none for one an older build kept), else the
+  // version the pen opened on.
+  const typedOnRef = useRef(null);
 
   // The opening that is out: the button it answers (the last one pressed, null for the page itself) and whether one
   // is out at all; the claim this page holds, and whether the page has gone.
@@ -363,7 +392,10 @@ export function useKeptDraft({
   }
 
   function openDraft(ask = null) {
-    if (ask) askRef.current = ask;
+    if (ask) {
+      askRef.current = ask;
+      setQuietOpen(false);
+    }
     if (openingRef.current) return;
     openingRef.current = true;
     findDraft().catch(failed);
@@ -379,16 +411,22 @@ export function useKeptDraft({
     }
   }
   const isForeign = (record) => ![family, null].includes(familyOf(record));
+  // The newest render's records and catalog: land() draws all of one read together, before a draft is judged.
   function fitsPage(record) {
-    if (!creating) return draftMatchesVersion(record, recordsRef.current.version, recordsRef.current.batches, catalog);
+    if (!creating) return draftMatchesVersion(record, recordsRef.current.version, recordsRef.current.batches, recordsRef.current.catalog);
     return creationKind === 'edit' ? draftMatchesEdit(record) : draftMatchesCreate(record);
   }
+
+  // A Correct or Record tasting draft whose batch is stored belongs on that batch's own address.
+  const isElsewhere = (record, readBatches) =>
+    record.kind === 'amend' && batchId !== record.amendingBatchId && readBatches.some((batch) => batch.id === record.amendingBatchId);
 
   // A fitting Next version draft below 724 is left where it is (keepPlanShut): not opened, said or claimed, and
   // draftStoredRef stays unset, so the persist effect neither writes over it nor deletes it. True when it was that.
   function holdShut(record) {
     if (creating || record.kind !== 'plan' || !keepPlanShutRef.current || !fitsPage(record)) return false;
     setHeldPlan(record);
+    setMisfit(null);
     settled();
     return true;
   }
@@ -403,9 +441,10 @@ export function useKeptDraft({
     if (creating || askRef.current === null) record = await read();
     if (creating) land = await readNow();
     else {
-      // A page that only arrives claims nothing until there is something to open or to delete, so it refuses nobody.
+      // A page that only arrives claims nothing until there is a draft to open or to show, so it refuses nobody.
       if (askRef.current === null) {
         if (!record || isForeign(record)) {
+          setMisfit(null);
           settled();
           return;
         }
@@ -440,29 +479,34 @@ export function useKeptDraft({
   function settled(open) {
     openingRef.current = false;
     askRef.current = null;
+    rereadRef.current = false;
     setPlanRestoring(false);
     setDraftRestoreDone(true);
     open?.();
     if (!isPenOpen()) letGo();
   }
 
-  // Restore (D-15). A record that no longer fits (an import replaced the
-  // version, the batch it corrects is gone) is deleted quietly and the page
-  // opens as if none were kept; one that fits reopens its pen with the ink and
-  // the page notice. Restoring sets state only: nothing is written to versions
-  // or batches until the maker presses Save, and nothing is asked (no dialog).
-  // The page shows the store's records by now.
+  // Restore (D-15). A pen draft that no longer fits (an import replaced the
+  // version, the batch it corrects is gone) is kept and shown, never deleted;
+  // one that fits reopens its pen with the ink and the page notice. Restoring
+  // sets state only: nothing is written to versions or batches until the maker
+  // presses Save, and nothing is asked (no dialog). The page shows the store's
+  // records by now.
   function landDraft(record, createDraftAtRead) {
     const ask = askRef.current;
     // What was pressed, for the address a kept draft takes the maker to.
     const state = ask ? { asked: { act: ask.act, batchId: ask.batchId } } : undefined;
+    // An opening nobody pressed for, started by a re-read, takes the focus only from the block.
+    const reread = ask === null && rereadRef.current;
+    const quiet = ask === null && (rereadRef.current || arrivedQuiet) && !blockHasFocus();
     // A final discard is out or done: restore nothing and announce nothing,
     // but let the persist effect run if the delete then fails.
     if (endedRef.current) {
       settled();
       return;
     }
-    if (!record) {
+    if (!record || familyOf(record) === null) {
+      setMisfit(null);
       settled(ask?.open);
       return;
     }
@@ -472,30 +516,14 @@ export function useKeptDraft({
     // back from the edit page) stays here, or the two pages would send the maker
     // to and fro.
     if (isForeign(record)) {
+      setMisfit(null);
       if (ask && (ask.act !== 'edit' || ask.open)) navigate(editPath(recipeId, versionId), { state });
       settled();
       return;
     }
-    if (!fitsPage(record)) {
-      // A record of this page's own family that no longer fits is deleted
-      // quietly, by its kind; one that names no family is deleted whatever
-      // it is (null), as it always was. The claim outlives the delete.
-      const deleted = Promise.resolve()
-        .then(() => repository.deleteDraft(versionId, familyOf(record) === null ? null : record.kind))
-        // Once the delete has removed the record the caller hears of it, so a
-        // page that holds its own drafts list can drop it too
-        // (bug-edit-missing-after-misfit-draft-dropped). A rejected delete, or
-        // one that deleted nothing, tells no one.
-        .then((gone) => {
-          if (gone) onMisfitDeleted();
-        })
-        .catch(() => {})
-        .then(() => {
-          if (inflightRef.current === deleted) inflightRef.current = null;
-          return true;
-        });
-      inflightRef.current = deleted;
-      settled(ask?.open);
+    const fits = fitsPage(record);
+    if (creating && !fits) {
+      settled();
       return;
     }
     // A creation's payload the editor replaced while the read was out is what
@@ -507,6 +535,11 @@ export function useKeptDraft({
       settled();
       return;
     }
+    // The block stays while the Rename form is open: the page reads again when it closes, and opens then.
+    if (reread && isRenaming()) {
+      settled();
+      return;
+    }
     // A Correct draft belongs to its own batch's address: the head, the
     // axes snapshot and the amend save all name the batch the URL shows,
     // so this page never edits a batch it is not showing. Opened on any
@@ -515,16 +548,25 @@ export function useKeptDraft({
     // along, so the page that opens the draft can name it. The persist effect
     // stays off on this instance (draftRestoreDone is not set), so it cannot
     // delete the draft the next instance, keyed by that batch, reads.
-    if (!creating && record.kind === 'amend' && batchId !== record.amendingBatchId) {
-      navigate(notebookPath(recipeId, versionId, record.amendingBatchId), { replace: true, state });
+    if (!creating && isElsewhere(record, recordsRef.current.batches)) {
+      navigate(notebookPath(recipeId, versionId, record.amendingBatchId), { replace: true, state: reread && quiet ? { quiet: true } : state });
+      return;
+    }
+    if (!fits) {
+      setMisfit(record);
+      if (ask && ask.act !== 'draft') onPageStatus(misfitStatus(record, ask));
+      settled();
       return;
     }
     if (holdShut(record)) return;
     draftStoredRef.current = true;
+    typedOnRef.current = { restored: record.typedOn };
+    setMisfit(null);
+    setQuietOpen(quiet);
     if (creating) {
       onRestoreCreate(record.payload);
     } else if (record.kind === 'plan') {
-      recordsRef.current.onRestorePlan(record.payload, record.penOpenedAt);
+      recordsRef.current.onRestorePlan(record.payload, record.penOpenedAt, record.typedOn);
     } else {
       // A new batch's record ('record') opens on any of the version's
       // addresses; a Correct draft ('amend') only on its own batch's,
@@ -573,6 +615,8 @@ export function useKeptDraft({
   useEffect(() => {
     if (!draftRestoreDone) return undefined;
     const { openPen: persistedPen } = derivePenState({ mode, amendingBatchId });
+    if (persistedPen === null) typedOnRef.current = null;
+    const typedOn = typedOnRef.current ? typedOnRef.current.restored : (version ?? undefined);
     let record = null;
     if (creating) {
       // A creation is kept until Cancel, even when every field is blank
@@ -598,6 +642,7 @@ export function useKeptDraft({
         kind: 'plan',
         payload: penDraft,
         penOpenedAt: penOpenedAtRef.current,
+        typedOn,
         now: new Date().toISOString(),
       });
     } else if ((persistedPen === 'record' || persistedPen === 'amend') && isDraftDirty(mode, draft, amendBaseline)) {
@@ -608,6 +653,7 @@ export function useKeptDraft({
         amendingBatchId,
         amendBaseline,
         amendOpener,
+        typedOn,
         now: new Date().toISOString(),
       });
     }
@@ -663,12 +709,59 @@ export function useKeptDraft({
   }, []);
 
   const planGuard = heldPlan !== null || planRestoring || (keepPlanShut && !draftRestoreDone);
-  // A page read again below 724 holds the plan that is stored for its version now, or none: another window may have
-  // kept, replaced or deleted one. Nothing is opened, said, moved to or deleted, and at 724 or more nothing is held.
-  function holdStoredPlan({ version: read, batches: readBatches, drafts }) {
-    if (!keepPlanShut || !draftRestoreDone) return;
-    const stored = drafts.find((record) => record.versionId === versionId && record.kind === 'plan');
-    setHeldPlan(draftMatchesVersion(stored, read, readBatches, catalog) ? stored : null);
+  // A page read again takes what is stored for its version now: another window, an Import or another device may have
+  // changed it. Below 724 a fitting plan is held, or none. One that no longer fits is shown; one shown that fits again is
+  // opened by the page's own opening, and stays shown until that has ended. An opening that is out decides for itself.
+  function holdStored({ version: read, batches: readBatches, drafts, catalog: readCatalog }) {
+    if (!draftRestoreDone) return;
+    const stored = drafts.find((record) => record.versionId === versionId) ?? null;
+    const fits = stored !== null && draftMatchesVersion(stored, read, readBatches, readCatalog ?? catalog);
+    if (keepPlanShut) setHeldPlan(fits && stored.kind === 'plan' ? stored : null);
+    if (openingRef.current) return;
+    if (stored === null || !isPenDraft(stored)) setMisfit(null);
+    else if (!fits && !isElsewhere(stored, readBatches)) setMisfit(stored);
+    else if (misfitRef.current !== null) {
+      rereadRef.current = true;
+      draftRestoreStartedRef.current = false;
+      setRestoreRound((round) => round + 1);
+    }
   }
-  return { draftRestoreDone, heldPlan, planGuard, holdStoredPlan, openDraft };
+
+  // Discard: the record on the page and no other. It waits for the version's claim, so it acts only while its own block
+  // still stands and nothing has opened meanwhile.
+  async function discardMisfit() {
+    const shown = misfitRef.current;
+    if (shown === null || openingRef.current || discardingRef.current) return;
+    discardingRef.current = true;
+    let again = false;
+    let landed = null;
+    const claim = await claimDraft(versionId);
+    try {
+      if (claim === null) {
+        if (!goneRef.current) onPageStatus(openElsewhereStatus({ act: 'draft' }));
+        return;
+      }
+      if (goneRef.current || isPenOpen() || openingRef.current || misfitRef.current !== shown) return;
+      const deleted = Promise.resolve().then(() => repository.deleteDraft(versionId, shown.kind, shown));
+      // Where a flush looks: the version's claim and an app update wait for the delete.
+      landed = deleted.then(() => true, () => false);
+      inflightRef.current = landed;
+      const gone = await deleted;
+      if (goneRef.current) return;
+      if (!gone) again = true;
+      else {
+        setMisfit(null);
+        onDiscarded();
+        onPageStatus(DRAFT_DISCARDED_STATUS);
+      }
+    } catch {
+      if (!goneRef.current) onUnread();
+    } finally {
+      if (landed !== null && inflightRef.current === landed) inflightRef.current = null;
+      discardingRef.current = false;
+      claim?.();
+      if (again) openDraft();
+    }
+  }
+  return { draftRestoreDone, heldPlan, planGuard, misfit, quietOpen, discardMisfit, holdStored, openDraft };
 }

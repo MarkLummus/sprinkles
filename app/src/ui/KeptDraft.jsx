@@ -1,0 +1,19 @@
+import { draftKindWord } from './draftNotice.js';
+import { StateBlock } from './library/StateBlock.jsx';
+import { keptWords } from '../domain/keptWords.js';
+import { Button } from './library/Button.jsx';
+
+export const misfitLead = (record) => `${draftKindWord(record)} draft no longer fits`;
+
+export function KeptDraft({ record, version, batches, catalog, onDiscard }) {
+  const what = record.kind === 'amend' ? 'batch' : 'version';
+  return (
+    <StateBlock
+      mark="attention"
+      lead={misfitLead(record)}
+      detail={`It can’t be opened on this ${what} any more. Your words stay here until you discard them.`}
+      entries={keptWords(record, { version, batches, catalog })}
+      action={<Button variant="outline" onClick={onDiscard}>Discard</Button>}
+    />
+  );
+}

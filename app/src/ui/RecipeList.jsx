@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router';
 import { repository } from '../store/repository.js';
 import { versionIdentity } from '../domain/lineage.js';
-import { newestDraft, draftMatchesVersion, draftMatchesEdit } from '../domain/draft.js';
+import { newestDraft, draftMatchesVersion, draftMatchesEdit, isPenDraft } from '../domain/draft.js';
 import { activeWork, NOT_YET_CHURNED, AWAITING_TASTING, TASTED, STANDING_WORDS } from '../domain/lastEvent.js';
 import { notebookPath } from './notebookPaths.js';
 import { batchCountWords } from './countWords.js';
@@ -101,21 +101,19 @@ export function HomeBody({ versions, batches, recipes = [], drafts = [], catalog
   const work = activeWork(versions, batches, recipes);
   // D-18: an open draft keeps every other opener disabled on its recipe, so
   // the recipe holding the newest draft takes the lead (whatever its place in
-  // the list below, which keeps its order) and names it. Only a draft that
-  // will reopen on its version is named: the same draftMatchesVersion check
-  // the recipe page's restore runs, so "Go to draft" never opens a page that
-  // deletes the draft (WR-09). Below 724 (sketch 016 CONTRACT sections 12 and
-  // 13, Mark's answer to decide-p12-home-row-sentence, 2026-11-23) that same
-  // draft is held shut on the version page, so Home says where it is finished
-  // instead of linking to it, and leaves out the record act on its version.
-  const fitting = drafts.filter((record) => {
-    const version = versions.find((candidate) => candidate.id === record.versionId);
-    return (
-      version !== undefined &&
-      draftMatchesVersion(record, version, batches.filter((batch) => batch.versionId === version.id), catalog)
-    );
-  });
-  const draft = newestDraft(fitting);
+  // the list below, which keeps its order) and names it. Every pen draft of a
+  // stored version is named, one that no longer fits included: its page shows
+  // the words and deletes nothing (261224-gjd). Below 724 (sketch 016 CONTRACT
+  // sections 12 and 13, Mark's answer to decide-p12-home-row-sentence,
+  // 2026-11-23) a Next version draft that fits (draftMatchesVersion, the check
+  // the recipe page's restore runs) is held shut on the version page, so Home
+  // says where it is finished instead of linking to it, and leaves out the
+  // record act on its version.
+  const pens = drafts.filter((record) => isPenDraft(record) && versions.some((candidate) => candidate.id === record.versionId));
+  const fitting = pens.filter((record) =>
+    draftMatchesVersion(record, versions.find((candidate) => candidate.id === record.versionId), batches.filter((batch) => batch.versionId === record.versionId), catalog),
+  );
+  const draft = newestDraft(pens);
   const draftVersion = draft ? versions.find((version) => version.id === draft.versionId) : null;
   // A Map keyed by version id, never an object written by a stored id.
   const heldPlans = new Map();
@@ -135,10 +133,11 @@ export function HomeBody({ versions, batches, recipes = [], drafts = [], catalog
   );
   const lead = (draftVersion && work.find((entry) => entry.id === draftVersion.recipeId)) || work[0] || null;
   // A Correct draft opens beside the batch it corrects, so that is where the
-  // link goes (a fitting one always has that batch); the other two kinds open
-  // on the version.
-  const draftBatchId = draft?.kind === 'amend' ? draft.amendingBatchId : null;
-  const leadDraftLine = lead && below724 && draft?.kind === 'plan' ? heldDraftLine(draft, lead.versions.length) : null;
+  // link goes while the batch is stored; otherwise, and for the other two
+  // kinds, to the version.
+  const draftBatchId =
+    draft?.kind === 'amend' && batches.some((batch) => batch.id === draft.amendingBatchId && batch.versionId === draft.versionId) ? draft.amendingBatchId : null;
+  const leadDraftLine = lead && below724 && draft?.kind === 'plan' && fitting.includes(draft) ? heldDraftLine(draft, lead.versions.length) : null;
   return (
     <>
       <HomeLead

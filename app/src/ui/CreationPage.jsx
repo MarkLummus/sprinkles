@@ -152,7 +152,7 @@ export const EDIT_HAS_BATCH = 'This version has a batch now and can no longer be
 export const EDIT_HAS_CHILD = 'This version has a later version now and can no longer be edited.';
 // Save or cancel, not close: the other tab's kept draft outlives the tab (261208-06v).
 export const EDIT_DRAFT_HELD = 'This version has a Next version or a batch open in another tab. Save or cancel it there, then save.';
-export const EDIT_CHANGED = 'This version changed in another tab. Cancel, then open it again.';
+export const EDIT_CHANGED = 'This version has changed and can no longer be edited.';
 export const EDIT_CLOSED = 'This version can no longer be edited.';
 
 function editRefusalLine(reason) {

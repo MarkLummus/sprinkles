@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { repository } from '../store/repository.js';
+import { loadCatalog } from '../store/catalog.js';
 
 // The page's record loading (Phase 8, EDIT-05, cut 2, D-03).
 //
@@ -38,9 +39,11 @@ async function readRecords(versionId, draftsSettled) {
     repository.listVersions(),
     repository.getAllBatches(),
   ]);
-  if (!version) return { version: null, batches, drafts, versions, allBatches };
+  // A kept batch is judged on the store's scales and problems, never on what this window read at its boot.
+  const catalog = drafts.some((record) => record.versionId === versionId && record.kind === 'record') ? await loadCatalog(repository) : null;
+  if (!version) return { version: null, batches, drafts, versions, allBatches, catalog };
   const recipe = (await repository.getRecipe(version.recipeId)) ?? null;
-  return { version, batches, drafts, versions, allBatches, recipe };
+  return { version, batches, drafts, versions, allBatches, recipe, catalog };
 }
 
 export function useRecipeData(versionId, { revision, held, isOpen, onLanding, draftsSettled }) {

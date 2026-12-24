@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { repository } from '../store/repository.js';
 import { loadCatalog } from '../store/catalog.js';
+import { sameRecord } from '../domain/canonical.js';
 
 // The catalog (the core scales, the core problems, the machines and the ice
 // cream styles) held once for the app (D-02). It is read at boot, by main.jsx,
@@ -16,7 +17,8 @@ export function CatalogProvider({ initialCatalog, children }) {
   const reloadCatalog = useCallback(async () => {
     setCatalog(await loadCatalog(repository));
   }, []);
-  const value = useMemo(() => ({ catalog, reloadCatalog }), [catalog, reloadCatalog]);
+  const takeCatalog = useCallback((next) => setCatalog((held) => (sameRecord(held, next) ? held : next)), []);
+  const value = useMemo(() => ({ catalog, reloadCatalog, takeCatalog }), [catalog, reloadCatalog, takeCatalog]);
   return <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>;
 }
 

@@ -23,9 +23,12 @@ import { usePenDraft } from './usePenDraft.js';
 export const VERSION_SAVED_STATUS = 'Version saved.';
 export const VERSION_SAVE_ERROR = 'Couldn’t save the version. Try again.';
 export const VERSION_BLOCKED_STATUS = 'Check the version. Your changes have been kept.';
-// The store's refusals of Save over this version (T-11-63): another tab saved over the
-// version, or recorded a batch on it, since this page read it.
-export const VERSION_CHANGED_STATUS = 'This version changed in another tab. Cancel, then reload the page.';
+// The store's refusals of Save over this version (T-11-63): the version was changed, or
+// gained a later version or a batch, since the version the form was opened on. Each names
+// Save as new version, which keeps what is typed; Cancel would delete it (261224-gjd,
+// TR_Words).
+export const VERSION_CHANGED_STATUS = 'This version has changed. Save as new version instead.';
+export const VERSION_HAS_CHILD_STATUS = 'This version has a later version now. Save as new version instead.';
 export const VERSION_HAS_BATCH_STATUS = 'This version has a batch now. Save as new version instead.';
 
 // The version-pen job (Phase 8 cut 5, EDIT-05, D-08): the plan's pen state
@@ -48,6 +51,8 @@ export function useVersionPen({ version, versions, batches, setMode, setVersion,
   // pen opened, held in memory only — never stored, cleared wherever the
   // pen closes.
   const penOpenedAtRef = useRef(null);
+  // The version a returning draft was typed on, or null: Save over expects that one, not the one on the page.
+  const typedOnRef = useRef(null);
 
   // Seeds penDraft from the version the pen opened on (versionPen.open, which
   // builds it with penDraftFromVersion). Never touches draft or
@@ -55,6 +60,7 @@ export function useVersionPen({ version, versions, batches, setMode, setVersion,
   // is live; derivePenState above is what now decides availability everywhere
   // else (RESEARCH.md Pattern 4).
   function handleStartDeveloping() {
+    typedOnRef.current = null;
     versionPen.open(version);
     setVersionSaveAction(null);
     versionSaveLockRef.current = false;
@@ -256,7 +262,7 @@ export function useVersionPen({ version, versions, batches, setMode, setVersion,
       announce(VERSION_SAVE_ERROR);
       return;
     }
-    savingRef.current = Promise.resolve().then(() => repository.saveVersion(updated, { expected: version })).then(() => {
+    savingRef.current = Promise.resolve().then(() => repository.saveVersion(updated, { expected: typedOnRef.current ?? version })).then(() => {
       discardDraft();
       setVersion(updated);
       setVersions((prev) => prev.map((existing) => (existing.id === updated.id ? updated : existing)));
@@ -272,7 +278,8 @@ export function useVersionPen({ version, versions, batches, setMode, setVersion,
       // The store refuses a version another tab changed, or that gained a batch, since
       // this page read it: the pen stays open with what was typed, and says why.
       if (error instanceof VersionChangedError) {
-        announce(error.reason === 'has-batch' ? VERSION_HAS_BATCH_STATUS : VERSION_CHANGED_STATUS);
+        const said = { 'has-batch': VERSION_HAS_BATCH_STATUS, 'has-child': VERSION_HAS_CHILD_STATUS };
+        announce(said[error.reason] ?? VERSION_CHANGED_STATUS);
       } else {
         announce(VERSION_SAVE_ERROR);
       }
@@ -282,7 +289,8 @@ export function useVersionPen({ version, versions, batches, setMode, setVersion,
   // The pen-side half of a kept draft's restore, handed to useKeptDraft as
   // onRestorePlan: the payload it read and the day the pen opened. It runs
   // only after the restore guard has seen the version and its batches.
-  function restorePlan(payload, penOpenedAt) {
+  function restorePlan(payload, penOpenedAt, typedOn) {
+    typedOnRef.current = typedOn ?? null;
     versionPen.restore(payload);
     penOpenedAtRef.current = penOpenedAt;
     setVersionSaveAction(null);

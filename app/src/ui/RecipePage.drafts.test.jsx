@@ -889,10 +889,10 @@ describe('a failed read on the recipe page (WR-05)', () => {
     await mountAt(VERSION_PATH);
     await flush(() => keptBlock() !== null);
     await click(buttonByText('Discard'));
-    await flush(() => pageStatus.mock.calls.some(([message]) => message === PAGE_LOAD_ERROR));
+    await flush(() => pageStatus.mock.calls.some(([message]) => message === 'Couldn’t discard the draft. Try again.'));
 
     expect(store.deleteDraft).toHaveBeenCalledWith(VERSION, 'plan', stale);
-    expect(pageStatus.mock.calls.at(-1)[0]).toBe(PAGE_LOAD_ERROR);
+    expect(pageStatus.mock.calls.at(-1)[0]).toBe('Couldn’t discard the draft. Try again.');
     expect(keptBlock()).not.toBeNull();
     expect(store.drafts.get(VERSION)).toEqual(stale);
     expect(nextVersionPen()).toBeNull();

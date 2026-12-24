@@ -266,7 +266,8 @@ const JOBS = [
     hook: true,
     markers: [
       // The opening's reads, and the look that picks a refused Edit's sentence.
-      ['repository.getDraft(versionId)', 2],
+      // 261224-ov8 moved this pin: a Discard that deleted nothing reads again, to tell a gone draft from a replaced one.
+      ['repository.getDraft(versionId)', 3],
       ['repository.saveDraft(record)', 1],
       ['repository.deleteDraft(versionId, ', 3],
       // 261223-rsk moved these pins: one opening for the page and every button, under the version's one claim.

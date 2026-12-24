@@ -1,7 +1,7 @@
 // 261223-rsk: the words of OD_Draft and OD_Other (approved by Mark 2026-12-23), every pair of their table, and his
 // words for Edit refused with no edit kept (decide-words-edit-open-in-another-tab, the same day).
 import { describe, expect, it } from 'vitest';
-import { DRAFT_DISCARDED_STATUS, DRAFT_KEPT_STATUS, draftKindWord, keptDraftStatus, misfitStatus, openElsewhereStatus } from './draftNotice.js';
+import { DRAFT_DISCARDED_STATUS, DRAFT_GONE_STATUS, DRAFT_KEPT_STATUS, DRAFT_NOT_DISCARDED_STATUS, draftKindWord, keptDraftStatus, misfitStatus, openElsewhereStatus } from './draftNotice.js';
 
 const plan = { kind: 'plan', amendOpener: 'correct' };
 // A new batch's record can carry the opener of a correction made before it: its kind decides.
@@ -18,6 +18,7 @@ describe('the pen is open in another tab', () => {
     ['tasting', 'recording a tasting'],
     ['draft', 'opening the draft here'],
     ['edit', 'opening Edit'],
+    ['discard', 'discarding the draft here'],
   ])('%s: "... before %s."', (act, words) => {
     expect(openElsewhereStatus({ act })).toBe(`This version is open in another tab. Save or cancel it there before ${words}.`);
   });
@@ -91,5 +92,11 @@ describe('a kept draft that no longer fits', () => {
 
   it('a discarded draft says so', () => {
     expect(DRAFT_DISCARDED_STATUS).toBe('Draft discarded.');
+  });
+
+  // 261224-ov8: Mark's words of 2026-12-24 for a Discard that deleted nothing.
+  it('a Discard that failed, or found no draft, says so', () => {
+    expect(DRAFT_NOT_DISCARDED_STATUS).toBe('Couldn’t discard the draft. Try again.');
+    expect(DRAFT_GONE_STATUS).toBe('This draft is already gone.');
   });
 });

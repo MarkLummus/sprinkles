@@ -27,6 +27,9 @@ const DISCARDED = 'Draft discarded.';
 const LOAD_ERROR = 'Couldn’t open your recipes. Try reloading.';
 const elsewhere = (act_) => `This version is open in another tab. Save or cancel it there before ${act_}.`;
 const HERE = elsewhere('opening the draft here');
+const DISCARD_HERE = elsewhere('discarding the draft here');
+const NOT_DISCARDED = 'Couldn’t discard the draft. Try again.';
+const GONE = 'This draft is already gone.';
 const DISCARD_FIRST = (kind, act_) => `${kind} draft kept. Discard it before ${act_}.`;
 const CHANGED = 'This version has changed. Save as new version instead.';
 
@@ -727,11 +730,12 @@ describe('what clears the block, and Discard', () => {
     await settle(() => win.notices.at(-1) === elsewhere('opening Next version'));
     expect(block(win)).not.toBeNull();
     await press(win, 'Discard');
-    await settle(() => win.notices.at(-1) === HERE);
-    expect(win.notices.at(-1)).toBe(HERE);
+    await settle(() => win.notices.at(-1) === DISCARD_HERE);
+    // Let go first: a failure above a held lock would fail every later test in the file.
+    free();
+    expect(win.notices.at(-1)).toBe(DISCARD_HERE);
     expect(block(win)).not.toBeNull();
     expect(await draftNow(ELSE)).toBeDefined();
-    free();
     await settle(() => false, 3);
     await press(win, 'Next version');
     await settle(() => win.notices.at(-1) === DISCARD_FIRST('Next version', 'opening Next version'));
@@ -754,8 +758,8 @@ describe('what clears the block, and Discard', () => {
     const win = await misfitIn1();
     vi.spyOn(modules[0].repository, 'deleteDraft').mockRejectedValueOnce(new Error('no'));
     await press(win, 'Discard');
-    await settle(() => win.notices.at(-1) === LOAD_ERROR);
-    expect(win.notices.at(-1)).toBe(LOAD_ERROR);
+    await settle(() => win.notices.at(-1) === NOT_DISCARDED);
+    expect(win.notices.at(-1)).toBe(NOT_DISCARDED);
     expect(block(win)).not.toBeNull();
     expect(await draftNow(ELSE)).toBeDefined();
     await press(win, 'Discard');
@@ -763,7 +767,53 @@ describe('what clears the block, and Discard', () => {
     expect(await draftNow(ELSE)).toBeUndefined();
   });
 
-  it('Discard in both windows at once: one delete, no error', async () => {
+  // 261224-ov8: another window has ended the draft.
+  it('Discard on a draft that is already gone: says so, the heading takes the focus, and Edit opens', async () => {
+    const win = await misfitIn1();
+    await drop('drafts', ELSE);
+    await press(win, 'Discard');
+    await settle(() => !block(win));
+    await settle(() => false, 6);
+    expect(win.notices.filter(Boolean)).toEqual([GONE]);
+    expect(block(win)).toBeNull();
+    expect(document.activeElement.className).toContain('notebook-version__identity');
+    await press(win, 'Edit');
+    await settle(() => win.path === `${EDITABLE}/edit`);
+    expect(win.path).toBe(`${EDITABLE}/edit`);
+  });
+
+  it('a draft already gone and a read that fails: the block stays, and the next press says gone', async () => {
+    const win = await misfitIn1();
+    await drop('drafts', ELSE);
+    vi.spyOn(modules[0].repository, 'getDraft').mockRejectedValueOnce(new Error('no'));
+    await press(win, 'Discard');
+    await settle(() => win.notices.at(-1) === NOT_DISCARDED);
+    expect(win.notices.at(-1)).toBe(NOT_DISCARDED);
+    expect(block(win)).not.toBeNull();
+    await press(win, 'Discard');
+    await settle(() => !block(win));
+    expect(win.notices.at(-1)).toBe(GONE);
+    expect(block(win)).toBeNull();
+  });
+
+  it('a Discard waiting on the claim while the draft goes and the page is read again says it is gone', async () => {
+    const win = await misfitIn1();
+    const claim = gateNextClaim();
+    await press(win, 'Discard');
+    await drop('drafts', ELSE);
+    await win.tell();
+    await settle(() => !block(win));
+    await settle(() => false, 10);
+    const waiting = { block: block(win), notices: win.notices.filter(Boolean) };
+    claim.release();
+    await settle(() => win.notices.filter(Boolean).length > 0);
+    claim.restore();
+    expect(waiting).toEqual({ block: null, notices: [] });
+    expect(win.notices.filter(Boolean)).toEqual([GONE]);
+    expect(document.activeElement.className).toContain('notebook-version__identity');
+  });
+
+  it('Discard in both windows at once: one delete, the other is refused and its next press says gone', async () => {
     const win = await misfitIn1();
     const second = await openWindow(2, EDITABLE);
     const spies = modules.map((m) => vi.spyOn(m.repository, 'deleteDraft'));
@@ -775,7 +825,15 @@ describe('what clears the block, and Discard', () => {
     expect(await draftNow(ELSE)).toBeUndefined();
     const answers = await Promise.all(spies.flatMap((s) => s.mock.results.map((r) => r.value)));
     expect(answers.filter(Boolean)).toHaveLength(1);
-    expect([...win.notices, ...second.notices]).not.toContain(LOAD_ERROR);
+    const [done, refused] = block(win) ? [second, win] : [win, second];
+    expect(done.notices.at(-1)).toBe(DISCARDED);
+    expect(refused.notices.at(-1)).toBe(DISCARD_HERE);
+    expect(block(refused)).not.toBeNull();
+    await press(refused, 'Discard');
+    await settle(() => !block(refused));
+    expect(refused.notices.at(-1)).toBe(GONE);
+    expect(block(refused)).toBeNull();
+    expect([...win.notices, ...second.notices]).not.toContain(NOT_DISCARDED);
   });
 
   it.each(['leave', 'replaced', 'reread'])('a Discard waiting on the claim: %s', async (what) => {
@@ -796,6 +854,7 @@ describe('what clears the block, and Discard', () => {
     if (what === 'replaced') {
       expect((await draftNow(ELSE)).payload.reason).toBe('newer words');
       expect(block(win).textContent).toContain('newer words');
+      expect(win.notices).not.toContain(GONE);
     }
     if (what === 'reread') expect(await draftNow(ELSE)).toBeUndefined();
   });
@@ -811,7 +870,7 @@ describe('what clears the block, and Discard', () => {
     await settle(() => false, 20);
     claim.restore();
     expect((await draftNow(ELSE)).payload.reason).toBe(WORDS);
-    expect(win.notices).not.toContain(DISCARDED);
+    expect(win.notices.filter(Boolean)).toEqual([]);
   });
 
   // The final review's note 5: safe, and left so.

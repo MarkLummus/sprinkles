@@ -158,6 +158,10 @@ export function createSync({
   // The changes the runs of the chain in progress have sent, so a run joined while one is out answers for both
   // (bug-sync-send-now-says-nothing-to-send).
   let chainSent = 0;
+  // The maker's writes heard in this tab (a Save, a Clear, an import), and how many of them the run in progress has
+  // taken in: those made before it started or before it last read what waits (bug-save-as-check-ends-waits).
+  let saves = 0;
+  let savesTaken = 0;
 
   const same = (a, b) => (a !== null && b !== null && typeof a === 'object' && typeof b === 'object' ? canonical(a) === canonical(b) : Object.is(a, b));
 
@@ -243,7 +247,10 @@ export function createSync({
     }
   }
 
-  const stopStoreChange = repository.subscribeStoreChange(recountOnChange);
+  const stopStoreChange = repository.subscribeStoreChange((event) => {
+    if (event?.saved === true) saves += 1;
+    recountOnChange();
+  });
   reread();
 
   // ---- the pens (A25) -------------------------------------------------------------------------------------------
@@ -410,6 +417,7 @@ export function createSync({
       take(await guarded((pens) => repository.retrySetAside({ openPens: pens })));
 
       // What waits, as the repository lists it (an unanswered send as it was sent, plan 17-19).
+      savesTaken = saves;
       const waitingNow = await repository.waitingChanges();
       const entries = [];
       const tooBig = [];
@@ -467,25 +475,33 @@ export function createSync({
     }
     const failedChanged = row !== null && (row.failed === true) !== state.failed;
 
-    // A change or a Clear that this run did not send (one made while it ran) asks for one more run
-    // (bug-sync-clear-during-sync-waits).
-    let newWork = false;
-    if (end === 'ok') {
-      try {
-        newWork =
-          (await repository.waitingChanges()).some((change) => !sentKeys.has(bodyKey(change))) ||
-          (await repository.pendingClears()).some((keptId) => !sentClears.has(keptId));
-      } catch {
-        newWork = false;
+    // A Save or a Clear that this run did not take in asks for one more run, whatever way the run ends
+    // (bug-sync-clear-during-sync-waits, bug-save-as-check-ends-waits). On an ok end what waits decides it, which also
+    // finds the newer body behind an unanswered send, that no save announces. A save can land during any read here, so
+    // they are made again until none did. From the last comparison to setState with `running: again` below there is no
+    // await, and there must be none: a save heard after it finds `running` false and starts the debounce itself.
+    // Only a maker's write repeats the pass, so a run's own writes cannot.
+    let newWork;
+    let counts;
+    let seen;
+    do {
+      seen = saves;
+      newWork = seen !== savesTaken;
+      if (end === 'ok') {
+        try {
+          newWork =
+            (await repository.waitingChanges()).some((change) => !sentKeys.has(bodyKey(change))) ||
+            (await repository.pendingClears()).some((keptId) => !sentClears.has(keptId));
+        } catch {
+          // The comparison above stands.
+        }
       }
-    }
-
-    let counts = null;
-    try {
-      counts = await readCounts();
-    } catch {
-      counts = null;
-    }
+      try {
+        counts = await readCounts();
+      } catch {
+        counts = null;
+      }
+    } while (seen !== saves);
 
     chainSent += progress.sentCount;
     let lastResult = null;
@@ -559,6 +575,7 @@ export function createSync({
       return current;
     }
     chainSent = 0;
+    savesTaken = saves;
     current = (async () => {
       try {
         let result;

@@ -456,10 +456,11 @@ export function createRepository() {
   // on a failed one, a draft write or a reference-table write. A maker write
   // (a Save, a Clear, an import) is also told to the device's other tabs
   // through connectOtherTabs: their listeners are called with { otherTab: true,
-  // recipeIds } where this tab's are called with no argument. recipeIds names
+  // recipeIds } where this tab's are called with { saved: true }. The engine's
+  // own writes call this tab's with no argument. recipeIds names
   // the recipes the write concerns: null means every recipe, [] means none (a
-  // Clear). The engine's own writes are not told this way (their news reaches
-  // the other tabs by the engine's own message). A listener that throws must
+  // Clear). The engine's own writes are not told to the other tabs this way
+  // (their news reaches them by the engine's own message). A listener that throws must
   // not turn a committed write into a rejected one, so each is called on its
   // own.
   let revision = 0;
@@ -487,12 +488,12 @@ export function createRepository() {
   }
   // A maker write: this tab's listeners, then the other tabs.
   function savedHere(recipeIds) {
-    changed();
+    changed({ saved: true });
     tellOtherTabs(recipeIds);
   }
   // A batch is told by the recipe of its version, read after the write and only with a channel to tell.
   async function batchSavedHere(db, batch) {
-    changed();
+    changed({ saved: true });
     if (otherTabs === null) return;
     let recipeIds = [];
     try {

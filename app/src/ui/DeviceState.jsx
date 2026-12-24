@@ -8,11 +8,12 @@
 // opening (once per mount, after the engine's first read of the device), the browser's online event, the page
 // becoming visible again (visibilitychange to visible, and pageshow from the back-forward cache), one second after
 // the last store change, and the press of Send now. The offline event starts nothing (the Shell redraws on it). A run
-// that ends ok with a change or a Clear it had not sent is followed by one debounced run, so a Save or a Clear made during a run goes out.
+// that did not take in a Save or a Clear made during it, or that ends ok with something it had not sent, is followed by
+// one debounced run, whatever way it ended, so a Save or a Clear made during a run goes out.
 // A run that ends Offline while changes wait and the page is visible is followed by one timer that tries again, at
 // RETRY_WAITS_MS, until a run goes through, the page is hidden, nothing waits, or a run ends any other way than
 // Offline; Mark accepted it on 2026-12-20 (bug-sync-airplane-off-does-not-send), amending D-13 for an Offline end
-// only. A run that ends any other way is followed by no run. A tab whose run was
+// only. With no such Save or Clear, a run that ends any other way is followed by no run. A tab whose run was
 // skipped because another tab held the lock runs once more, debounced, when that tab's `ran` message comes and
 // something still waits here (E28).
 //
@@ -211,7 +212,8 @@ export function DeviceStateProvider({ repository = appRepository, client, sleep,
 
   // The events after the first: the online event, the page becoming visible, a second after a store change, and
   // another tab's run. The engine's own writes during a run raise the store's change signal too, so a change that
-  // comes while a run is in progress starts no debounce (T-17-36); what such a run left unsent is its end's newWork.
+  // comes while a run is in progress starts no debounce (T-17-36); a Save or a Clear made then is in the run's newWork,
+  // on every end.
   // A change another tab of the device saved (an event with otherTab true) starts no debounce here: that tab runs for
   // its own save, and this tab only reads again (the engine's counts and the page's lists subscribe on their own).
   useEffect(() => {

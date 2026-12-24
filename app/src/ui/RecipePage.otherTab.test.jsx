@@ -1414,11 +1414,13 @@ describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls
       expect(nameIn(entry).value).toBe('its own words');
     });
 
-    it('a Correct draft is saved onto the batch as the read brought it, as on a fresh load', async () => {
+    it('a Correct draft is saved over the batch as its typing found it, so what the read brought in the same part is a change made twice', async () => {
       let draftGate;
+      let found;
       const { tab1, tab2, entry } = await twoTabs({
         path: BATCH_PATH,
         beforeOpen: async ({ tab1: other, tab2: page }) => {
+          found = await other.getBatch(COCONUT_BATCH);
           await other.saveDraft(await keptIn(other, 'amend', 'its own words'));
           draftGate = holdNext(page, 'getDraft');
         },
@@ -1432,7 +1434,8 @@ describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls
       const saves = vi.spyOn(tab2, 'saveBatch');
       await click(buttonByText(entry.container, 'Save batch'));
       await settle(() => cancelOf(entry) === null);
-      expect(saves.mock.calls[0][1].expected).toEqual(stored);
+      expect(stored.churn.atTheMachine).toBe('window 2 words');
+      expect(saves.mock.calls[0][1].expected).toEqual({ ...stored, churn: found.churn });
     });
 
     it('Rename opened meanwhile: the pen opens with its words beside the form', async () => {

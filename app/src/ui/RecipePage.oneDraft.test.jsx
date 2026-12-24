@@ -810,6 +810,29 @@ describe.each([[false], [true]])('window 2 has saved since window 1 read its pag
     renameStands(win);
   });
 
+  // The change comes past the version's one pen, as an Import's does.
+  it.each([
+    ['correct', 'Correct'],
+    ['correct', 'Next version'],
+    ['tasting', 'Correct'],
+  ])('a kept %s of a batch that has changed since, %s pressed: the typed part stands and the other is the newest, in the pen and in what is saved', async (kind, words) => {
+    const win = await window1(X);
+    await keep(kind, 'kept words');
+    const { repository } = modules[1];
+    const batch = await repository.getBatch('coconut-v2-batch-01');
+    const tasting = { tastedDate: null, temperingMinutes: null, tastingTempC: null, marks: {}, note: 'newest tasting', defects: null, declaredDefects: null, meltTestG: null, meltStyle: null, fromFreezer: null };
+    await repository.saveBatch(kind === 'correct' ? { ...batch, tasting } : { ...batch, churn: { ...batch.churn, atTheMachine: 'newest machine' } });
+    await pressAndOpen(win, words);
+    const due = kind === 'correct' ? ['kept words', 'newest tasting'] : ['newest machine', 'kept words'];
+    expect([field(win, 'At the machine').value, field(win, 'How did it turn out?').value]).toEqual(due);
+    renameStands(win);
+    await dateIt(win);
+    await press(win, 'Save batch');
+    await settle(() => !penOpen(win) || (renaming && buttonOf(win, 'Save batch') === null));
+    const stored = await repository.getBatch(batch.id);
+    expect([stored.churn.atTheMachine, stored.tasting.note]).toEqual(due);
+  });
+
   it('the store has lost the version: nothing opens, and the kept draft is not deleted', async () => {
     const win = await window1(EDITABLE);
     await keep('planE', 'kept words');

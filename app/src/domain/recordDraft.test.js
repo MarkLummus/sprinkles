@@ -5,6 +5,7 @@ import { mexicanChocolateV3Batch } from '../data/mexican-chocolate.js';
 import { oliveOilVersion } from '../data/olive-oil.js';
 import { SEED_CATALOG } from '../data/seed-catalog.js';
 import { asMadeForPortion, completeRecord, createBatch } from './batch.js';
+import { mergeBatch } from './merge.js';
 import { BATTERY_FIELDS } from './battery.js';
 import {
   CHURN_DATE_BLOCKED_MESSAGE,
@@ -17,6 +18,7 @@ import {
   isChurnDateRequired,
   isDraftDirty,
   isTastingBodyField,
+  keptAmendOver,
   parseAllMeasuredFields,
   recordFieldsFromDraft,
   removeTastingSection,
@@ -604,6 +606,181 @@ describe('recordFieldsFromDraft', () => {
     expect(draft).toEqual(draftBefore);
     expect(parsed).toEqual(parsedBefore);
     expect(recordFieldsFromDraft(draft, parsed)).toEqual(first);
+  });
+});
+
+// The olive oil batch: a tasting, and a scale and a problem of the recipe's own.
+describe('keptAmendOver: a kept Correct draft over a batch that has changed since (bug-kept-correct-draft-overwrites-newer-batch)', () => {
+  const NOW = '2026-12-24T10:00:00.000Z';
+  const BEFORE = structuredClone(augustSecondBatch);
+  const OWN_SCALE = BEFORE.snapshot.declaredAxes[0].key;
+  const OWN_PROBLEM = BEFORE.snapshot.declaredFlaws[0];
+  const ROW = BEFORE.snapshot.rows[0];
+  const CHURN = {
+    churnDate: '2026-10-09',
+    asMade: { [ROW.id]: ROW.portions.map((_, i) => 12.5 + i) },
+    stepChanges: { 2: { struck: true, line: 'their step' } },
+    outOfMachineTempC: -7.5,
+    churnDurationMinutes: 0,
+    exitConsistency: null,
+    airiness: null,
+    atDraw: 'Nothing to note',
+    atTheMachine: 'their machine',
+    ingredientNotes: 'their ingredients',
+    nextTimeNote: 'their next time',
+  };
+  const TASTING = {
+    tastedDate: '2026-10-10',
+    temperingMinutes: 7,
+    tastingTempC: -12,
+    marks: { [OWN_SCALE]: 3 },
+    note: 'their tasting',
+    defects: [BEFORE.snapshot.coreProblems[0]],
+    declaredDefects: [OWN_PROBLEM],
+    meltTestG: 4.5,
+    meltStyle: null,
+    fromFreezer: null,
+  };
+  const theirs = (batch, parts) => ({
+    ...structuredClone(batch),
+    ...(parts.includes('churn') ? { churn: structuredClone(CHURN) } : {}),
+    ...(parts.includes('tasting') ? { tasting: structuredClone(TASTING) } : {}),
+    changed: '2026-12-23T09:00:00.000Z',
+  });
+  const kept = (batch, edit = (draft) => draft, amendOpener = 'correct') => {
+    const amendBaseline = amendDraftFromBatch(batch, amendOpener);
+    return { payload: edit(structuredClone(amendBaseline)), amendBaseline, amendOpener };
+  };
+  const typed = (parts) => (draft) => ({
+    ...draft,
+    ...(parts.includes('churn') ? { atTheMachine: 'my machine' } : {}),
+    ...(parts.includes('tasting') ? { note: 'my tasting' } : {}),
+  });
+  const saved = (from, draft) => {
+    const { churnFields, tasting } = recordFieldsFromDraft(draft, parseAllMeasuredFields(draft).parsed);
+    return completeRecord(from, churnFields, tasting, { now: NOW });
+  };
+  const NAMES = { nothing: [], churn: ['churn'], tasting: ['tasting'], both: ['churn', 'tasting'] };
+  const PAIRS = ['churn', 'tasting', 'both'].flatMap((mine) => Object.keys(NAMES).map((other) => [mine, other]));
+
+  it.each(PAIRS)('typed in %s, changed since in %s: the draft shows my part and the newest of every other', (mine, other) => {
+    const newest = theirs(BEFORE, NAMES[other]);
+    const over = keptAmendOver(kept(BEFORE, typed(NAMES[mine])), newest);
+    const [then, now] = [draftFromBatch(BEFORE), draftFromBatch(newest)];
+    const churnFrom = NAMES[mine].includes('churn') ? then : now;
+    const tastingFrom = NAMES[mine].includes('tasting') ? then : now;
+    expect(over.payload).toEqual({ ...churnFrom, ...tastingPayloadFromDraft(tastingFrom), ...typed(NAMES[mine])({}) });
+    // Dirty by what was typed alone, so an untouched part never asks to be saved.
+    expect(isDraftDirty('recording', over.payload, over.amendBaseline)).toBe(true);
+    if (!NAMES[mine].includes('tasting')) expect(over.amendBaseline).toMatchObject(tastingPayloadFromDraft(now));
+    if (!NAMES[mine].includes('churn')) expect(over.amendBaseline.churnDate).toBe(now.churnDate);
+  });
+
+  it.each(PAIRS)('typed in %s, changed since in %s: Save ends as it does for a pen that stayed open, clash for clash', (mine, other) => {
+    const newest = theirs(BEFORE, NAMES[other]);
+    const over = keptAmendOver(kept(BEFORE, typed(NAMES[mine])), newest);
+    const back = mergeBatch({ base: over.amendedFrom, current: newest, incoming: saved(over.amendedFrom, over.payload) });
+    const open = mergeBatch({ base: BEFORE, current: newest, incoming: saved(BEFORE, typed(NAMES[mine])(draftFromBatch(BEFORE))) });
+    expect(back).toEqual(open);
+    expect(back.clashed).toEqual(NAMES[mine].filter((part) => NAMES[other].includes(part)));
+    // A part changed on both sides is known by what the typing found, or there is no clash to see.
+    for (const part of back.clashed) expect(over.amendedFrom[part]).toEqual(BEFORE[part]);
+  });
+
+  it('a batch that has not changed gives the draft back as it was, over the batch itself', () => {
+    const record = kept(BEFORE, typed(['churn']));
+    const over = keptAmendOver(record, BEFORE);
+    expect(over.payload).toEqual(record.payload);
+    expect(over.amendBaseline).toEqual(record.amendBaseline);
+    expect(over.amendedFrom).toBe(BEFORE);
+  });
+
+  it('a part that already says what I typed is no change of mine: the draft is clean', () => {
+    const newest = theirs(BEFORE, ['tasting']);
+    newest.churn = { ...newest.churn, atTheMachine: 'my machine' };
+    const over = keptAmendOver(kept(BEFORE, typed(['churn'])), newest);
+    expect(isDraftDirty('recording', over.payload, over.amendBaseline)).toBe(false);
+    expect(over.payload).toEqual(draftFromBatch(newest));
+    expect(over.amendedFrom).toBe(newest);
+  });
+
+  it.each([
+    ['a value Save would refuse', { outOfMachineTempC: 'cold' }],
+    ['a step', { stepChanges: { 1: { struck: false, line: 'my step' } } }],
+    ['an as-made weight', { asMade: { [ROW.id]: ROW.portions.map(() => '3') } }],
+    ['a blanked note', { atTheMachine: '' }],
+    ['the churn date', { churnDate: '2026-09-01' }],
+  ])('%s typed in the churn stays, whatever the churn became', (_name, words) => {
+    const record = kept({ ...BEFORE, churn: { ...BEFORE.churn, atTheMachine: 'first' } }, (draft) => ({ ...draft, ...words }));
+    const over = keptAmendOver(record, theirs(BEFORE, ['churn', 'tasting']));
+    expect(over.payload).toMatchObject(words);
+    expect(over.payload).toMatchObject(tastingPayloadFromDraft(draftFromBatch(theirs(BEFORE, ['tasting']))));
+  });
+
+  it.each([
+    ['a scale of the recipe\'s own', (draft) => setRecordMark(draft, OWN_SCALE, 1)],
+    ['a problem of the recipe\'s own', (draft) => toggleDeclaredDefect(draft, OWN_PROBLEM)],
+    ['a problem', (draft) => toggleDefect(draft, BEFORE.snapshot.coreProblems.at(-1))],
+  ])('%s marked in the tasting stays, whatever the tasting became', (_name, edit) => {
+    const record = kept(BEFORE, edit);
+    expect(isDraftDirty('recording', record.payload, record.amendBaseline)).toBe(true);
+    const over = keptAmendOver(record, theirs(BEFORE, ['churn', 'tasting']));
+    expect(tastingPayloadFromDraft(over.payload)).toEqual(tastingPayloadFromDraft(record.payload));
+    expect(over.payload.nextTimeNote).toBe('their next time');
+  });
+
+  describe('a tasting added or removed', () => {
+    const UNTASTED = { ...BEFORE, tasting: null };
+
+    it('added since, none of mine: it shows, also when Add tasting had only been pressed', () => {
+      for (const edit of [typed(['churn']), (draft) => openTastingSection(typed(['churn'])(draft))]) {
+        const over = keptAmendOver(kept(UNTASTED, edit), theirs(UNTASTED, ['tasting']));
+        expect(over.payload).toMatchObject({ tastingOpen: true, note: 'their tasting', atTheMachine: 'my machine' });
+        expect(over.amendBaseline).toMatchObject({ tastingOpen: true, note: 'their tasting' });
+      }
+    });
+
+    it('removed since, none of mine: the section closes; Record tasting keeps its own section open and blank', () => {
+      const over = keptAmendOver(kept(BEFORE, typed(['churn'])), UNTASTED);
+      expect(over.payload).toEqual({ ...removeTastingSection(draftFromBatch(BEFORE)), atTheMachine: 'my machine' });
+      const tasting = keptAmendOver(kept(BEFORE, typed(['churn']), 'record-a-tasting'), UNTASTED);
+      expect(tasting.payload).toEqual({ ...over.payload, tastingOpen: true });
+      expect(tasting.amendBaseline.tastingOpen).toBe(true);
+    });
+
+    it('removed since, mine typed: mine stays, and the removal is a clash', () => {
+      const over = keptAmendOver(kept(BEFORE, typed(['tasting'])), UNTASTED);
+      expect(over.payload.note).toBe('my tasting');
+      expect(over.amendedFrom.tasting).toEqual(BEFORE.tasting);
+    });
+
+    it('added since, mine typed in Record tasting: mine stays, and none is what the typing found', () => {
+      const over = keptAmendOver(kept(UNTASTED, typed(['tasting']), 'record-a-tasting'), theirs(UNTASTED, ['tasting']));
+      expect(over.payload.note).toBe('my tasting');
+      expect(over.payload.temperingMinutes).toBe('');
+      expect(over.amendedFrom.tasting).toBeNull();
+    });
+
+    it('removed by me, the churn changed since: it stays removed, beside the newest churn', () => {
+      const over = keptAmendOver(kept(BEFORE, removeTastingSection), theirs(BEFORE, ['churn']));
+      expect(over.payload.tastingOpen).toBe(false);
+      expect(over.payload.nextTimeNote).toBe('their next time');
+      expect(saved(over.amendedFrom, over.payload).tasting).toBeNull();
+    });
+
+    it('Add tasting pressed and nothing else changed there: the section stays open', () => {
+      const over = keptAmendOver(kept(UNTASTED, openTastingSection), theirs(UNTASTED, ['churn']));
+      expect(over.payload.tastingOpen).toBe(true);
+      expect(over.payload.nextTimeNote).toBe('their next time');
+    });
+  });
+
+  it('writes to nothing it is given', () => {
+    const record = kept(BEFORE, typed(['churn']));
+    const newest = theirs(BEFORE, ['churn', 'tasting']);
+    const copies = structuredClone([record, newest]);
+    keptAmendOver(record, newest);
+    expect([record, newest]).toEqual(copies);
   });
 });
 

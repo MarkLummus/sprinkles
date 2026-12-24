@@ -25,7 +25,7 @@ import { CatalogFixture } from './catalog.fixtures.jsx';
 import { SEED_CATALOG } from '../data/seed-catalog.js';
 import { seedRecipeGroups } from '../data/seed-recipes.js';
 import { RECORD_DRAFT_KEYS, buildDraftRecord } from '../domain/draft.js';
-import { draftFromBatch } from '../domain/recordDraft.js';
+import { amendDraftFromBatch, draftFromBatch } from '../domain/recordDraft.js';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -265,5 +265,87 @@ describe('an amend saved over a batch that changed under its pen (A25)', () => {
 
     expect(save).toHaveBeenCalledTimes(1);
     expect(save.mock.calls[0]).toHaveLength(1);
+  });
+});
+
+describe('a kept Correct draft over a batch that has changed since (bug-kept-correct-draft-overwrites-newer-batch)', () => {
+  // The change is already on the device when the draft is stored: a file imported beside it, another window's Save where
+  // a browser has no Web Locks, or a pull that came before the first words were written.
+  async function reopened(newest, words, amendOpener = 'correct') {
+    const baseline = amendDraftFromBatch(BATCH, amendOpener);
+    await box.repo.applyPulled(pulledPage(newest));
+    await box.repo.saveDraft(
+      buildDraftRecord({ versionId: VERSION.id, kind: 'amend', payload: { ...baseline, ...words }, amendingBatchId: BATCH.id, amendBaseline: baseline, amendOpener, now: '2026-12-16T08:00:00.000Z' }),
+    );
+    await mountAt(BATCH_PATH);
+    await flush(() => pen() !== null);
+    expect(pen()).not.toBeNull();
+  }
+  const draftNow = () => box.repo.getDraft(VERSION.id);
+
+  it.each(['correct', 'record-a-tasting'])('the change is in the other part (%s): the pen shows it, Save keeps it and nothing clashes', async (opener) => {
+    const newest = tasted(BATCH, 'Their tasting');
+    await reopened(newest, { nextTimeNote: 'My next time' }, opener);
+    expect(tastingField().value).toBe('Their tasting');
+    expect(nextTimeField().value).toBe('My next time');
+    await saveBatch();
+    const stored = await box.repo.getBatch(BATCH.id);
+    expect(stored.tasting).toEqual(newest.tasting);
+    expect(stored.churn.nextTimeNote).toBe('My next time');
+    expect((await box.repo.waitingChanges())[0].base).toEqual(newest);
+    expect(await draftNow()).toBeUndefined();
+  });
+
+  it('the change is in the same part: my words show and are saved, and the batch the typing found is the waiting change\'s base, so the store keeps the other copy', async () => {
+    await reopened(tasted(BATCH, 'Their tasting'), { note: 'My tasting' });
+    expect(tastingField().value).toBe('My tasting');
+    await saveBatch();
+    expect((await box.repo.getBatch(BATCH.id)).tasting.note).toBe('My tasting');
+    const waiting = await box.repo.waitingChanges();
+    expect(waiting).toHaveLength(1);
+    expect(waiting[0].base.tasting).toEqual(BATCH.tasting);
+    expect(waiting[0].baseRev).toBe(2);
+  });
+
+  it('both parts changed, one of them typed in: the same part is mine with a clash, the other is theirs', async () => {
+    const newest = { ...tasted(BATCH, 'Their tasting'), churn: churned(BATCH, 'Their next time').churn };
+    await reopened(newest, { note: 'My tasting' });
+    expect([tastingField().value, nextTimeField().value]).toEqual(['My tasting', 'Their next time']);
+    await saveBatch();
+    const stored = await box.repo.getBatch(BATCH.id);
+    expect([stored.tasting.note, stored.churn.nextTimeNote]).toEqual(['My tasting', 'Their next time']);
+    const [{ base }] = await box.repo.waitingChanges();
+    expect([base.tasting, base.churn]).toEqual([BATCH.tasting, newest.churn]);
+  });
+
+  it('the stored draft takes the newest part too, so a second return finds nothing to take over', async () => {
+    const newest = tasted(BATCH, 'Their tasting');
+    await reopened(newest, { nextTimeNote: 'My next time' });
+    await flush(() => false, 60);
+    const row = await draftNow();
+    expect([row.payload.note, row.amendBaseline.note]).toEqual(['Their tasting', 'Their tasting']);
+    expect([row.payload.nextTimeNote, row.amendBaseline.nextTimeNote]).toEqual(['My next time', BATCH.churn.nextTimeNote ?? '']);
+  });
+
+  it('the batch already says what was typed: the pen is clean, no draft is left and Escape closes it', async () => {
+    await reopened({ ...tasted(BATCH, 'Their tasting'), churn: churned(BATCH, 'My next time').churn }, { nextTimeNote: 'My next time' });
+    expect(tastingField().value).toBe('Their tasting');
+    await flush(() => false, 10);
+    expect(await draftNow()).toBeUndefined();
+    await act(async () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    await flush(() => pen() === null);
+    expect(pen()).toBeNull();
+  });
+
+  it('guard: Cancel discards the draft alone and shows the newest batch', async () => {
+    const newest = tasted(BATCH, 'Their tasting');
+    await reopened(newest, { nextTimeNote: 'My next time' });
+    await click(buttonByText(pen(), 'Cancel'));
+    await flush(() => pen() === null);
+    await flush(() => false, 5);
+    expect(await box.repo.getBatch(BATCH.id)).toEqual(newest);
+    expect(await draftNow()).toBeUndefined();
+    expect(await box.repo.waitingChanges()).toEqual([]);
+    expect(current.container.textContent).toContain('Their tasting');
   });
 });

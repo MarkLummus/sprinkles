@@ -83,7 +83,7 @@ Its text: `/Users/mark/Documents/projects/sprinkles-reviews/CLAUDE-md-workflow-r
 5. A shorter `CLAUDE.md` (1,602 words at the review, 1,884 now). With it:
    - one rule on Fast, Quick and what GSD covers, the same in `CLAUDE.md`, `.claude/CLAUDE.md` and `.claude/output-styles/sarge.md`;
    - the stale lines corrected at their sources, so that GSD does not bring them back: `.planning/PROJECT.md:134` (mapping waits for real code), "No project skills found" in `.claude/CLAUDE.md` (there are six), and `.planning/codebase/CONVENTIONS.md:6` (`db.js` imports `idb`, not the repository). Try the generator on a scratch copy first.
-6. Shorter replies.
+6. Shorter replies: done 2026-12-24, in `.claude/output-styles/sarge.md`. If replies stay long, the next step is a warning, never a block.
 7. Automatic checks for the code rules on storage, network, domain imports and notes shown as text. Only where no existing test covers the rule, and with ESLint (step 7 of the order above), which still needs Mark's yes.
 8. A command that builds and serves the preview for the iPad. Small, not urgent.
 

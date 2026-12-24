@@ -6,10 +6,10 @@ current_phase: 18
 current_phase_name: Leaving a device, and the proof on Mark's devices
 status: planning
 stopped_at: Architecture reviews done and two rules decided; next steps in .planning/architecture-reviews/2026-12-24/PLAN.md
-last_updated: "2026-12-24T16:35:41.537Z"
+last_updated: "2026-12-24T17:15:20.274Z"
 last_activity: 2026-12-24
 last_activity_desc: Phase 17 complete, transitioned to Phase 18
-state_head: 486e50f932c6192b88ce890a581ff30ddeeb71c2
+state_head: 91359b3c243567077f5a3823747f828d5deea270
 progress:
   total_phases: 7
   completed_phases: 6
@@ -32,7 +32,7 @@ See: .planning/PROJECT.md (updated 2026-12-23)
 Phase: 18 — Leaving a device, and the proof on Mark's devices
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-24 - Completed quick task 261224-fkh: A save made as a check ends is sent
+Last activity: 2026-12-24 - Completed quick task 261224-dyg: One release check that deploy requires
 
 Progress: [█████████░] 86% (6 of 7 v2.1 phases)
 
@@ -372,6 +372,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 261224-b6t | A Next version keeps its parent as it was made from (bug-next-version-parent-changes-under-it) | 2026-12-24 | 5bbf8366 | [261224-b6t-a-next-version-keeps-its-parent-as-it-wa](./quick/261224-b6t-a-next-version-keeps-its-parent-as-it-wa/) |
 | 68 | Process by risk is the standing rule in CLAUDE.md | 2026-12-24 | 4d5d092a | — |
 | 261224-fkh | A save made as a check ends is sent (bug-save-as-check-ends-waits) | 2026-12-24 | 486e50f9 | [261224-fkh-a-save-made-as-a-check-ends-is-sent](./quick/261224-fkh-a-save-made-as-a-check-ends-is-sent/) |
+| 261224-dyg | One release check that deploy requires | 2026-12-24 | 91359b3c | [261224-dyg-one-release-check-that-deploy-requires](./quick/261224-dyg-one-release-check-that-deploy-requires/) |
 
 ### Roadmap Evolution
 

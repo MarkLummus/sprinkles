@@ -2,6 +2,16 @@
 
 For a fresh session. Read `COMPARISON.md` beside this file first; the evidence and the fault numbers are there. `e46b2a3b` is live (deployed 2026-12-24, evening).
 
+## Resume here (written 2026-12-24, evening)
+
+`e46b2a3b` is live: step 1 and quick 261224-fkh. On main since then, not deployed and not pushed: quick 261224-gjd (step 3, first part). Mark said to build nothing more in that session.
+
+1. **Bishop's check of quick 261224-gjd.** If `261224-gjd-VERIFICATION.md` is not in its folder, the check did not finish: run it again. The SUMMARY's "For Bishop" says what to try; its suite, builds and probe need no repeat.
+2. **Fix what it finds**, if it blocks. Then `npm --prefix app run release-check` (about 40 minutes, nothing else running beside it), then ask Mark before the push and the deploy.
+3. **After that deploy:** every browser needs Update, since a window on the old build still deletes a draft that no longer fits. Close `bug-kept-draft-deleted-when-it-no-longer-fits` and `bug-kept-batch-deleted-after-import-elsewhere`. Add a device check for the block on the iPad.
+4. **Then step 3, second part** (a kept Edit), and step 4, whose boards are approved.
+5. **The workflow review with Mark is half done.** Decided: the risk table, the release check, and the principle that a program enforces what a program can check and the prose rule goes. Still to do, one decision at a time: one job-check command (tests and both builds), a check that refuses a badly formed Mark's List row (first confirm that a Claude Code hook can block the write), the split and cut of the List section in `CLAUDE.md`, a shorter `CLAUDE.md`, shorter replies. Its text: `/Users/mark/Documents/projects/sprinkles-reviews/CLAUDE-md-workflow-review.md`, outside the repository at his word.
+
 ## Where it stands, 2026-12-24
 
 - **Step 1 is live.** Quick 261224-b6q (a rename no longer blocks a kept Edit) and quick 261224-b6t (a next version keeps its parent). With them quick 261224-fkh (a save made as a check ends is sent). The app and the Worker must go out together.

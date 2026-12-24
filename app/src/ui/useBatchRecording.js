@@ -5,6 +5,7 @@ import { freshId } from '../domain/id.js';
 import {
   batchSavedStatus,
   isTastingBodyField,
+  keptAmendOver,
   setAsMadePortion,
   setRecordField,
   setRecordMark,
@@ -109,7 +110,7 @@ export function useBatchRecording({
   const [batchSaveAction, setBatchSaveAction] = useState(null);
   const batchSaveLockRef = useRef(false);
   // The batch the amend pen opened from: the batch handed to the pen by Correct or Record tasting, or for a pen
-  // restored from a kept draft the batch in the list that the draft amends. The amend is built on it and saved
+  // restored from a kept draft the batch as its typing found it (keptAmendOver). The amend is built on it and saved
   // with it as `expected`, so a batch another device changed under the pen is merged by part, or a clash at the
   // store, and never written over (A25, plan 17-19). Null with no amend pen open.
   const amendFromRef = useRef(null);
@@ -532,11 +533,19 @@ export function useBatchRecording({
   }
 
   // The kept record draft's restore (useKeptDraft's onRestoreRecord): the pen
-  // takes the record and the page enters recording. `ask` is the button that
+  // takes the record and the page enters recording. A Correct or Record tasting
+  // draft is first laid over its batch as the page holds it now (keptAmendOver);
+  // the list holds it, or the draft would not have fitted. `ask` is the button that
   // brought it back, or null for the page itself: after a press a kept tasting's
   // window goes to the Tasted date, where Record tasting takes it.
-  function restoreRecord(record, ask) {
-    amendFromRef.current = record.kind === 'record' ? null : (batches.find((batch) => batch.id === record.amendingBatchId) ?? null);
+  function restoreRecord(stored, ask) {
+    let record = stored;
+    amendFromRef.current = null;
+    if (stored.kind === 'amend') {
+      const { amendedFrom, ...draftNow } = keptAmendOver(stored, batches.find((batch) => batch.id === stored.amendingBatchId));
+      record = { ...stored, ...draftNow };
+      amendFromRef.current = amendedFrom;
+    }
     recordPen.restore(record, ask?.opener);
     enterRecording({ tasting: Boolean(ask) && record.kind === 'amend' && record.amendOpener === 'record-a-tasting' && record.payload.tastingOpen });
   }

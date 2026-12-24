@@ -4,6 +4,7 @@
 // (Phase 5, D-01).
 import { BATTERY_FIELDS, parseMeasuredDraft } from './battery.js';
 import { setMark } from './axes.js';
+import { completeRecord } from './batch.js';
 import { parseGramsDraft } from './lineage.js';
 import { usesListsDiffer } from './penDraft.js';
 
@@ -554,4 +555,47 @@ export function recordFieldsFromDraft(draft, parsed) {
     churnFields: buildChurnFieldsFromDraft(draft, parsed),
     tasting: draft.tastingOpen && tastingHasInk(draft) ? buildTastingFieldsFromDraft(draft, parsed) : null,
   };
+}
+
+// The draft's fields by the part of the batch they fill (17-CONTEXT D-01: a batch has two parts, churn and tasting).
+// tastingOpen is neither: it says whether the section shows, not what was written.
+const TASTING_FIELDS = Object.keys(blankTastingFields());
+const PART_FIELDS = {
+  churn: Object.keys(blankRecordDraft()).filter((field) => field !== 'tastingOpen' && !TASTING_FIELDS.includes(field)),
+  tasting: TASTING_FIELDS,
+};
+
+function withPart(draft, source, part) {
+  return { ...draft, ...Object.fromEntries(PART_FIELDS[part].map((field) => [field, source[field]])) };
+}
+
+/**
+ * keptAmendOver(record, batch) -> { payload, amendBaseline, amendedFrom }: a kept Correct or Record tasting draft over
+ * the batch as it is stored now, which another window, an Import or another device may have changed since the typing
+ * began (bug-kept-correct-draft-overwrites-newer-batch). By part, as a pen that stayed open is merged (D-01, D-02):
+ *   - a part the batch still holds as the typing found it stays as it is in the draft;
+ *   - a part the maker did not change, or changed to what the batch now says, is the batch's part as it is now, in the
+ *     draft and in its baseline;
+ *   - a part changed on both sides stays the maker's, whole, and amendedFrom holds that part as the typing found it,
+ *     so the store's own rule (saveBatch's expected, mergeBatch) sees a clash, and the other copy is kept.
+ * amendedFrom is the batch the amend is built on and saved with as `expected`. Parts are compared as the raw text the
+ * pen holds, so a value Save would refuse still counts as typed.
+ */
+export function keptAmendOver({ payload, amendBaseline, amendOpener }, batch) {
+  const now = amendDraftFromBatch(batch, amendOpener);
+  const samePart = (a, b, part) => !isDraftDirty('recording', withPart(b, a, part), b);
+  const kept = { payload, amendBaseline, amendedFrom: batch };
+  for (const part of Object.keys(PART_FIELDS)) {
+    if (samePart(now, amendBaseline, part)) continue;
+    if (samePart(payload, amendBaseline, part) || samePart(payload, now, part)) {
+      for (const draft of ['payload', 'amendBaseline']) {
+        kept[draft] = withPart(kept[draft], now, part);
+        if (part === 'tasting') kept[draft].tastingOpen = now.tastingOpen;
+      }
+    } else {
+      const { churnFields, tasting } = recordFieldsFromDraft(amendBaseline, parseAllMeasuredFields(amendBaseline).parsed);
+      kept.amendedFrom = { ...kept.amendedFrom, [part]: completeRecord(batch, churnFields, tasting, { now: batch.changed })[part] };
+    }
+  }
+  return kept;
 }

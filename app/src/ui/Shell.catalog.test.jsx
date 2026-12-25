@@ -305,3 +305,110 @@ describe('the real provider over a real repository (D-03a, T-09-26)', () => {
     expect(current.container.querySelector('main.shell__main').textContent).toBe('mushy');
   });
 });
+
+// 17.1-02 (D-06): another window's Save, Import or kept draft, heard over the channel the repository listens to. No
+// device-state provider is mounted, so there is no sync: signed out and offline read the same way.
+describe('the Shell reads the lists again for another window', () => {
+  const channel = { onmessage: null, postMessage() {} };
+  const hears = (data) =>
+    act(async () => {
+      channel.onmessage({ data });
+    });
+  const saved = { type: 'saved', recipeIds: null };
+  const drafts = { type: 'drafts' };
+  // Past the 300 ms the hook gathers for.
+  const pastGathering = () =>
+    act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+    });
+
+  beforeEach(async () => {
+    repository.connectOtherTabs(channel);
+    await seedIfEmpty(repository);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  async function mountAt(path = '/') {
+    const initialCatalog = await loadCatalog(repository);
+    const renders = [];
+    function Child() {
+      const revision = useOutletContext();
+      const { catalog } = useCatalog();
+      renders.push({ revision, catalog, low: catalog.scales.find((row) => row.key === 'smoothness').low });
+      return <p>page</p>;
+    }
+    await mount(
+      <CatalogProvider initialCatalog={initialCatalog}>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route element={<Shell />}>
+              <Route path="/" element={<Child />} />
+              <Route path="/notebook/:recipeId/:versionId/print" element={<Child />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </CatalogProvider>,
+    );
+    return { initialCatalog, renders };
+  }
+  const changeWords = async (low) => {
+    const row = (await repository.listScales()).find((scale) => scale.key === 'smoothness');
+    await new Promise((resolve, reject) => {
+      const open = indexedDB.open(DB_NAME);
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const transaction = open.result.transaction('scales', 'readwrite');
+        transaction.objectStore('scales').put({ ...row, low });
+        transaction.oncomplete = () => {
+          open.result.close();
+          resolve();
+        };
+        transaction.onerror = () => reject(transaction.error);
+      };
+    });
+  };
+
+  it('another window\'s Save: the routed page reads again', async () => {
+    const { renders } = await mountAt();
+    await hears(saved);
+    await settled(() => renders.at(-1).revision === 1);
+    await pastGathering();
+    expect(renders.at(-1).revision).toBe(1);
+  });
+
+  it('the catalog is taken before the pages read again', async () => {
+    const { renders } = await mountAt();
+    const before = renders.at(-1).low;
+    await changeWords('sandy');
+    await hears(saved);
+    await settled(() => renders.at(-1).revision === 1);
+    expect(before).not.toBe('sandy');
+    expect(renders.filter((render) => render.revision === 1).map((render) => render.low)).toEqual(expect.arrayContaining(['sandy']));
+    expect(renders.filter((render) => render.revision === 1 && render.low !== 'sandy')).toEqual([]);
+  });
+
+  it('a kept draft of another window reads the page again, and a catalog that says the same is the same one', async () => {
+    const { initialCatalog, renders } = await mountAt();
+    await hears(drafts);
+    await settled(() => renders.at(-1).revision === 1);
+    expect(renders.at(-1).catalog).toBe(initialCatalog);
+  });
+
+  it('a catalog that cannot be read keeps the old one, and the page is read again all the same', async () => {
+    const { initialCatalog, renders } = await mountAt();
+    const failed = vi.spyOn(repository, 'listScales').mockRejectedValue(new Error('read failed'));
+    await hears(saved);
+    await settled(() => renders.at(-1).revision === 1);
+    expect(failed).toHaveBeenCalled();
+    expect(renders.at(-1).catalog).toBe(initialCatalog);
+  });
+
+  it('on the print page a change that is only a draft raises nothing; a Save does', async () => {
+    const { renders } = await mountAt('/notebook/some-recipe/some-version/print');
+    await hears(drafts);
+    await pastGathering();
+    expect(renders.at(-1).revision).toBe(0);
+    await hears(saved);
+    await settled(() => renders.at(-1).revision === 1);
+  });
+});

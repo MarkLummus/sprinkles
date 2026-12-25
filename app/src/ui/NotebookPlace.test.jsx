@@ -10,13 +10,14 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 // IndexedDB at load. Stubbed at that one seam, as RecipePage.test.jsx does;
 // the jsdom case below gives the stub the methods it calls.
 vi.mock('../store/repository.js', () => ({ repository: {} }));
-import { act } from 'react';
+import { act, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Outlet, Routes, Route, useLocation, useNavigate } from 'react-router';
 import { repository } from '../store/repository.js';
 import { NotebookList, NotebookPlace } from './NotebookPlace.jsx';
 import { PAGE_LOAD_ERROR } from './RecipePage.jsx';
+import { NEW_RECIPE_UPDATE_BLOCKED_STATUS, updateHeldLine } from './shellUpdate.js';
 import { notebookPath } from './notebookPaths.js';
 import { activeWork } from '../domain/lastEvent.js';
 import { seedRecipeGroups } from '../data/seed-recipes.js';
@@ -1027,5 +1028,145 @@ describe('NotebookList below 724 (PHONE-01)', () => {
       const bareDraft = render({ versions: [], batches: [], recipes: [], draft: kept('Vanilla'), ...props });
       expect(buttons(bareDraft)).toEqual(['Resume']);
     }
+  });
+});
+
+// 17.1-02 (D-06): the Shell raises the revision when another window has changed something, so the place reads again
+// under a name being typed for a new recipe.
+describe('NotebookPlace read again under a name being typed', () => {
+  let mounted = null;
+  let raise = null;
+
+  function Frame() {
+    const [revision, setRevision] = useState(0);
+    raise = () => setRevision((current) => current + 1);
+    return <Outlet context={revision} />;
+  }
+
+  afterEach(async () => {
+    if (mounted) {
+      await act(async () => mounted.root.unmount());
+      mounted.container.remove();
+      mounted = null;
+    }
+    for (const key of Object.keys(repository)) delete repository[key];
+  });
+
+  // What another window has kept for its new recipe.
+  const theirs = () =>
+    buildDraftRecord({
+      versionId: 'v-other',
+      kind: 'create',
+      payload: blankCreateDraft({ recipeId: 'r-other', versionId: 'v-other', name: 'Other window' }),
+      now: '2026-10-20T08:00:00.000Z',
+    });
+
+  async function mount() {
+    repository.getAll = vi.fn().mockResolvedValue(versions);
+    repository.getAllBatches = vi.fn().mockResolvedValue(batches);
+    repository.listRecipes = vi.fn().mockResolvedValue(recipes);
+    repository.listDrafts = vi.fn().mockResolvedValue([]);
+    repository.saveDraft = vi.fn().mockResolvedValue(undefined);
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    mounted = { container, root };
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={['/notebook']}>
+          <Routes>
+            <Route element={<Frame />}>
+              <Route path="/notebook" element={<NotebookPlace />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>,
+      );
+    });
+    return container;
+  }
+
+  const buttonTexts = (container) => [...container.querySelectorAll('button')].map((el) => el.textContent);
+  const press = (container, text) => act(async () => [...container.querySelectorAll('button')].find((el) => el.textContent === text).click());
+  const nameField = (container) => container.querySelector('form.nb__new textarea');
+  const row = (container) => container.querySelector('li.nb__draft');
+  const type = async (container, text) => {
+    const input = nameField(container);
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(input, text);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  };
+  // The other window keeps a draft, or ends it, and the place is read again.
+  const readAgain = async (drafts) => {
+    repository.listDrafts.mockResolvedValue(drafts);
+    await act(async () => raise());
+  };
+
+  it('keeps the form, its words, its focus and its hold on Update, with the row under it', async () => {
+    const container = await mount();
+    await press(container, 'New recipe');
+    await type(container, 'Vanilla');
+    const field = nameField(container);
+    await readAgain([theirs()]);
+    expect(row(container).textContent).toContain('Other window');
+    expect(nameField(container)).toBe(field);
+    expect(field.value).toBe('Vanilla');
+    expect(document.activeElement).toBe(field);
+    expect(container.querySelector('form.nb__new').compareDocumentPosition(row(container)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(updateHeldLine()).toBe(NEW_RECIPE_UPDATE_BLOCKED_STATUS);
+  });
+
+  it('guard: with no word in the name the form gives way to the row', async () => {
+    const container = await mount();
+    await press(container, 'New recipe');
+    await type(container, '  ');
+    await readAgain([theirs()]);
+    expect(row(container)).not.toBeNull();
+    expect(nameField(container)).toBeNull();
+    expect(updateHeldLine()).toBeNull();
+  });
+
+  it('Start meets the kept draft and hides the form; the name comes back when that draft has gone', async () => {
+    const container = await mount();
+    await press(container, 'New recipe');
+    await type(container, 'Vanilla');
+    await readAgain([theirs()]);
+    await press(container, 'Start');
+    expect(repository.saveDraft).not.toHaveBeenCalled();
+    expect(nameField(container)).toBeNull();
+    expect(row(container)).not.toBeNull();
+    expect(updateHeldLine()).toBeNull();
+    await readAgain([theirs()]);
+    expect(nameField(container)).toBeNull();
+    await readAgain([]);
+    expect(nameField(container).value).toBe('Vanilla');
+    expect(updateHeldLine()).toBe(NEW_RECIPE_UPDATE_BLOCKED_STATUS);
+    // The mark went with that draft: another one leaves the form standing again.
+    await readAgain([theirs()]);
+    expect(nameField(container).value).toBe('Vanilla');
+  });
+
+  it('Cancel closes the form, and it does not come back when the draft goes', async () => {
+    const container = await mount();
+    await press(container, 'New recipe');
+    await type(container, 'Vanilla');
+    await readAgain([theirs()]);
+    await press(container, 'Cancel');
+    expect(nameField(container)).toBeNull();
+    expect(updateHeldLine()).toBeNull();
+    await readAgain([]);
+    expect(nameField(container)).toBeNull();
+    expect(buttonTexts(container)).toContain('New recipe');
+  });
+
+  it('a read again that fails leaves the list and the name standing', async () => {
+    const container = await mount();
+    await press(container, 'New recipe');
+    await type(container, 'Vanilla');
+    repository.getAll.mockRejectedValue(new Error('read failed'));
+    await act(async () => raise());
+    expect(nameField(container).value).toBe('Vanilla');
+    expect(container.querySelectorAll('li.nb__row')).toHaveLength(8);
+    expect(container.textContent).not.toContain(PAGE_LOAD_ERROR);
   });
 });

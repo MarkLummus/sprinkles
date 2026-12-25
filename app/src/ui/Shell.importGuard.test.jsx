@@ -11,11 +11,14 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { MemoryRouter, Routes, Route, useLocation, useOutletContext } from 'react-router';
+import { MemoryRouter, Routes, Route, createBrowserRouter, useLocation, useOutletContext } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
 
 const store = vi.hoisted(() => ({
   drafts: new Map(),
   batches: [],
+  // What holds an Import back, one row per kept draft; only the history cases set any.
+  kept: [],
 }));
 
 vi.mock('../store/repository.js', async () => {
@@ -45,6 +48,7 @@ vi.mock('../store/repository.js', async () => {
         store.drafts.delete(versionId);
       }),
       listDrafts: async () => [...store.drafts.values()].map((record) => structuredClone(record)),
+      keptDrafts: async () => structuredClone(store.kept),
     },
   };
 });
@@ -62,6 +66,7 @@ import { RecipePageForRoute } from '../router.jsx';
 import { oliveOilVersion } from '../data/olive-oil.js';
 import { augustSecondBatch } from '../data/batch-2026-08-02.js';
 import { CatalogFixture } from './catalog.fixtures.jsx';
+import { ThisDevicePage } from './ThisDevicePage.jsx';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -152,6 +157,7 @@ afterEach(async () => {
   delete Element.prototype.scrollIntoView;
   store.drafts.clear();
   store.batches = [];
+  store.kept = [];
   landed = null;
 });
 
@@ -258,5 +264,132 @@ describe('Import with a pen open (261225-041)', () => {
     await chooseFile('{}');
     expect(importStore).toHaveBeenCalledTimes(1);
     expect(revisionNow).toBe(1);
+  });
+});
+
+// The browser's own history, through the data router the app uses: a press adds one step at most, and an Import that
+// ends after the maker has left does not take him back.
+const KEPT_ROW = { versionId: VERSION, kind: 'plan', fits: true, typedAt: '2026-12-22T09:00:00.000Z', tbl: 'versions', recipeName: 'Olive Oil', versionLabel: 'v1', ordinal: 1, churnDate: null, route: { recipeId: RECIPE, versionId: VERSION, batchId: null } };
+
+async function wait(until = () => false, turns = 40) {
+  for (let i = 0; i < turns; i += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    });
+    if (until()) return;
+  }
+}
+
+async function mountInBrowser(path) {
+  installMatchMedia();
+  importStore.mockClear();
+  window.history.pushState(null, '', path);
+  const router = createBrowserRouter([
+    {
+      element: <Shell />,
+      children: [
+        { path: '/notebook', element: <p>Notebook stand-in</p> },
+        { path: '/notebook/:recipeId/:versionId', element: <Routed /> },
+        { path: '/this-device', element: <ThisDevicePage /> },
+      ],
+    },
+  ]);
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  current = { container, root };
+  await act(async () => {
+    root.render(
+      <CatalogFixture>
+        <RouterProvider router={router} />
+      </CatalogFixture>,
+    );
+  });
+  await wait();
+  return router;
+}
+
+const heading = () => [...current.container.querySelectorAll('.sc-h2')].find((one) => one.textContent === 'Before importing') ?? null;
+const at = () => window.location.pathname;
+async function back() {
+  await act(async () => window.history.back());
+  await wait();
+}
+
+describe('Import and the Back step (261225-041)', () => {
+  it('a second press on the list adds no step, the focus goes to the heading again and Back leaves the list', async () => {
+    store.kept = [KEPT_ROW];
+    await mountInBrowser(VERSION_PATH);
+    const before = window.history.length;
+    await click(headerImport());
+    await wait(() => heading() !== null);
+    expect(window.history.length).toBe(before + 1);
+    expect(document.activeElement).toBe(heading());
+
+    await act(async () => current.container.querySelector('h1.sc-h1').focus());
+    await click(headerImport());
+    await wait(() => document.activeElement === heading());
+    expect(document.activeElement).toBe(heading());
+    expect(window.history.length).toBe(before + 1);
+    await back();
+    expect(at()).toBe(VERSION_PATH);
+  });
+
+  it('a quick double press on a version page adds one step, and Back returns to the version', async () => {
+    store.kept = [KEPT_ROW];
+    await mountInBrowser(VERSION_PATH);
+    const before = window.history.length;
+    await act(async () => {
+      headerImport().click();
+      headerImport().click();
+    });
+    await wait(() => heading() !== null);
+    await wait();
+    expect(at()).toBe('/this-device');
+    expect(window.history.length).toBe(before + 1);
+    expect(document.activeElement).toBe(heading());
+    await back();
+    expect(at()).toBe(VERSION_PATH);
+  });
+
+  // The press on This device itself, with nothing in the way: the file's read is held open.
+  async function chooseHeld() {
+    const router = await mountInBrowser('/this-device');
+    let finish;
+    const input = current.container.querySelector('input.shell__file-input');
+    Object.defineProperty(input, 'files', { value: [{ text: () => new Promise((resolve) => { finish = resolve; }) }], configurable: true });
+    await act(async () => {
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    const end = async () => {
+      await act(async () => finish('{}'));
+      await wait(() => current.container.querySelector('.shell__import-errors') !== null);
+      await wait();
+    };
+    return { router, end };
+  }
+
+  it('an Import that ends after the maker has gone to the Notebook leaves him there, with its panel', async () => {
+    const { router, end } = await chooseHeld();
+    await act(async () => {
+      await router.navigate('/notebook');
+    });
+    const before = window.history.length;
+    await end();
+    expect(at()).toBe('/notebook');
+    expect(window.history.length).toBe(before);
+    expect(current.container.querySelector('.shell__import-errors-title').textContent).toBe('File imported');
+  });
+
+  it('one that ends while he is still on This device ends "Before importing"', async () => {
+    const { router, end } = await chooseHeld();
+    await act(async () => {
+      await router.navigate('/this-device', { replace: true, state: { importing: true } });
+    });
+    await end();
+    expect(at()).toBe('/this-device');
+    expect(router.state.location.state).toBeNull();
+    expect(heading()).toBeNull();
   });
 });

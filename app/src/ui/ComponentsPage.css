@@ -176,6 +176,24 @@
   margin: 0;
 }
 
+/* The notice with buttons (Phase 17.1) stands at the foot of what holds it, so its still is a box of the
+   card's own height and the 20 under it: one row of words and buttons. In a narrower window the buttons
+   stand under the words (under 724 the words take two rows too, and the card stands above the tab row's
+   height), so below 984 the box is the tallest of these. */
+.cp-ask-still {
+  position: relative;
+  height: calc(var(--gap-m) + 2 * var(--gap-s) + 2 * var(--app-rule-row) + var(--touch-min));
+}
+
+@media (max-width: 983.98px) {
+  .cp-ask-still {
+    height: calc(
+      var(--app-size-tab-h) + var(--gap-m) + 3 * var(--gap-s) + 2 * var(--app-rule-row) + 2 * var(--sheet-type-note) *
+        var(--sheet-leading-note) + var(--touch-min)
+    );
+  }
+}
+
 /* The Reading layout board's grey bars (the board's .sc-bars, A8): they stand for the policy's wording,
    which round 2 writes. Each bar is its own element with its own width class, reading the board's tokens. */
 .cp-bars {

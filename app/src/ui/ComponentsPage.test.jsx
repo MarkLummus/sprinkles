@@ -436,6 +436,25 @@ describe('the /components page', () => {
     vi.useRealTimers();
   });
 
+  it('draws the notice with buttons after the built notice: at rest, with focus on Use it here, and with Use it here held', () => {
+    const { container, unmount } = mountPage();
+    const section = container.querySelector('[data-board-sec="Page notice · with buttons"]');
+    expect(section.previousElementSibling.getAttribute('data-board-sec')).toBe('Page notice · as built');
+    const stills = [0, 1, 2].map((i) => section.querySelector(`[data-board-cell="page-pieces/Page notice · with buttons/${i}"]`));
+    const buttons = stills.map((still) => [...still.querySelectorAll('.cp-ask-still > .sc-ask > .sc-ask__acts > button')]);
+    for (const [i, still] of stills.entries()) {
+      expect(still.querySelector('.sc-ask__words').textContent).toBe('Sprinkles is being used in another window. What is typed there is kept.');
+      expect(buttons[i].map((button) => button.textContent)).toEqual(['Cancel', 'Use it here']);
+      expect(buttons[i][0].classList.contains('sc-link--word')).toBe(true);
+      expect(buttons[i][1].classList.contains('sc-btn')).toBe(true);
+    }
+    expect(buttons.map(([, use]) => use.getAttribute('data-state'))).toEqual([null, 'focus', null]);
+    expect(buttons.map(([, use]) => use.getAttribute('aria-busy'))).toEqual([null, null, 'true']);
+    // A still never takes real focus on mount.
+    expect(document.activeElement).toBe(container.querySelector('h1'));
+    unmount();
+  });
+
   it('the live announcer button writes the polite form region, which clears itself after five seconds', () => {
     vi.useFakeTimers();
     const { container, unmount } = mountPage();

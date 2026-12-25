@@ -6,6 +6,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { PageNotice } from './PageNotice.jsx';
 import { useAnnouncer } from './useAnnouncer.js';
+import { AskNotice } from './library/AskNotice.jsx';
 import { Body } from './library/Body.jsx';
 import { Button } from './library/Button.jsx';
 import { EntryList, EntryRow } from './library/EntryRow.jsx';
@@ -618,6 +619,36 @@ function PageNoticeSection({ announce }) {
   );
 }
 
+const ASK_WORDS = 'Sprinkles is being used in another window. What is typed there is kept.';
+const ASK_STILLS = [
+  { tag: 'Rest' },
+  { tag: 'Focus on Use it here', use: { 'data-state': 'focus' } },
+  { tag: 'Use it here pressed, and held while the other window writes its draft', use: { busy: true } },
+];
+
+// The notice with buttons (Phase 17.1, board TR_Controls part 4). Its card stands at the foot of what holds
+// it, so each still holds it in a box of the window's width and the card's height (.cp-ask-still).
+function AskNoticeSection() {
+  const section = 'Page notice · with buttons';
+  return (
+    <section className="cp-sec" data-board-sec={section}>
+      <Heading kind="block">{section}</Heading>
+      <div className="cp-row">
+        {ASK_STILLS.map(({ tag, use }, index) => (
+          <Still key={tag} section={section} index={index} tag={tag} cell="cp-cell--bleed" stage="cp-stage--bleed">
+            <div className="cp-ask-still">
+              <AskNotice words={ASK_WORDS}>
+                <Button variant="word">Cancel</Button>
+                <Button {...use}>Use it here</Button>
+              </AskNotice>
+            </div>
+          </Still>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 // The Reading layout's grey bars stand for the policy's wording, which round 2 writes (A8). Each width is
 // its own class; the page draws them, the library does not.
 const POLICY_SECTIONS = [
@@ -786,6 +817,7 @@ export function ComponentsPieces({ announce }) {
       <StatePanelSection />
       <ResultLineSection />
       <PageNoticeSection announce={announce} />
+      <AskNoticeSection />
       <ReadingLayoutSection />
       <ReadingAmendmentSection />
       <AnnouncerSection />

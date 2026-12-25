@@ -48,6 +48,10 @@ He asked for the work to start in a fresh session, after a clear. Steps 1 and 2 
 - Fix: `bug-rename-form-can-reopen-with-old-name` and `bug-edit-drops-typed-rename` (step 6), `bug-kept-batch-deleted-after-import-elsewhere` (step 3).
 - Defer: `bug-kept-next-version-overwrites-newer-version`, retested as part of step 4; `bug-parent-shows-other-change-after-cut-check`; `bug-own-save-listed-as-late-edit`.
 
+## Answered by Mark in chat, 2026-12-25
+
+- Import adds a batch also when its version on this device has changed since the batch was made. The batch keeps its own copy of the recipe inside; its page shows the version as it is here, and the version is locked by it, as by any batch (quick 261225-041, plan 02).
+
 ## Waiting on Mark
 
 - `check-update-waits-for-rename-ipad`, ready since the deploy

@@ -77,7 +77,7 @@ import { NotebookPlace } from './NotebookPlace.jsx';
 import { EDIT_CHANGED, EDIT_CLOSED, EDIT_DRAFT_HELD, EDIT_HAS_BATCH, EDIT_HAS_CHILD } from './CreationPage.jsx';
 import { DRAFT_KEPT_STATUS } from './useKeptDraft.js';
 import { CatalogFixture } from './catalog.fixtures.jsx';
-import { buildCreation, draftFromVersion } from '../domain/creationSave.js';
+import { buildCreation, draftFromVersion, editBase } from '../domain/creationSave.js';
 import { createBatch } from '../domain/batch.js';
 import { buildDraftRecord, blankCreateDraft } from '../domain/draft.js';
 import { addRow, normalizeCreateDraft } from '../domain/creation.js';
@@ -253,12 +253,15 @@ function seedPayload() {
 }
 
 function keptEdit(change = {}) {
-  return buildDraftRecord({
-    versionId: VERSION_ID,
-    kind: 'edit',
-    payload: { ...seedPayload(), ...change },
-    now: '2026-10-02T08:00:00.000Z',
-  });
+  return {
+    ...buildDraftRecord({
+      versionId: VERSION_ID,
+      kind: 'edit',
+      payload: { ...seedPayload(), ...change },
+      now: '2026-10-02T08:00:00.000Z',
+    }),
+    ...editBase(seedPayload(), savedVanilla().version),
+  };
 }
 
 const stepHeads = () => [...root().querySelectorAll('li.mk-step')].map((node) => node.getAttribute('data-step'));
@@ -532,37 +535,28 @@ describe('the route redirects and deletes nothing (D-01, D-06; RESEARCH G-1, G-8
   });
 });
 
-describe('a kept edit whose version has since gained a batch or a later version stays reachable (D-06)', () => {
-  it('opens the editor on the kept draft with the refusal already standing under Save, and Cancel discards it', async () => {
+describe('a kept edit whose version has since gained a batch or a later version', () => {
+  // 261224-r76: it is read and discarded on its version's page, so the editor is not opened on it.
+  const block = () => root().querySelector('.notebook-kept-draft');
+
+  it('goes to the version\'s page, which shows its words, and the draft is kept', async () => {
     seedVanilla();
     store.drafts.set(VERSION_ID, keptEdit({ name: 'Vanilla bean' }));
     store.batches = [
       createBatch(store.versions[0], { churnDate: '2026-10-09' }, null, { id: 'b-1', now: '2026-10-09T12:00:00.000Z', catalog: SEED_CATALOG }),
     ];
     await mountAt(EDIT_PATH);
-    await flush(() => field('Recipe name')?.value === 'Vanilla bean');
+    await flush(() => block() !== null);
 
-    expect(location.pathname).toBe(EDIT_PATH);
-    expect(underSave()).toBe(EDIT_HAS_BATCH);
-    expect(EDIT_HAS_BATCH).toBe('This version has a batch now and can no longer be edited.');
+    expect(location.pathname).toBe(PAGE_PATH);
+    expect(field('Recipe name')).toBeNull();
+    expect(block().textContent).toContain('Vanilla bean');
     expect(store.drafts.get(VERSION_ID).kind).toBe('edit');
     expect(repository.deleteDraft).not.toHaveBeenCalled();
-
-    // A reload shows the same state.
-    await act(async () => current.root.unmount());
-    current.container.remove();
-    current = null;
-    await mountAt(EDIT_PATH);
-    await flush(() => field('Recipe name')?.value === 'Vanilla bean');
-    expect(underSave()).toBe(EDIT_HAS_BATCH);
-
-    await click(buttonByText('Cancel'));
-    await flush(() => location.pathname === PAGE_PATH);
-    expect(location.pathname).toBe(PAGE_PATH);
-    expect(store.drafts.size).toBe(0);
+    expect(repository.saveDraft).not.toHaveBeenCalled();
   });
 
-  it('names the later version when the version gained a child', async () => {
+  it('does the same when the version gained a child', async () => {
     seedVanilla();
     store.drafts.set(VERSION_ID, keptEdit({ name: 'Vanilla bean' }));
     const parent = store.versions[0];
@@ -577,9 +571,11 @@ describe('a kept edit whose version has since gained a batch or a later version 
       createdAt: '2026-10-05T09:00:00.000Z',
     });
     await mountAt(EDIT_PATH);
-    await flush(() => field('Recipe name')?.value === 'Vanilla bean');
-    expect(underSave()).toBe(EDIT_HAS_CHILD);
-    expect(EDIT_HAS_CHILD).toBe('This version has a later version now and can no longer be edited.');
+    await flush(() => block() !== null);
+    expect(location.pathname).toBe(PAGE_PATH);
+    expect(block().textContent).toContain('Vanilla bean');
+    expect(store.drafts.get(VERSION_ID).kind).toBe('edit');
+    expect(repository.deleteDraft).not.toHaveBeenCalled();
   });
 
   it('Save re-checks inside the transaction and shows the refusal it returns, writing nothing and keeping the draft', async () => {

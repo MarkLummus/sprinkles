@@ -24,6 +24,7 @@ import { buildDraftRecord } from '../domain/draft.js';
 import { NOT_YET_CHURNED, AWAITING_TASTING, TASTED } from '../domain/lastEvent.js';
 import { SEED_CATALOG } from '../data/seed-catalog.js';
 import { CatalogFixture } from './catalog.fixtures.jsx';
+import { editBase, editSeed } from '../domain/creationSave.js';
 
 function makeVersion(overrides = {}) {
   return {
@@ -665,19 +666,25 @@ describe('HomeBody — a kept edit hides that recipe’s shortcuts (D-24)', () =
     { id: 'r2', name: 'Mint', description: '' },
   ];
 
+  // With the base of its version as stored, so that it fits (261224-r76).
   function editDraftOn(versionId, recipeId) {
-    return buildDraftRecord({
-      versionId,
-      kind: 'edit',
-      payload: { recipeId, versionId, name: 'Vanilla' },
-      now: '2026-03-05T00:00:00.000Z',
-    });
+    const version = versions.find((candidate) => candidate.id === versionId) ?? makeVersion({ id: versionId, recipeId });
+    const recipe = recipes.find((candidate) => candidate.id === recipeId);
+    return {
+      ...buildDraftRecord({
+        versionId,
+        kind: 'edit',
+        payload: { recipeId, versionId, name: 'Vanilla' },
+        now: '2026-03-05T00:00:00.000Z',
+      }),
+      ...editBase(editSeed(version, recipe, SEED_CATALOG.styles ?? []), version),
+    };
   }
 
-  function renderBody(drafts, batches = []) {
+  function renderBody(drafts, batches = [], stored = versions) {
     return renderToStaticMarkup(
       <MemoryRouter>
-        <HomeBody versions={versions} batches={batches} recipes={recipes} drafts={drafts} catalog={SEED_CATALOG} />
+        <HomeBody versions={stored} batches={batches} recipes={recipes} drafts={drafts} catalog={SEED_CATALOG} />
       </MemoryRouter>,
     );
   }
@@ -697,13 +704,27 @@ describe('HomeBody — a kept edit hides that recipe’s shortcuts (D-24)', () =
   });
 
   it('hides Next version for a tasted recipe holding an edit, and keeps the others', () => {
-    const tasted = makeBatch({ id: 'b-tasted', versionId: 'v1', tasting: { tastedDate: '2026-02-05', note: 'good', marks: {} } });
-    const without = renderBody([], [tasted]);
+    // The tasted batch is on an earlier version: on the edit's own it would no longer fit.
+    const withEarlier = [...versions, makeVersion({ id: 'v0', recipeId: 'r1', createdAt: '2025-12-01T00:00:00.000Z' })];
+    const tasted = makeBatch({ id: 'b-tasted', versionId: 'v0', tasting: { tastedDate: '2026-02-05', note: 'good', marks: {} } });
+    const without = renderBody([], [tasted], withEarlier);
     expect(count(without, 'Next version')).toBe(2);
-    const markup = renderBody([editDraftOn('v1', 'r1')], [tasted]);
+    const markup = renderBody([editDraftOn('v1', 'r1')], [tasted], withEarlier);
     expect(count(markup, 'Next version')).toBe(0);
     expect(markup).not.toContain('Adapt');
     expect(count(markup, 'Record batch')).toBe(1);
+  });
+
+  it('names an edit that no longer fits, with the recipe’s actions back (261224-r76)', () => {
+    const stale = { ...editDraftOn('v1', 'r1'), baseVersion: 'moved', baseFingerprint: 'moved' };
+    const markup = renderBody([stale]);
+    expect(draftLine(markup)).toContain('Draft open on this version ·');
+    expect(draftHref(markup)).toBe('/notebook/r1/v1');
+    expect(count(markup, 'Record batch')).toBe(3);
+  });
+
+  it('does not name an edit that fits', () => {
+    expect(renderBody([editDraftOn('v1', 'r1')])).not.toContain('home__lead-draft');
   });
 
   it('ignores an edit draft whose version is not stored', () => {
@@ -978,12 +999,16 @@ describe('Home below 724 with a Next version draft kept (sketch 016 CONTRACT sec
   });
 
   it('B7: a recipe with an edit kept has no actions and no sentence on its row (U2)', () => {
-    const edit = buildDraftRecord({
-      versionId: 'ub-2',
-      kind: 'edit',
-      payload: { recipeId: 'ub', versionId: 'ub-2', name: 'Underbelly Light Base' },
-      now: '2026-03-01T00:00:00.000Z',
-    });
+    const ubVersion = versions.find((version) => version.id === 'ub-2');
+    const edit = {
+      ...buildDraftRecord({
+        versionId: 'ub-2',
+        kind: 'edit',
+        payload: { recipeId: 'ub', versionId: 'ub-2', name: 'Underbelly Light Base' },
+        now: '2026-03-01T00:00:00.000Z',
+      }),
+      ...editBase(editSeed(ubVersion, recipes[1], SEED_CATALOG.styles ?? []), ubVersion),
+    };
     const markup = bodyAt([mcDraft, edit], true);
     const ub = rowOf(markup, 'ub');
     expect(ub).not.toContain('home__actions');

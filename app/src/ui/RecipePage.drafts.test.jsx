@@ -1213,7 +1213,7 @@ describe('below 724 a kept Next version draft (PHONE-01, Mark’s B)', () => {
     expect(keptNotices()).toHaveLength(1);
   });
 
-  it('a kept edit on a version that has since gained a batch keeps Correct at the desk width, as built', async () => {
+  it('a kept edit on a version that has since gained a batch shows the block at the desk width, with Correct and Record another drawn (261224-r76)', async () => {
     store.batches = [structuredClone(augustSecondBatch)];
     storeDraft(
       buildDraftRecord({
@@ -1225,10 +1225,12 @@ describe('below 724 a kept Next version draft (PHONE-01, Mark’s B)', () => {
     );
     await mountAt(VERSION_PATH, { width: 1280 });
     await flush(() => logButton('Correct') !== null);
+    await flush(() => current.container.querySelector('.notebook-kept-draft') !== null);
 
+    expect(current.container.querySelector('.notebook-kept-draft .sc-lead').textContent).toBe('Edit draft no longer fits');
     expect(logButton('Correct')).not.toBeNull();
-    expect(logButton('Record another')).toBeNull();
-    expect(buttonByText('Resume editing')).not.toBeNull();
+    expect(logButton('Record another')).not.toBeNull();
+    expect(buttonByText('Resume editing')).toBeNull();
   });
 });
 

@@ -435,6 +435,14 @@ describe('NotebookPlace reading the store', () => {
     expect(repository.deleteDraft).not.toHaveBeenCalled();
   });
 
+  it('draws the row for a damaged edit too: it leads through /edit to the block (261224-r76)', async () => {
+    stubWithVanilla({ drafts: [{ ...keptEditRecord(), payload: { damaged: true } }] });
+    const container = await mount();
+    const row = [...container.querySelectorAll('li.nb__row')].find((candidate) => candidate.querySelector('.nb__name a').textContent === 'Vanilla');
+    expect(buttonTexts(row)).toEqual(['Resume editing']);
+    expect(repository.deleteDraft).not.toHaveBeenCalled();
+  });
+
   it('shows a creation draft row and an edit’s Resume editing together, each its own', async () => {
     stubWithVanilla({ drafts: [keptRecord('Chocolate'), keptEditRecord()] });
     const container = await mount();

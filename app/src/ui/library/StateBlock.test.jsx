@@ -246,7 +246,7 @@ describe('library StateBlock entries', () => {
   it('its stylesheet: top aligned, a name column, one column under 724', () => {
     const css = readFileSync(path.join(HERE, 'StateBlock.css'), 'utf8');
     expect(css).toMatch(/\.sc-state--entries\s*{[^}]*align-items:\s*flex-start/);
-    expect(css).toMatch(/\.sc-state__entries\s*{[^}]*grid-template-columns:\s*max-content minmax\(0, 1fr\)/);
+    expect(css).toMatch(/\.sc-state__entries\s*{[^}]*grid-template-columns:\s*fit-content\(50%\) minmax\(0, 1fr\)/);
     expect(css.slice(css.indexOf('@media'))).toMatch(/\.sc-state__entries\s*{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/);
   });
 });

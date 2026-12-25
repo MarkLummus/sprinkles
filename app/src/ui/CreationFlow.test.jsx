@@ -76,6 +76,7 @@ import { DeskOnly } from './DeskOnly.jsx';
 import { RecipePageForRoute } from '../router.jsx';
 import { CatalogFixture } from './catalog.fixtures.jsx';
 import { blankCreateDraft, buildDraftRecord } from '../domain/draft.js';
+import { editBase, editSeed } from '../domain/creationSave.js';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -2519,6 +2520,7 @@ describe("Below 724 the editor's addresses show the desk page (PHONE-01, CONTRAC
                   <Route path="/notebook" element={<p>Notebook page</p>} />
                   <Route path="/notebook/new" element={<DeskOnly title="New recipe"><CreationRoute /></DeskOnly>} />
                   <Route path="/notebook/:recipeId/:versionId/edit" element={<DeskOnly title="Edit"><EditRoute /></DeskOnly>} />
+                <Route path="/notebook/:recipeId/:versionId" element={<p>Version page</p>} />
                 </Route>
               </Routes>
             </MemoryRouter>
@@ -2634,15 +2636,33 @@ describe("Below 724 the editor's addresses show the desk page (PHONE-01, CONTRAC
     expectDraftsNotWritten([]);
   });
 
+  // An edit that fits its version: the record carries the base of the version as it is stored (261224-r76).
+  function fittingEditRecord() {
+    Object.assign(store.versions[0], { rows: [], method: [] });
+    const version = store.versions[0];
+    return { ...editDraftRecord(), ...editBase(editSeed(version, store.recipes[0], []), version) };
+  }
+
   it('D6: a cold visit at 393 to the edit address says the edit is kept, keeps the link line and leaves the draft alone', async () => {
     storeCoffee();
-    store.drafts.set('v-edit', editDraftRecord());
+    store.drafts.set('v-edit', fittingEditRecord());
     const before = structuredClone([...store.drafts.entries()]);
     await mountDesk('/notebook/r-edit/v-edit/edit', 393);
 
     expectDeskPage('Edit', 'Edit kept. Finish it in a wider window.', EDIT_LINK);
     expect(location.pathname).toBe('/notebook/r-edit/v-edit/edit');
     expect(repository.getDraft).toHaveBeenCalledWith('v-edit');
+    expectDraftsNotWritten(before);
+  });
+
+  it('D6b: at 393 an edit that no longer fits goes to its version\'s page, the draft left alone', async () => {
+    storeCoffee();
+    store.drafts.set('v-edit', { ...fittingEditRecord(), baseVersion: 'moved', baseFingerprint: 'moved' });
+    const before = structuredClone([...store.drafts.entries()]);
+    await mountDesk('/notebook/r-edit/v-edit/edit', 393);
+    await flush(() => location.pathname === '/notebook/r-edit/v-edit');
+    expect(location.pathname).toBe('/notebook/r-edit/v-edit');
+    expect(root().textContent).toContain('Version page');
     expectDraftsNotWritten(before);
   });
 

@@ -82,7 +82,7 @@ import { createBatch } from '../domain/batch.js';
 import { buildDraftRecord } from '../domain/draft.js';
 import { penDraftFromVersion } from '../domain/penDraft.js';
 import { blankRecordDraft } from '../domain/recordDraft.js';
-import { draftFromVersion } from '../domain/creationSave.js';
+import { draftFromVersion, editBase, editSeed } from '../domain/creationSave.js';
 import { STYLE_ROWS } from '../data/styles.js';
 import { library } from '../data/library.js';
 import { SEED_CATALOG } from '../data/seed-catalog.js';
@@ -222,12 +222,15 @@ function keptDraft(kind, payload) {
 
 // The edit record the editor keeps: the create shape of the saved version.
 function keptEdit(version) {
-  return buildDraftRecord({
-    versionId: VERSION_ID,
-    kind: 'edit',
-    payload: draftFromVersion(version, store.recipes[0], STYLE_ROWS),
-    now: NOW,
-  });
+  return {
+    ...buildDraftRecord({
+      versionId: VERSION_ID,
+      kind: 'edit',
+      payload: draftFromVersion(version, store.recipes[0], STYLE_ROWS),
+      now: NOW,
+    }),
+    ...editBase(editSeed(version, store.recipes[0], STYLE_ROWS), version),
+  };
 }
 
 describe('Edit on a saved first version (STRUCT-04)', () => {
@@ -465,16 +468,29 @@ describe('Resume editing while an edit draft is kept (D-04, D-23)', () => {
     expect(repository.deleteDraft).not.toHaveBeenCalled();
   });
 
-  it('reads Resume editing for a stale edit, a batch recorded since, and no Next version', async () => {
+  it('shows the block for a stale edit, a batch recorded since, and no Resume editing (261224-r76)', async () => {
     const { version } = seedVanilla();
     store.drafts.set(VERSION_ID, keptEdit(version));
     store.batches = [aBatch(version)];
     await mountAt(PAGE_PATH);
+    await flush(() => root_().querySelector('.notebook-kept-draft') !== null);
 
-    expect(actsWords()).toEqual(['Resume editing', 'Print sheet']);
-    expect(buttonByText('Next version')).toBeNull();
-    expect(buttonByText('Record batch')).toBeNull();
-    expect(buttonByText('Record another')).toBeNull();
+    expect(root_().querySelector('.notebook-kept-draft .sc-lead').textContent).toBe('Edit draft no longer fits');
+    expect(actsWords()).toEqual(['Next version', 'Print sheet']);
+    expect(buttonByText('Resume editing')).toBeNull();
+    expect(buttonByText('Edit')).toBeNull();
+    expect(store.drafts.get(VERSION_ID).kind).toBe('edit');
+    expect(repository.deleteDraft).not.toHaveBeenCalled();
+  });
+
+  it('Home’s Next version is not stopped by an edit that no longer fits on another version of the recipe (261224-r76)', async () => {
+    const { version } = seedVanilla();
+    store.drafts.set(VERSION_ID, keptEdit(version));
+    store.versions.push({ ...structuredClone(version), id: 'v-child', parentVersionId: version.id, parentVersionLabel: version.versionLabel, versionLabel: 'Version 2' });
+    await mountAt(`/notebook/${version.recipeId}/v-child`, { state: { startNextVersion: true } });
+    await flush(() => root_().querySelector('form[aria-label="Next version"]') !== null);
+
+    expect(root_().querySelector('form[aria-label="Next version"]')).not.toBeNull();
     expect(store.drafts.get(VERSION_ID).kind).toBe('edit');
   });
 

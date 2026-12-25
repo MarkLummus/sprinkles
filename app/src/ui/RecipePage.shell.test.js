@@ -276,7 +276,8 @@ const JOBS = [
       ['function openDraft(', 1],
       ['readNow()', 2],
       // 261223-mow moved this pin: the restore's check, and the plan a re-read finds below 724.
-      ['draftMatchesVersion(', 2],
+      // 261224-r76 moved this pin: both ask the one judge, which reads an edit too.
+      ['keptDraftFits(', 2],
       ['buildDraftRecord(', 3],
       ['draftMatchesCreate(record)', 1],
       ['draftMatchesEdit(record)', 1],

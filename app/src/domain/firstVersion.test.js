@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { editStateFor, fingerprint, firstVersionRefusal, isEditableFirstVersion, keptDraftFits, keptEditBase, sameRecord, VersionChangedError } from './firstVersion.js';
 import { blankCreateDraft, buildDraftRecord } from './draft.js';
-import { editBase, draftFromVersion } from './creationSave.js';
+import { draftFromVersion, editBase, editSeed } from './creationSave.js';
 import { normalizeCreateDraft } from './creation.js';
 import { normalizeAllocation } from './creationSteps.js';
 import { penDraftFromVersion } from './penDraft.js';
@@ -146,50 +146,55 @@ describe('firstVersion.js stays pure', () => {
 });
 
 describe('editStateFor (D-04, D-06, D-23, RESEARCH G-1c)', () => {
-  const draftOf = (kind, versionId = 'v1') =>
-    buildDraftRecord({
+  const recipe = { id: 'r1', name: 'Lemon' };
+  const catalog = { styles: [] };
+  const state = (args) => editStateFor({ recipe, catalog, ...args });
+  const draftOf = (kind, versionId = 'v1') => {
+    const record = buildDraftRecord({
       versionId,
       kind,
       payload: kind === 'edit' ? blankCreateDraft({ recipeId: 'r1', versionId, name: 'Lemon' }) : {},
       now: '2026-10-26T12:00:00.000Z',
     });
+    return kind === 'edit' ? { ...record, ...editBase(editSeed(root(), recipe, []), root()) } : record;
+  };
 
   it("is 'editable' for an eligible version with nothing kept on it", () => {
     const version = root();
-    expect(editStateFor({ version, versions: [version], batches: [], drafts: [] })).toBe('editable');
+    expect(state({ version, versions: [version], batches: [], drafts: [] })).toBe('editable');
     // A draft under another version’s id is not this version’s.
-    expect(editStateFor({ version, versions: [version], batches: [], drafts: [draftOf('edit', 'other')] })).toBe('editable');
+    expect(state({ version, versions: [version], batches: [], drafts: [draftOf('edit', 'other')] })).toBe('editable');
   });
 
   it("is 'editing' while an edit draft that fits is kept on it", () => {
     const version = root();
-    expect(editStateFor({ version, versions: [version], batches: [], drafts: [draftOf('edit')] })).toBe('editing');
+    expect(state({ version, versions: [version], batches: [], drafts: [draftOf('edit')] })).toBe('editing');
   });
 
-  it("stays 'editing' for a kept edit on a version that now has a batch or a child: a stale edit stays reachable (D-06)", () => {
+  it('is null for a kept edit on a version that now has a batch or a child: it no longer fits (261224-r76)', () => {
     const version = root();
     const child = root({ id: 'v2', parentVersionId: 'v1' });
-    expect(editStateFor({ version, versions: [version], batches: [{ id: 'b1', versionId: 'v1' }], drafts: [draftOf('edit')] })).toBe('editing');
-    expect(editStateFor({ version, versions: [version, child], batches: [], drafts: [draftOf('edit')] })).toBe('editing');
+    expect(state({ version, versions: [version], batches: [{ id: 'b1', versionId: 'v1' }], drafts: [draftOf('edit')] })).toBeNull();
+    expect(state({ version, versions: [version, child], batches: [], drafts: [draftOf('edit')] })).toBeNull();
   });
 
   it('is null when a pen’s draft is kept on it, whatever the pen', () => {
     const version = root();
     for (const kind of ['plan', 'record', 'amend']) {
-      expect(editStateFor({ version, versions: [version], batches: [], drafts: [draftOf(kind)] })).toBeNull();
+      expect(state({ version, versions: [version], batches: [], drafts: [draftOf(kind)] })).toBeNull();
     }
   });
 
   it('is null for a version that is not eligible with no edit kept', () => {
     const version = root();
-    expect(editStateFor({ version, versions: [version], batches: [{ id: 'b1', versionId: 'v1' }], drafts: [] })).toBeNull();
-    expect(editStateFor({ version: undefined, versions: [], batches: [], drafts: [] })).toBeNull();
+    expect(state({ version, versions: [version], batches: [{ id: 'b1', versionId: 'v1' }], drafts: [] })).toBeNull();
+    expect(state({ version: undefined, versions: [], batches: [], drafts: [] })).toBeNull();
   });
 
   it('is null when the kept record under the id does not fit as an edit draft', () => {
     const version = root();
     const misfit = { ...draftOf('edit'), payload: { colour: 'red' } };
-    expect(editStateFor({ version, versions: [version], batches: [], drafts: [misfit] })).toBeNull();
+    expect(state({ version, versions: [version], batches: [], drafts: [misfit] })).toBeNull();
   });
 });
 

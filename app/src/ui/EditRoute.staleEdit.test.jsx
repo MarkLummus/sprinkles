@@ -7,7 +7,9 @@
 // resumed over a version that moved therefore passed every check in
 // saveFirstVersionOver and wrote the old edit over the other tab's save. Now
 // every edit record carries the fingerprint of the seed it began from, and a
-// kept edit whose base is not what the version means now opens refused.
+// kept edit whose base is not what the version means now is not opened at all:
+// its words are read on the version's page, and only Discard ends it
+// (261224-r76).
 //
 // Two tabs over one real fake-indexeddb store, modelled on
 // RecipePage.stalePen.test.jsx: no repository mock, the real transactions decide.
@@ -116,6 +118,7 @@ async function closeTab(tab) {
 const field = (tab, label) => tab.container.querySelector(`[aria-label="${label}"]`);
 const buttonByText = (tab, text) => [...tab.container.querySelectorAll('button')].find((button) => button.textContent.trim() === text) ?? null;
 const underSave = (tab) => tab.container.querySelector('.notebook-ceremony p.field-error')?.textContent ?? null;
+const block = (tab) => tab.container.querySelector('.notebook-kept-draft');
 
 async function click(element) {
   await act(async () => {
@@ -180,7 +183,7 @@ afterEach(async () => {
 });
 
 describe('a kept edit begun on what the version no longer says (WR-02, 261115-htp)', () => {
-  it('A: a kept edit written back after another tab saved opens refused, writes nothing on any press, and Cancel ends it', async () => {
+  it('A: a kept edit written back after another tab saved is read on the page, writes nothing, and Discard ends it', async () => {
     await storeVanilla();
 
     // Tab A starts an edit and types: an edit draft is kept.
@@ -211,41 +214,28 @@ describe('a kept edit begun on what the version no longer says (WR-02, 261115-ht
     expect(underSave(tabA)).toBe(EDIT_CHANGED);
     await closeTab(tabA);
 
-    // A fresh tab resumes that kept edit.
-    const tabC = await openTab(EDIT_PATH, catalog);
-    await settle(() => field(tabC, 'Recipe name')?.value === 'Vanilla A2');
-    expect(field(tabC, 'Recipe name').value).toBe('Vanilla A2');
-    expect(underSave(tabC)).toBe(EDIT_CHANGED);
-
+    // A fresh tab asks for the edit address and reads the words on the version's page.
     const saveOver = vi.spyOn(repository, 'saveFirstVersionOver');
-    field(tabC, 'Recipe description').focus();
-    await click(buttonByText(tabC, 'Save'));
-    await settle(undefined, 20);
-    expect(underSave(tabC)).toBe(EDIT_CHANGED);
-    expect(tabC.location.pathname).toBe(EDIT_PATH);
+    const kept = await repository.getDraft(VERSION_ID);
+    const tabC = await openTab(EDIT_PATH, catalog);
+    await settle(() => block(tabC) !== null);
+    expect(tabC.location.pathname).toBe(PAGE_PATH);
+    expect(field(tabC, 'Recipe name')).toBeNull();
+    expect(block(tabC).textContent).toContain('Vanilla A2');
     expect(saveOver).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(buttonByText(tabC, 'Save'));
     expect((await repository.getVersion(VERSION_ID)).sheetDescription).toBe('Saved by B.');
     expect((await repository.getRecipe(RECIPE_ID)).description).toBe('Saved by B.');
-    expect((await repository.getDraft(VERSION_ID)).kind).toBe('edit');
+    expect(await repository.getDraft(VERSION_ID)).toEqual(kept);
 
-    // A second press moves focus again and still writes nothing.
-    field(tabC, 'Recipe description').focus();
-    await click(buttonByText(tabC, 'Save'));
-    await settle(undefined, 10);
-    expect(saveOver).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(buttonByText(tabC, 'Save'));
-
-    // Cancel ends the kept edit and leaves B's save.
-    await click(buttonByText(tabC, 'Cancel'));
-    await settle(() => tabC.location.pathname === PAGE_PATH);
-    expect(tabC.location.pathname).toBe(PAGE_PATH);
+    // Discard ends the kept edit and leaves B's save.
+    await click(buttonByText(tabC, 'Discard'));
+    await settle(() => block(tabC) === null);
     expect(await repository.getDraft(VERSION_ID)).toBeUndefined();
     expect((await repository.getVersion(VERSION_ID)).sheetDescription).toBe('Saved by B.');
     expect(unhandled).toEqual([]);
   });
 
-  it('B: a kept edit stored without a base opens refused, is never re-based by typing, and Save writes nothing', async () => {
+  it('B: a kept edit stored without a base is read on the page, is never re-based, and nothing is written', async () => {
     const { version, recipe } = await storeVanilla();
     const legacy = buildDraftRecord({
       versionId: VERSION_ID,
@@ -255,23 +245,16 @@ describe('a kept edit begun on what the version no longer says (WR-02, 261115-ht
     });
     expect(await repository.saveDraft(legacy)).toBe(true);
 
-    const tab = await openTab(EDIT_PATH, catalog);
-    await settle(() => field(tab, 'Recipe name')?.value === 'Vanilla legacy');
-    expect(field(tab, 'Recipe name').value).toBe('Vanilla legacy');
-    expect(underSave(tab)).toBe(EDIT_CHANGED);
-
     const saveOver = vi.spyOn(repository, 'saveFirstVersionOver');
-    await click(buttonByText(tab, 'Save'));
-    await settle(undefined, 20);
-    expect(saveOver).not.toHaveBeenCalled();
-    expect(underSave(tab)).toBe(EDIT_CHANGED);
-    expect((await repository.getVersion(VERSION_ID)).sheetTitle).toBe('Vanilla');
-
-    await type(field(tab, 'Recipe name'), 'Vanilla legacy 2');
+    const tab = await openTab(EDIT_PATH, catalog);
+    await settle(() => block(tab) !== null);
+    expect(tab.location.pathname).toBe(PAGE_PATH);
+    expect(field(tab, 'Recipe name')).toBeNull();
+    expect(block(tab).textContent).toContain('Vanilla legacy');
     await settle(undefined, 40);
-    const kept = await repository.getDraft(VERSION_ID);
-    expect(kept.payload.name).toBe('Vanilla legacy 2');
-    expect(kept.baseFingerprint).toBeUndefined();
+    expect(saveOver).not.toHaveBeenCalled();
+    expect((await repository.getVersion(VERSION_ID)).sheetTitle).toBe('Vanilla');
+    expect(await repository.getDraft(VERSION_ID)).toEqual(legacy);
     expect(unhandled).toEqual([]);
   });
 
@@ -326,7 +309,7 @@ describe('a kept edit and a rename (bug-rename-blocks-kept-edit)', () => {
   };
   const resume = async () => {
     const tab = await openTab(EDIT_PATH, catalog);
-    await settle(() => field(tab, 'Recipe name') !== null);
+    await settle(() => field(tab, 'Recipe name') !== null || block(tab) !== null);
     await settle(undefined, 5);
     return tab;
   };
@@ -346,15 +329,15 @@ describe('a kept edit and a rename (bug-rename-blocks-kept-edit)', () => {
     const record = buildDraftRecord({ versionId: VERSION_ID, kind: 'edit', payload: { ...seed, ...typed }, now: NOW });
     expect(await repository.saveDraft({ ...record, baseFingerprint: fingerprint(seed) })).toBe(true);
   };
+  // Refused: the block on the version's page, no editor, nothing written and the record kept.
   const refused = async (tab) => {
-    expect(underSave(tab)).toBe(EDIT_CHANGED);
-    const before = await stored();
-    const saveOver = vi.spyOn(repository, 'saveFirstVersionOver');
-    await click(buttonByText(tab, 'Save'));
-    await settle(undefined, 20);
-    expect(saveOver).not.toHaveBeenCalled();
-    expect(await stored()).toEqual(before);
-    expect((await repository.getDraft(VERSION_ID)).kind).toBe('edit');
+    expect(tab.location.pathname).toBe(PAGE_PATH);
+    expect(block(tab)).not.toBeNull();
+    expect(field(tab, 'Recipe name')).toBeNull();
+    const before = [await stored(), await repository.getDraft(VERSION_ID)];
+    await settle(undefined, 40);
+    expect([await stored(), await repository.getDraft(VERSION_ID)]).toEqual(before);
+    expect(before[1].kind).toBe('edit');
   };
 
   it('a rename and a new description since: the edit comes back with both, Save saves the edit and keeps both', async () => {

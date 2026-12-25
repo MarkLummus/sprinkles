@@ -3,7 +3,7 @@
 // 261224-gjd (TR_Draft, approved by Mark 2026-12-24): a kept pen draft is never deleted by the app. One that no longer
 // fits is read on its version's page, refuses every form there, and ends only by Discard. Two windows of one device:
 // each has its own copy of every app module (its own claims, its own drafts writer, its own store connection) over the
-// one fake database, and the browser's Web Locks are Node's own, shared by both. Titles beginning "guard:" name what
+// one fake database. A kept Edit ends by the same rules (261224-r76), and the browser's Web Locks are Node's own, shared by both. Titles beginning "guard:" name what
 // has to stay as it is.
 //
 // repository.js opens its connection when its module loads, so the fake must exist first.
@@ -141,9 +141,10 @@ async function openWindow(n, path, { width = 1280, strict = false, state = null 
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
-  const win = { container, root, repository, notices: [], path: null, state: null, go: null, tell: () => act(async () => { for (const l of [...told]) l({ recipeIds: null }); }) };
+  const win = { container, root, repository, notices: [], paths: [], path: null, state: null, go: null, tell: () => act(async () => { for (const l of [...told]) l({ recipeIds: null }); }) };
   function Where() {
     const location = useLocation();
+    if (win.paths.at(-1) !== location.pathname) win.paths.push(location.pathname);
     win.path = location.pathname;
     win.state = location.state;
     win.go = useNavigate();
@@ -968,5 +969,303 @@ describe('guards: the ways a draft ends stay', () => {
     await press(win, 'Cancel');
     await settle(() => false, 30);
     expect(await draftNow(ELSE)).toBeUndefined();
+  });
+});
+
+// 261224-r76: a kept Edit, by the same rules.
+const EDIT = `${EDITABLE}/edit`;
+const editable = () => records.versions[1];
+const batchOn = (version) => ({ ...records.batches[1], id: 'editable-batch', versionId: version.id });
+const child = (version) => ({ ...version, id: 'editable-v2', sheetCode: 'ZZZZ-3333', parentVersionId: version.id, parentVersionLabel: version.versionLabel });
+const savedOver = (version) => ({ ...version, versionLabel: 'Saved elsewhere' });
+async function keepEdit(typed = [['Recipe description', 'typed words']]) {
+  const win = await openWindow(2, EDIT);
+  await settle(() => field(win, 'Recipe name') !== null);
+  for (const [label, words] of typed) await type(win, label, words);
+  await close(win);
+  await settle(() => false, 4);
+  return draftNow(ELSE);
+}
+// The editor left open in window 1 with words typed and written.
+async function editorOpen() {
+  const win = await openWindow(1, EDIT);
+  await settle(() => field(win, 'Recipe name') !== null);
+  await type(win, 'Recipe description', 'typed words');
+  await settle(() => false, 70);
+  return win;
+}
+const entries = (win) => [...win.container.querySelectorAll('.sc-state__entries dt')].map((dt) => [dt.textContent, dt.nextElementSibling.textContent]);
+const EDIT_CAUSES = {
+  'saved over': () => put('versions', savedOver(editable())),
+  'a batch': () => put('batches', batchOn(editable())),
+  'a later version': () => put('versions', child(editable())),
+  damaged: async () => {
+    const row = await draftNow(ELSE);
+    await put('drafts', { ...row, payload: { ...row.payload, rows: 'x' } });
+  },
+};
+const EDIT_ACTS = [['Next version', 'opening Next version'], ['Edit', 'opening Edit'], ['Record batch', 'recording a batch'], ['Record another', 'recording a batch'], ['Correct', 'correcting a batch']];
+
+describe('a kept Edit that no longer fits (261224-r76)', () => {
+  afterEach(async () => {
+    await drop('versions', 'editable-v2');
+    await drop('batches', 'editable-batch');
+  });
+  for (const strict of [false, true]) {
+    it.each(Object.keys(EDIT_CAUSES))(`%s: its page and its address both show the block, in one move, strict ${strict}`, async (cause) => {
+      await keepEdit();
+      await EDIT_CAUSES[cause]();
+      const row = await draftNow(ELSE);
+      const deleted = vi.spyOn(modules[0].repository, 'deleteDraft');
+      for (const [path, paths] of [[EDITABLE, [EDITABLE]], [EDIT, [EDIT, EDITABLE]]]) {
+        const win = await openWindow(1, path, { strict });
+        await settle(() => block(win) !== null);
+        expect(win.paths).toEqual(paths);
+        expect(block(win).querySelector('.sc-lead').textContent).toBe('Edit draft no longer fits');
+        expect(entries(win)).toEqual([['Recipe description', 'typed words'], ...(cause === 'damaged' ? [['Also kept', 'x']] : [])]);
+        expect(buttonOf(win, 'Resume editing')).toBeNull();
+        const drawn = EDIT_ACTS.filter(([words]) => buttonOf(win, words));
+        expect(drawn.length).toBeGreaterThan(0);
+        for (const [words, act_] of drawn) {
+          await press(win, words);
+          await settle(() => win.notices.at(-1) === DISCARD_FIRST('Edit', act_));
+          expect(win.notices.at(-1)).toBe(DISCARD_FIRST('Edit', act_));
+          expect(win.paths).toEqual(paths);
+          expect(formOpen(win)).toBe(false);
+        }
+        expect(await draftNow(ELSE)).toEqual(row);
+        await close(win);
+      }
+      expect(deleted).not.toHaveBeenCalled();
+    });
+  }
+  it('Record tasting, asked for as Home asks, is refused too', async () => {
+    await keepEdit();
+    await EDIT_CAUSES['a batch']();
+    const row = await draftNow(ELSE);
+    const win = await openWindow(1, `${EDITABLE}/batch/editable-batch`);
+    await act(async () => win.go(`${EDITABLE}/batch/editable-batch`, { state: { startTasting: true }, replace: true }));
+    await settle(() => win.notices.at(-1) === DISCARD_FIRST('Edit', 'recording a tasting'));
+    expect(win.notices.at(-1)).toBe(DISCARD_FIRST('Edit', 'recording a tasting'));
+    expect(formOpen(win)).toBe(false);
+    expect(await draftNow(ELSE)).toEqual(row);
+  });
+  it('Discard ends it, the entry is replaced, and Edit opens on the version as it is now', async () => {
+    await keepEdit();
+    await EDIT_CAUSES['saved over']();
+    const win = await openWindow(1, EDITABLE);
+    await press(win, 'Discard');
+    await settle(() => block(win) === null);
+    expect(win.notices.at(-1)).toBe(DISCARDED);
+    expect(document.activeElement.className).toContain('notebook-version__identity');
+    // The Shell reads the kept drafts again on a new entry state, so Import no longer names this edit.
+    expect([win.paths, win.state]).toEqual([[EDITABLE], {}]);
+    expect(await draftNow(ELSE)).toBeUndefined();
+    await press(win, 'Edit');
+    await settle(() => win.path === EDIT && field(win, 'Version name') !== null);
+    expect(field(win, 'Version name').value).toBe('Saved elsewhere');
+  });
+  it('a failed delete keeps the block and the record', async () => {
+    await keepEdit();
+    await EDIT_CAUSES['saved over']();
+    const row = await draftNow(ELSE);
+    const win = await openWindow(1, EDITABLE);
+    vi.spyOn(modules[0].repository, 'deleteDraft').mockRejectedValueOnce(new Error('no'));
+    await press(win, 'Discard');
+    await settle(() => win.notices.at(-1) === NOT_DISCARDED);
+    expect(win.notices.at(-1)).toBe(NOT_DISCARDED);
+    expect(block(win)).not.toBeNull();
+    expect(await draftNow(ELSE)).toEqual(row);
+  });
+  it('a newer edit written since the block was drawn is not deleted, and is shown', async () => {
+    await keepEdit();
+    await EDIT_CAUSES['saved over']();
+    const win = await openWindow(1, EDITABLE);
+    const row = await draftNow(ELSE);
+    const newer = { ...row, payload: { ...row.payload, description: 'newer words' } };
+    await repo2().saveDraft(newer);
+    await press(win, 'Discard');
+    await settle(() => entries(win)[0]?.[1] === 'newer words');
+    expect(entries(win)).toEqual([['Recipe description', 'newer words']]);
+    expect(await draftNow(ELSE)).toEqual(newer);
+  });
+  it('one already gone says so', async () => {
+    await keepEdit();
+    await EDIT_CAUSES['saved over']();
+    const win = await openWindow(1, EDITABLE);
+    await repo2().deleteDraft(ELSE, 'edit');
+    await press(win, 'Discard');
+    await settle(() => block(win) === null);
+    expect(win.notices.at(-1)).toBe(GONE);
+    expect(document.activeElement.className).toContain('notebook-version__identity');
+  });
+  it('found on a press of Resume editing', async () => {
+    await keepEdit();
+    const win = await openWindow(1, EDITABLE);
+    expect(buttonOf(win, 'Resume editing')).not.toBeNull();
+    await EDIT_CAUSES['a batch']();
+    await press(win, 'Resume editing');
+    await settle(() => block(win) !== null);
+    expect(win.notices.at(-1)).toBe(DISCARD_FIRST('Edit', 'opening Edit'));
+    expect(win.paths).toEqual([EDITABLE]);
+  });
+  it('read again: it appears, and goes when it fits again, with Resume editing back', async () => {
+    await keepEdit();
+    const win = await openWindow(1, EDITABLE);
+    await EDIT_CAUSES['saved over']();
+    await win.tell();
+    await settle(() => block(win) !== null);
+    expect(block(win)).not.toBeNull();
+    await put('versions', editable());
+    await win.tell();
+    await settle(() => block(win) === null);
+    expect(buttonOf(win, 'Resume editing')).not.toBeNull();
+    expect(win.paths).toEqual([EDITABLE]);
+    await press(win, 'Resume editing');
+    await settle(() => win.path === EDIT && field(win, 'Recipe description') !== null);
+    expect(field(win, 'Recipe description').value).toBe('typed words');
+  });
+  it('an editor open as its version moves: refused at Save, words kept, the block at the page', async () => {
+    const win = await openWindow(1, EDIT);
+    await settle(() => field(win, 'Recipe name') !== null);
+    await type(win, 'Recipe description', 'typed words');
+    await EDIT_CAUSES['a batch']();
+    await press(win, 'Save');
+    await settle(() => win.container.textContent.includes('This version has a batch now and can no longer be edited.'));
+    expect(win.container.textContent).toContain('This version has a batch now and can no longer be edited.');
+    await type(win, 'Recipe description', 'typed words, more');
+    await act(async () => win.go(EDITABLE));
+    await settle(() => block(win) !== null);
+    expect(entries(win)).toEqual([['Recipe description', 'typed words, more']]);
+    expect(win.notices.filter((words) => words.includes('another tab'))).toEqual([]);
+  });
+  it('the editor open in window 1: window 2 shows the block as it arrives, and cannot discard', async () => {
+    await editorOpen();
+    await EDIT_CAUSES['a batch']();
+    const row = await draftNow(ELSE);
+    const other = await openWindow(2, EDITABLE);
+    expect(other.notices.at(-1)).toBe(HERE);
+    expect(block(other)).not.toBeNull();
+    expect(entries(other)).toEqual([['Recipe description', 'typed words']]);
+    expect(buttonOf(other, 'Resume editing')).toBeNull();
+    await press(other, 'Discard');
+    await settle(() => other.notices.at(-1) === DISCARD_HERE);
+    expect(other.notices.at(-1)).toBe(DISCARD_HERE);
+    expect(await draftNow(ELSE)).toEqual(row);
+  });
+  it('the editor open in window 1: /edit in window 2 ends on the block', async () => {
+    await editorOpen();
+    await EDIT_CAUSES['a batch']();
+    const row = await draftNow(ELSE);
+    const other = await openWindow(2, EDIT);
+    await settle(() => block(other) !== null);
+    expect(other.paths).toEqual([EDIT, EDITABLE]);
+    expect(other.notices.at(-1)).toBe(HERE);
+    expect(block(other)).not.toBeNull();
+    expect(await draftNow(ELSE)).toEqual(row);
+  });
+  it('a pen open in window 1 on a version that moved: window 2 shows its block as it arrives', async () => {
+    const first = await openWindow(1, VERSION);
+    await pressAndOpen(first, 'Next version');
+    await type(first, 'Why', WORDS);
+    await settle(() => false, 70);
+    await put('versions', without(records.versions[0]));
+    const other = await openWindow(2, VERSION);
+    expect(other.notices.at(-1)).toBe(HERE);
+    expect(block(other)).not.toBeNull();
+    expect(block(other).textContent).toContain(WORDS);
+  });
+  it('the editor open in window 1, and the read for the block failing: quiet after the notice, the record untouched', async () => {
+    const editor = await editorOpen();
+    await EDIT_CAUSES['a batch']();
+    const row = await draftNow(ELSE);
+    const real = modules[1].repository.getDraft.bind(modules[1].repository);
+    // The first read picks the sentence on the edit route; the second is the page's read for the block.
+    const reads = vi.spyOn(modules[1].repository, 'getDraft').mockImplementationOnce(real).mockRejectedValueOnce(new Error('no read'));
+    const other = await openWindow(2, EDIT);
+    await settle(() => false, 20);
+    expect(reads.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(other.notices.filter(Boolean)).toEqual([HERE]);
+    expect(other.container.textContent).not.toContain(LOAD_ERROR);
+    expect(block(other)).toBeNull();
+    expect(await draftNow(ELSE)).toEqual(row);
+    // The opening has ended: a later read of the store draws the block.
+    await close(editor);
+    await other.tell();
+    await settle(() => block(other) !== null);
+    expect(entries(other)).toEqual([['Recipe description', 'typed words']]);
+  });
+  it('Discard while the closing editor\'s last write is still out: refused, and no record comes back after the next', async () => {
+    const editor = await editorOpen();
+    await EDIT_CAUSES['a batch']();
+    const other = await openWindow(2, EDITABLE);
+    await settle(() => block(other) !== null);
+    let release;
+    const gate = new Promise((resolve) => {
+      release = resolve;
+    });
+    const real = modules[0].repository.saveDraft.bind(modules[0].repository);
+    vi.spyOn(modules[0].repository, 'saveDraft').mockImplementationOnce(async (...args) => {
+      await gate;
+      return real(...args);
+    });
+    await type(editor, 'Recipe description', 'the last word');
+    await close(editor);
+    await press(other, 'Discard');
+    await settle(() => other.notices.at(-1) === DISCARD_HERE);
+    expect(other.notices.at(-1)).toBe(DISCARD_HERE);
+    await act(async () => release());
+    await settle(() => false, 10);
+    expect((await draftNow(ELSE)).payload.description).toBe('the last word');
+    await other.tell();
+    await settle(() => entries(other)[0]?.[1] === 'the last word');
+    await press(other, 'Discard');
+    await settle(() => block(other) === null);
+    expect(other.notices.at(-1)).toBe(DISCARDED);
+    await settle(() => false, 70);
+    expect(await draftNow(ELSE)).toBeUndefined();
+  });
+  it('an edit of the live build, with no typedOn: all it holds, every ingredient by its name', async () => {
+    const { typedOn: _typedOn, ...older } = await keepEdit();
+    await put('drafts', older);
+    await EDIT_CAUSES['saved over']();
+    const win = await openWindow(1, EDITABLE);
+    expect(entries(win)).toContainEqual(['Recipe description', 'typed words']);
+    expect(entries(win)).toContainEqual(['Recipe name', older.payload.name]);
+    expect(entries(win).some(([label]) => label.includes('no longer here'))).toBe(false);
+    expect(await draftNow(ELSE)).toEqual(older);
+  });
+  it('an older edit that fits gets typedOn when it is reopened', async () => {
+    const { typedOn, ...older } = await keepEdit();
+    await put('drafts', older);
+    const win = await openWindow(1, EDIT);
+    await settle(() => field(win, 'Recipe description') !== null);
+    await settle(() => false, 70);
+    expect((await draftNow(ELSE)).typedOn).toEqual(typedOn);
+    expect((await draftNow(ELSE)).payload).toEqual(older.payload);
+  });
+  it('a version that is gone: the record stays, at both addresses', async () => {
+    const row = await keepEdit();
+    await drop('versions', ELSE);
+    const deleted = vi.spyOn(modules[0].repository, 'deleteDraft');
+    for (const path of [EDITABLE, EDIT]) {
+      const win = await openWindow(1, path);
+      expect(block(win)).toBeNull();
+      expect(field(win, 'Recipe name')).toBeNull();
+      expect(await draftNow(ELSE)).toEqual(row);
+      await close(win);
+    }
+    expect(deleted).not.toHaveBeenCalled();
+  });
+  it.each(['getDraft', 'getVersion'])('a failed %s at /edit: the page, and the record stays', async (name) => {
+    const row = await keepEdit();
+    const deleted = vi.spyOn(modules[0].repository, 'deleteDraft');
+    vi.spyOn(modules[0].repository, name).mockRejectedValueOnce(new Error('no read'));
+    const win = await openWindow(1, EDIT);
+    await settle(() => win.path === EDITABLE);
+    await settle(() => false, 10);
+    expect(win.path).toBe(EDITABLE);
+    expect(await draftNow(ELSE)).toEqual(row);
+    expect(deleted).not.toHaveBeenCalled();
   });
 });

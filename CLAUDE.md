@@ -109,6 +109,9 @@ saving, sync, merge, sign-in, ownership, database changes.
   keeps more browser testing.
 - Do not rerun earlier probes or walks; `npm --prefix app run release-check` runs the list, which deploy
   requires. A new probe is one entry in `app/scripts/release-checks.mjs`.
+- One proof per change. The planner tries only the risky part, never the whole change. The executor runs the
+  full proof once, on the committed code, and saves the output for the reviewer. Run it again only after the
+  code changes or when a result looks wrong.
 - Sonnet builds. Run read-only work side by side, and builds that share files one at a time.
 - A fault the change caused, or one that blocks the release, is fixed in the job. Any other goes on Mark's
   List as its own row and starts no work.

@@ -799,6 +799,25 @@ describe('the page notices (D-10a, MAKE-11)', () => {
     expect(root().querySelector('li.nb__draft').textContent).toContain('Vanilla');
   });
 
+  // 261225-041: both rows on This device lead to /notebook/new, so ending the newest has to let the maker reach the
+  // next one, or an Import could never run again.
+  it('with two create drafts stored, ending the newest lets /notebook/new open the other, and ending that leaves none', async () => {
+    store.drafts.set('v-old', twoDrafts().old);
+    store.drafts.set('v-new', twoDrafts().newer);
+    await mountAt('/notebook/new');
+    await flush(() => field('Recipe name') !== null);
+    expect(field('Recipe name').value).toBe('Lemon');
+    await click(buttonByText('Cancel'));
+    await flush(() => location.pathname === '/notebook');
+
+    await closeAndOpen('/notebook/new');
+    await flush(() => field('Recipe name') !== null);
+    expect(field('Recipe name').value).toBe('Vanilla');
+    await click(buttonByText('Cancel'));
+    await flush(() => location.pathname === '/notebook');
+    expect(store.drafts.size).toBe(0);
+  });
+
   it('a delete that fails says so in the editor and never announces "Draft discarded."', async () => {
     await startVanilla();
     repository.deleteDraft.mockRejectedValueOnce(new Error('store gone'));

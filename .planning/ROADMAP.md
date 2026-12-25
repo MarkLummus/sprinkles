@@ -419,7 +419,7 @@ Plans:
 
 **Wave 1**
 
-- [ ] 17.1-01-PLAN.md — the notice with buttons in the control library, with its states on /components (may be deployed)
+- [x] 17.1-01-PLAN.md — the notice with buttons in the control library, with its states on /components (may be deployed)
 - [ ] 17.1-02-PLAN.md — a reading window is up to date when the maker comes back to it; a batch has the scales another window imported (may be deployed)
 
 **Wave 2**
@@ -479,7 +479,7 @@ Phases execute in numeric order: 13 → 14 → 15 → 16 → 17 → 17.1 → 18.
 | 15. Sprinkles opens with no connection | v2.1 | 13/13 | Complete    | 2026-12-07 |
 | 16. The central store and each device's first copy | v2.1 | 20/20 | Complete    | 2026-12-13 |
 | 17. Changes travel between the devices | v2.1 | 19/19 | Complete    | 2026-12-23 |
-| 17.1 One editing window per browser | v2.1 | 0/9 | Not started | - |
+| 17.1 One editing window per browser | v2.1 | 1/9 | In progress | - |
 | 18. Leaving a device, and the proof on Mark's devices | v2.1 | 0/TBD | Not started | - |
 
 ## Later

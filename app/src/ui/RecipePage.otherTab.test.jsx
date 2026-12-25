@@ -257,8 +257,17 @@ describe('bug-sync-other-tab-page-keeps-old-name: the recipe page follows the ot
     const reads = vi.spyOn(tab2, 'getVersion');
     const other = await tab1.getRecipe('coconut');
     await tab1.saveRecipe({ ...other, name: 'Coconut renamed in tab 1' }, { expected: other });
-    await settle(() => false, 20);
+    // Past the 300 ms useOtherWindow gathers for.
+    await settle(() => false, 70);
     expect(reads).not.toHaveBeenCalled();
+  });
+
+  it('guard: a Rename saved in tab 1 of the recipe on screen reads tab 2\'s page once', async () => {
+    const { tab1, tab2 } = await twoTabs();
+    const reads = vi.spyOn(tab2, 'getVersion');
+    await renameInTab1(tab1, 'Renamed in tab 1');
+    await settle(() => false, 70);
+    expect(reads).toHaveBeenCalledTimes(1);
   });
 
   it('under an open pen the typed words and the page stay, nothing is said, and the page shows the save once the pen closes', async () => {
@@ -1578,5 +1587,79 @@ describe('261225-041: a good Import made in this window', () => {
     await click(buttonByText(form, 'Cancel'));
     await settle(() => buttonByText(entry.container, 'Correct') !== null);
     expect(buttonByText(entry.container, 'Correct')).not.toBe(null);
+  });
+});
+
+describe('17.1-02: the recipe page follows what another window imported or kept', () => {
+  // An Import only adds, and the four core scales are all there, so what it can bring a new batch is a tasting problem.
+  const PROBLEM = 'Freezer burn';
+  const importInTab1 = async (tab1) => {
+    const file = JSON.parse(JSON.stringify(await tab1.exportAll()));
+    file.problems.push({ id: 'freezer-burn', name: PROBLEM, order: 5 });
+    expect((await tab1.importAll(file)).added.problems).toBe(1);
+  };
+  // 70 turns of 10 ms is past the 300 ms the page waits before it listens to another window.
+  it.each([['pressed once the page has had time to hear', 70], ['pressed at once', 0]])(
+    'bug-batch-misses-scale-imported-elsewhere: a batch started after tab 1\'s Import has what it brought, %s',
+    async (_name, turns) => {
+      const { tab1, tab2, entry } = await twoTabs();
+      const before = (await tab2.listBatchesForVersion(VERSION_ID)).map((batch) => batch.id);
+      await importInTab1(tab1);
+      await settle(() => false, turns);
+      await click(buttonByText(entry.container, 'Record batch'));
+      await settle(() => buttonByText(entry.container, 'Save batch') !== null);
+      await click(buttonByText(entry.container, 'Add tasting'));
+      await settle(() => false, 10);
+      expect(buttonByText(entry.container, PROBLEM)).not.toBeNull();
+      await click(buttonByText(entry.container, 'Save batch'));
+      await settle(() => buttonByText(entry.container, 'Save batch') === null);
+      const saved = (await tab2.listBatchesForVersion(VERSION_ID)).filter((batch) => !before.includes(batch.id));
+      expect(saved).toHaveLength(1);
+      expect(saved[0].snapshot.coreProblems).toContain(PROBLEM);
+    },
+  );
+
+  // Edit is offered on a first version with no batch, which the seed has none of: one is added before the page opens.
+  const EDITABLE = 'editable-v1';
+  const addEditable = async ({ tab1 }) => {
+    const file = JSON.parse(JSON.stringify(await tab1.exportAll()));
+    const recipe = await tab1.getRecipe('olive-oil-ice-cream');
+    const version = await tab1.getVersion('olive-oil-ice-cream-v1');
+    file.recipes.push({ ...recipe, id: 'editable', name: 'Editable' });
+    file.versions.push({ ...version, id: EDITABLE, recipeId: 'editable', sheetCode: 'ZZZZ-2222' });
+    expect((await tab1.importAll(file)).added.versions).toBe(1);
+  };
+  const editable = () => twoTabs({ path: `/notebook/editable/${EDITABLE}`, beforeOpen: addEditable });
+  const planFor = async (tab) =>
+    buildDraftRecord({ versionId: EDITABLE, kind: 'plan', payload: { ...penDraftFromVersion(await tab.getVersion(EDITABLE)), versionLabel: 'kept in tab 1' }, penOpenedAt: T0, now: T0 });
+
+  it('tab 1 keeps a draft of the version on screen: the page is read again, opens no form, and Edit goes', async () => {
+    const { tab1, entry } = await editable();
+    expect(buttonByText(entry.container, 'Edit')).not.toBeNull();
+    await tab1.saveDraft(await planFor(tab1));
+    await settle(() => buttonByText(entry.container, 'Edit') === null);
+    await settle(() => false, 10);
+    expect(buttonByText(entry.container, 'Edit')).toBeNull();
+    expect(cancelOf(entry)).toBeNull();
+    expect(noticeOf(entry)).toBe('');
+  });
+
+  it('with a form open here nothing moves until it closes', async () => {
+    const { tab1, tab2, entry } = await editable();
+    await click(buttonByText(bandOf(entry), 'Rename'));
+    await settle(() => nameField(entry) !== null);
+    await type(nameField(entry), 'typed here');
+    const edit = buttonByText(entry.container, 'Edit');
+    const reads = vi.spyOn(tab2, 'getVersion');
+    await tab1.saveDraft(await planFor(tab1));
+    await settle(() => false, 70);
+    expect(reads).not.toHaveBeenCalled();
+    expect(nameField(entry).value).toBe('typed here');
+    expect(buttonByText(entry.container, 'Edit')).toBe(edit);
+    await click(buttonByText(bandOf(entry), 'Cancel'));
+    await settle(() => buttonByText(entry.container, 'Edit') === null);
+    await settle(() => false, 10);
+    expect(buttonByText(entry.container, 'Edit')).toBeNull();
+    expect(cancelOf(entry)).toBeNull();
   });
 });

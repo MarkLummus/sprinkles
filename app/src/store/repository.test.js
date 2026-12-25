@@ -29,6 +29,19 @@ function makeDraft(versionId, overrides = {}) {
   return { versionId, pen: 'amend', fields: { churnDate: '2026-10-11', note: `note for ${versionId}` }, ...overrides };
 }
 
+describe('the draft listeners (17.1-02)', () => {
+  it('are told of another window\'s draft with { otherTab: true }, and of this window\'s with no mark', async () => {
+    const repository = createRepository();
+    const channel = { onmessage: null, postMessage() {} };
+    repository.connectOtherTabs(channel);
+    const heard = [];
+    repository.subscribeDraftChange((event) => heard.push(event));
+    await repository.saveDraft(makeDraft('v1'));
+    channel.onmessage({ data: { type: 'drafts' } });
+    expect(heard).toEqual([undefined, { otherTab: true }]);
+  });
+});
+
 describe('drafts, through the repository seam', () => {
   it('saveDraft then getDraft returns a structurally equal record after the store is reopened', async () => {
     const draft = makeDraft('olive-oil-ice-cream-v1');

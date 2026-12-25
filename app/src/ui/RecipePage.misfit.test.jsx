@@ -494,7 +494,9 @@ describe('a draft that fits again is opened, never kept with nothing on the page
     expect(kept.reason ?? kept.atTheMachine).toBe(WORDS);
   });
 
-  it('a pen open in window 2 on the draft that fits again: the block stands and the notice says so', async () => {
+  // 17.1-02 (finding 2 of 261224-gjd): nobody pressed, so nothing is said, however often window 2's typing reads this
+  // page again. The two windows are joined as two tabs are.
+  it('a pen open in window 2 on the draft that fits again: the block stands and nothing is said, while window 2 types on', async () => {
     await keep('planE', WORDS);
     const version = await repo2().getVersion(ELSE);
     await put('versions', without(version));
@@ -503,10 +505,30 @@ describe('a draft that fits again is opened, never kept with nothing on the page
     await put('versions', version);
     const second = await openWindow(2, EDITABLE);
     await settle(() => field(second, 'Why') !== null);
-    await win.tell();
-    await settle(() => win.notices.filter(Boolean).length > 0);
-    expect(win.notices.filter(Boolean)).toEqual([HERE]);
-    expect(block(win)).not.toBeNull();
+    const [one, two] = [win.repository, second.repository];
+    const ends = [{ onmessage: null }, { onmessage: null }];
+    ends.forEach((end, i) => {
+      end.postMessage = (data) => queueMicrotask(() => ends[1 - i].onmessage?.({ data: structuredClone(data) }));
+    });
+    one.connectOtherTabs(ends[0]);
+    two.connectOtherTabs(ends[1]);
+    const looked = vi.spyOn(one, 'getDraft');
+    try {
+      await win.tell();
+      await settle(() => false, 10);
+      for (const words of ['typed on', 'typed on, after a pause']) {
+        const before = looked.mock.calls.length;
+        await type(second, 'Why', words);
+        // 250 ms to the draft's write and 300 ms to the page hearing of it, in turns of 5 ms.
+        await settle(() => false, 160);
+        expect(looked.mock.calls.length, words).toBeGreaterThan(before);
+      }
+      expect((await draftNow(ELSE)).payload.reason).toBe('typed on, after a pause');
+      expect(win.notices.filter(Boolean)).toEqual([]);
+      expect(block(win)).not.toBeNull();
+    } finally {
+      for (const repository of [one, two]) repository.connectOtherTabs({ postMessage() {} });
+    }
   });
 
   it('a Correct whose batch is back while the draft still does not fit goes to the batch page, with the block there', async () => {

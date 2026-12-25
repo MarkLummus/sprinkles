@@ -73,7 +73,7 @@ describe('drafts, through the repository seam', () => {
 
 describe('importAll, through the repository seam', () => {
   const recipe = { id: 'r1', name: 'Recipe', description: '' };
-  const version = { id: 'v1', recipeId: 'r1' };
+  const version = { id: 'v1', recipeId: 'r1', parentVersionId: null, sheetCode: codeFromVersionId('v1') };
   const batch = { id: 'b1', versionId: 'v1' };
   const libraryRecord = { id: 'l1', entry: { name: 'Entry', composition: { fat: 1 } } };
   // The four seed tables an import carries: the seed catalog, which holds the
@@ -110,7 +110,7 @@ describe('importAll, through the repository seam', () => {
     expect(await repository.listBatchesForVersion('v1')).toEqual([batch]);
   });
 
-  it('upserts by id and leaves records the file does not name', async () => {
+  it('adds by id and leaves what is stored', async () => {
     const repository = createRepository();
     await repository.importAll({ recipes: [recipe], versions: [version], batches: [batch], library: [libraryRecord], ...tables() });
     const changed = { id: 'l1', entry: { name: 'Entry, changed', composition: { fat: 2 } } };
@@ -129,14 +129,14 @@ describe('importAll, through the repository seam', () => {
       problems: [],
     });
     const held = await everything(repository);
-    expect(held.recipes).toEqual([{ ...recipe, name: 'Renamed' }]);
+    expect(held.recipes).toEqual([recipe]);
     expect(held.versions).toEqual([version]);
     expect(held.batches.map((entry) => entry.id).sort()).toEqual(['b1', 'b2']);
     expect(held.library.map((entry) => entry.id).sort()).toEqual(['l1', 'l2']);
-    expect(await repository.getLibraryEntry('l1')).toEqual(changed);
-    // The file wins on a shared id, a new id is added beside the local rows, and
-    // a table the file leaves empty keeps every local row: import never deletes (D-14).
-    expect(held.machines.find((row) => row.id === renamedMachine.id)).toEqual(renamedMachine);
+    expect(await repository.getLibraryEntry('l1')).toEqual(libraryRecord);
+    // The stored row stays on a shared id, a new id is added beside the local rows,
+    // and a table the file leaves empty keeps every local row: Import only adds (261225-041).
+    expect(held.machines.find((row) => row.id === renamedMachine.id)).toEqual(catalog.machines[0]);
     expect(held.machines.map((row) => row.id)).toContain('extra-machine');
     expect(held.machines).toHaveLength(catalog.machines.length + 1);
     expect(held.styles).toHaveLength(catalog.styles.length);
@@ -154,7 +154,7 @@ describe('importAll, through the repository seam', () => {
     await expect(
       repository.importAll({
         recipes: [{ id: 'r2', name: 'New', description: '' }],
-        versions: [{ id: 'v2', recipeId: 'r2' }],
+        versions: [{ id: 'v2', recipeId: 'r2', parentVersionId: null }],
         batches: [{ id: 'b2', versionId: 'v2', notClonable: () => {} }],
         library: [{ id: 'l2', entry: { name: 'Second', composition: { fat: 3 } } }],
         ...tables(),
@@ -174,7 +174,7 @@ describe('importAll, through the repository seam', () => {
     await expect(
       repository.importAll({
         recipes: [{ id: 'r2', name: 'New', description: '' }],
-        versions: [{ id: 'v2', recipeId: 'r2' }],
+        versions: [{ id: 'v2', recipeId: 'r2', parentVersionId: null }],
         batches: [{ id: 'b2', versionId: 'v2' }],
         library: [{ id: 'l2', entry: { name: 'Second', composition: { fat: 3 }, notClonable: () => {} } }],
         ...tables(),
@@ -193,7 +193,7 @@ describe('importAll, through the repository seam', () => {
     await expect(
       repository.importAll({
         recipes: [{ id: 'r2', name: 'New', description: '' }],
-        versions: [{ id: 'v2', recipeId: 'r2' }],
+        versions: [{ id: 'v2', recipeId: 'r2', parentVersionId: null }],
         batches: [{ id: 'b2', versionId: 'v2' }],
         library: [{ id: 'l2', entry: { name: 'Second', composition: { fat: 3 } } }],
         ...tables(),
@@ -209,7 +209,7 @@ describe('exportAll, through the repository seam (D-07a)', () => {
   it('reads the eight stores a file carries in one readonly transaction, and never the drafts', async () => {
     const repository = createRepository();
     const recipe = { id: 'r1', name: 'Recipe', description: '' };
-    const version = { id: 'v1', recipeId: 'r1' };
+    const version = { id: 'v1', recipeId: 'r1', parentVersionId: null, sheetCode: codeFromVersionId('v1') };
     const batch = { id: 'b1', versionId: 'v1' };
     const libraryRecord = { id: 'l1', entry: { name: 'Entry', composition: { fat: 1 } } };
     const catalog = structuredClone(SEED_CATALOG);
@@ -1192,16 +1192,18 @@ describe('To look at, Clear and an import as waiting changes (plan 17-06)', () =
     expect(await repository.getVersion(edited.id)).toEqual(edited);
   });
 
-  it('an import of a file whose version differs from this device base is one waiting change with that base; an equal record is none (SYNC-07, D-15)', async () => {
+  it('an import of a file whose version differs from this device base is no change at all, and a new record is one (261225-041)', async () => {
     const { repository, recipe, versions, batches } = await joinedCoconut();
-    const equal = storeFileOf({ recipes: [recipe], versions: structuredClone(versions), batches: structuredClone(batches) });
-    expect((await importStore(repository, equal)).ok).toBe(true);
-    expect(await repository.waitingChanges()).toEqual([]);
-
     const changedVersion = { ...structuredClone(versions[1]), sheetTitle: 'From a file' };
     const file = storeFileOf({ recipes: [recipe], versions: [structuredClone(versions[0]), changedVersion], batches: structuredClone(batches) });
     expect((await importStore(repository, file)).ok).toBe(true);
-    expect(await repository.waitingChanges()).toEqual([{ tbl: 'versions', id: changedVersion.id, baseRev: 1, body: changedVersion }]);
+    expect(await repository.waitingChanges()).toEqual([]);
+    expect(await repository.getVersion(changedVersion.id)).toEqual(versions[1]);
+
+    const added = { ...structuredClone(recipe), id: 'added-recipe' };
+    file.recipes.push(added);
+    expect((await importStore(repository, file)).ok).toBe(true);
+    expect(await repository.waitingChanges()).toEqual([{ tbl: 'recipes', id: added.id, baseRev: 0, body: added }]);
     // The import deleted nothing.
     expect(await repository.getAllBatches()).toHaveLength(batches.length);
   });

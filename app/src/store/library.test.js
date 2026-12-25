@@ -155,8 +155,8 @@ describe('seeding twice and in parallel (LIB-01 edges)', () => {
     // before its versions guard, so tab B writes recipes, batches, versions.
     await seedIfEmpty(tabB);
 
-    // The write an import makes to the library store. Plan 03 repeats this
-    // test with a real importStore.
+    // A write to the library store. The import leg below does it with a real
+    // importStore.
     const changed = {
       id: 'sucrose',
       entry: {
@@ -341,7 +341,7 @@ describe('a change to a library entry moves no stored figure (LIB-02, success cr
     expect(Object.hasOwn(file, 'drafts')).toBe(false);
 
     globalThis.indexedDB = new IDBFactory();
-    expect(await importStore(createRepository(), file)).toEqual({ ok: true, errors: [] });
+    expect(await importStore(createRepository(), file)).toMatchObject({ ok: true, errors: [] });
 
     // Now reading the target store.
     expect(await figuresFromStore()).toEqual(before);
@@ -360,7 +360,7 @@ describe('export and import carry the library (LIB-03, D-04a, D-07)', () => {
   it("a file whose library list is empty leaves an unseeded store's library empty, and the next boot refills it (D-04a)", async () => {
     const file = fileOf({ recipes: [oliveOilRecipe], versions: [stampedOliveOil], batches: [augustSecondBatch] });
 
-    expect(await importStore(createRepository(), file)).toEqual({ ok: true, errors: [] });
+    expect(await importStore(createRepository(), file)).toMatchObject({ ok: true, errors: [] });
     expect(await createRepository().listLibrary()).toEqual([]);
 
     await seedIfEmpty(createRepository());
@@ -372,19 +372,21 @@ describe('export and import carry the library (LIB-03, D-04a, D-07)', () => {
     expect(await fresh.listRecipes()).toEqual([oliveOilRecipe]);
   });
 
-  it('an import upserts the library by id: the record the file names is replaced and the others stay (D-07)', async () => {
+  it('an import adds a new library entry by id and leaves a stored one as it is (261225-041)', async () => {
     await seedIfEmpty(createRepository());
-    const file = fileOf({ library: [{ id: 'sucrose', entry: { ...library.sucrose, name: 'Sucrose, renamed' } }] });
+    const added = { id: 'sucrose-again', entry: { ...library.sucrose, name: 'Sucrose, again' } };
+    const file = fileOf({ library: [{ id: 'sucrose', entry: { ...library.sucrose, name: 'Sucrose, renamed' } }, added] });
 
-    expect(await importStore(createRepository(), file)).toEqual({ ok: true, errors: [] });
+    expect(await importStore(createRepository(), file)).toMatchObject({ ok: true, errors: [], added: { library: 1 }, here: { library: 1 } });
 
     const fresh = createRepository();
-    expect(await fresh.listLibrary()).toHaveLength(Object.keys(seededLibrary).length);
-    expect((await fresh.getLibraryEntry('sucrose')).entry.name).toBe('Sucrose, renamed');
+    expect(await fresh.listLibrary()).toHaveLength(Object.keys(seededLibrary).length + 1);
+    expect((await fresh.getLibraryEntry('sucrose')).entry).toEqual(library.sucrose);
+    expect(await fresh.getLibraryEntry('sucrose-again')).toEqual(added);
     expect((await fresh.getLibraryEntry('wholeMilk')).entry).toEqual(library.wholeMilk);
   });
 
-  it('a seed held after its library step does not overwrite a library record an import changed meanwhile (D-04, D-07; review item 1, import leg)', async () => {
+  it('a seed held after its library step does not overwrite a library record an import added meanwhile (D-04, D-07; review item 1, import leg)', async () => {
     const tabA = createRepository();
     const tabB = createRepository();
     const held = holdAfterLibraryStep(tabA);
@@ -395,27 +397,17 @@ describe('export and import carry the library (LIB-03, D-04a, D-07)', () => {
 
     await seedIfEmpty(tabB);
 
-    const file = fileOf({
-      library: [
-        {
-          id: 'sucrose',
-          entry: {
-            ...library.sucrose,
-            composition: { ...library.sucrose.composition, pac: library.sucrose.composition.pac * 2 },
-          },
-        },
-      ],
-    });
-    expect(await importStore(tabB, file)).toEqual({ ok: true, errors: [] });
+    const added = { id: 'sucrose-again', entry: { ...library.sucrose, composition: { ...library.sucrose.composition, pac: library.sucrose.composition.pac * 2 } } };
+    const file = fileOf({ library: [added] });
+    expect(await importStore(tabB, file)).toMatchObject({ ok: true, errors: [], added: { library: 1 } });
 
     held.release();
     await seedA;
 
     const fresh = createRepository();
-    const sucrose = await fresh.getLibraryEntry('sucrose');
-    expect(sucrose.entry.composition.pac).toBe(library.sucrose.composition.pac * 2);
-    expect(sucrose.entry).toEqual(file.library[0].entry);
-    expect(await fresh.listLibrary()).toHaveLength(Object.keys(seededLibrary).length);
+    expect(await fresh.getLibraryEntry('sucrose-again')).toEqual(added);
+    expect((await fresh.getLibraryEntry('sucrose')).entry).toEqual(library.sucrose);
+    expect(await fresh.listLibrary()).toHaveLength(Object.keys(seededLibrary).length + 1);
   });
 });
 

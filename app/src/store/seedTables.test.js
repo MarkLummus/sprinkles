@@ -1,6 +1,6 @@
 // The shared validators for the library and the four seed tables (LIB-09, D-17,
 // D-20), the collection check every later gate shares (catalogConflicts,
-// mergeById, CatalogConflictError), and the seed rows themselves. Pure: no
+// mergeById), and the seed rows themselves. Pure: no
 // store, no DOM.
 import { describe, it, expect } from 'vitest';
 import {
@@ -12,7 +12,6 @@ import {
   SEED_TABLES,
   catalogConflicts,
   mergeById,
-  CatalogConflictError,
   firstDamagedTable,
   bootDamagedLine,
 } from './seedTables.js';
@@ -329,16 +328,6 @@ describe('mergeById', () => {
       { id: 'b', n: 2 },
       { id: 'c', n: 1 },
     ]);
-  });
-});
-
-describe('CatalogConflictError', () => {
-  it('is an Error named CatalogConflictError carrying the conflicts it was given', () => {
-    const conflicts = [{ kind: 'core-count', count: 5 }];
-    const error = new CatalogConflictError(conflicts);
-    expect(error).toBeInstanceOf(Error);
-    expect(error.name).toBe('CatalogConflictError');
-    expect(error.conflicts).toBe(conflicts);
   });
 });
 

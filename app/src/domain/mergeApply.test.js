@@ -158,6 +158,40 @@ describe('decidePulled: holds that are not a guard', () => {
   });
 });
 
+describe('decidePulled: a record an Import added here (261225-041)', () => {
+  const FILE = { id: 'v1', versionLabel: 'from the file' };
+  const added = (overrides) => decided({ base: null, baseRev: 0, local: FILE, added: FILE, incoming: { rev: 1, seq: 9, body: STORE_BODY }, ...overrides });
+
+  it('an unchanged one gives way to the store', () => {
+    expect(added({})).toEqual({ action: 'apply', heldFor: null });
+  });
+
+  it('holds, as waiting, while the maker has made a batch or a next version from it', () => {
+    expect(added({ waitingOnVersion: true })).toEqual({ action: 'hold', heldFor: 'waiting' });
+  });
+
+  it('holds one the maker has changed', () => {
+    expect(added({ local: LOCAL_EDIT })).toEqual({ action: 'hold', heldFor: 'waiting' });
+  });
+
+  it('adopts an incoming body equal to the file body when no send is out', () => {
+    expect(added({ local: LOCAL_EDIT, incoming: { rev: 1, seq: 9, body: FILE } })).toEqual({ action: 'adopt', heldFor: null });
+    expect(added({ local: LOCAL_EDIT, sent: LOCAL_EDIT, incoming: { rev: 1, seq: 9, body: FILE } })).toEqual({ action: 'hold', heldFor: 'waiting' });
+  });
+
+  it('a guard still holds, a failed check still sets aside and an equal body still adopts', () => {
+    expect(added({ guarded: true })).toEqual({ action: 'hold', heldFor: 'guard' });
+    expect(added({ problems: ['bad'] })).toEqual({ action: 'setAside', heldFor: null });
+    expect(added({ incoming: { rev: 1, seq: 9, body: FILE } })).toEqual({ action: 'adopt', heldFor: null });
+    expect(added({ local: LOCAL_EDIT, incoming: { rev: 1, seq: 9, body: LOCAL_EDIT } })).toEqual({ action: 'adopt', heldFor: null });
+  });
+
+  it('once it has a base the mark changes nothing', () => {
+    expect(decided({ added: BASE_BODY, waitingOnVersion: true })).toEqual({ action: 'hold', heldFor: 'madeFrom' });
+    expect(decided({ added: LOCAL_EDIT, local: LOCAL_EDIT })).toEqual({ action: 'hold', heldFor: 'waiting' });
+  });
+});
+
 describe('decidePulled: purity and reach', () => {
   it('decides the same input twice with equal output and changes none of it', () => {
     const args = input({ local: LOCAL_EDIT });

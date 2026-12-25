@@ -427,7 +427,7 @@ describe('criterion 4: a batch’s marks survive a later change to the tables, t
 
     globalThis.indexedDB = new IDBFactory();
     const target = createRepository();
-    expect(await importStore(target, file)).toEqual({ ok: true, errors: [] });
+    expect(await importStore(target, file)).toMatchObject({ ok: true, errors: [] });
 
     for (const repository of [target, createRepository()]) {
       const batch = await repository.getBatch(augustSecondBatch.id);

@@ -1,12 +1,9 @@
-// Import keeps every Sheet code as written and refuses a clash or a change
-// (CODE-01, D-04a, D-07). The validator requires a canonical code on every
-// version; importStore's pre-check refuses two versions in the file sharing a
-// code, a file version whose code a stored version of another id holds, and a
-// file version replacing a stored version with a different code; and
-// repository.importAll repeats the check over the versions it reads inside its
-// own transaction, so a version another tab writes between the pre-check and the
-// write still aborts the import. Every refusal leaves all eight stores exactly as
-// they were. Real IndexedDB through fake-indexeddb, a fresh IDBFactory per test;
+// Import keeps every Sheet code as written and refuses a clash (CODE-01, D-04a,
+// D-07). The validator requires a canonical code on every version; planImport,
+// inside repository.importAll's own transaction, refuses two added versions
+// sharing a code and an added version whose code a stored version of another id
+// holds. A file version whose id is stored is left out, its code with it
+// (261225-041). Every refusal leaves all eight stores exactly as they were. Real IndexedDB through fake-indexeddb, a fresh IDBFactory per test;
 // fake-indexeddb/auto comes first because repository.js opens its store on import.
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
@@ -15,7 +12,7 @@ import { createRepository } from './repository.js';
 import { seedIfEmpty } from './seed.js';
 import { importStore, validateStoreFile, IMPORT_STORAGE_ERROR } from './transfer.js';
 import { storeFileOf, stampedSeedVersions } from './storeFile.fixtures.js';
-import { SheetCodeError, codeFromVersionId } from '../domain/sheetCode.js';
+import { codeFromVersionId } from '../domain/sheetCode.js';
 
 // Two version ids whose id-derived codes are equal: the pair domain/sheetCode.test.js
 // pins (a test file cannot be imported here, so the ids are repeated and the first
@@ -83,7 +80,7 @@ describe('the import validator requires a canonical Sheet code (CODE-01, D-04a)'
   });
 });
 
-describe('importStore refuses a clash or a change before the write, and changes no store', () => {
+describe('importStore refuses a clash and leaves a stored code as it stands', () => {
   it('two versions in the file sharing a code are refused, naming both paths', async () => {
     const repository = await seededProfile();
     const before = await repository.exportAll();
@@ -111,65 +108,57 @@ describe('importStore refuses a clash or a change before the write, and changes 
     expect(await repository.exportAll()).toEqual(before);
   });
 
-  it('a file version replacing a stored version of the same id with a different code is refused as a change', async () => {
+  it('a file version of a stored id with a different code is left out, and the stored code stands', async () => {
     const repository = await seededProfile();
     const before = await repository.exportAll();
     const changed = versionOf('olive-oil-ice-cream-v1', codeFromVersionId('some-other-id'));
     const file = serialised(storeFileOf({ versions: [changed] }));
 
-    const result = await importStore(repository, file);
-
-    expect(result.ok).toBe(false);
-    expect(result.errors).toEqual([
-      `$.versions[0].sheetCode: "${changed.sheetCode}" would replace the Sheet code "64JH-G408" of the stored version "olive-oil-ice-cream-v1", and a Sheet code never changes`,
-    ]);
+    expect(await importStore(repository, file)).toMatchObject({ ok: true, errors: [], added: { versions: 0 }, here: { versions: 1 } });
     expect(await repository.exportAll()).toEqual(before);
   });
 
-  it('a file version replacing a stored version of the same id with the same code imports, and the code is kept as written', async () => {
+  it('a file version of a stored id with the same code is left out, and the stored version stays', async () => {
     const repository = await seededProfile();
+    const before = await repository.exportAll();
     const same = { ...versionOf('olive-oil-ice-cream-v1', '64JH-G408'), versionLabel: 'Corrected label' };
 
-    expect(await importStore(repository, serialised(storeFileOf({ versions: [same] })))).toEqual({ ok: true, errors: [] });
-
-    const stored = await repository.getVersion('olive-oil-ice-cream-v1');
-    expect(stored.versionLabel).toBe('Corrected label');
-    expect(stored.sheetCode).toBe('64JH-G408');
+    expect(await importStore(repository, serialised(storeFileOf({ versions: [same] })))).toMatchObject({ ok: true, errors: [], added: { versions: 0 } });
+    expect(await repository.exportAll()).toEqual(before);
   });
 
   it('a new version with its own canonical code imports, and the code is kept as written', async () => {
     const repository = await seededProfile();
 
-    expect(await importStore(repository, serialised(storeFileOf({ versions: [versionOf('typed-v1')] })))).toEqual({ ok: true, errors: [] });
+    expect(await importStore(repository, serialised(storeFileOf({ versions: [versionOf('typed-v1')] })))).toMatchObject({ ok: true, errors: [] });
 
     expect((await repository.getVersion('typed-v1')).sheetCode).toBe(codeFromVersionId('typed-v1'));
   });
 });
 
 describe('repository.importAll repeats the check inside its own transaction (D-04a, D-07)', () => {
-  it('when another tab stores a clashing version first, a direct importAll rejects with SheetCodeError and every store is unchanged', async () => {
+  it('when another tab stores a clashing version first, a direct importAll answers the clash and every store is unchanged', async () => {
     const repository = await seededProfile();
     const otherTab = createRepository();
     const file = serialised(storeFileOf({ versions: [versionOf(COLLIDING_ID_A)] }));
     await otherTab.createVersion(versionOf(COLLIDING_ID_B));
     const before = await repository.exportAll();
 
-    const error = await repository.importAll(arraysOf(file)).catch((caught) => caught);
+    const answer = await repository.importAll(arraysOf(file));
 
-    expect(error).toBeInstanceOf(SheetCodeError);
-    expect(error.problems).toEqual([
-      { kind: 'clash', code: codeFromVersionId(COLLIDING_ID_A), versionId: COLLIDING_ID_A, otherVersionId: COLLIDING_ID_B },
-    ]);
+    expect(answer).toEqual({
+      ok: false,
+      errors: [`$.versions[0].sheetCode: "${codeFromVersionId(COLLIDING_ID_A)}" is already the Sheet code of version "${COLLIDING_ID_B}"`],
+    });
     expect(await repository.exportAll()).toEqual(before);
   });
 
-  it('through importStore, a version another tab writes between the pre-check and the write gives the clash message, not the storage error, and leaves what the other tab wrote', async () => {
+  it('through importStore, a version another tab writes before the transaction gives the clash message, not the storage error, and leaves what the other tab wrote', async () => {
     const repository = await seededProfile();
     const otherTab = createRepository();
     const file = serialised(storeFileOf({ versions: [versionOf(COLLIDING_ID_A)] }));
     let afterCompetingWrite;
-    // The real repository, its importAll first waiting for the other tab's write:
-    // the pre-check has read the versions by the time it runs.
+    // The real repository, its importAll first waiting for the other tab's write.
     const racing = {
       ...repository,
       async importAll(arrays) {

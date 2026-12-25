@@ -65,7 +65,7 @@ describe('a row keeps its library link (LIB-08)', () => {
 
     globalThis.indexedDB = new IDBFactory();
     const target = createRepository();
-    expect(await importStore(target, file)).toEqual({ ok: true, errors: [] });
+    expect(await importStore(target, file)).toMatchObject({ ok: true, errors: [] });
 
     const imported = await target.getVersion(version.id);
     expect(linksOf(imported)).toEqual(linksOf(version));

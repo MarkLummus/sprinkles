@@ -67,7 +67,7 @@ async function roundTrip(repository) {
   expect(validateStoreFile(exported)).toEqual({ ok: true, errors: [] });
   globalThis.indexedDB = new IDBFactory();
   const second = createRepository();
-  expect(await importStore(second, exported)).toEqual({ ok: true, errors: [] });
+  expect(await importStore(second, exported)).toMatchObject({ ok: true, errors: [] });
   return second;
 }
 

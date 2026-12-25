@@ -98,7 +98,7 @@ describe('the reseeded record shape (04-03)', () => {
 
     globalThis.indexedDB = new IDBFactory();
     const second = createRepository();
-    expect(await importStore(second, exported)).toEqual({ ok: true, errors: [] });
+    expect(await importStore(second, exported)).toMatchObject({ ok: true, errors: [] });
 
     const before = await first.getAllBatches();
     const after = await second.getAllBatches();
@@ -140,7 +140,7 @@ describe('declared problems round-trip through the store file', () => {
 
     globalThis.indexedDB = new IDBFactory();
     const second = createRepository();
-    expect(await importStore(second, exported)).toEqual({ ok: true, errors: [] });
+    expect(await importStore(second, exported)).toMatchObject({ ok: true, errors: [] });
 
     const imported = await second.getBatch(batch.id);
     expect(imported.snapshot.declaredFlaws).toEqual(declaredFlaws);

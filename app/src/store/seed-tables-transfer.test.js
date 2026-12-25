@@ -1,24 +1,25 @@
 // The four seed tables travel in the store file with the library (LIB-09,
 // decision 20): an export from one profile imported into a fresh one restores
-// machines, styles, scales and problems; the file wins on a shared id, local rows
-// the file lacks stay, and import never deletes (D-14). The import also refuses a
-// file that would leave a store a valid batch cannot be recorded against (the
-// four-core-scale rule, a retained version declaring a key the file makes core,
-// two problems with one name). Real IndexedDB through fake-indexeddb, a fresh
+// machines, styles, scales and problems; the stored row stays on a shared id,
+// local rows the file lacks stay, and import never deletes (261225-041: Import
+// only adds). The import also refuses a file whose added rows would leave a store
+// a valid batch cannot be recorded against (the four-core-scale rule, a version
+// declaring a key that is core, two problems with one name). Real IndexedDB through fake-indexeddb, a fresh
 // IDBFactory per test; fake-indexeddb/auto comes first because repository.js
 // opens its store on import.
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
+import { openDB } from 'idb';
 import { describe, it, beforeEach, expect } from 'vitest';
 import { createRepository } from './repository.js';
 import { seedIfEmpty } from './seed.js';
 import { exportStore, importStore, validateStoreFile, OLDER_EXPORT_MESSAGE, STORE_SCHEMA_VERSION, IMPORT_STORAGE_ERROR } from './transfer.js';
-import { CatalogConflictError } from './seedTables.js';
 import { storeFileOf, stampedSeedVersions } from './storeFile.fixtures.js';
 import { SEED_CATALOG } from '../data/seed-catalog.js';
 import { CORE_SCALE_COUNT } from '../domain/catalog.js';
 import { seedRecipeGroups } from '../data/seed-recipes.js';
 import { createChildVersion } from '../domain/lineage.js';
+import { codeFromVersionId } from '../domain/sheetCode.js';
 
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory();
@@ -51,7 +52,7 @@ describe('the four tables round-trip through the store file (LIB-09, decision 20
     globalThis.indexedDB = new IDBFactory();
     const target = createRepository();
     expect(await target.listScales()).toEqual([]);
-    expect(await importStore(target, file)).toEqual({ ok: true, errors: [] });
+    expect(await importStore(target, file)).toMatchObject({ ok: true, errors: [] });
 
     expect(await target.listMachines()).toEqual(file.machines);
     expect(await target.listStyles()).toEqual(file.styles);
@@ -63,9 +64,12 @@ describe('the four tables round-trip through the store file (LIB-09, decision 20
     expect(byId(await target.listScales())).toEqual(byId(SEED_CATALOG.scales));
   });
 
-  it('the file wins on a shared id, a new id is added, and a local row the file lacks stays', async () => {
+  it('the stored row stays on a shared id, a new id is added, and a local row the file lacks stays', async () => {
     const repository = await seededProfile();
     // A profile holding an extra local machine and a local hardness scale in other words.
+    const db = await openDB('sprinkles');
+    await db.put('scales', { ...SEED_CATALOG.scales[0], name: 'Local hardness', low: 'mushy', high: 'rock' });
+    db.close();
     await repository.importAll({
       recipes: [],
       versions: [],
@@ -73,15 +77,15 @@ describe('the four tables round-trip through the store file (LIB-09, decision 20
       library: [],
       machines: [{ id: 'local-machine', name: 'Local machine', minFillG: 100, maxFillG: null, order: 9 }],
       styles: [],
-      scales: [{ ...SEED_CATALOG.scales[0], name: 'Local hardness', low: 'mushy', high: 'rock' }],
+      scales: [],
       problems: [],
     });
     expect((await repository.listScales()).find((row) => row.id === 'hardness').name).toBe('Local hardness');
 
     const file = storeFileOf({ machines: [...structuredClone(SEED_CATALOG.machines), { id: 'file-machine', name: 'File machine', minFillG: 200, maxFillG: 900, order: 10 }] });
-    expect(await importStore(repository, file)).toEqual({ ok: true, errors: [] });
+    expect(await importStore(repository, file)).toMatchObject({ ok: true, errors: [] });
 
-    expect((await repository.listScales()).find((row) => row.id === 'hardness')).toEqual(SEED_CATALOG.scales[0]);
+    expect((await repository.listScales()).find((row) => row.id === 'hardness').name).toBe('Local hardness');
     const machineIds = (await repository.listMachines()).map((row) => row.id);
     expect(machineIds).toContain('local-machine');
     expect(machineIds).toContain('file-machine');
@@ -94,9 +98,9 @@ describe('the four tables round-trip through the store file (LIB-09, decision 20
 
     globalThis.indexedDB = new IDBFactory();
     const target = createRepository();
-    expect(await importStore(target, file)).toEqual({ ok: true, errors: [] });
+    expect(await importStore(target, file)).toMatchObject({ ok: true, errors: [] });
     const once = await target.exportAll();
-    expect(await importStore(target, file)).toEqual({ ok: true, errors: [] });
+    expect(await importStore(target, file)).toMatchObject({ ok: true, errors: [] });
     expect(await target.exportAll()).toEqual(once);
   });
 
@@ -130,7 +134,7 @@ describe("a version's serving temperature survives the round trip (D-19)", () =>
 
     globalThis.indexedDB = new IDBFactory();
     const target = createRepository();
-    expect(await importStore(target, file)).toEqual({ ok: true, errors: [] });
+    expect(await importStore(target, file)).toMatchObject({ ok: true, errors: [] });
 
     expect((await target.getVersion('olive-oil-ice-cream-v1')).serveTempC).toBe(-12.5);
     const seeded = seedRecipeGroups.flatMap((group) => group.versions);
@@ -172,58 +176,70 @@ describe('the import refuses a store a valid batch cannot be recorded against', 
     expect(await repository.exportAll()).toEqual(before);
   });
 
-  it('a file whose scales replace the four core rows words (same ids) imports', async () => {
+  it('a file whose scales replace the four core rows words (same ids) imports, and they are left out', async () => {
     const repository = await seededProfile();
     const scales = structuredClone(SEED_CATALOG.scales).map((row) => (row.group === 'core' ? { ...row, name: `${row.name} (reworded)` } : row));
 
-    expect(await importStore(repository, serialised(storeFileOf({ scales })))).toEqual({ ok: true, errors: [] });
+    expect(await importStore(repository, serialised(storeFileOf({ scales })))).toMatchObject({ ok: true, errors: [], added: { scales: 0 }, here: { scales: scales.length } });
 
     const held = await repository.listScales();
-    expect(held.find((row) => row.id === 'hardness').name).toBe('Hardness (reworded)');
+    expect(held.find((row) => row.id === 'hardness').name).toBe('Hardness');
     expect(held).toHaveLength(SEED_CATALOG.scales.length);
   });
 
-  it('a file with no versions that demotes sweetness and promotes oil is refused: the retained olive oil v1 declares Oil', async () => {
+  it('a file with no versions that demotes sweetness and promotes oil imports, and both stored scales stay as they are', async () => {
     const repository = await seededProfile();
     const before = await repository.exportAll();
     const scales = demoteSweetness(structuredClone(SEED_CATALOG.scales)).map((row) => (row.key === 'oil' ? { ...row, group: 'core' } : row));
-    const file = serialised(storeFileOf({ versions: [], scales }));
 
-    const result = await importStore(repository, file);
+    expect(await importStore(repository, serialised(storeFileOf({ versions: [], scales })))).toMatchObject({ ok: true, errors: [], added: { scales: 0 } });
 
-    expect(result.ok).toBe(false);
-    expect(result.errors).toEqual([
-      '$.scales: "oil" would be a core scale after this import, but version "olive-oil-ice-cream-v1" declares its own scale under that key',
-    ]);
     expect(await repository.exportAll()).toEqual(before);
   });
 
-  it('the same file whose versions replace olive oil v1 with a copy declaring only Body imports', async () => {
+  it('a new version declaring a key that is core here is refused, and nothing is written', async () => {
+    const repository = await seededProfile();
+    const before = await repository.exportAll();
+    const scales = demoteSweetness(structuredClone(SEED_CATALOG.scales));
+    const [oliveOil] = stampedSeedVersions();
+    const added = { ...oliveOil, id: 'olive-oil-sweet', sheetCode: codeFromVersionId('olive-oil-sweet'), declaredAxes: [{ key: 'sweetness', name: 'Sweetness', low: 'not enough', high: 'too much', kind: 'goldilocks', group: 'declared' }] };
+
+    const result = await importStore(repository, serialised(storeFileOf({ recipes: await repository.listRecipes(), versions: [added], scales })));
+
+    expect(result).toEqual({
+      ok: false,
+      errors: ['$.scales: "sweetness" would be a core scale after this import, but version "olive-oil-sweet" declares its own scale under that key'],
+    });
+    expect(await repository.exportAll()).toEqual(before);
+  });
+
+  it('a file whose version replaces olive oil v1 with a copy declaring only Body imports, and the stored version stays', async () => {
     const repository = await seededProfile();
     const scales = demoteSweetness(structuredClone(SEED_CATALOG.scales)).map((row) => (row.key === 'oil' ? { ...row, group: 'core' } : row));
     const [oliveOil] = stampedSeedVersions();
     const bodyOnly = { ...oliveOil, declaredAxes: oliveOil.declaredAxes.filter((axis) => axis.key === 'body') };
     expect(bodyOnly.declaredAxes).toHaveLength(1);
 
-    expect(await importStore(repository, serialised(storeFileOf({ versions: [bodyOnly], scales })))).toEqual({ ok: true, errors: [] });
+    expect(await importStore(repository, serialised(storeFileOf({ versions: [bodyOnly], scales })))).toMatchObject({ ok: true, errors: [], added: { versions: 0 }, here: { versions: 1 } });
 
-    expect((await repository.getVersion('olive-oil-ice-cream-v1')).declaredAxes).toHaveLength(1);
-    expect((await repository.listScales()).find((row) => row.key === 'oil').group).toBe('core');
+    expect((await repository.getVersion('olive-oil-ice-cream-v1')).declaredAxes).toHaveLength(oliveOil.declaredAxes.length);
+    expect((await repository.listScales()).find((row) => row.key === 'oil').group).toBe('declared');
   });
 
-  it('a file that demotes sweetness and adds a core Creaminess row, which no version declares, imports', async () => {
+  it('a file that demotes sweetness and adds a core Creaminess row is refused: sweetness stays core here, so the row would be a fifth', async () => {
     const repository = await seededProfile();
+    const before = await repository.exportAll();
     const scales = [...demoteSweetness(structuredClone(SEED_CATALOG.scales)), CREAMINESS];
 
-    expect(await importStore(repository, serialised(storeFileOf({ versions: [], scales })))).toEqual({ ok: true, errors: [] });
+    expect(await importStore(repository, serialised(storeFileOf({ versions: [], scales })))).toEqual({
+      ok: false,
+      errors: ['$.scales: the scales table would hold 5 core scales after this import; Sprinkles reads exactly 4'],
+    });
 
-    const held = await repository.listScales();
-    expect(held.find((row) => row.key === 'creaminess').group).toBe('core');
-    expect(held.find((row) => row.key === 'sweetness').group).toBe('declared');
-    expect(held.filter((row) => row.group === 'core')).toHaveLength(CORE_SCALE_COUNT);
+    expect(await repository.exportAll()).toEqual(before);
   });
 
-  it('a file whose problems add a second row under an existing name is refused, while one that renames the row itself imports', async () => {
+  it('a file whose problems add a second row under an existing name is refused, while one that renames the row itself imports and is left out', async () => {
     const repository = await seededProfile();
     const before = await repository.exportAll();
     const duplicate = { id: 'icy', name: 'Coarse, icy', order: 5 };
@@ -235,8 +251,8 @@ describe('the import refuses a store a valid batch cannot be recorded against', 
     expect(await repository.exportAll()).toEqual(before);
 
     const renamed = structuredClone(SEED_CATALOG.problems).map((row) => (row.id === 'coarse-icy' ? { ...row, name: 'Coarse and icy' } : row));
-    expect(await importStore(repository, serialised(storeFileOf({ problems: renamed })))).toEqual({ ok: true, errors: [] });
-    expect((await repository.listProblems()).find((row) => row.id === 'coarse-icy').name).toBe('Coarse and icy');
+    expect(await importStore(repository, serialised(storeFileOf({ problems: renamed })))).toMatchObject({ ok: true, errors: [], added: { problems: 0 } });
+    expect((await repository.listProblems()).find((row) => row.id === 'coarse-icy').name).toBe('Coarse, icy');
   });
 });
 
@@ -252,8 +268,8 @@ const arraysOf = (file) => ({
   problems: file.problems,
 });
 
-// A file that demotes sweetness and adds one new core row: four core rows after
-// its own merge into a seeded profile, so it passes importStore's pre-check.
+// A file whose scales are the seeded ones with sweetness demoted and one new core
+// row: four core rows of its own, so it passes alone into a store with no scales.
 const swapSweetnessFor = (id, name) =>
   serialised(
     storeFileOf({
@@ -262,26 +278,23 @@ const swapSweetnessFor = (id, name) =>
     }),
   );
 
-describe('two imports that each pass the pre-check cannot together commit a conflicting store (T-09-36, T-09-46)', () => {
+describe('two imports that each pass alone cannot together commit a conflicting store (T-09-36, T-09-46)', () => {
   const CORE_FIVE_MESSAGE = '$.scales: the scales table would hold 5 core scales after this import; Sprinkles reads exactly 4';
 
-  it('transaction level: after file B imports, a direct importAll of file A rejects with a core count of 5 and changes nothing', async () => {
-    const repository = await seededProfile();
+  it('transaction level: after file B imports, a direct importAll of file A answers a core count of 5 and changes nothing', async () => {
+    const repository = createRepository();
     const fileA = swapSweetnessFor('creaminess', 'Creaminess');
     const fileB = swapSweetnessFor('chewiness', 'Chewiness');
 
-    expect(await importStore(repository, fileB)).toEqual({ ok: true, errors: [] });
+    expect(await importStore(repository, fileB)).toMatchObject({ ok: true, errors: [] });
     const afterB = await repository.exportAll();
 
-    const error = await repository.importAll(arraysOf(fileA)).catch((caught) => caught);
-
-    expect(error).toBeInstanceOf(CatalogConflictError);
-    expect(error.conflicts).toEqual([{ kind: 'core-count', count: 5 }]);
+    expect(await repository.importAll(arraysOf(fileA))).toEqual({ ok: false, errors: [CORE_FIVE_MESSAGE] });
     expect(await repository.exportAll()).toEqual(afterB);
   });
 
   it('importStore level: the message names 5 core scales, not the storage error, and the stores hold exactly what B left', async () => {
-    const repository = await seededProfile();
+    const repository = createRepository();
     const secondTab = createRepository();
     const fileA = swapSweetnessFor('creaminess', 'Creaminess');
     const fileB = swapSweetnessFor('chewiness', 'Chewiness');
@@ -289,7 +302,7 @@ describe('two imports that each pass the pre-check cannot together commit a conf
     const racing = {
       ...repository,
       async importAll(arrays) {
-        expect(await importStore(secondTab, fileB)).toEqual({ ok: true, errors: [] });
+        expect(await importStore(secondTab, fileB)).toMatchObject({ ok: true, errors: [] });
         afterB = await repository.exportAll();
         return repository.importAll(arrays);
       },
@@ -304,20 +317,19 @@ describe('two imports that each pass the pre-check cannot together commit a conf
     expect(await repository.exportAll()).toEqual(afterB);
   });
 
-  it('one five-core file gives the same count through importStore\'s pre-check and through a direct importAll', async () => {
+  it('one five-core file gives the same count through importStore and through a direct importAll', async () => {
     const repository = await seededProfile();
     const file = serialised(storeFileOf({ scales: [...structuredClone(SEED_CATALOG.scales), CREAMINESS] }));
 
-    const viaPreCheck = await importStore(repository, file);
-    const viaTransaction = await repository.importAll(arraysOf(file)).catch((caught) => caught);
+    const viaImportStore = await importStore(repository, file);
+    const viaTransaction = await repository.importAll(arraysOf(file));
 
-    expect(viaPreCheck.errors).toEqual([CORE_FIVE_MESSAGE]);
-    expect(viaTransaction).toBeInstanceOf(CatalogConflictError);
-    expect(viaTransaction.conflicts).toEqual([{ kind: 'core-count', count: 5 }]);
+    expect(viaImportStore.errors).toEqual([CORE_FIVE_MESSAGE]);
+    expect(viaTransaction).toEqual({ ok: false, errors: [CORE_FIVE_MESSAGE] });
   });
 
   it('the declared-key race: a version another tab declares under a key the file makes core aborts the import with its message', async () => {
-    const repository = await seededProfile();
+    const repository = createRepository();
     const secondTab = createRepository();
     const fileC = swapSweetnessFor('creaminess', 'Creaminess');
     const [oliveOil] = stampedSeedVersions();

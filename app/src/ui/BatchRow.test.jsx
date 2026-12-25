@@ -2303,6 +2303,7 @@ describe('BatchRow — a tick made in the pen round-trips through save, the read
         merge(state.styles, styles);
         merge(state.scales, scales);
         merge(state.problems, problems);
+        return { ok: true, errors: [] };
       },
     };
   }
@@ -2356,7 +2357,7 @@ describe('BatchRow — a tick made in the pen round-trips through save, the read
     source.state.batches.push(batch);
     const file = JSON.parse(JSON.stringify(await exportStore(source)));
     const target = memoryRepository();
-    expect(await importStore(target, file)).toEqual({ ok: true, errors: [] });
+    expect(await importStore(target, file)).toMatchObject({ ok: true, errors: [] });
     expect(target.state.batches).toEqual([batch]);
     expect(target.state.batches[0].snapshot.declaredFlaws).toEqual(declaredFlaws);
     expect(target.state.batches[0].tasting.declaredDefects).toEqual(batch.tasting.declaredDefects);

@@ -164,6 +164,23 @@ function snapshot(factory) {
   });
 }
 
+function putRows(factory, store, rows) {
+  return new Promise((resolve, reject) => {
+    const request = factory.open(DB_NAME);
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      const tx = db.transaction(store, 'readwrite');
+      for (const row of rows) tx.objectStore(store).put(row);
+      tx.oncomplete = () => {
+        db.close();
+        resolve();
+      };
+      tx.onerror = () => reject(tx.error);
+    };
+  });
+}
+
 // What the fake holds: every record (body parsed) and every kept copy, read through its own GET.
 async function theStore(central) {
   const records = new Map();
@@ -882,6 +899,24 @@ describe('an import (SYNC-07)', () => {
     expect(await b.repository.getVersion(importedVersion.id)).toEqual(importedVersion);
     await expectConverged([a, b], central, { keptWhy: [] });
   });
+
+  it('261225-041: the answer to the send of an added record is lost, and the next run settles it', async () => {
+    const central = fakeCentral();
+    const a = await device(central, { plan: { loseAnswer: 2 } }); // the send, after the pull
+    const imported = { id: 'imported-recipe', name: 'Imported', description: 'From a file' };
+    const importedVersion = { ...structuredClone(VERSION), id: 'imported-v1', recipeId: imported.id, parentVersionId: null, sheetCode: codeFromVersionId('imported-v1') };
+    const file = await a.repository.exportAll();
+    await a.repository.importAll({ ...file, recipes: [...file.recipes, imported], versions: [...file.versions, importedVersion] });
+    a.gate.downFrom = 3;
+    expect((await a.engine.run('lost')).end).toBe('offline');
+    a.gate.downFrom = Infinity;
+
+    await runUntilQuiet([a]);
+
+    const store = await expectConverged([a], central, { keptWhy: [] });
+    expect(store.records.get('recipes:imported-recipe')).toMatchObject({ rev: 1, body: imported });
+    expect((await snapshot(a.factory)).syncMeta.filter((row) => row.added)).toEqual([]);
+  });
 });
 
 describe('a record B checks refuse (SYNC-08)', () => {
@@ -903,7 +938,8 @@ describe('a record B checks refuse (SYNC-08)', () => {
     // B's core scale `hardness` becomes a declared one and another takes its place as the fourth core scale.
     const scales = (await b.repository.listScales()).map((row) => (row.key === 'hardness' ? { ...row, group: 'declared' } : row));
     scales.push({ id: 'firmness', key: 'firmness', name: 'Firmness', low: 'soft', high: 'firm', kind: 'goldilocks', group: 'core', order: 7 });
-    await b.repository.importAll({ recipes: [], versions: [], batches: [], library: [], machines: [], styles: [], scales, problems: [] });
+    // Written straight to B's database: Import only adds, so no file changes the group of a stored row.
+    await putRows(b.factory, 'scales', scales);
     expect((await b.engine.run('b')).end).toBe('ok');
 
     expect(await b.repository.getVersion(VERSION.id)).toEqual(declared);

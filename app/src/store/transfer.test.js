@@ -2,9 +2,9 @@
 // module-level singleton opens the store on import), so it comes first.
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { createRepository } from './repository.js';
-import { exportStore, importStore, validateStoreFile, recordProblems, UNSAFE_KEYS, STORE_SCHEMA_VERSION, OLDER_EXPORT_MESSAGE, IMPORT_STORAGE_ERROR } from './transfer.js';
+import { exportStore, importStore, planImport, validateStoreFile, recordProblems, UNSAFE_KEYS, STORE_SCHEMA_VERSION, OLDER_EXPORT_MESSAGE, IMPORT_STORAGE_ERROR } from './transfer.js';
 import { seedIfEmpty } from './seed.js';
 import { oliveOilVersion, oliveOilRecipe } from '../data/olive-oil.js';
 import { augustSecondBatch } from '../data/batch-2026-08-02.js';
@@ -25,8 +25,8 @@ const SALT = { key: 'scale-salt', name: 'Salt', low: 'bland', high: 'salty', kin
 
 // A plain in-memory object implementing the repository seam's contract —
 // no store library, no browser. Mirrors createRepository's exportAll and
-// importAll over eight stores: importAll upserts by id, never a wholesale
-// replace. Counts importAll calls so a test can assert the write was never
+// importAll over eight stores: importAll adds by id what planImport says, and
+// writes nothing when it names an error. Counts importAll calls so a test can assert the write was never
 // invoked (the refuse-whole-file gate). The four seed tables start as copies
 // of the seed catalog unless a case passes its own, so an export taken from it
 // carries four core scales and imports.
@@ -85,23 +85,13 @@ function createInMemoryRepository(initialVersions = [], initialBatches = [], ini
         problems: [...tables.problems],
       };
     },
-    async importAll({ recipes: newRecipes, versions: newVersions, batches: newBatches, library: newLibrary, machines, styles, scales, problems }) {
+    async importAll(file) {
       importAllCalls += 1;
-      const upsert = (list, items) => {
-        for (const item of items) {
-          const i = list.findIndex((entry) => entry.id === item.id);
-          if (i >= 0) list[i] = item;
-          else list.push(item);
-        }
-      };
-      upsert(recipes, newRecipes);
-      upsert(versions, newVersions);
-      upsert(batches, newBatches);
-      upsert(libraryRecords, newLibrary);
-      upsert(tables.machines, machines);
-      upsert(tables.styles, styles);
-      upsert(tables.scales, scales);
-      upsert(tables.problems, problems);
+      const stored = { recipes, versions, batches, library: libraryRecords, ...tables };
+      const { add, added, here, errors } = planImport(stored, file);
+      if (errors.length > 0) return { ok: false, errors };
+      for (const name of Object.keys(add)) stored[name].push(...add[name]);
+      return { ok: true, errors: [], added, here };
     },
   };
 }
@@ -582,7 +572,7 @@ describe('validateStoreFile', () => {
         const source = createInMemoryRepository([makeVersion()], [batch], [makeRecipe()]);
         const file = JSON.parse(JSON.stringify(await exportStore(source)));
         const target = createInMemoryRepository([], [], []);
-        expect(await importStore(target, file)).toEqual({ ok: true, errors: [] });
+        expect(await importStore(target, file)).toMatchObject({ ok: true, errors: [] });
         expect(target.batches[0].churn.atDraw).toBe(pick);
       });
 
@@ -649,7 +639,7 @@ describe('validateStoreFile', () => {
         const source = createInMemoryRepository([makeVersion()], [batch], [makeRecipe()]);
         const file = JSON.parse(JSON.stringify(await exportStore(source)));
         const target = createInMemoryRepository([], [], []);
-        expect(await importStore(target, file)).toEqual({ ok: true, errors: [] });
+        expect(await importStore(target, file)).toMatchObject({ ok: true, errors: [] });
         expect(target.batches[0].tasting.fromFreezer).toBe(pick);
       });
 
@@ -995,14 +985,19 @@ describe('importStore, a storage failure reads in words', () => {
     expect(result).toEqual({ ok: false, errors: [IMPORT_STORAGE_ERROR] });
   });
 
-  it.each(['getAll', 'listRecipes'])('resolves to the same result when %s rejects', async (method) => {
-    const repository = createInMemoryRepository([], [], []);
-    repository[method] = async () => {
+  it('resolves to the same result when the transaction fails', async () => {
+    const repository = createRepository();
+    await repository.listRecipes();
+    const spy = vi.spyOn(globalThis.IDBObjectStore.prototype, 'getAll').mockImplementation(() => {
       throw new Error('store unavailable');
-    };
-    const result = await importStore(repository, makeStoreFile([makeVersion()], [], [makeRecipe()]));
-    expect(result).toEqual({ ok: false, errors: [IMPORT_STORAGE_ERROR] });
-    expect(repository.importAllCalls).toBe(0);
+    });
+    try {
+      const result = await importStore(repository, makeStoreFile([makeVersion()], [], [makeRecipe()]));
+      expect(result).toEqual({ ok: false, errors: [IMPORT_STORAGE_ERROR] });
+    } finally {
+      spy.mockRestore();
+    }
+    expect(await repository.listRecipes()).toEqual([]);
   });
 
   it("still round-trips the seeded store's export through importStore and a real repository", async () => {
@@ -1012,7 +1007,7 @@ describe('importStore, a storage failure reads in words', () => {
 
     globalThis.indexedDB = new IDBFactory();
     const target = createRepository();
-    expect(await importStore(target, file)).toEqual({ ok: true, errors: [] });
+    expect(await importStore(target, file)).toMatchObject({ ok: true, errors: [] });
     expect(await target.listRecipes()).toEqual(file.recipes);
     expect(await target.listVersions()).toEqual(file.versions);
     expect(await target.getAllBatches()).toEqual(file.batches);
@@ -1141,10 +1136,9 @@ describe('the parent-resolves gate', () => {
     expect(result.ok).toBe(false);
     expect(result.errors.some((error) => error.includes('parentVersionId'))).toBe(true);
     expect(repository.versions).toEqual([]);
-    expect(repository.importAllCalls).toBe(0);
   });
 
-  it('validateStoreFile stays pure: it accepts the same unresolvable-parent file with no error, since the gate lives in importStore', () => {
+  it('validateStoreFile stays pure: it accepts the same unresolvable-parent file with no error, since the gate lives in planImport', () => {
     const child = makeVersion({ id: 'child', parentVersionId: 'unknown-parent', parentVersionLabel: 'line' });
     expect(validateStoreFile(makeStoreFile([child]))).toEqual({ ok: true, errors: [] });
   });
@@ -1177,10 +1171,9 @@ describe('the recipe-resolves gate', () => {
     expect(result.errors.some((error) => error.includes('recipeId'))).toBe(true);
     expect(repository.versions).toEqual([]);
     expect(repository.recipes).toEqual([]);
-    expect(repository.importAllCalls).toBe(0);
   });
 
-  it('validateStoreFile stays pure: it accepts the same unresolvable-recipe file with no error, since the gate lives in importStore', () => {
+  it('validateStoreFile stays pure: it accepts the same unresolvable-recipe file with no error, since the gate lives in planImport', () => {
     const version = makeVersion({ recipeId: 'unknown-recipe' });
     expect(validateStoreFile(makeStoreFile([version], [], [makeRecipe({ id: 'r1' })]))).toEqual({ ok: true, errors: [] });
   });

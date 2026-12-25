@@ -15,6 +15,7 @@
 // fake-indexeddb/auto comes first because repository.js opens its store on import.
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
+import { openDB } from 'idb';
 import { describe, it, beforeEach, expect } from 'vitest';
 import { createRepository } from './repository.js';
 import { seedIfEmpty } from './seed.js';
@@ -84,7 +85,7 @@ async function recordBatch(repository, version, marks, catalog, id = 'rt-batch')
 async function importInto(file) {
   globalThis.indexedDB = new IDBFactory();
   const target = createRepository();
-  expect(await importStore(target, file)).toEqual({ ok: true, errors: [] });
+  expect(await importStore(target, file)).toMatchObject({ ok: true, errors: [] });
   return target;
 }
 
@@ -136,8 +137,11 @@ describe('a magnitude scale and a renamed declared scale survive creation, expor
   it('records a batch from an accepted promotion: its export validates and imports into a fresh profile', async () => {
     const repository = await seededProfile();
     const creaminess = { id: 'creaminess', key: 'creaminess', name: 'Creaminess', low: 'thin', high: 'rich', kind: 'goldilocks', group: 'core', order: 7 };
-    const scales = [...structuredClone(SEED_CATALOG.scales).map((row) => (row.key === 'sweetness' ? { ...row, group: 'declared' } : row)), creaminess];
-    expect(await importStore(repository, serialised(storeFileOf({ scales })))).toEqual({ ok: true, errors: [] });
+    // The promoted table, written straight to the store: Import only adds, so no file changes the group of a stored row.
+    const db = await openDB('sprinkles');
+    await db.put('scales', { ...SEED_CATALOG.scales.find((row) => row.key === 'sweetness'), group: 'declared' });
+    await db.put('scales', creaminess);
+    db.close();
 
     const oliveOil = await repository.getVersion(OLIVE_OIL_V1);
     const batch = await recordBatch(repository, oliveOil, { creaminess: 3, oil: 4 }, await loadCatalog(repository));

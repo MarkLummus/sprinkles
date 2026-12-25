@@ -1549,3 +1549,34 @@ describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls
     });
   });
 });
+
+
+describe('261225-041: a good Import made in this window', () => {
+  const withBatch = async (repository) => {
+    const file = JSON.parse(JSON.stringify(await repository.exportAll()));
+    const model = file.batches[0];
+    file.batches.push({ ...structuredClone(model), id: 'from-file', versionId: VERSION_ID });
+    return file;
+  };
+  it('the version page on screen shows the batch it added, and says nothing itself', async () => {
+    const { tab2, entry } = await twoTabs();
+    expect(buttonByText(entry.container, 'Correct')).toBe(null);
+    expect((await tab2.importAll(await withBatch(tab2))).ok).toBe(true);
+    await settle(() => buttonByText(entry.container, 'Correct') !== null);
+    expect(buttonByText(entry.container, 'Correct')).not.toBe(null);
+    expect(noticeOf(entry)).toBe('');
+  });
+  it('an untouched form stays open, and the page shows the batch once it closes', async () => {
+    const { tab2, entry } = await twoTabs();
+    await click(buttonByText(entry.container, 'Next version'));
+    await settle(() => penOf(entry) !== null);
+    const form = penOf(entry);
+    expect((await tab2.importAll(await withBatch(tab2))).ok).toBe(true);
+    await settle(() => false, 30);
+    expect(penOf(entry)).toBe(form);
+    expect(buttonByText(entry.container, 'Correct')).toBe(null);
+    await click(buttonByText(form, 'Cancel'));
+    await settle(() => buttonByText(entry.container, 'Correct') !== null);
+    expect(buttonByText(entry.container, 'Correct')).not.toBe(null);
+  });
+});

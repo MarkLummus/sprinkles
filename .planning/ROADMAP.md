@@ -411,7 +411,7 @@ Plans:
   3. A window that was closed, has crashed or was put to sleep never keeps another from editing, and with one window open nothing new is seen, said or waited for
   4. New recipe or Rename open in two windows can no longer destroy each other's words
   5. A reading window shows what another window saved when the maker comes back to it, the lists of scales and problems included
-  6. A window still on the build before this one loses nothing beside a new one
+  6. A window still on the build before this one loses nothing beside a new one, except that New recipe, and a Rename opened in the older window while one is open in the new, are as unsafe as they are today until every window is updated (Mark, 2026-12-25)
 **Design gate**: done. TR_Window and TR_Controls, approved by Mark 2026-12-24.
 **Plans:** 9 plans in 8 waves
 

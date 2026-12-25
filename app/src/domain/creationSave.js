@@ -9,11 +9,11 @@
 // caller bug and throws a TypeError, which the page shows as a save error with
 // the draft kept (never as a stored version).
 
-import { creationTargets, PROBLEM_WORD_LIMIT, SCALE_WORD_LIMITS, wordLimitMessage } from './creation.js';
-import { addGrams, checkAllocation, groupRows, liveSteps, rowLines, UNPLACED_STEP } from './creationSteps.js';
+import { fingerprint, sameRecord } from './canonical.js';
+import { creationTargets, normalizeCreateDraft, PROBLEM_WORD_LIMIT, SCALE_WORD_LIMITS, wordLimitMessage } from './creation.js';
+import { addGrams, checkAllocation, groupRows, liveSteps, normalizeAllocation, rowLines, UNPLACED_STEP } from './creationSteps.js';
 import { CREATE_DRAFT_KEYS } from './draft.js';
 import { FIGURE_SPECS } from './figures.js';
-import { fingerprint, sameRecord } from './firstVersion.js';
 import { gramsDraftMessage, parseGramsDraft, REQUIRED, stepRequiredFields } from './lineage.js';
 import { createRecipe } from './newRecipe.js';
 import { recipeNameMessage } from './recipe.js';
@@ -358,6 +358,11 @@ export function draftFromVersion(version, recipe, styles) {
   };
 }
 
+/** editSeed(version, recipe, styles) -> the payload Edit opens on when nothing is kept, as the editor holds it. */
+export function editSeed(version, recipe, styles) {
+  return normalizeAllocation(normalizeCreateDraft(draftFromVersion(version, recipe, styles)));
+}
+
 /**
  * sameCreateDraft(a, b) -> true when every CREATE_DRAFT_KEYS field of the two
  * payloads is equal by every leaf, whatever the order of an object's keys.
@@ -383,17 +388,20 @@ export function editBase(seed, version) {
 /**
  * editBaseWords(kept, seed, version) -> the { name, description } the kept edit
  * began from, or null when the version was saved over since, or that cannot be
- * told. `seed` and `version` are as they are stored now. The words are the
- * seed's when nothing moved. Else they are the record's own while the version is
- * still the record the edit began on, and otherwise the version's Sheet words,
- * which a rename leaves alone and a save over the version writes: all that an
- * edit kept before records carried baseVersion can show. Words count only when
- * the seed with them in it has the base's fingerprint.
+ * told. `seed` and `version` are as they are stored now. While the version is
+ * still the record the edit began on, the words are the record's own, and
+ * nothing else is asked: no style row or rename can make such an edit stop
+ * fitting. An edit kept before records carried baseVersion is told by the seed:
+ * the words are the seed's when nothing moved, else the version's Sheet words,
+ * which a rename leaves alone and a save over the version writes, and they count
+ * only when the seed with them in it has the base's fingerprint.
  */
 export function editBaseWords(kept, seed, version) {
-  const words = [{ name: seed.name, description: seed.description }];
-  if (kept.baseVersion === fingerprint(version)) words.push(kept.baseWords);
-  words.push({ name: version.sheetTitle, description: version.sheetDescription });
+  if (kept.baseVersion === fingerprint(version) && typeof kept.baseWords?.name === 'string') return kept.baseWords;
+  const words = [
+    { name: seed.name, description: seed.description },
+    { name: version.sheetTitle, description: version.sheetDescription },
+  ];
   return words.find((base) => fingerprint({ ...seed, ...base }) === kept.baseFingerprint) ?? null;
 }
 

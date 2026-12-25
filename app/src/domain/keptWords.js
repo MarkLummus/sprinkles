@@ -1,10 +1,12 @@
-// Pure. The words of a kept pen draft that no longer fits its version (TR_Draft), as [{ label, text }] in the form's
-// order. It reads any stored value and never throws: what a field's own line does not say, the last lines do ("Also
+// Pure. The words of a kept draft, a pen's or an Edit's, that no longer fits its version (TR_Draft), as
+// [{ label, text }] in the form's order. It reads any stored value and never throws: what a field's own line does not say, the last lines do ("Also
 // kept"), so Discard is never offered over text that is not on the page.
 import { coreScaleDefinitions } from './catalog.js';
 import { BATTERY_FIELDS, parseMeasuredDraft } from './battery.js';
 import { readMarkText, STOPS } from './axes.js';
 import { formatRecordDate } from './batch.js';
+import { KIND_WORDS } from './creation.js';
+import { FIGURE_SPECS, figureLabelText } from './figures.js';
 import { penDraftFromVersion } from './penDraft.js';
 import { displayNumbers, movedFromNumbers } from './stepNumbers.js';
 
@@ -35,15 +37,25 @@ function textsIn(value, path = [], seen = new Set()) {
   return Object.keys(value).flatMap((key) => textsIn(value[key], [...path, key], seen));
 }
 
-export function keptWords(record, { version, batches, catalog }) {
+export function keptWords(record, { version, batches, catalog, library }) {
   const payload = own(record, 'payload');
   const plan = own(record, 'kind') === 'plan';
   const amend = own(record, 'kind') === 'amend';
+  const edit = own(record, 'kind') === 'edit';
   const typedOn = own(record, 'typedOn');
-  // What the form said before the typing: its version's own words, the batch's, or blank. Null when it cannot be told.
-  const base = plan ? attempt(() => penDraftFromVersion(typedOn), null) : amend ? (own(record, 'amendBaseline') ?? null) : null;
+  // What the form said before the typing: its version's own words, the editor's (an edit keeps them as they were), the
+  // batch's, or blank. Null when it cannot be told.
+  const base = edit ? (isObject(typedOn) ? typedOn : null) : plan ? attempt(() => penDraftFromVersion(typedOn), null) : amend ? (own(record, 'amendBaseline') ?? null) : null;
   const sources = [typedOn, version].filter((source) => isObject(source));
-  const rowName = (id) => sources.map((source) => own(list(own(source, 'rows')).find((row) => own(row, 'id') === id), 'ingredientName')).find((name) => typeof name === 'string') ?? GONE_INGREDIENT;
+  const rowName = (id) => {
+    // An edit's ingredient is its library entry, whose name the editor shows.
+    const libraryId = edit ? [payload, base].map((source) => own(list(own(source, 'rows')).find((row) => own(row, 'id') === id), 'libraryId')).find((found) => found !== undefined) : undefined;
+    const names = [
+      at(list(library).find((entry) => libraryId !== undefined && own(entry, 'id') === libraryId), ['entry', 'name']),
+      ...sources.map((source) => own(list(own(source, 'rows')).find((row) => own(row, 'id') === id), 'ingredientName')),
+    ];
+    return names.find((name) => typeof name === 'string') ?? GONE_INGREDIENT;
+  };
   const lines = [];
   const said = new Set();
   const say = (label, text) => lines.push({ label, text });
@@ -62,7 +74,116 @@ export function keptWords(record, { version, batches, catalog }) {
     say(label, value === '' ? CLEARED : words(value));
   }
 
-  if (plan) {
+  // A list with no identity of its own (an edit's notes, targets and problems): by place while nothing was added or taken
+  // out; otherwise what is new, then what is no longer there.
+  function listed(label, now, was) {
+    if (now.length === was.length) {
+      now.forEach((text, i) => text !== was[i] && say(label(i), text === '' ? CLEARED : text));
+      return;
+    }
+    const left = [...was];
+    const isNew = now.map((text) => (left.includes(text) ? (left.splice(left.indexOf(text), 1), false) : text.trim() !== ''));
+    now.forEach((text, i) => isNew[i] && say(label(i), text));
+    if (now.length < was.length) was.forEach((text, i) => left.includes(text) && (left.splice(left.indexOf(text), 1), say(label(i), `Removed: ${text}`)));
+  }
+
+  // The steps, of a Next version or an Edit. An edit's removed step is blanked where it stood; its targets can be taken
+  // out, and the order of its uses is the order of the step's ingredients.
+  function methodLines() {
+    const method = own(payload, 'method');
+    const baseMethod = list(own(base, 'method'));
+    const numbers = attempt(() => displayNumbers(method), new Map());
+    const moved = base === null ? new Map() : attempt(() => movedFromNumbers(method, baseMethod), new Map());
+    const baseNumbers = attempt(() => displayNumbers(baseMethod), new Map());
+    list(method).forEach((step, i) => {
+      const n = own(step, 'n');
+      const j = String(baseMethod.findIndex((candidate) => own(candidate, 'n') === n));
+      const name = `Step ${numbers.get(n) ?? baseNumbers.get(n) ?? n ?? i + 1}`;
+      const fieldName = own(step, 'removed') === true ? `Removed step ${numbers.get(n) ?? baseNumbers.get(n) ?? n ?? i + 1}` : name;
+      if (moved.get(n) != null) say(name, `was step ${moved.get(n)}`);
+      if (own(step, 'removed') === true && at(baseMethod, [j, 'removed']) !== true) say(name, 'Removed');
+      if (edit && own(step, 'removed') === true) return;
+      const path = ['method', String(i)];
+      for (const [key, label] of [['leadIn', 'lead-in'], ['instruction', 'instruction'], ['purpose', 'purpose'], ['aside', 'aside']]) {
+        field(`${fieldName}, ${label}`, [...path, key], undefined, ['method', j, key]);
+      }
+      const targetsOf = (source, read) => list(own(source, 'targets')).map((target, k) => ['label', 'value'].map((side) => read(target, k, side)).filter(Boolean).join(' '));
+      const targets = targetsOf(step, (_target, k, side) => take(...path, 'targets', String(k), side));
+      const targetsWere = targetsOf(baseMethod[j], (target, _k, side) => own(target, side));
+      if (edit) listed((k) => `${fieldName}, target ${k + 1}`, targets, targetsWere);
+      else targets.forEach((text, k) => text !== '' && text !== targetsWere[k] && say(`${fieldName}, target ${k + 1}`, text));
+      const uses = list(own(step, 'uses')).filter((id, k) => take(...path, 'uses', String(k)) !== undefined);
+      const usesWere = list(at(baseMethod, [j, 'uses']));
+      if (uses.length !== usesWere.length || uses.some((id, k) => (edit ? id !== usesWere[k] : !usesWere.includes(id)))) say(`${fieldName}, uses`, uses.length > 0 ? uses.map(rowName).join(', ') : CLEARED);
+    });
+  }
+
+  function editLines() {
+    // A list the damaged record no longer holds says nothing of what was taken out.
+    const wereIn = (key) => (Array.isArray(own(payload, key)) ? base : null);
+    const were = list(own(wereIn('rows'), 'rows'));
+    const rowWas = (id) => were.find((row) => own(row, 'id') === id);
+    field('Recipe name', ['name']);
+    field('Recipe description', ['description']);
+    field('Version name', ['versionLabel']);
+    const texts = (source) => list(own(source, 'beforeYouStart')).map((note) => own(note, 'text')).map((text) => (typeof text === 'string' ? text : ''));
+    list(own(payload, 'beforeYouStart')).forEach((_note, i) => take('beforeYouStart', String(i), 'text'));
+    listed(() => 'Before you start', texts(payload), texts(wereIn('beforeYouStart')));
+    const rows = list(own(payload, 'rows'));
+    rows.forEach((row, i) => {
+      const id = take('rows', String(i), 'id');
+      take('rows', String(i), 'libraryId');
+      const was = list(own(rowWas(id), 'portions'));
+      const portions = list(own(row, 'portions'));
+      const before = lines.length;
+      portions.forEach((portion, k) => {
+        // An amount belongs to its step; a row that stood in one place and still does may have changed step.
+        const j = was.length === 1 && portions.length === 1 ? 0 : was.findIndex((candidate) => own(candidate, 'step') === own(portion, 'step'));
+        const place = [String(were.indexOf(rowWas(id))), 'portions', String(j), 'grams'];
+        field(portions.length > 1 ? `${rowName(id)}, portion ${k + 1}` : rowName(id), ['rows', String(i), 'portions', String(k), 'grams'], (grams) => `${grams} g`, ['rows', ...place]);
+      });
+      if (rowWas(id) === undefined && lines.length === before) say(rowName(id), 'Added');
+    });
+    const ids = rows.map((row) => own(row, 'id'));
+    for (const row of were) if (!ids.includes(own(row, 'id'))) say(rowName(own(row, 'id')), 'Removed');
+    // Ingredients in no step stand in the order they were put in.
+    const unplaced = (source) => list(own(source, 'rows')).map((row) => own(row, 'id')).filter((id) => !list(own(source, 'method')).some((step) => list(own(step, 'uses')).includes(id)));
+    const loose = unplaced(payload).filter((id) => unplaced(base).includes(id));
+    if (unplaced(base).filter((id) => loose.includes(id)).some((id, i) => id !== loose[i])) say('Ingredients', loose.map(rowName).join(', '));
+    methodLines();
+    const styles = list(own(catalog, 'styles'));
+    const style = take('style');
+    if ((style ?? null) !== (own(base, 'style') ?? null)) say('Style', style === undefined ? 'No style' : (own(styles.find((row) => own(row, 'id') === style), 'name') ?? style));
+    field('Serving temperature', ['serveTempC'], (raw) => `${raw} °C`);
+    for (const { targetKey, label, unit } of FIGURE_SPECS) {
+      ['low', 'high'].forEach((end, i) => {
+        const name = `${figureLabelText(label)}, target ${end}`;
+        const place = ['targets', targetKey, String(i)];
+        // A target with both ends emptied, or that a style leaves out, goes with its key.
+        if (isObject(own(payload, 'targets')) && at(payload, ['targets', targetKey]) === undefined && at(base, place)) say(name, CLEARED);
+        else field(name, place, (raw) => `${raw} ${unit}`.trim());
+      });
+    }
+    const scales = list(own(payload, 'scales'));
+    const scalesWere = list(own(wereIn('scales'), 'scales'));
+    scales.forEach((scale, i) => {
+      const key = take('scales', String(i), 'key');
+      take('scales', String(i), 'group');
+      const j = String(scalesWere.findIndex((candidate) => own(candidate, 'key') === key));
+      for (const [name, words] of [['name', 'name'], ['low', 'low end'], ['high', 'high end'], ['kind', 'kind']]) {
+        field(`Scale ${i + 1}, ${words}`, ['scales', String(i), name], (text) => (name === 'kind' ? (own(KIND_WORDS, text) ?? text) : text), ['scales', j, name]);
+      }
+    });
+    scalesWere.forEach((scale, i) => scales.some((candidate) => own(candidate, 'key') === own(scale, 'key')) || say(`Scale ${i + 1}`, `Removed: ${own(scale, 'name')}`));
+    const problems = (source) => list(own(source, 'problems')).map((text) => (typeof text === 'string' ? text : ''));
+    problems(payload).forEach((_text, i) => take('problems', String(i)));
+    listed((i) => `Problem ${i + 1}`, problems(payload), problems(wereIn('problems')));
+    take('recipeId');
+    take('versionId');
+  }
+
+  if (edit) editLines();
+  else if (plan) {
     field('Version name', ['versionLabel']);
     field('Why', ['reason']);
     field('From batch', ['citedBatchId'], (id) => {
@@ -95,31 +216,7 @@ export function keptWords(record, { version, batches, catalog }) {
         if (own(portion, 'removed') === true && at(base, [...path, 'removed']) !== true) say(label, 'Removed');
       });
     }
-    const method = own(payload, 'method');
-    const baseMethod = list(own(base, 'method'));
-    const numbers = attempt(() => displayNumbers(method), new Map());
-    const moved = base === null ? new Map() : attempt(() => movedFromNumbers(method, baseMethod), new Map());
-    const baseNumbers = attempt(() => displayNumbers(baseMethod), new Map());
-    list(method).forEach((step, i) => {
-      const n = own(step, 'n');
-      const j = String(baseMethod.findIndex((candidate) => own(candidate, 'n') === n));
-      const name = `Step ${numbers.get(n) ?? baseNumbers.get(n) ?? n ?? i + 1}`;
-      const fieldName = own(step, 'removed') === true ? `Removed step ${numbers.get(n) ?? baseNumbers.get(n) ?? n ?? i + 1}` : name;
-      if (moved.get(n) != null) say(name, `was step ${moved.get(n)}`);
-      if (own(step, 'removed') === true && at(baseMethod, [j, 'removed']) !== true) say(name, 'Removed');
-      const path = ['method', String(i)];
-      for (const [key, label] of [['leadIn', 'lead-in'], ['instruction', 'instruction'], ['purpose', 'purpose'], ['aside', 'aside']]) {
-        field(`${fieldName}, ${label}`, [...path, key], undefined, ['method', j, key]);
-      }
-      list(own(step, 'targets')).forEach((_target, k) => {
-        const [label, value] = ['label', 'value'].map((side) => take(...path, 'targets', String(k), side));
-        const before = ['label', 'value'].map((side) => at(baseMethod, [j, 'targets', String(k), side]));
-        if ((label !== before[0] || value !== before[1]) && (label || value)) say(`${fieldName}, target ${k + 1}`, [label, value].filter(Boolean).join(' '));
-      });
-      const uses = list(own(step, 'uses')).filter((id, k) => take(...path, 'uses', String(k)) !== undefined);
-      const usesWere = list(at(baseMethod, [j, 'uses']));
-      if (uses.length !== usesWere.length || uses.some((id) => !usesWere.includes(id))) say(`${fieldName}, uses`, uses.length > 0 ? uses.map(rowName).join(', ') : CLEARED);
-    });
+    methodLines();
   } else {
     const number = (key) => {
       const { label, unit, signed } = BATTERY_FIELDS.find((entry) => entry.key === key);

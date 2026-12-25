@@ -1,11 +1,13 @@
-// Pure. No framework, no DOM, no store import. Who may edit a first version, and
-// the record comparison and error the store's guarded writes share (Phase 11
+// Pure. No framework, no DOM, no store import. Who may edit a first version,
+// whether a kept draft can still be opened on its version (261224-r76), and the
+// record comparison and error the store's guarded writes share (Phase 11
 // STRUCT-04, D-03, D-06). The version page, the edit route and the store's own
 // transaction all call firstVersionRefusal, so the three never disagree on who
 // may edit (RESEARCH G-8).
 
 import { activeRows } from './rows.js';
-import { draftMatchesEdit } from './draft.js';
+import { draftMatchesEdit, draftMatchesVersion } from './draft.js';
+import { editBaseWords, editSeed } from './creationSave.js';
 
 /**
  * firstVersionRefusal({ version, versions, batches }) -> null when the stored
@@ -34,6 +36,28 @@ export function firstVersionRefusal({ version, versions, batches }) {
 /** isEditableFirstVersion(args) -> true when firstVersionRefusal(args) is null. */
 export function isEditableFirstVersion(args) {
   return firstVersionRefusal(args) === null;
+}
+
+/**
+ * keptEditBase(record, { version, recipe, versions, batches, styles }) -> the recipe words the kept edit began from
+ * (editBaseWords) when it can still be opened and saved, else null: the record is no edit draft, its version may no
+ * longer be edited, its version or recipe is gone, or the version was saved over since. A rename alone is no change.
+ * `styles` are read only for an edit kept before records carried baseVersion.
+ */
+export function keptEditBase(record, { version, recipe, versions, batches, styles }) {
+  if (!draftMatchesEdit(record) || !recipe || firstVersionRefusal({ version, versions, batches }) !== null) return null;
+  return editBaseWords(record, editSeed(version, recipe, styles), version);
+}
+
+/**
+ * keptDraftFits(record, { version, recipe, versions, batches, catalog }) -> whether the draft kept on `version` can be
+ * opened there: an edit by keptEditBase, any other by draftMatchesVersion. The one judge of the recipe page, the edit
+ * route, Home, the phone's Edit page and the sync guard, so none can send the maker where another refuses. `batches`
+ * are that version's own.
+ */
+export function keptDraftFits(record, { version, recipe, versions, batches, catalog }) {
+  if (record?.kind === 'edit') return keptEditBase(record, { version, recipe, versions, batches, styles: catalog.styles }) !== null;
+  return draftMatchesVersion(record, version, batches, catalog);
 }
 
 /**

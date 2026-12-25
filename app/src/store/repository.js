@@ -1,7 +1,8 @@
 import { openStore } from './db.js';
 import { normaliseCode, sheetCodeProblems, SheetCodeError } from '../domain/sheetCode.js';
-import { firstVersionRefusal, sameRecord, VersionChangedError } from '../domain/firstVersion.js';
-import { draftFamily, draftMatchesVersion, isPenDraft } from '../domain/draft.js';
+import { catalogFrom } from './catalog.js';
+import { firstVersionRefusal, keptDraftFits, sameRecord, VersionChangedError } from '../domain/firstVersion.js';
+import { draftFamily, isPenDraft } from '../domain/draft.js';
 import { draftsKeptAtFirstCopy } from '../domain/firstCopyDrafts.js';
 import { countWaiting } from '../domain/waiting.js';
 import { decidePulled } from '../domain/mergeApply.js';
@@ -69,7 +70,7 @@ function familyOrNull(kind) {
 // ---------------------------------------------------------------------------
 
 const SYNC_TABLES = ['recipes', 'versions', 'batches'];
-const SYNC_STORES = [...SYNC_TABLES, 'drafts', 'syncMeta', 'kept', 'syncNotes', 'syncState', 'scales', 'problems'];
+const SYNC_STORES = [...SYNC_TABLES, 'drafts', 'syncMeta', 'kept', 'syncNotes', 'syncState', 'scales', 'problems', 'styles'];
 // A refusal for one of these depends on a record the store may not hold yet, so
 // the record is sent again at each run; any other reason depends on the record's
 // own body (K37).
@@ -113,13 +114,14 @@ async function inTransaction(db, storeNames, work) {
 
 // The records a kept draft edits, as syncMeta keys (`tbl:id`): an amend its batch; an edit its version and its recipe,
 // the two its Save writes; every other row, an unknown kind included, its version. A create row names a version that is
-// not stored and cannot arrive, so it guards nothing (SYNC-06, WR-02). A plan, record or amend draft that no longer fits
-// its stored version can only be read, so it guards nothing either; `catalog` is the store's { scales, problems }, read
-// in the same transaction (261224-gjd).
-function draftGuardKeys(draft, { versions, batches, catalog }) {
-  if (isPenDraft(draft)) {
+// not stored and cannot arrive, so it guards nothing (SYNC-06, WR-02). A pen's or an edit's draft that no longer fits
+// its stored version can only be read, so it guards nothing either; `catalog` is the store's { scales, problems, styles },
+// read in the same transaction (261224-gjd, 261224-r76).
+function draftGuardKeys(draft, { recipes, versions, batches, catalog }) {
+  if (isPenDraft(draft) || draft.kind === 'edit') {
     const version = versions.find((candidate) => candidate.id === draft.versionId);
-    if (!draftMatchesVersion(draft, version, batches.filter((batch) => batch.versionId === draft.versionId), catalog)) return [];
+    const recipe = recipes.find((candidate) => candidate.id === version?.recipeId);
+    if (!keptDraftFits(draft, { version, recipe, versions, batches: batches.filter((batch) => batch.versionId === draft.versionId), catalog })) return [];
   }
   if (draft.kind === 'amend' && isString(draft.amendingBatchId)) return [metaKey('batches', draft.amendingBatchId)];
   const keys = [metaKey('versions', draft.versionId)];
@@ -133,14 +135,16 @@ function draftGuardKeys(draft, { versions, batches, catalog }) {
 // What one sync transaction reads: the three record stores, the bases, the notes, the kept copies and the
 // drafts, held in maps that the writes below keep current, so a later record of the same call sees an earlier one.
 async function readSyncContext(tx, queued, openPens) {
-  const [recipes, versions, batches, meta, drafts, notes, kept, scales, problems] = await Promise.all(
-    ['recipes', 'versions', 'batches', 'syncMeta', 'drafts', 'syncNotes', 'kept', 'scales', 'problems'].map((name) => tx.objectStore(name).getAll()),
+  const [recipes, versions, batches, meta, drafts, notes, kept, scales, problems, styles] = await Promise.all(
+    ['recipes', 'versions', 'batches', 'syncMeta', 'drafts', 'syncNotes', 'kept', 'scales', 'problems', 'styles'].map((name) => tx.objectStore(name).getAll()),
   );
   // The pens that guard a record are read where the record is decided, not here: openPens may be a function (A25), and
   // the repository calls it in the same step as the write that decision queues, so a pen registered after the
   // caller's own read of the pens, and before the write, holds the record. A list or a Set is taken as it is. Pens and
   // drafts both carry record keys (`tbl:id`); a kept draft guards the records its kind edits, not its whole version.
-  const draftGuards = new Map(drafts.map((draft) => [draft, draftGuardKeys(draft, { versions, batches, catalog: { scales, problems } })]));
+  // Sorted as the app holds it: a style is found by its name, and two rows may share one.
+  const catalog = catalogFrom({ machines: [], styles, scales, problems });
+  const draftGuards = new Map(drafts.map((draft) => [draft, draftGuardKeys(draft, { recipes, versions, batches, catalog })]));
   const draftKeys = new Set([...draftGuards.values()].flat());
   const penSource = openPens ?? [];
   const staticGuard = typeof penSource === 'function' ? null : new Set([...penSource, ...draftKeys]);
@@ -1430,7 +1434,7 @@ export function createRepository() {
       const probe = db.transaction('syncMeta', 'readonly');
       const [metaRows] = await Promise.all([probe.objectStore('syncMeta').getAll(), probe.done]);
       if (!metaRows.some((row) => isObject(row.incoming))) return [];
-      const tx = db.transaction(['recipes', 'versions', 'batches', 'syncMeta', 'drafts', 'syncNotes', 'kept', 'scales', 'problems'], 'readonly');
+      const tx = db.transaction(['recipes', 'versions', 'batches', 'syncMeta', 'drafts', 'syncNotes', 'kept', 'scales', 'problems', 'styles'], 'readonly');
       const ctx = await readSyncContext(tx, [], openPens);
       await tx.done;
       const holderOf = (key) => {

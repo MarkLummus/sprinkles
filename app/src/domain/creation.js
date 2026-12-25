@@ -23,6 +23,9 @@ export function creationTitle(name) {
   return name.trim() === '' ? UNTITLED : name;
 }
 
+// What the maker reads for each kind of scale: the Kind group's cells, and a kept edit's words.
+export const KIND_WORDS = { goldilocks: 'Right in the middle', magnitude: 'Low to high' };
+
 /**
  * normalizeCreateDraft(payload) -> a new payload: blankCreateDraft's fields
  * with the stored ones laid over them. A stored create draft need only hold

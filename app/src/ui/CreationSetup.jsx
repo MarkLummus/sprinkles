@@ -10,6 +10,7 @@ import { FIGURE_SPECS, figureLabelText } from '../domain/figures.js';
 import { mintScaleKey, MAX_RECIPE_PROBLEMS, MAX_RECIPE_SCALES } from '../domain/catalog.js';
 import { freshId } from '../domain/id.js';
 import {
+  KIND_WORDS,
   applyStyle,
   clearStyle,
   setBandEnd,
@@ -33,7 +34,6 @@ import {
 // fields. The regions are returned without a wrapper: the aside is the page's.
 
 // The Kind group's two cells, in the maker's words, and what each stores.
-const KIND_WORDS = { goldilocks: 'Right in the middle', magnitude: 'Low to high' };
 const KIND_OPTIONS = Object.values(KIND_WORDS);
 const KIND_BY_WORD = { 'Right in the middle': 'goldilocks', 'Low to high': 'magnitude' };
 

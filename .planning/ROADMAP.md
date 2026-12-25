@@ -413,10 +413,38 @@ Plans:
   5. A reading window shows what another window saved when the maker comes back to it, the lists of scales and problems included
   6. A window still on the build before this one loses nothing beside a new one
 **Design gate**: done. TR_Window and TR_Controls, approved by Mark 2026-12-24.
-**Plans:** 0 plans
+**Plans:** 8 plans in 7 waves
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 17.1 to break down)
+
+**Wave 1**
+
+- [ ] 17.1-01-PLAN.md — the notice with buttons in the control library, with its states on /components (may be deployed)
+- [ ] 17.1-02-PLAN.md — a reading window is up to date when the maker comes back to it; a batch has the scales another window imported (may be deployed)
+
+**Wave 2**
+
+- [ ] 17.1-03-PLAN.md — the lock, the notice in the Shell, and Next version end to end across two windows
+
+**Wave 3**
+
+- [ ] 17.1-04-PLAN.md — the rest of the recipe page: Rename, Discard and every other opener
+
+**Wave 4**
+
+- [ ] 17.1-05-PLAN.md — both editors and the Notebook's controls
+
+**Wave 5**
+
+- [ ] 17.1-06-PLAN.md — Import and Clear, the last wiring
+
+**Wave 6**
+
+- [ ] 17.1-07-PLAN.md — the proof with closed, crashed, frozen and hung windows; the older probes in the new words; the release list (may be deployed once release-check passes)
+
+**Wave 7**
+
+- [ ] 17.1-08-PLAN.md — the known faults run again, the deploy, Mark's two device rows, and the later step written down
 
 ### Phase 18: Leaving a device, and the proof on Mark's devices
 
@@ -447,7 +475,7 @@ Phases execute in numeric order: 13 → 14 → 15 → 16 → 17 → 17.1 → 18.
 | 15. Sprinkles opens with no connection | v2.1 | 13/13 | Complete    | 2026-12-07 |
 | 16. The central store and each device's first copy | v2.1 | 20/20 | Complete    | 2026-12-13 |
 | 17. Changes travel between the devices | v2.1 | 19/19 | Complete    | 2026-12-23 |
-| 17.1 One editing window per browser | v2.1 | 0/TBD | Not started | - |
+| 17.1 One editing window per browser | v2.1 | 0/8 | Not started | - |
 | 18. Leaving a device, and the proof on Mark's devices | v2.1 | 0/TBD | Not started | - |
 
 ## Later

@@ -1,0 +1,675 @@
+diff --git a/src/ui/RecipePage.shell.test.js b/src/ui/RecipePage.shell.test.js
+index 6476e76..2e4408b 100644
+--- a/src/ui/RecipePage.shell.test.js
++++ b/src/ui/RecipePage.shell.test.js
+@@ -256,7 +256,7 @@ const JOBS = [
+       ['function discardDraft(', 1],
+     ],
+     shellLacks: ['function flushPendingDraft(', 'function discardDraft('],
+-    allow: ['react', '../store/repository.js', '../domain/', './notebookPaths.js', './draftNotice.js', './openPens.js'],
++    allow: ['react', '../store/repository.js', '../domain/', './notebookPaths.js', './draftNotice.js', './openPens.js', './editingPlace.js'],
+   },
+   {
+     name: 'useKeptDraft',
+@@ -308,7 +308,7 @@ const JOBS = [
+       'onRestoreCreate',
+       'claimDraft',
+     ],
+-    allow: ['react', '../store/repository.js', '../domain/', './notebookPaths.js', './draftNotice.js', './openPens.js'],
++    allow: ['react', '../store/repository.js', '../domain/', './notebookPaths.js', './draftNotice.js', './openPens.js', './editingPlace.js'],
+   },
+   {
+     name: 'useBatchRecording',
+diff --git a/src/ui/editingPlace.js b/src/ui/editingPlace.js
+new file mode 100644
+index 0000000..1728e65
+--- /dev/null
++++ b/src/ui/editingPlace.js
+@@ -0,0 +1,303 @@
++// Phase 17.1 (D-01, SYNC-06): one window of a browser can change things. The place is one exclusive Web Lock, held only
++// while a form is open in this window or for the length of an act, so a window that only reads holds nothing and leaves
++// nothing behind. The browser lets go of it when the window closes or crashes. Whatever fails here, no locks, a refused
++// request, no answer, ends in a window that can edit.
++//
++// Two windows talk over one channel, ids and a time only: `ask` (give me the place), `ack` (I heard), `no` (the words
++// could not be written), and the hints `held` and `free`. The window that asks is queued for the lock before it asks, so
++// the grant itself says that the other has let go. A window that gives no ack is asleep or hung: its place is taken.
++//
++// The module imports nothing; the Shell gives it what it needs (useEditingPlace.js).
++const PLACE = 'sprinkles-edit';
++const DRAFT_PREFIX = 'sprinkles-draft:';
++// No ack in this time: asleep. An ask older than STALE_MS is left alone, so a window that wakes never writes for a
++// question whose asker has stopped waiting. CAP_MS is how long words may take to be written.
++export const SILENT_MS = 1000;
++const STALE_MS = 500;
++const CAP_MS = 5000;
++
++const wait = (ms, value) => new Promise((resolve) => setTimeout(resolve, ms, value));
++
++export function createEditingPlace({ locks = () => globalThis.navigator?.locks ?? null } = {}) {
++  let channel = null;
++  let flush = async () => true;
++  let onLost = () => {};
++  // The lock in hand, { letGo, ended }, or null; the end of this window's newest request; the press being answered.
++  let lock = null;
++  let last = Promise.resolve();
++  let taking = null;
++  // True from the moment the lock was taken away until the forms are put away: nothing may be written.
++  let gone = false;
++  // A hint, never an answer: whether another window seems to hold the place.
++  let elsewhere = false;
++  const forms = new Set();
++  const asked = new Map();
++  const listeners = new Set();
++
++  function hint(next) {
++    if (elsewhere === next) return;
++    elsewhere = next;
++    for (const listener of [...listeners]) listener();
++  }
++
++  function post(message) {
++    try {
++      channel?.postMessage(message);
++    } catch {
++      // A closed channel: the other window is asked no more, and its silence is read as sleep.
++    }
++  }
++
++  // One request for the lock; answers whether this window has the place. With no locks, a refusal that is not another
++  // window's hold, or no answer within `limit`, it has.
++  function request(options, limit = 0) {
++    const from = locks();
++    const mine = { letGo() {}, ended: Promise.resolve() };
++    const without = () => {
++      lock = mine;
++    };
++    if (!from || typeof from.request !== 'function') {
++      without();
++      return Promise.resolve(true);
++    }
++    return new Promise((resolve) => {
++      let answered = false;
++      let granted = false;
++      let timer = null;
++      const answer = (yes) => {
++        answered = true;
++        clearTimeout(timer);
++        resolve(yes);
++      };
++      if (limit > 0) {
++        timer = setTimeout(() => {
++          without();
++          answer(true);
++        }, limit);
++      }
++      const held = new Promise((letGo) => {
++        mine.letGo = letGo;
++      });
++      // A lock this window has just let go of is still held until its request ends.
++      mine.ended = (options.ifAvailable ? last : Promise.resolve())
++        .then(() =>
++          from.request(PLACE, options, (got) => {
++            if (got === null) {
++              if (!answered) answer(false);
++              return undefined;
++            }
++            if (answered && lock !== mine) return undefined;
++            granted = true;
++            lock = mine;
++            if (!answered) answer(true);
++            return held;
++          }),
++        )
++        .then(
++          () => {},
++          () => {
++            if (granted) {
++              if (lock === mine) lost();
++            } else if (!answered) {
++              if (!options.signal?.aborted) without();
++              answer(!options.signal?.aborted);
++            }
++          },
++        );
++      last = mine.ended;
++    });
++  }
++
++  function release(form) {
++    if (!forms.delete(form) || forms.size > 0 || lock === null) return;
++    const mine = lock;
++    lock = null;
++    mine.letGo();
++    mine.ended.then(() => post({ type: 'free' }));
++  }
++
++  function hold(form) {
++    hint(false);
++    post({ type: 'held' });
++    return () => release(form);
++  }
++
++  // The place for a form or an act: the call that gives it back, or null when another window has it. A form may give
++  // `saving` (settles when a Save under way has ended), `untouched` (the store holds what this form left there) and
++  // `putAway` (closes it without deleting its draft; answers { kind, done, ... } or null when it had already closed).
++  async function takePlace(form = {}) {
++    forms.add(form);
++    if (lock === null) {
++      taking ??= request({ ifAvailable: true }, SILENT_MS).finally(() => {
++        taking = null;
++      });
++      if (!(await taking)) {
++        forms.delete(form);
++        hint(true);
++        return null;
++      }
++    }
++    return hold(form);
++  }
++
++  // Use it here: the call that gives the place back, or null when the other window could not write its words.
++  async function takeOver(form = {}) {
++    forms.add(form);
++    if (lock === null) {
++      const id = `${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
++      const stop = new AbortController();
++      const heard = {};
++      const acked = new Promise((resolve) => {
++        heard.ack = resolve;
++      });
++      const refused = new Promise((resolve) => {
++        heard.no = resolve;
++      });
++      asked.set(id, (type) => heard[type](type));
++      const granted = request({ signal: stop.signal }).then((yes) => (yes ? 'taken' : 'stopped'));
++      post({ type: 'ask', id, at: Date.now() });
++      let answer = await Promise.race([granted, acked, wait(SILENT_MS, 'silent')]);
++      if (answer === 'ack') answer = await Promise.race([granted, refused, wait(CAP_MS, 'no')]);
++      asked.delete(id);
++      if (answer !== 'taken') {
++        stop.abort();
++        if ((await Promise.race([granted, wait(SILENT_MS, 'stopped')])) === 'taken') answer = 'taken';
++      }
++      if (answer === 'no') {
++        forms.delete(form);
++        return null;
++      }
++      if (answer !== 'taken') await steal();
++    }
++    return hold(form);
++  }
++
++  // The place of a window that does not answer, and with it the version's claim (openPens.js) that same window holds:
++  // it can't let go of either. A window on an older build holds no place, so its claim is never touched.
++  async function steal() {
++    let claims = [];
++    try {
++      const { held } = await locks().query();
++      const sleeper = held.find((entry) => entry.name === PLACE)?.clientId;
++      if (sleeper !== undefined) claims = held.filter((entry) => entry.clientId === sleeper && entry.name.startsWith(DRAFT_PREFIX));
++    } catch {
++      // The lock list could not be read: only the place is taken.
++    }
++    await request({ steal: true }, SILENT_MS);
++    for (const { name } of claims) {
++      // eslint-disable-next-line no-await-in-loop
++      await Promise.resolve(locks().request(name, { steal: true }, () => {})).catch(() => {});
++    }
++  }
++
++  // Closes this window's forms, in one task with whatever proved them written, and answers what each left.
++  function putAway() {
++    const left = [];
++    for (const form of [...forms]) {
++      try {
++        const one = form.putAway?.();
++        if (one) left.push(one);
++      } catch {
++        // One form's failure never keeps the others open.
++      }
++    }
++    forms.clear();
++    gone = false;
++    return left;
++  }
++
++  // The lock was taken away. WebKit also does this to a page it kept in its back/forward cache: when the place is free
++  // and the store is as every form left it, nothing has happened and the forms go on.
++  async function lost() {
++    lock = null;
++    gone = true;
++    const again = await request({ ifAvailable: true }, SILENT_MS);
++    if (again) {
++      const answers = await Promise.all([...forms].map((form) => Promise.resolve(form.untouched?.() ?? true).catch(() => false)));
++      if (answers.every(Boolean)) {
++        gone = false;
++        flush().catch(() => {});
++        return;
++      }
++    }
++    hint(!again);
++    const mine = lock;
++    lock = null;
++    const left = putAway();
++    mine?.letGo();
++    if (left.length > 0) onLost(left, { free: again });
++  }
++
++  // Another window asks. The words first: a Save under way ends, every draft is written, and only then are the forms put
++  // away and the place let go.
++  async function handOver({ id, at }) {
++    if (lock === null || Date.now() - at > STALE_MS) return;
++    post({ type: 'ack', id });
++    let kept = false;
++    try {
++      await Promise.all([...forms].map((form) => form.saving?.()));
++      kept = (await flush()) === true;
++    } catch {
++      kept = false;
++    }
++    if (lock === null) return;
++    if (!kept || Date.now() - at > CAP_MS) {
++      post({ type: 'no', id });
++      return;
++    }
++    const mine = lock;
++    lock = null;
++    const left = putAway();
++    hint(true);
++    if (left.length > 0) onLost(left, { free: false });
++    await Promise.race([Promise.allSettled(left.map((one) => one.done)), wait(SILENT_MS)]);
++    mine.letGo();
++  }
++
++  function hear({ data }) {
++    if (data === null || typeof data !== 'object') return;
++    if (data.type === 'held' && lock === null) hint(true);
++    else if (data.type === 'free') hint(false);
++    else if (typeof data.id !== 'string') return;
++    else if (data.type === 'ask' && Number.isFinite(data.at)) handOver(data);
++    else if (data.type === 'ack' || data.type === 'no') asked.get(data.id)?.(data.type);
++  }
++
++  // Whether another window holds the place, asked of the lock list: for the hint, and to take a notice away.
++  async function look() {
++    try {
++      const { held } = await locks().query();
++      if (lock === null) hint(held.some((entry) => entry.name === PLACE));
++    } catch {
++      hint(false);
++    }
++  }
++
++  return {
++    takePlace,
++    takeOver,
++    look,
++    seemsElsewhere: () => elsewhere,
++    placeGone: () => gone,
++    subscribe(listener) {
++      listeners.add(listener);
++      return () => listeners.delete(listener);
++    },
++    // The Shell's: `writeAll` is flushAllKeptDrafts, `lostIt(left, { free })` says what this window lost.
++    connect({ channel: made, flush: writeAll, onLost: lostIt }) {
++      channel = made;
++      if (channel) channel.onmessage = hear;
++      flush = writeAll;
++      onLost = lostIt;
++      look();
++      return () => {
++        if (channel) channel.onmessage = null;
++        made?.close?.();
++        channel = null;
++      };
++    },
++  };
++}
++
++// This window's own.
++export const editingPlace = createEditingPlace();
+diff --git a/src/ui/editingPlace.test.js b/src/ui/editingPlace.test.js
+new file mode 100644
+index 0000000..a5974bb
+--- /dev/null
++++ b/src/ui/editingPlace.test.js
+@@ -0,0 +1,235 @@
++// Phase 17.1: the one editing window of a browser. The locks are Node's own Web Locks; two instances are two windows,
++// joined by a channel whose messages a test can hold back or drop.
++import { locks as nodeLocks } from 'node:worker_threads';
++import { afterEach, describe, expect, it, vi } from 'vitest';
++import { createEditingPlace } from './editingPlace.js';
++
++const PLACE = 'sprinkles-edit';
++const tick = (ms = 5) => new Promise((resolve) => setTimeout(resolve, ms));
++let closers = [];
++afterEach(async () => {
++  for (const close of closers.splice(0)) await close();
++  vi.useRealTimers();
++  await vi.waitFor(async () => expect((await nodeLocks.query()).held.filter((l) => l.name === PLACE)).toEqual([]));
++});
++
++// Windows over one lock manager. `drop(message, from)` true loses a message.
++function browser({ drop = () => false, locks = () => nodeLocks } = {}) {
++  const ends = [];
++  const open = (name, { flush = async () => true } = {}) => {
++    const lost = [];
++    const place = createEditingPlace({ locks });
++    const end = {
++      onmessage: null,
++      close() {},
++      postMessage(data) {
++        for (const other of ends) if (other !== end && !drop(data, name)) queueMicrotask(() => other.onmessage?.({ data: structuredClone(data) }));
++      },
++    };
++    ends.push(end);
++    const stop = place.connect({ channel: end, flush, onLost: (left, how) => lost.push([left.map((one) => one.kind), how.free]) });
++    closers.push(stop);
++    // Opens a form, as a page does; `closed` tells when it was put away.
++    const form = async (take = 'takePlace', more = {}) => {
++      const mine = { closed: 0, putAway: () => { mine.closed += 1; return { kind: 'draft', done: Promise.resolve() }; }, ...more };
++      const release = await place[take](mine);
++      if (release) closers.push(release);
++      return release && Object.assign(mine, { release });
++    };
++    return { place, lost, form, end };
++  };
++  return { open };
++}
++const heldNow = async () => (await nodeLocks.query()).held.filter((lock) => lock.name === PLACE).length;
++
++describe('one window', () => {
++  it('holds nothing until a form opens, and nothing once the last one closes', async () => {
++    const a = browser().open('a');
++    expect(await heldNow()).toBe(0);
++    const pen = await a.form();
++    const rename = await a.form();
++    pen.release();
++    await tick();
++    expect(await heldNow()).toBe(1);
++    rename.release();
++    rename.release();
++    await tick();
++    expect(await heldNow()).toBe(0);
++  });
++
++  it('is never refused because of itself: taken, given back and taken in one tick, as StrictMode does', async () => {
++    const a = browser().open('a');
++    const [first, second] = await Promise.all([a.form(), a.form()]);
++    first.release();
++    second.release();
++    expect(await a.form()).not.toBeNull();
++  });
++
++  it.each([
++    ['no Web Locks', () => null],
++    ['a request that throws', () => ({ request() { throw new Error('no'); }, query: async () => ({ held: [] }) })],
++    ['a request that rejects', () => ({ request: async () => { throw new DOMException('no', 'InvalidStateError'); }, query: async () => { throw new Error('no'); } })],
++  ])('with %s it can edit, and takes over at once', async (_name, locks) => {
++    const { open } = browser({ locks });
++    expect(await open('a').form()).not.toBeNull();
++    expect(await open('b').form('takeOver')).not.toBeNull();
++  });
++
++  it('a request that never answers lets it edit after a second', async () => {
++    vi.useFakeTimers();
++    const a = browser({ locks: () => ({ request: () => new Promise(() => {}), query: () => new Promise(() => {}) }) }).open('a');
++    const got = a.form();
++    await vi.advanceTimersByTimeAsync(1100);
++    expect(await got).not.toBeNull();
++  });
++});
++
++describe('a second window', () => {
++  it('is refused while a form is open, and free once it closes', async () => {
++    const { open } = browser();
++    const [a, b] = [open('a'), open('b')];
++    const pen = await a.form();
++    expect(await b.form()).toBeNull();
++    expect(b.place.seemsElsewhere()).toBe(true);
++    pen.release();
++    await tick();
++    expect(b.place.seemsElsewhere()).toBe(false);
++    expect(await b.form()).not.toBeNull();
++    expect([a.lost, b.lost]).toEqual([[], []]);
++  });
++
++  it('Use it here: the Save ends, the words are written, the form closes, and only then is it let in', async () => {
++    const said = [];
++    const { open } = browser();
++    const a = open('a', { flush: async () => { await tick(10); said.push('written'); return true; } });
++    const b = open('b');
++    await a.form('takePlace', {
++      saving: async () => { await tick(20); said.push('saved'); },
++      putAway: () => { said.push('closed'); return { kind: 'draft', done: tick(10).then(() => said.push('claim gone')) }; },
++    });
++    await b.form('takeOver');
++    said.push('in');
++    expect(said).toEqual(['saved', 'written', 'closed', 'claim gone', 'in']);
++    expect(a.lost).toEqual([[['draft'], false]]);
++    expect(await a.form()).toBeNull();
++  });
++
++  it('words that cannot be written: nothing is swapped', async () => {
++    const { open } = browser();
++    const a = open('a', { flush: async () => false });
++    const pen = await a.form();
++    expect(await open('b').form('takeOver')).toBeNull();
++    expect([pen.closed, a.lost]).toEqual([0, []]);
++    expect(await heldNow()).toBe(1);
++  });
++
++  it('a flush that throws, and one that never ends, swap nothing', async () => {
++    const { open } = browser();
++    const a = open('a', { flush: async () => { throw new Error('no'); } });
++    const pen = await a.form();
++    const b = open('b');
++    expect(await b.form('takeOver')).toBeNull();
++    pen.release();
++    await tick();
++    const c = open('c', { flush: () => new Promise(() => {}) });
++    const other = await c.form();
++    vi.useFakeTimers();
++    const got = b.form('takeOver');
++    await vi.advanceTimersByTimeAsync(5200);
++    expect(await got).toBeNull();
++    expect(other.closed).toBe(0);
++  });
++
++  it.each([['the answer lost', 'ack'], ['the question lost', 'ask']])('%s: its place is taken after a second, and it closes its form', async (_name, type) => {
++    const { open } = browser({ drop: (message) => message.type === type });
++    const a = open('a', { flush: () => new Promise(() => {}) });
++    const pen = await a.form();
++    expect(await open('b').form('takeOver')).not.toBeNull();
++    await tick(20);
++    expect([pen.closed, a.lost]).toEqual([1, [[['draft'], false]]]);
++    expect(await heldNow()).toBe(1);
++  });
++
++  it('a refusal lost: the asker gives up after five seconds, and a second press asks again', async () => {
++    let cut = true;
++    const { open } = browser({ drop: (message) => cut && message.type === 'no' });
++    let can = false;
++    const a = open('a', { flush: async () => can });
++    await a.form();
++    const b = open('b');
++    vi.useFakeTimers();
++    const got = b.form('takeOver');
++    await vi.advanceTimersByTimeAsync(5200);
++    expect(await got).toBeNull();
++    vi.useRealTimers();
++    cut = false;
++    can = true;
++    expect(await b.form('takeOver')).not.toBeNull();
++  });
++
++  it('a question heard too late is left alone: a window that wakes writes nothing for it', async () => {
++    const { open } = browser();
++    let written = 0;
++    const a = open('a', { flush: async () => { written += 1; return true; } });
++    await a.form();
++    a.end.onmessage({ data: { type: 'ask', id: 'x', at: Date.now() - 600 } });
++    a.end.onmessage({ data: { type: 'ask', id: 5, at: Date.now() } });
++    a.end.onmessage({ data: { type: 'ask', id: 'x' } });
++    a.end.onmessage({ data: null });
++    await tick();
++    expect(written).toBe(0);
++    expect(await heldNow()).toBe(1);
++  });
++
++  it('a Save that closed its own form says nothing', async () => {
++    const { open } = browser();
++    const a = open('a');
++    await a.form('takePlace', { putAway: () => null });
++    expect(await open('b').form('takeOver')).not.toBeNull();
++    expect(a.lost).toEqual([]);
++  });
++
++  it('two windows ask at once: one gets it', async () => {
++    const { open } = browser();
++    await open('a').form();
++    vi.useFakeTimers();
++    const both = Promise.all([open('b').form('takeOver'), open('c').form('takeOver')]);
++    await vi.advanceTimersByTimeAsync(6000);
++    expect((await both).filter(Boolean)).toHaveLength(1);
++  });
++});
++
++describe('the lock taken away', () => {
++  const away = (keep) => nodeLocks.request(PLACE, { steal: true }, () => keep);
++
++  it('nothing may be written until the forms are closed', async () => {
++    const a = browser().open('a');
++    const seen = [];
++    await a.form('takePlace', { putAway: () => { seen.push(a.place.placeGone()); return { kind: 'draft' }; } });
++    let end;
++    away(new Promise((resolve) => { end = resolve; }));
++    closers.push(() => end());
++    await tick(20);
++    expect(seen).toEqual([true]);
++    expect(a.place.placeGone()).toBe(false);
++    expect(a.lost).toEqual([[['draft'], false]]);
++  });
++
++  it('and free again with the store as it was (the back/forward cache): the form goes on, unsaid', async () => {
++    const a = browser().open('a');
++    const pen = await a.form('takePlace', { untouched: async () => true });
++    await away();
++    await tick(20);
++    expect([pen.closed, a.lost, a.place.placeGone()]).toEqual([0, [], false]);
++    expect(await heldNow()).toBe(1);
++  });
++
++  it('and free again with another draft in the store: the form closes', async () => {
++    const a = browser().open('a');
++    const pen = await a.form('takePlace', { untouched: async () => false });
++    await away();
++    await tick(20);
++    expect([pen.closed, a.lost]).toEqual([1, [[['draft'], true]]]);
++    expect(await heldNow()).toBe(0);
++  });
++});
+diff --git a/src/ui/openPens.js b/src/ui/openPens.js
+index 599a851..718b569 100644
+--- a/src/ui/openPens.js
++++ b/src/ui/openPens.js
+@@ -124,8 +124,9 @@ export async function claimDraft(versionId) {
+   const held = new Promise((resolve) => {
+     letGo = resolve;
+   });
++  let ended;
+   const granted = await new Promise((answer) => {
+-    const ended = Promise.resolve(claims.get(versionId))
++    ended = Promise.resolve(claims.get(versionId))
+       .then(() =>
+         locks.request(DRAFT_PREFIX + versionId, { ifAvailable: true }, (lock) => {
+           answer(lock !== null);
+@@ -136,7 +137,12 @@ export async function claimDraft(versionId) {
+       .catch(() => answer(true));
+     claims.set(versionId, ended);
+   });
+-  return granted ? letGo : null;
++  if (!granted) return null;
++  // Answers once the lock has ended, so that another window can be let in after it (17.1).
++  return () => {
++    letGo();
++    return ended;
++  };
+ }
+ 
+ // This tab's name for its life lock, made on the first call: a random string from Math.random and the clock, because
+diff --git a/src/ui/useKeptDraft.js b/src/ui/useKeptDraft.js
+index fdc1f0e..3a063a0 100644
+--- a/src/ui/useKeptDraft.js
++++ b/src/ui/useKeptDraft.js
+@@ -9,6 +9,7 @@ import { isDraftDirty } from '../domain/recordDraft.js';
+ import { editPath, notebookPath } from './notebookPaths.js';
+ import { DRAFT_DISCARDED_STATUS, DRAFT_GONE_STATUS, DRAFT_KEPT_STATUS, DRAFT_NOT_DISCARDED_STATUS, keptDraftStatus, misfitStatus, openElsewhereStatus } from './draftNotice.js';
+ import { claimDraft } from './openPens.js';
++import { editingPlace } from './editingPlace.js';
+ 
+ // The page notice a restored draft announces (D-15; sketch 010 decide-p4-draft-kept-words
+ // C, screen-draft-kept-words.html). Sent with no options, so the router's
+@@ -73,6 +74,9 @@ export function useDraftWriter(versionId, family = 'pen') {
+   //    it failed, so a flush can wait for it; null when the end names no promise.
+   const generationRef = useRef(0);
+   const endWaitRef = useRef(null);
++  //  - putAwayRef: how many times the form was put away for another window
++  //    (17.1). A write begun before that never reaches the store after it.
++  const putAwayRef = useRef(0);
+ 
+   // Writes the record waiting out the debounce at once. Reads refs only, so
+   // the listener below can hold the first render's copy for the page's life.
+@@ -92,14 +96,18 @@ export function useDraftWriter(versionId, family = 'pen') {
+     pendingDraftRef.current = null;
+     draftStoredRef.current = true;
+     const generation = generationRef.current;
++    const opened = putAwayRef.current;
+     const write = (inflightRef.current ?? Promise.resolve())
+-      .then(() => repository.saveDraft(record))
++      .then(() => {
++        if (putAwayRef.current !== opened) return true;
++        return editingPlace.placeGone() ? false : repository.saveDraft(record);
++      })
+       .then(
+         (stored) => stored !== false,
+         () => false,
+       )
+       .then((written) => {
+-        if (!written && generationRef.current === generation) {
++        if (!written && generationRef.current === generation && putAwayRef.current === opened) {
+           if (endedRef.current) heldRef.current = heldRef.current ?? record;
+           else pendingDraftRef.current = pendingDraftRef.current ?? record;
+         }
+@@ -203,7 +211,20 @@ export function useDraftWriter(versionId, family = 'pen') {
+     flushPendingDraft();
+   }
+ 
+-  return { draftStoredRef, pendingDraftRef, draftTimerRef, endedRef, inflightRef, generationRef, flushPendingDraft, discardDraft, endDraft, resumeDraft };
++  // Another window has the place (17.1): the form closes and its draft stays. Nothing waiting is written and nothing is
++  // deleted, by a timer, a flush, an unmount or the persist effect. Answers whether the form had words of its own.
++  function putAwayDraft() {
++    const words = draftStoredRef.current || pendingDraftRef.current !== null;
++    putAwayRef.current += 1;
++    if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
++    draftTimerRef.current = null;
++    pendingDraftRef.current = null;
++    heldRef.current = null;
++    draftStoredRef.current = false;
++    return words;
++  }
++
++  return { draftStoredRef, pendingDraftRef, draftTimerRef, endedRef, inflightRef, generationRef, flushPendingDraft, discardDraft, endDraft, resumeDraft, putAwayDraft };
+ }
+ 
+ // Every mounted kept-draft writer, and every final flush of a writer that has
+@@ -690,7 +711,7 @@ export function useKeptDraft({
+       if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
+       draftTimerRef.current = null;
+       pendingDraftRef.current = null;
+-      if (draftStoredRef.current) {
++      if (draftStoredRef.current && !editingPlace.placeGone()) {
+         draftStoredRef.current = false;
+         Promise.resolve().then(() => repository.deleteDraft(versionId, family)).catch(() => {});
+       }

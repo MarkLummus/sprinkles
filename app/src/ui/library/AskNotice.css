@@ -1,0 +1,65 @@
+/* The library AskNotice (Phase 17.1, D-15; board TR_Controls part 4): the built page notice's card
+   (app.css .page-status: its place at the window's foot, the ink ground, border, radius, shadow and type)
+   with the board's differences, a row that wraps and a button row in it. The caller's .page-status-anchor
+   is its containing block, so the widest it goes is that box less the two page gaps. */
+.sc-ask {
+  position: absolute;
+  z-index: var(--app-z-notice);
+  inset-block-start: auto;
+  inset-block-end: var(--gap-m);
+  inset-inline: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-s) var(--gap-m);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--gap-page));
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: var(--gap-s) var(--gap-m);
+  border: var(--app-rule-row) solid var(--app-text);
+  border-radius: var(--app-radius-control);
+  background: var(--app-text);
+  color: var(--app-background);
+  box-shadow: var(--app-shadow-notice);
+  font-family: var(--face-grotesk);
+  font-size: var(--sheet-type-note);
+  line-height: var(--sheet-leading-note);
+}
+
+.sc-ask__words {
+  max-width: var(--measure-prose);
+  margin: 0;
+  border-radius: var(--app-radius-word);
+}
+
+.sc-ask__acts {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-m);
+  margin-inline-start: auto;
+}
+
+/* On the ink, the Word and every focus ring are the App's ground. The class is doubled because Button.css's
+   own .sc-link.sc-link--word is as strong as one pair, and the order of the files would decide. */
+.sc-ask.sc-ask .sc-link {
+  color: var(--app-background);
+}
+
+.sc-ask .sc-ring:focus-visible,
+.sc-ask .sc-ring[data-state="focus"] {
+  outline-color: var(--app-background);
+}
+
+/* Below 724 the card stands above the tab row, as .page-status does. */
+@media (max-width: 723.98px) {
+  .sc-ask {
+    inset-block-end: calc(var(--app-size-tab-h) + var(--gap-m));
+  }
+}
+
+@media print {
+  .sc-ask {
+    display: none;
+  }
+}

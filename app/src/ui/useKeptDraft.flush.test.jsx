@@ -25,6 +25,7 @@ vi.mock('../store/repository.js', () => ({
 }));
 
 import { flushAllKeptDrafts, useDraftWriter, useKeptDraft } from './useKeptDraft.js';
+import { editingPlace } from './editingPlace.js';
 import { blankCreateDraft } from '../domain/draft.js';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -40,7 +41,7 @@ let controls = {};
 // `clean`: a name whose draft equals what the version already says, so typing it
 // leaves no record to keep and the stored one is deleted (an edit, D-23).
 function Harness({ versionId, clean = null }) {
-  const writer = useDraftWriter(versionId, 'create');
+  const writer = useDraftWriter(versionId, 'create', { versionId, kind: 'create' });
   const [createDraft, setCreateDraft] = useState(() => blankCreateDraft({ recipeId: 'r-' + versionId, versionId, name: '' }));
   const penOpenedAtRef = useRef(null);
   const [cleanPayload] = useState(() => (clean === null ? null : blankCreateDraft({ recipeId: 'r-' + versionId, versionId, name: clean })));
@@ -534,5 +535,93 @@ describe('several writers share one answer (T-15-42)', () => {
     await settle(writes[0], true);
     await settle(writes[1], true);
     expect(flush.value).toBe(true);
+  });
+});
+
+// Phase 17.1: a window that hung may have lost the place without knowing. Every way to write asks the lock list first
+// when the write is late, and none does when it is not.
+describe('a write in time, and a late one (17.1)', () => {
+  const real = Date.now;
+  let ahead = 0;
+  let answer = null;
+  beforeEach(() => {
+    ahead = 0;
+    vi.spyOn(Date, 'now').mockImplementation(() => real() + ahead);
+    vi.spyOn(editingPlace, 'look').mockImplementation(() => {
+      answer = deferred();
+      return answer.promise;
+    });
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  const ways = {
+    'the debounce': () => vi.advanceTimersByTime(250),
+    'a hidden page': () => {
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+      document.dispatchEvent(new Event('visibilitychange'));
+    },
+    pagehide: () => window.dispatchEvent(new Event('pagehide')),
+    'the unmount': (root) => act(() => root.unmount()),
+    'flushAllKeptDrafts': () => void flushAllKeptDrafts(),
+  };
+  async function typed() {
+    const root = await mount('v-a');
+    await debounce();
+    await settle(writes[0], true);
+    writes = [];
+    await type('v-a', 'Lemon');
+    return root;
+  }
+
+  it.each(Object.entries(ways))('%s in time writes in the same task and asks nobody', async (_name, way) => {
+    const root = await typed();
+    way(root);
+    // Microtasks only: nothing here lets another task run.
+    for (let i = 0; i < 5; i += 1) await null;
+    expect(writes.map((write) => write.record.payload.name)).toEqual(['Lemon']);
+    expect(editingPlace.look).not.toHaveBeenCalled();
+  });
+
+  it.each(Object.entries(ways))('%s late asks first, and writes nothing when the place has gone', async (_name, way) => {
+    const root = await typed();
+    ahead = 3000;
+    way(root);
+    await settleMicrotasks();
+    expect(writes).toHaveLength(0);
+    vi.spyOn(editingPlace, 'placeGone').mockReturnValue(true);
+    answer.resolve();
+    await settleMicrotasks();
+    expect(writes).toHaveLength(0);
+  });
+
+  it.each(Object.entries(ways))('%s late writes once the answer is that it still has the place', async (_name, way) => {
+    const root = await typed();
+    ahead = 3000;
+    way(root);
+    await settleMicrotasks();
+    answer.resolve();
+    await settleMicrotasks();
+    expect(writes.map((write) => write.record.payload.name)).toEqual(['Lemon']);
+  });
+
+  it('a key pressed while the window hung makes the write no less late', async () => {
+    await typed();
+    ahead = 3000;
+    await type('v-a', 'Lemons');
+    ways.pagehide();
+    await settleMicrotasks();
+    expect(writes).toHaveLength(0);
+    expect(editingPlace.look).toHaveBeenCalledTimes(1);
+  });
+
+  it('a record that a failed write gave back is not late: leaving the page writes it at once', async () => {
+    await typed();
+    await debounce();
+    await settle(writes[0], 'reject');
+    ahead = 60000;
+    ways.pagehide();
+    await settleMicrotasks();
+    expect(writes).toHaveLength(2);
+    expect(editingPlace.look).not.toHaveBeenCalled();
   });
 });

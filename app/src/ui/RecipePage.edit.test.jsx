@@ -314,7 +314,7 @@ describe('Edit comes back once a restored pen draft is discarded (bug-edit-missi
 
     expect(buttonByText('Edit')).not.toBeNull();
     expect(actsWords()).toEqual(['Next version', 'Edit', 'Print sheet']);
-    expect(repository.deleteDraft).toHaveBeenCalledWith(VERSION_ID, 'pen');
+    expect(repository.deleteDraft).toHaveBeenCalledWith(VERSION_ID, 'pen', expect.anything());
     expect(store.drafts.has(VERSION_ID)).toBe(false);
   });
 
@@ -328,7 +328,7 @@ describe('Edit comes back once a restored pen draft is discarded (bug-edit-missi
 
     expect(buttonByText('Edit')).not.toBeNull();
     expect(actsWords()).toEqual(['Next version', 'Edit', 'Print sheet']);
-    expect(repository.deleteDraft).toHaveBeenCalledWith(VERSION_ID, 'pen');
+    expect(repository.deleteDraft).toHaveBeenCalledWith(VERSION_ID, 'pen', expect.anything());
     expect(store.drafts.has(VERSION_ID)).toBe(false);
   });
 

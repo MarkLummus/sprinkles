@@ -415,7 +415,7 @@ describe('the kept edit draft (D-02, D-06, D-23)', () => {
     await type(field('Recipe name'), 'Vanilla');
     await advance(300);
     expect(store.drafts.size).toBe(0);
-    expect(repository.deleteDraft).toHaveBeenCalledWith(VERSION_ID, 'edit');
+    expect(repository.deleteDraft).toHaveBeenCalledWith(VERSION_ID, 'edit', expect.anything());
   });
 
   it('Cancel deletes the draft and lands on the version page with no state', async () => {
@@ -431,7 +431,7 @@ describe('the kept edit draft (D-02, D-06, D-23)', () => {
     expect(location.pathname).toBe(PAGE_PATH);
     expect(location.state).toBeNull();
     expect(store.drafts.size).toBe(0);
-    expect(repository.deleteDraft).toHaveBeenCalledWith(VERSION_ID, 'edit');
+    expect(repository.deleteDraft).toHaveBeenCalledWith(VERSION_ID, 'edit', expect.anything());
     expect(repository.saveFirstVersionOver).not.toHaveBeenCalled();
     // Nothing written back after the delete.
     await advance(1000);
@@ -748,6 +748,9 @@ describe('Cancel holds the save lock while its delete is out (bug-creation-cance
     await mountAt(EDIT_PATH);
     await flush(() => field('Recipe name') !== null);
     await type(field('Recipe name'), 'Vanilla bean');
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
 
     const gate = deferred();
     repository.deleteDraft.mockImplementationOnce(async (versionId) => {
@@ -780,6 +783,9 @@ describe('Cancel holds the save lock while its delete is out (bug-creation-cance
     await mountAt(EDIT_PATH);
     await flush(() => field('Recipe name') !== null);
     await type(field('Recipe name'), 'Vanilla bean');
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
 
     repository.deleteDraft.mockRejectedValueOnce(new Error('store gone'));
     await click(buttonByText('Cancel'));

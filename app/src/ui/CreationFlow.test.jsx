@@ -290,7 +290,7 @@ describe('New recipe, a name and Start open the creation editor (MAKE-04)', () =
     await flush(() => location.pathname === '/notebook' && buttonByText('New recipe') !== null);
 
     expect(repository.deleteDraft).toHaveBeenCalledTimes(1);
-    expect(repository.deleteDraft).toHaveBeenCalledWith(versionId, 'create');
+    expect(repository.deleteDraft).toHaveBeenCalledWith(versionId, 'create', expect.anything());
     expect(store.drafts.size).toBe(0);
     expect(location.pathname).toBe('/notebook');
     expect(buttonByText('New recipe')).not.toBeNull();
@@ -708,7 +708,7 @@ describe('a kept creation shows on the Notebook at load (MAKE-11, D-04b)', () =>
     await click(buttonByText('Cancel'));
     await flush(() => location.pathname === '/notebook' && root().querySelector('li.nb__draft') !== null);
     expect(repository.deleteDraft).toHaveBeenCalledTimes(1);
-    expect(repository.deleteDraft).toHaveBeenCalledWith('v-new', 'create');
+    expect(repository.deleteDraft).toHaveBeenCalledWith('v-new', 'create', expect.anything());
     expect([...store.drafts.keys()]).toEqual(['v-old']);
     const resurfaced = root().querySelectorAll('li.nb__draft');
     expect(resurfaced).toHaveLength(1);
@@ -1924,7 +1924,7 @@ describe('Save creates the recipe and its first version (MAKE-10, T-11-24, T-11-
 
       await click(buttonByText('Cancel'));
       expect(location.pathname).toBe('/notebook/new');
-      expect(repository.deleteDraft).toHaveBeenCalledWith(id, 'create');
+      expect(repository.deleteDraft).toHaveBeenCalledWith(id, 'create', expect.anything());
       // The screen is as it is today: no busy state, nothing disabled.
       expect(saveButton().textContent).toBe('Save');
       expect(saveButton().disabled).toBe(false);

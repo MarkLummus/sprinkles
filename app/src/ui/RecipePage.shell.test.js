@@ -256,7 +256,7 @@ const JOBS = [
       ['function discardDraft(', 1],
     ],
     shellLacks: ['function flushPendingDraft(', 'function discardDraft('],
-    allow: ['react', '../store/repository.js', '../domain/', './notebookPaths.js', './draftNotice.js', './openPens.js'],
+    allow: ['react', '../store/repository.js', '../domain/', './notebookPaths.js', './draftNotice.js', './openPens.js', './editingPlace.js'],
   },
   {
     name: 'useKeptDraft',
@@ -267,9 +267,9 @@ const JOBS = [
     markers: [
       // The opening's reads, and the look that picks a refused Edit's sentence.
       // 261224-ov8 moved this pin: a Discard that deleted nothing reads again, to tell a gone draft from a replaced one.
-      ['repository.getDraft(versionId)', 3],
+      ['repository.getDraft(versionId)', 4],
       ['repository.saveDraft(record)', 1],
-      ['repository.deleteDraft(versionId, ', 3],
+      ['repository.deleteDraft(versionId, ', 2],
       // 261223-rsk moved these pins: one opening for the page and every button, under the version's one claim.
       // 261224-gjd moved this pin: Discard takes the version's claim too, and says the same sentence when refused.
       ['claimDraft(versionId)', 2],
@@ -284,7 +284,7 @@ const JOBS = [
       ['draftFamily(record.kind)', 1],
       ['onRestoreCreate(record.payload)', 1],
       ['kind: creationKind', 1],
-      ['setTimeout(flushPendingDraft, 250)', 1],
+      ['draftTimerRef.current = setTimeout(', 1],
       ['if (draftRestoreStartedRef.current) return;', 1],
       ['draftRestoreStartedRef.current = true', 1],
       // 261224-gjd moved this pin: a returning Next version hands over the version it was typed on.
@@ -292,14 +292,14 @@ const JOBS = [
       ['onRestoreRecord(record, ask)', 1],
       ['onPageStatus(keptDraftStatus(record, ', 1],
       ['onPageStatus(openElsewhereStatus(', 2],
-      ["window.addEventListener('pagehide', flushPendingDraft)", 1],
+      ["window.addEventListener('pagehide', flushInTime)", 1],
     ],
     shellLacks: [
       '.getDraft(',
       '.saveDraft(',
       '.deleteDraft(',
       'draftRestoreStartedRef',
-      'setTimeout(flushPendingDraft',
+      'draftTimerRef.current = setTimeout(',
       'pagehide',
       'buildDraftRecord(',
       'setDraftRestoreDone',
@@ -308,7 +308,7 @@ const JOBS = [
       'onRestoreCreate',
       'claimDraft',
     ],
-    allow: ['react', '../store/repository.js', '../domain/', './notebookPaths.js', './draftNotice.js', './openPens.js'],
+    allow: ['react', '../store/repository.js', '../domain/', './notebookPaths.js', './draftNotice.js', './openPens.js', './editingPlace.js'],
   },
   {
     name: 'useBatchRecording',

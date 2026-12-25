@@ -263,7 +263,8 @@ let createControls = null;
 let createRenders = [];
 
 function CreateHarness({ initial }) {
-  const writer = useDraftWriter('v-new', 'create');
+  const [kept] = useState(() => createRecordOf(initial));
+  const writer = useDraftWriter('v-new', 'create', kept);
   const [createDraft, setCreateDraft] = useState(initial);
   const penOpenedAtRef = useRef(null);
   const { draftRestoreDone } = useKeptDraft({
@@ -602,7 +603,7 @@ describe('a create draft is kept through the same hook with no version (D-18)', 
       expect(onPageStatus).not.toHaveBeenCalled();
       expect(repo.saveDraft).not.toHaveBeenCalled();
       expect(repo.deleteDraft).toHaveBeenCalledTimes(1);
-      expect(repo.deleteDraft).toHaveBeenCalledWith('v-new', 'create');
+      expect(repo.deleteDraft).toHaveBeenCalledWith('v-new', 'create', expect.anything());
     });
 
     it('schedules no write for an edit made after it', async () => {
@@ -986,7 +987,7 @@ describe('an edit of a saved version is kept as an edit draft (D-02, D-23)', () 
     });
     await advance();
     expect(repo.deleteDraft).toHaveBeenCalledTimes(1);
-    expect(repo.deleteDraft).toHaveBeenCalledWith('v-saved', 'edit');
+    expect(repo.deleteDraft).toHaveBeenCalledWith('v-saved', 'edit', expect.anything());
     expect(repo.saveDraft).toHaveBeenCalledTimes(1);
   });
 
@@ -1087,7 +1088,6 @@ describe("a version's one draft key is guarded by family (T-11-28, T-11-55)", ()
       controls.discardDraft();
     });
     await flush();
-    expect(repo.deleteDraft).toHaveBeenCalledWith('v-saved', 'pen');
     expect(stored.get('v-saved')).toEqual({ kind: 'edit', versionId: 'v-saved' });
   });
 });

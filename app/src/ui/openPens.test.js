@@ -2,7 +2,7 @@
 // navigator.locks stands for the browser's, and a second import of the module for a second tab.
 import { locks as nodeLocks } from 'node:worker_threads';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { claimDraft, devicePenVersionIds, openPenVersionIds, registerOpenPen, subscribeOpenPens } from './openPens.js';
+import { claimDraft, devicePenVersionIds, markNewWindow, olderWindowHas, openPenVersionIds, registerOpenPen, subscribeOpenPens } from './openPens.js';
 import * as pens from './openPens.js';
 
 // A shared-mode Web Locks object: a request is granted on a later tick when `grantLate` is set, held until its
@@ -47,6 +47,7 @@ afterEach(() => {
   for (const close of closers) close();
   closers = [];
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe('this tab\'s open pens', () => {
@@ -205,6 +206,77 @@ describe('every tab of the device (K50)', () => {
 // 261220-pyf (bug-sync-closed-window-pen-keeps-change-held): each tab holds a life lock, and a window whose held list
 // has a pen it does not hold itself waits on the other tabs' life locks. Over Node's real lock manager; every lock a
 // test takes is let go in afterEach and every name is unique to its test.
+// 17.1: WebKit takes the locks of a page it keeps in its back/forward cache, and rejects their requests when it is back.
+it('a pen lock taken from an open pen is asked for again, and one taken from a closed pen is not', async () => {
+  const taken = [];
+  const request = vi.fn((name, options, act) => new Promise((resolve, reject) => {
+    act({ name });
+    taken.push(() => reject(new DOMException('going away', 'AbortError')));
+  }));
+  vi.stubGlobal('navigator', { locks: { request } });
+  const close = registerOpenPen('versions:v1');
+  taken[0]();
+  await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+  close();
+  taken[1]();
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  expect(request).toHaveBeenCalledTimes(2);
+});
+
+// 17.1, D-19: an older window holds the pen lock and no mark; a newer one that lost the place holds both.
+describe('a Rename open in an older window', () => {
+  const KEY = 'recipes:r1';
+  const pen = (clientId, key = KEY) => ({ name: `sprinkles-pen:${key}`, clientId, mode: 'shared' });
+  const mark = (clientId) => ({ name: 'sprinkles-new-window', clientId, mode: 'shared' });
+  const grants = (name, _options, act) => Promise.resolve(act({ name }));
+  it.each([
+    ['an older window has it', [mark('me'), pen('old')], true],
+    ['an older one beside a newer that lost the place', [mark('me'), mark('new'), pen('new'), pen('old')], true],
+    ['only a newer window that lost the place', [mark('me'), mark('new'), pen('new')], false],
+    ['only this window', [mark('me'), pen('me')], false],
+    ['an older window has another recipe', [mark('me'), pen('old', 'recipes:r2')], false],
+    ['nobody', [mark('me')], false],
+  ])('%s', async (_name, held, answer) => {
+    vi.stubGlobal('navigator', { locks: { request: grants, query: async () => ({ held }) } });
+    closers.push(markNewWindow());
+    expect(await olderWindowHas(KEY)).toBe(answer);
+  });
+
+  // Its own Rename would be taken for an older window's.
+  it.each([
+    ['was refused', () => Promise.reject(new Error('no'))],
+    ['has not been granted yet', () => new Promise((end) => closers.push(end))],
+  ])('no, while the mark of this window %s', async (_name, request) => {
+    vi.stubGlobal('navigator', { locks: { request, query: async () => ({ held: [pen('me')] }) } });
+    closers.push(markNewWindow());
+    expect(await olderWindowHas(KEY)).toBe(false);
+  });
+
+  it.each([
+    ['no Web Locks', undefined],
+    ['a list that throws', { request: grants, query: () => { throw new Error('no'); } }],
+    ['a list with nothing in it', { request: grants, query: async () => ({}) }],
+    ['a list that never comes', { request: grants, query: () => new Promise(() => {}) }],
+  ])('%s: no', async (_name, locks) => {
+    vi.useFakeTimers();
+    vi.stubGlobal('navigator', { locks });
+    closers.push(markNewWindow());
+    const asked = olderWindowHas(KEY);
+    await vi.advanceTimersByTimeAsync(1100);
+    expect(await asked).toBe(false);
+  });
+
+  it('the mark is one shared lock until it is let go, and no pen of the sync engine', async () => {
+    const marks = async () => (await nodeLocks.query()).held.filter((lock) => lock.name === 'sprinkles-new-window').length;
+    vi.stubGlobal('navigator', { locks: nodeLocks });
+    const second = markNewWindow();
+    await vi.waitFor(async () => expect(await marks()).toBeGreaterThan(0));
+    expect([...(await devicePenVersionIds())]).toEqual([]);
+    second();
+    await vi.waitFor(async () => expect(await marks()).toBe(0));
+  });
+});
+
 describe('bug-sync-closed-window-pen-keeps-change-held: the tab lock', () => {
   let releasers = [];
   let counter = 0;
@@ -347,6 +419,16 @@ describe('the one pen of a version (261223-rsk)', () => {
     second();
   });
 
+  // 17.1: another window is let in after it, so the end of the lock can be waited for.
+  it('its release answers a promise that ends when another tab can have it', async () => {
+    const claimInTab2 = await secondTab();
+    const letGo = await claimDraft('v1');
+    await letGo();
+    const theirs = await claimInTab2('v1');
+    expect(theirs).toBeTypeOf('function');
+    await theirs();
+  });
+
   it('is no pen of the sync engine: its lock is not in the list of open pens', async () => {
     const letGo = await claimDraft('v1');
     expect((await nodeLocks.query()).held.map((lock) => lock.name)).toContain('sprinkles-draft:v1');
@@ -365,5 +447,17 @@ describe('the one pen of a version (261223-rsk)', () => {
     expect(letGo).toBeTypeOf('function');
     letGo();
     expect(await claimDraft('v1')).toBeTypeOf('function');
+  });
+
+  it('a lock manager that never answers: a claim after a second, and the next one too', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('navigator', { locks: { request: () => new Promise(() => {}) } });
+    for (let i = 0; i < 2; i += 1) {
+      const asked = claimDraft('v-dead');
+      await vi.advanceTimersByTimeAsync(2100);
+      const letGo = await asked;
+      expect(letGo).toBeTypeOf('function');
+      letGo();
+    }
   });
 });

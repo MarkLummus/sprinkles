@@ -4,7 +4,12 @@ import { describe, expect, it } from 'vitest';
 import { keptWords } from './keptWords.js';
 import { penDraftFromVersion, removePenNote, setPenNoteText, setPenStepField, setPenStepTarget, togglePenLine, togglePenStepRemoved, togglePenStepUses } from './penDraft.js';
 import { blankRecordDraft, draftFromBatch, setAsMadePortion, setStepChange } from './recordDraft.js';
-import { moveStep } from './creationSteps.js';
+import { addStep, liveSteps, moveRow, moveStep, normalizeAllocation, placeRow, removeStep, removeTarget, setLineGrams, setStepField, setTarget, toggleStepUses } from './creationSteps.js';
+import { addNote, addProblem, addRow, addScale, applyStyle, clearStyle, normalizeCreateDraft, removeNote, removeProblem, removeRow, removeScale, setBandEnd, updateNote, updateProblem, updateScale } from './creation.js';
+import { draftFromVersion } from './creationSave.js';
+import { keptEditBase } from './firstVersion.js';
+import { library as LIBRARY } from '../data/library.js';
+import { STYLE_ROWS } from '../data/styles.js';
 import { seedRecipeGroups } from '../data/seed-recipes.js';
 import { SEED_CATALOG } from '../data/seed-catalog.js';
 
@@ -260,4 +265,186 @@ describe('a damaged record', () => {
   it.each([null, undefined, 3, 'x', {}, { kind: 'plan' }, { kind: 'amend', payload: [] }, { kind: 'record', payload: null }])('%j lists without throwing', (record) => {
     expect(Array.isArray(keptWords(record, { version: null, batches: null, catalog: null }))).toBe(true);
   });
+});
+
+// 261224-r76: a kept Edit that no longer fits. `typedOn` is the editor's payload as it was opened.
+describe('a kept Edit', () => {
+  const styled = { ...catalog, styles: STYLE_ROWS };
+  const library = Object.entries(LIBRARY).map(([id, entry]) => ({ id, entry }));
+  const recipe = seedRecipeGroups.find((g) => g.versions.some((v) => v.id === olive.id)).recipe;
+  const seed = normalizeAllocation(normalizeCreateDraft(draftFromVersion(olive, recipe, STYLE_ROWS)));
+  const editRecord = (payload, typedOn) => ({ kind: 'edit', versionId: olive.id, payload, ...(typedOn === undefined ? {} : { typedOn }) });
+  const lines = (payload, typedOn = seed) => keptWords(editRecord(payload, typedOn), { version: olive, batches: [], catalog: styled, library });
+  const of = (payload, typedOn = seed) => pairs(lines(payload, typedOn));
+  const added = (draft, change) => change(addRow(draft, { rowId: 'new', libraryId: 'dextrose' }));
+  const name = (id) => LIBRARY[seed.rows.find((row) => row.id === id).libraryId].name;
+  const uses = (...ids) => ids.map(name).join(', ');
+
+  it('nothing changed: no line', () => {
+    expect(of(structuredClone(seed))).toEqual([]);
+  });
+
+  const TEXTS = (text) => {
+    let draft = { ...structuredClone(seed), name: text('N'), description: text('D'), versionLabel: text('V') };
+    draft = updateNote(draft, 0, text('Note'));
+    for (const field of ['leadIn', 'instruction', 'purpose']) draft = setStepField(draft, 1, field, text(field));
+    draft = setTarget(setTarget(draft, 1, 0, 'label', text('heat')), 1, 0, 'value', text('low'));
+    draft = updateScale(updateScale(updateScale(draft, 'body', 'name', text('Texture')), 'body', 'low', text('slack')), 'body', 'high', text('stiff'));
+    draft = updateProblem(draft, 0, text('Waxy'));
+    return setBandEnd(draft, 'pac', 0, text('23'));
+  };
+  const TEXT_LABELS = ['Recipe name', 'Recipe description', 'Version name', 'Before you start', 'Step 1, lead-in', 'Step 1, instruction', 'Step 1, purpose', 'Step 1, target 1', 'Freezing · PAC, target low', 'Scale 1, name', 'Scale 1, low end', 'Scale 1, high end', 'Problem 1'];
+
+  it('every text field typed, in the form\'s order', () => {
+    expect(of(TEXTS((word) => word))).toEqual(TEXT_LABELS.map((label, i) => [label, ['N', 'D', 'V', 'Note', 'leadIn', 'instruction', 'purpose', 'heat low', '23', 'Texture', 'slack', 'stiff', 'Waxy'][i]]));
+  });
+
+  it('every text field emptied reads Cleared', () => {
+    expect(of(TEXTS(() => ''))).toEqual(TEXT_LABELS.map((label) => [label, 'Cleared']));
+  });
+
+  it('the serving temperature typed, and emptied', () => {
+    expect(of({ ...structuredClone(seed), serveTempC: '-12' })).toEqual([['Serving temperature', '-12 °C']]);
+    expect(of(structuredClone(seed), { ...structuredClone(seed), serveTempC: '-12' })).toEqual([['Serving temperature', 'Cleared']]);
+  });
+
+  it('a note added, changed and removed; an empty one added is nothing', () => {
+    expect(of(updateNote(addNote(seed), 2, 'Cold bowl.'))).toEqual([['Before you start', 'Cold bowl.']]);
+    expect(of(updateNote(seed, 1, 'Changed.'))).toEqual([['Before you start', 'Changed.']]);
+    expect(of(removeNote(seed, 0))).toEqual([['Before you start', `Removed: ${seed.beforeYouStart[0].text}`]]);
+    expect(of(addNote(seed))).toEqual([]);
+  });
+
+  it('an ingredient added with no amount, and with one', () => {
+    expect(of(added(seed, (draft) => draft))).toEqual([['Dextrose', 'Added']]);
+    expect(of(added(seed, (draft) => setLineGrams(draft, 'new', 0, '88')))).toEqual([['Dextrose', '88 g']]);
+  });
+
+  it('an ingredient removed, by its name, and the step that used it', () => {
+    expect(of(removeRow(seed, 'row-02'))).toEqual([
+      [name('row-02'), 'Removed'],
+      ['Step 3, uses', uses('row-05', 'row-04', 'row-07', 'row-08', 'row-01')],
+    ]);
+  });
+
+  it('placed in a step, and moved in a step: the step\'s uses', () => {
+    expect(of(added(seed, (draft) => placeRow(draft, 'new', 1)))).toEqual([['Dextrose', 'Added'], ['Step 1, uses', 'Dextrose']]);
+    expect(of(moveRow(seed, 'row-10', 2, 'down'))).toEqual([['Step 2, uses', uses('row-11', 'row-10', 'row-12', 'row-05', 'row-01')]]);
+  });
+
+  it('split over two steps: the new amount and the step\'s uses', () => {
+    expect(of(setLineGrams(toggleStepUses(seed, 7, 'row-06'), 'row-06', 7, '5'))).toEqual([
+      [`${name('row-06')}, portion 2`, '5 g'],
+      ['Step 7, uses', name('row-06')],
+    ]);
+  });
+
+  it('a new order with no steps at all: the ingredients\' names', () => {
+    let loose = seed;
+    for (const step of liveSteps(seed)) loose = removeStep(loose, step.n);
+    const moved = moveRow(loose, 'row-01', 0, 'down');
+    expect(of(moved, loose)).toEqual([['Ingredients', moved.rows.map((row) => LIBRARY[row.libraryId].name).join(', ')]]);
+  });
+
+  it('a step moved, added and removed; a blank step added is nothing', () => {
+    expect(of(moveStep(seed, 2, 'up'))).toEqual([['Step 1', 'was step 2'], ['Step 2', 'was step 1']]);
+    const blank = addStep(seed, { afterN: 10 });
+    expect(of(blank)).toEqual([]);
+    expect(of(setStepField(blank, 11, 'instruction', 'Chill it.'))).toEqual([['Step 11, instruction', 'Chill it.']]);
+    expect(of(removeStep(seed, 10))).toEqual([['Step 10', 'Removed']]);
+  });
+
+  it('a step\'s target removed', () => {
+    expect(of(removeTarget(seed, 2, 0))).toEqual([['Step 2, target 1', 'Removed: temp 85 °C']]);
+  });
+
+  it('a style picked leaves a target out: it reads Cleared', () => {
+    const style = STYLE_ROWS[0];
+    expect(style.bands.pac).toBeUndefined();
+    const picked = applyStyle(seed, style);
+    const out = of(picked);
+    expect(out[0]).toEqual(['Style', style.name]);
+    expect(out).toContainEqual(['Freezing · PAC, target low', 'Cleared']);
+    expect(out).toContainEqual(['Freezing · PAC, target high', 'Cleared']);
+    expect(out.map(([label]) => label)).not.toContain('Also kept');
+    expect(of(clearStyle(picked), picked)).toEqual([['Style', 'No style'], ...(picked.serveTempC === '' ? [] : [['Serving temperature', 'Cleared']])]);
+  });
+
+  it('a target emptied at both ends, as the only change', () => {
+    expect(of(setBandEnd(setBandEnd(seed, 'fat', 0, ''), 'fat', 1, ''))).toEqual([['Fat, target low', 'Cleared'], ['Fat, target high', 'Cleared']]);
+  });
+
+  it('a scale renamed, added and removed; an empty one added is nothing', () => {
+    expect(of(updateScale(seed, 'body', 'name', 'Texture'))).toEqual([['Scale 1, name', 'Texture']]);
+    const one = removeScale(seed, 'oil');
+    expect(of(updateScale(updateScale(addScale(one, 'k1'), 'k1', 'name', 'Grassy'), 'k1', 'kind', 'magnitude'), one)).toEqual([['Scale 2, name', 'Grassy'], ['Scale 2, kind', 'Low to high']]);
+    expect(of(addScale(one, 'k1'), one)).toEqual([]);
+    expect(of(removeScale(seed, 'body'))).toEqual([['Scale 1', 'Removed: Body']]);
+  });
+
+  it('a problem added and removed; an empty one added is nothing', () => {
+    expect(of(updateProblem(addProblem(seed), 1, 'Waxy'))).toEqual([['Problem 2', 'Waxy']]);
+    expect(of(removeProblem(seed, 0))).toEqual([['Problem 1', 'Removed: Bitter']]);
+    expect(of(addProblem(seed))).toEqual([]);
+  });
+
+  // An edit kept by the live build has no typedOn.
+  it('with no typedOn: all it holds, every ingredient by its library name', () => {
+    const out = keptWords(editRecord(structuredClone(seed)), { version: olive, batches: [], catalog: styled, library });
+    const shown = out.map((line) => `${line.label}\u0000${line.text}`).join('\u0000');
+    const texts = [
+      seed.name, seed.description, seed.versionLabel,
+      ...seed.beforeYouStart.map((note) => note.text),
+      ...seed.method.flatMap((step) => [step.leadIn, step.instruction, step.purpose, step.aside, ...step.targets.map((target) => `${target.label} ${target.value}`)]),
+      ...seed.scales.flatMap((scale) => [scale.name, scale.low, scale.high]),
+      ...seed.problems,
+      ...seed.rows.map((row) => LIBRARY[row.libraryId].name),
+    ].filter(Boolean);
+    for (const text of texts) expect(shown).toContain(text);
+    for (const row of seed.rows) for (const portion of row.portions) expect(shown).toContain(`${portion.grams} g`);
+    expect(shown).not.toContain('no longer here');
+  });
+
+  it('3,000 damaged payloads, with a good typedOn and bad ones: no throw, and every typed text is listed', () => {
+    let state = 7;
+    const rnd = (n) => {
+      state = (state * 1103515245 + 12345) % 2147483648;
+      return state % n;
+    };
+    const junk = () => [null, 5, 'typed junk', [], {}, ['typed a', 3], { x: 'typed b' }, true, undefined][rnd(9)];
+    // Keys the editor writes and the maker does not type.
+    const IDS = new Set(['recipeId', 'versionId', 'id', 'libraryId', 'key', 'group']);
+    const texts = (value, path = []) => {
+      if (typeof value === 'string') return value.trim() ? [{ path, text: value }] : [];
+      return value && typeof value === 'object' ? Object.keys(value).flatMap((key) => texts(value[key], [...path, key])) : [];
+    };
+    const missed = [];
+    for (let i = 0; i < 3000; i += 1) {
+      const payload = structuredClone(seed);
+      payload.name = 'typed name';
+      payload.rows[0].portions[0].grams = '777';
+      for (let m = 0; m <= rnd(3); m += 1) {
+        let here = payload;
+        for (let depth = 0; depth <= rnd(4); depth += 1) {
+          const keys = Object.keys(here);
+          if (keys.length === 0) break;
+          const key = keys[rnd(keys.length)];
+          if (here[key] === null || typeof here[key] !== 'object' || rnd(3) === 0) {
+            here[key] = junk();
+            break;
+          }
+          here = here[key];
+        }
+      }
+      const typedOn = [seed, null, 5, { rows: 'x', method: [null] }, {}, olive][rnd(6)];
+      const shown = lines(payload, typedOn).map((line) => line.text).join('\u0000');
+      keptEditBase(editRecord(payload, typedOn), { version: olive, recipe, versions: [olive], batches: [], styles: STYLE_ROWS });
+      const base = typedOn && typeof typedOn === 'object' ? texts(typedOn).map((entry) => entry.text) : [];
+      for (const { path, text } of texts(payload)) {
+        if (IDS.has(path.at(-1)) || path.includes('uses') || path[0] === 'style' || path.at(-1) === 'kind') continue;
+        if (!base.includes(text) && !shown.includes(text)) missed.push([path.join('.'), text]);
+      }
+    }
+    expect(missed.slice(0, 5)).toEqual([]);
+  }, 30000);
 });

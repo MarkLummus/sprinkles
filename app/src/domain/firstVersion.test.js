@@ -4,8 +4,15 @@
 // store, no component and no framework.
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { editStateFor, fingerprint, firstVersionRefusal, isEditableFirstVersion, sameRecord, VersionChangedError } from './firstVersion.js';
+import { editStateFor, fingerprint, firstVersionRefusal, isEditableFirstVersion, keptDraftFits, keptEditBase, sameRecord, VersionChangedError } from './firstVersion.js';
 import { blankCreateDraft, buildDraftRecord } from './draft.js';
+import { editBase, draftFromVersion } from './creationSave.js';
+import { normalizeCreateDraft } from './creation.js';
+import { normalizeAllocation } from './creationSteps.js';
+import { penDraftFromVersion } from './penDraft.js';
+import { seedRecipeGroups } from '../data/seed-recipes.js';
+import { SEED_CATALOG } from '../data/seed-catalog.js';
+import { STYLE_ROWS } from '../data/styles.js';
 
 function row(id, overrides = {}) {
   return { id, ingredientName: id, libraryId: 'wholeMilk', portions: [{ step: 1, grams: 100 }], removed: false, ...overrides };
@@ -183,5 +190,52 @@ describe('editStateFor (D-04, D-06, D-23, RESEARCH G-1c)', () => {
     const version = root();
     const misfit = { ...draftOf('edit'), payload: { colour: 'red' } };
     expect(editStateFor({ version, versions: [version], batches: [], drafts: [misfit] })).toBeNull();
+  });
+});
+
+// 261224-r76: one judge of whether a kept draft can still be opened.
+describe('keptEditBase and keptDraftFits', () => {
+  const group = seedRecipeGroups.find((g) => g.versions.some((v) => v.id === 'olive-oil-ice-cream-v1'));
+  const recipe = group.recipe;
+  const french = STYLE_ROWS.find((r) => r.name === 'French');
+  const version = { ...group.versions[0], iceEd: { ...group.versions[0].iceEd, style: french.name } };
+  const seedOf = (v, r, styles) => normalizeAllocation(normalizeCreateDraft(draftFromVersion(v, r, styles)));
+  const seed = seedOf(version, recipe, STYLE_ROWS);
+  const record = { ...buildDraftRecord({ versionId: version.id, kind: 'edit', payload: { ...seed, name: 'Typed' }, typedOn: seed, now: '2026-12-24T00:00:00.000Z' }), ...editBase(seed, version) };
+  const WORDS = { name: recipe.name, description: seed.description };
+  const here = (over = {}) => ({ version, recipe, versions: [version], batches: [], styles: STYLE_ROWS, ...over });
+  const catalog = { ...SEED_CATALOG, styles: STYLE_ROWS };
+  const batch = { id: 'b', versionId: version.id };
+  const child = { ...version, id: 'v-child', parentVersionId: version.id };
+  const unlinked = { ...version, rows: version.rows.map((row, i) => (i === 0 ? { ...row, libraryId: null } : row)) };
+
+  it('the words the edit began from: untouched, renamed since, a style row gone or doubled', () => {
+    expect(keptEditBase(record, here())).toEqual(WORDS);
+    expect(keptEditBase(record, here({ recipe: { ...recipe, name: 'Renamed', description: 'Since.' } }))).toEqual(WORDS);
+    expect(keptEditBase(record, here({ styles: STYLE_ROWS.filter((row) => row !== french) }))).toEqual(WORDS);
+    expect(keptEditBase(record, here({ styles: [{ ...french, id: 'twin' }, ...STYLE_ROWS] }))).toEqual(WORDS);
+  });
+
+  it.each([
+    ['a batch', record, { batches: [batch] }],
+    ['a later version', record, { versions: [version, child] }],
+    ['a parent', record, { version: { ...version, parentVersionId: 'v0' } }],
+    ['an unlinked row', record, { version: unlinked }],
+    ['no version', record, { version: undefined, versions: [] }],
+    ['no recipe', record, { recipe: undefined }],
+    ['a version saved over', record, { version: { ...version, versionLabel: 'Saved over' } }],
+    ['a damaged record', { ...record, payload: { colour: 'red' } }, {}],
+    ['a record with no base', { ...record, baseVersion: undefined, baseFingerprint: undefined, baseWords: undefined }, {}],
+    ['another kind', { ...record, kind: 'plan' }, {}],
+  ])('%s: null, and it does not fit', (_name, kept, over) => {
+    expect(keptEditBase(kept, here(over))).toBeNull();
+    if (kept.kind === 'edit') expect(keptDraftFits(kept, { ...here(over), catalog })).toBe(false);
+  });
+
+  it('keptDraftFits: an edit by keptEditBase, a pen\'s draft as before', () => {
+    expect(keptDraftFits(record, { ...here(), catalog })).toBe(true);
+    const plan = buildDraftRecord({ versionId: version.id, kind: 'plan', payload: penDraftFromVersion(version), now: '2026-12-24T00:00:00.000Z' });
+    expect(keptDraftFits(plan, { ...here({ batches: [batch] }), catalog })).toBe(true);
+    expect(keptDraftFits({ ...plan, payload: null }, { ...here(), catalog })).toBe(false);
   });
 });

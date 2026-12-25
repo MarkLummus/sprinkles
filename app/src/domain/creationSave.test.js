@@ -815,13 +815,26 @@ describe('editBaseWords and withNewestWords: a kept edit after a rename', () => 
     }
   });
 
-  it('a record with no base, or with words its fingerprint does not bear out: null', () => {
+  it('a record with no base: null; with the same version record its own words count', () => {
     const at = start({ sheetTitle: 'First name' });
     const now = renamed(at, { name: 'New' });
     const kept = editBase(seedOf(at), at.version);
     expect(baseOf({}, now)).toBeNull();
     expect(baseOf({ ...kept, baseWords: undefined }, now)).toBeNull();
-    expect(baseOf({ ...kept, baseWords: { name: 'Made up', description: 'Plain.' } }, now)).toBeNull();
+    // The version record is the one the edit began on, so nothing else is asked (261224-r76).
+    expect(baseOf({ ...kept, baseWords: { name: 'Made up', description: 'Plain.' } }, now)).toEqual({ name: 'Made up', description: 'Plain.' });
+  });
+
+  it('the same version record, and a style row gone or doubled since: the words still', () => {
+    const at = start();
+    const version = { ...at.version, iceEd: { ...at.version.iceEd, style: 'French' } };
+    const french = STYLE_ROWS.find((row) => row.name === 'French');
+    const kept = editBase(draftFromVersion(version, at.recipe, STYLE_ROWS), version);
+    for (const styles of [STYLE_ROWS.filter((row) => row !== french), [{ ...french, id: 'twin' }, ...STYLE_ROWS]]) {
+      expect(editBaseWords(kept, draftFromVersion(version, at.recipe, styles), version)).toEqual(PLAIN);
+    }
+    // Words that are no words fall to the old rule, which the seed bears out here.
+    for (const baseWords of [null, 'x', { description: 'Plain.' }]) expect(baseOf({ ...editBase(seedOf(at), at.version), baseWords }, at)).toEqual(PLAIN);
   });
 
   it('withNewestWords takes the newest words in an untouched field only, each on its own, and writes nothing to the draft', () => {

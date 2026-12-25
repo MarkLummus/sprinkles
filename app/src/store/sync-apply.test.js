@@ -1,7 +1,7 @@
 // The device side of sync, in fake-indexeddb (plan 17-06): what waits to be sent, what an answer changes, how a
 // pulled page lands without touching an open pen or a kept draft, and what is held, set aside and retried. A joined
 // device is made with applyFirstCopy from real seed records, so every body passes the import's own validators.
-import { fittingDraft } from '../../tests/kept-drafts.js';
+import { fittingDraft, fittingEdit } from '../../tests/kept-drafts.js';
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { describe, it, beforeEach, expect, vi } from 'vitest';
@@ -943,7 +943,7 @@ describe('retrySetAside and applyHeld', () => {
       const recipe = { id: 'r-first', name: 'First', description: '' };
       const version = { ...structuredClone(V3), id: 'v-first', recipeId: 'r-first', parentVersionId: null, sheetCode: 'ABCD-EFGH' };
       await repository.applyFirstCopy(copyOf({ recipes: [recipe], versions: [version], batches: [] }));
-      await repository.saveDraft({ shapeVersion: 1, versionId: 'v-first', kind: 'edit', payload: {}, updatedAt: '2026-12-24T09:00:00.000Z' });
+      await repository.saveDraft(fittingEdit(version, recipe));
 
       const out = await repository.applyPulled(page([record('recipes', renamed(recipe, 'Theirs'), 2, 210)]), { openPens: new Set() });
       expect(out.held).toEqual([{ tbl: 'recipes', id: 'r-first', recipeId: 'r-first' }]);
@@ -1632,6 +1632,14 @@ describe('the guard holds only the record a draft or pen edits (261218-ppi)', ()
   });
 
   describe('an edit of a first version', () => {
+    // A kept edit holds only while it fits, and a version with a batch can no longer be edited: pineapple's batch is left
+    // out of the first copy (261224-r76).
+    const editedDevice = async () => {
+      const repository = createRepository();
+      await repository.applyFirstCopy(copyOf({ ...COPY, batches: [B1, B2] }));
+      expect(await repository.saveDraft(fittingEdit(V3, R2))).toBe(true);
+      return repository;
+    };
     const pullOnV3 = (repository, options) =>
       repository.applyPulled(
         page([
@@ -1644,8 +1652,7 @@ describe('the guard holds only the record a draft or pen edits (261218-ppi)', ()
       );
 
     it('a kept edit draft holds the version and its recipe, and lets a batch and a new batch in', async () => {
-      const repository = await joinedDevice();
-      expect(await repository.saveDraft(draftRow(V3.id, 'edit'))).toBe(true);
+      const repository = await editedDevice();
       const out = await pullOnV3(repository, { openPens: new Set() });
       expect(ids(out.held)).toEqual([`recipes:${R2.id}`, `versions:${V3.id}`]);
       expect(ids(out.applied)).toEqual([`batches:${B3.id}`, `batches:${NEW_V3_BATCH.id}`].sort());
@@ -1806,8 +1813,9 @@ describe('heldBehindDrafts, the records a draft or pen holds back (261218-t4l)',
   });
 
   it('a kept edit draft holds its version and its recipe, version first, whatever their seqs', async () => {
-    const repository = await joinedDevice();
-    await repository.saveDraft(draftRow(V3.id, 'edit'));
+    const repository = createRepository();
+    await repository.applyFirstCopy(copyOf({ ...COPY, batches: [B1, B2] }));
+    await repository.saveDraft(fittingEdit(V3, R2));
     await pull(repository, [record('recipes', renamed(R2, 'Renamed elsewhere'), 2, 299), record('versions', titled(V3, 'Retitled elsewhere'), 2, 300)]);
     const held = await repository.heldBehindDrafts({ openPens: none });
     expect(keys(held)).toEqual([`versions:${V3.id}`, `recipes:${R2.id}`]);
@@ -1994,7 +2002,7 @@ describe('a draft that no longer fits holds nothing back (261224-gjd)', () => {
     expect((await repository.applyHeld({ openPens: none })).applied.map((entry) => entry.id)).toEqual([V2.id]);
   });
 
-  it('guard: a kept edit draft and an open pen hold as before, fitting or not', async () => {
+  it('guard: an open pen holds as before, fitting or not; a damaged edit holds nothing', async () => {
     const repository = await device();
     await repository.saveDraft({ shapeVersion: 1, versionId: V3.id, kind: 'edit', payload: { damaged: true }, updatedAt: '2026-12-16T09:00:00.000Z' });
     await repository.saveDraft(withPayload(fittingDraft('plan', V2), (p) => delete p.rows[changedRow]));
@@ -2003,6 +2011,52 @@ describe('a draft that no longer fits holds nothing back (261224-gjd)', () => {
       [record('versions', titled(V3, 'Retitled elsewhere'), 2, 300), record('versions', titled(V2, 'Retitled elsewhere'), 2, 301)],
       new Set([`versions:${V2.id}`]),
     );
-    expect(out.held.map((entry) => entry.id).sort()).toEqual([V2.id, V3.id].sort());
+    expect(out.held.map((entry) => entry.id)).toEqual([V2.id]);
+    expect((await repository.getVersion(V3.id)).sheetTitle).toBe('Retitled elsewhere');
+  });
+});
+
+describe('a kept Edit that no longer fits holds nothing back (261224-r76)', () => {
+  const none = new Set();
+  const FIRST = { ...structuredClone(V3), id: 'v-first', recipeId: 'r-first', parentVersionId: null, sheetCode: 'ABCD-EFGH' };
+  const RECIPE = { id: 'r-first', name: 'First', description: '' };
+  const BATCH = { ...structuredClone(B3), id: 'b-first', versionId: 'v-first' };
+  const CHILD = { ...structuredClone(FIRST), id: 'v-second', sheetCode: 'ABCD-EFGJ', parentVersionId: 'v-first', parentVersionLabel: FIRST.versionLabel };
+  async function device() {
+    const repository = createRepository();
+    await repository.applyFirstCopy(copyOf({ recipes: [RECIPE], versions: [FIRST], batches: [] }));
+    return repository;
+  }
+  const theirs = () => [record('versions', titled(FIRST, 'Theirs'), 2, 300), record('recipes', renamed(RECIPE, 'Theirs'), 2, 301)];
+
+  it('guard: one that fits holds both, and lets go once a batch has come in', async () => {
+    const repository = await device();
+    const draft = fittingEdit(FIRST, RECIPE, [], { description: 'typed' });
+    await repository.saveDraft(draft);
+    const out = await repository.applyPulled(page([...theirs(), record('batches', BATCH, 1, 302)]), { openPens: none });
+    expect(out.held.map((entry) => entry.id).sort()).toEqual(['r-first', 'v-first']);
+    expect(await repository.getBatch('b-first')).toEqual(BATCH);
+    expect(await repository.heldBehindDrafts({ openPens: none })).toEqual([]);
+    await repository.applyHeld({ openPens: none });
+    expect((await repository.getVersion('v-first')).sheetTitle).toBe('Theirs');
+    expect((await repository.getRecipe('r-first')).name).toBe('Theirs');
+    expect(await repository.getDraft('v-first')).toEqual(draft);
+  });
+
+  it.each([
+    ['a later version', (d) => d, async (r) => r.applyPulled(page([record('versions', CHILD, 1, 299)]), { openPens: none })],
+    ['damaged', (d) => ({ ...d, payload: { damaged: true } }), async () => {}],
+    ['another base', (d) => ({ ...d, baseFingerprint: 'x', baseVersion: 'y' }), async () => {}],
+  ])('%s: both land, nothing is listed, and the record is untouched', async (_name, make, before) => {
+    const repository = await device();
+    const draft = make(fittingEdit(FIRST, RECIPE));
+    await repository.saveDraft(draft);
+    await before(repository);
+    const out = await repository.applyPulled(page(theirs()), { openPens: none });
+    expect(out.held).toEqual([]);
+    expect((await repository.getVersion('v-first')).sheetTitle).toBe('Theirs');
+    expect((await repository.getRecipe('r-first')).name).toBe('Theirs');
+    expect(await repository.heldBehindDrafts({ openPens: none })).toEqual([]);
+    expect(await repository.getDraft('v-first')).toEqual(draft);
   });
 });

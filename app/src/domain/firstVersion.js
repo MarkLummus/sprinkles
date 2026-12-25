@@ -61,21 +61,17 @@ export function keptDraftFits(record, { version, recipe, versions, batches, cata
 }
 
 /**
- * editStateFor({ version, versions, batches, drafts }) -> 'editing' | 'editable'
- * | null, for the version page and the Notebook. Of the records in `drafts`
- * under the version's id:
- *   one that fits draftMatchesEdit -> 'editing', whatever firstVersionRefusal
- *       says: while an edit is kept the page reads Resume editing and offers no
- *       pen (D-04), and a stale edit stays reachable until Cancel (D-06)
- *   any other record -> null: a pen's draft is kept, so Edit is not offered
+ * editStateFor({ version, recipe, versions, batches, drafts, catalog }) -> 'editing' | 'editable' | null, for the
+ * version page. Of the records in `drafts` under the version's id:
+ *   an edit that fits -> 'editing': the page reads Resume editing and offers no pen (D-04)
+ *   any other record -> null: a pen's draft is kept, or one that no longer fits, so Edit is not offered
  *       (RESEARCH G-1c, D-23)
  *   none -> 'editable' when the version is eligible, else null
  */
-export function editStateFor({ version, versions, batches, drafts }) {
+export function editStateFor({ version, recipe, versions, batches, drafts, catalog }) {
   if (!version) return null;
-  const kept = drafts.filter((record) => record.versionId === version.id);
-  if (kept.some(draftMatchesEdit)) return 'editing';
-  if (kept.length > 0) return null;
+  const kept = drafts.find((record) => record.versionId === version.id);
+  if (kept) return kept.kind === 'edit' && keptDraftFits(kept, { version, recipe, versions, batches, catalog }) ? 'editing' : null;
   return firstVersionRefusal({ version, versions, batches }) === null ? 'editable' : null;
 }
 

@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, Navigate, useParams } from 'react-router';
 import { repository } from '../store/repository.js';
 import { creationTitle } from '../domain/creation.js';
-import { draftMatchesCreate, draftMatchesEdit, newestDraft } from '../domain/draft.js';
+import { draftMatchesCreate, newestDraft } from '../domain/draft.js';
+import { keptDraftFits } from '../domain/firstVersion.js';
 import { sortedVersions, versionIdentity, versionsForRecipe } from '../domain/lineage.js';
 import { notebookPath } from './notebookPaths.js';
 import { DRAFT_LINE_ENDING, EDIT_KEPT_LINE } from './VersionRow.jsx';
 import { Placeholder } from './Placeholder.jsx';
+import { useCatalog } from './CatalogContext.jsx';
 import { useBelow724 } from './useBelowDesktop.js';
 
 // The route wrapper for the two addresses that open the creation editor
@@ -32,7 +34,9 @@ import { useBelow724 } from './useBelowDesktop.js';
 // version (a version of another recipe, or no recipe) or a create draft that
 // is not a creation, "Done in a wider window." and no link; a blank draft
 // name, creationTitle's "Untitled"; a version holding a pen draft, or one
-// that can no longer be edited, "Done in a wider window." with the link.
+// that can no longer be edited, "Done in a wider window." with the link. A
+// kept edit that no longer fits (keptDraftFits) shows none of these: the
+// address is replaced with its version's page, which shows its words.
 const DONE_LINE = 'Done in a wider window.';
 const NOTHING = { note: DONE_LINE, link: null };
 
@@ -42,7 +46,7 @@ async function readCreate() {
   return { note: `Draft: ${creationTitle(found.payload.name)}${DRAFT_LINE_ENDING}`, link: null };
 }
 
-async function readEdit(recipeId, versionId) {
+async function readEdit(recipeId, versionId, catalog) {
   const [version, recipe, versions, draft] = await Promise.all([
     repository.getVersion(versionId),
     repository.getRecipe(recipeId),
@@ -51,21 +55,26 @@ async function readEdit(recipeId, versionId) {
   ]);
   if (!version || version.recipeId !== recipeId || !recipe) return NOTHING;
   const ordered = sortedVersions(versionsForRecipe(versions, version.recipeId));
-  return {
-    note: draft && draftMatchesEdit(draft) ? EDIT_KEPT_LINE : DONE_LINE,
-    link: { text: `${recipe.name} · ${versionIdentity(ordered, version)}`, to: notebookPath(version.recipeId, version.id) },
-  };
+  const to = notebookPath(version.recipeId, version.id);
+  const kept = draft?.kind === 'edit';
+  // An edit that no longer fits is not finished in a wider window either: its words are on the version's page.
+  if (kept) {
+    const batches = await repository.listBatchesForVersion(versionId);
+    if (!keptDraftFits(draft, { version, recipe, versions, batches, catalog })) return { away: to };
+  }
+  return { note: kept ? EDIT_KEPT_LINE : DONE_LINE, link: { text: `${recipe.name} · ${versionIdentity(ordered, version)}`, to } };
 }
 
 function DeskPage({ title }) {
   const { recipeId, versionId } = useParams();
+  const { catalog } = useCatalog();
   const [read, setRead] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
     setRead(null);
     Promise.resolve()
-      .then(() => (versionId === undefined ? readCreate() : readEdit(recipeId, versionId)))
+      .then(() => (versionId === undefined ? readCreate() : readEdit(recipeId, versionId, catalog)))
       .then((result) => {
         if (!cancelled) setRead(result);
       })
@@ -77,6 +86,7 @@ function DeskPage({ title }) {
     };
   }, [recipeId, versionId]);
 
+  if (read?.away) return <Navigate to={read.away} replace />;
   return (
     <Placeholder name={title} note={read === null ? null : read.note}>
       {read?.link && (

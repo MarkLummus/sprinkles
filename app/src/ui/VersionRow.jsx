@@ -115,7 +115,7 @@ export function VersionRow({
   planHeld = false,
   // Whether this version can be edited (STRUCT-04, plan 11-12), from
   // editStateFor: 'editable' draws Edit beside Next version, 'editing' (an edit
-  // draft is kept, a stale one included) draws Resume editing in Edit's place
+  // draft that fits is kept) draws Resume editing in Edit's place
   // and no Next version or record act, and null draws today's row. onEdit opens
   // the edit route.
   editState = null,

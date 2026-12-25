@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router';
 import { repository } from '../store/repository.js';
 import { versionIdentity } from '../domain/lineage.js';
-import { newestDraft, draftMatchesVersion, draftMatchesEdit, isPenDraft } from '../domain/draft.js';
+import { newestDraft, isPenDraft } from '../domain/draft.js';
+import { keptDraftFits } from '../domain/firstVersion.js';
 import { activeWork, NOT_YET_CHURNED, AWAITING_TASTING, TASTED, STANDING_WORDS } from '../domain/lastEvent.js';
 import { notebookPath } from './notebookPaths.js';
 import { batchCountWords } from './countWords.js';
@@ -102,18 +103,23 @@ export function HomeBody({ versions, batches, recipes = [], drafts = [], catalog
   // D-18: an open draft keeps every other opener disabled on its recipe, so
   // the recipe holding the newest draft takes the lead (whatever its place in
   // the list below, which keeps its order) and names it. Every pen draft of a
-  // stored version is named, one that no longer fits included: its page shows
-  // the words and deletes nothing (261224-gjd). Below 724 (sketch 016 CONTRACT
-  // sections 12 and 13, Mark's answer to decide-p12-home-row-sentence,
-  // 2026-11-23) a Next version draft that fits (draftMatchesVersion, the check
-  // the recipe page's restore runs) is held shut on the version page, so Home
+  // stored version is named, one that no longer fits included, and an edit
+  // that no longer fits: its page shows the words and deletes nothing
+  // (261224-gjd, 261224-r76). Below 724 (sketch 016 CONTRACT sections 12 and
+  // 13, Mark's answer to decide-p12-home-row-sentence, 2026-11-23) a Next
+  // version draft that fits (keptDraftFits, the check the recipe page's restore
+  // runs) is held shut on the version page, so Home
   // says where it is finished instead of linking to it, and leaves out the
   // record act on its version.
-  const pens = drafts.filter((record) => isPenDraft(record) && versions.some((candidate) => candidate.id === record.versionId));
-  const fitting = pens.filter((record) =>
-    draftMatchesVersion(record, versions.find((candidate) => candidate.id === record.versionId), batches.filter((batch) => batch.versionId === record.versionId), catalog),
-  );
-  const draft = newestDraft(pens);
+  const fitsItsVersion = (record) => {
+    const version = versions.find((candidate) => candidate.id === record.versionId);
+    const recipe = recipes.find((candidate) => candidate.id === version.recipeId);
+    return keptDraftFits(record, { version, recipe, versions, batches: batches.filter((batch) => batch.versionId === version.id), catalog });
+  };
+  const kept = drafts.filter((record) => (isPenDraft(record) || record.kind === 'edit') && versions.some((candidate) => candidate.id === record.versionId));
+  const fitting = kept.filter(fitsItsVersion);
+  // An edit that fits is resumed from the Notebook and its version's page, and is not named here, as before.
+  const draft = newestDraft(kept.filter((record) => record.kind !== 'edit' || !fitting.includes(record)));
   const draftVersion = draft ? versions.find((version) => version.id === draft.versionId) : null;
   // A Map keyed by version id, never an object written by a stored id.
   const heldPlans = new Map();
@@ -124,12 +130,9 @@ export function HomeBody({ versions, batches, recipes = [], drafts = [], catalog
   }
   // D-24: a recipe holding a kept edit draft offers no Next version or Record
   // batch here either (either would close the edit window). The draft's version
-  // names the recipe; an edit draft whose version is gone names none.
+  // names the recipe. One that no longer fits has no edit window left to keep.
   const editingIds = new Set(
-    drafts
-      .filter(draftMatchesEdit)
-      .map((record) => versions.find((candidate) => candidate.id === record.versionId)?.recipeId)
-      .filter((recipeId) => recipeId !== undefined),
+    fitting.filter((record) => record.kind === 'edit').map((record) => versions.find((candidate) => candidate.id === record.versionId).recipeId),
   );
   const lead = (draftVersion && work.find((entry) => entry.id === draftVersion.recipeId)) || work[0] || null;
   // A Correct draft opens beside the batch it corrects, so that is where the

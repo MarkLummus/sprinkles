@@ -34,7 +34,7 @@
 
 .sc-state__entries {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-columns: fit-content(50%) minmax(0, 1fr);
   gap: var(--gap-xs) var(--gap-m);
   margin: var(--gap-s) 0 0;
   font-family: var(--face-grotesk);

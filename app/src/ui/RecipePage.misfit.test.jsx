@@ -1175,6 +1175,15 @@ describe('a kept Edit that no longer fits (261224-r76)', () => {
     expect(block(other)).not.toBeNull();
     expect(block(other).textContent).toContain(WORDS);
   });
+  it('a record of no known kind under another window’s claim draws no block', async () => {
+    await editorOpen();
+    const row = { ...(await draftNow(ELSE)), kind: 'zzz' };
+    await put('drafts', row);
+    const other = await openWindow(2, EDITABLE);
+    await settle(() => false, 10);
+    expect(block(other)).toBeNull();
+    expect(await draftNow(ELSE)).toEqual(row);
+  });
   it('the editor open in window 1, and the read for the block failing: quiet after the notice, the record untouched', async () => {
     const editor = await editorOpen();
     await EDIT_CAUSES['a batch']();

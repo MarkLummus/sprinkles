@@ -22,6 +22,11 @@ vi.mock('../store/repository.js', async () => {
       getAllBatches: vi.fn(async () => structuredClone(store.batches)),
       listRecipes: vi.fn(async () => structuredClone(store.recipes)),
       listLibrary: vi.fn(async () => Object.entries(library).map(([id, entry]) => ({ id, entry: structuredClone(entry) }))),
+      // The recipe page reads the seed tables with a kept edit (261224-r76).
+      listMachines: vi.fn(async () => []),
+      listStyles: vi.fn(async () => []),
+      listScales: vi.fn(async () => []),
+      listProblems: vi.fn(async () => []),
       listDrafts: vi.fn(async () => [...store.drafts.values()].map((record) => structuredClone(record))),
       getDraft: vi.fn(async (versionId) => {
         const found = store.drafts.get(versionId);

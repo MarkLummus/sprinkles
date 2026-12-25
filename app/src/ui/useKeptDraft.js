@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { repository } from '../store/repository.js';
-import { buildDraftRecord, draftFamily, draftMatchesCreate, draftMatchesEdit, draftMatchesVersion, isPenDraft } from '../domain/draft.js';
+import { buildDraftRecord, draftFamily, draftMatchesCreate, draftMatchesEdit, isPenDraft } from '../domain/draft.js';
+import { keptDraftFits } from '../domain/firstVersion.js';
 import { sameRecord } from '../domain/canonical.js';
 import { sameCreateDraft } from '../domain/creationSave.js';
 import { derivePenState, isPenDraftDirty } from '../domain/penDraft.js';
@@ -290,6 +291,8 @@ export function useKeptDraft({
   recipeId,
   batchId,
   version,
+  recipe,
+  versions,
   batches,
   catalog,
   loadFailed,
@@ -357,12 +360,12 @@ export function useKeptDraft({
 
   // The records and the pens' restores as the newest render has them: an opening draws the store's records first.
   const recordsRef = useRef(null);
-  recordsRef.current = { version, batches, catalog, onRestorePlan, onRestoreRecord };
+  recordsRef.current = { version, recipe, versions, batches, catalog, onRestorePlan, onRestoreRecord };
 
   // The opening a re-read started, until it has ended; and whether the pen about to open takes no focus.
   const rereadRef = useRef(false);
   const [quietOpen, setQuietOpen] = useState(false);
-  // The kept pen draft that no longer fits, shown on the page to read or discard. Set by an opening or a re-read; only a
+  // The kept draft, a pen's or an edit's, that no longer fits, shown on the page to read or discard. Set by an opening or a re-read; only a
   // read of the store that finds none here, or one that fits and has opened or is held, clears it.
   const [misfit, setShownMisfit] = useState(null);
   const misfitRef = useRef(null);
@@ -401,8 +404,8 @@ export function useKeptDraft({
     findDraft().catch(failed);
   }
 
-  // A record of another family on this key is someone else's: an edit's on the recipe page, a pen's on the edit page.
-  // A kind that names no family is garbage, and nobody's.
+  // A record of another family on this key is someone else's: an edit's that fits on the recipe page, a pen's on the
+  // edit page. A kind that names no family is garbage, and nobody's.
   function familyOf(record) {
     try {
       return draftFamily(record.kind);
@@ -410,10 +413,11 @@ export function useKeptDraft({
       return null;
     }
   }
-  const isForeign = (record) => ![family, null].includes(familyOf(record));
+  // An edit that no longer fits is not someone else's on the recipe page: it is read there.
+  const isForeign = (record) => ![family, null].includes(familyOf(record)) && (creating || record.kind !== 'edit' || fitsPage(record));
   // The newest render's records and catalog: land() draws all of one read together, before a draft is judged.
   function fitsPage(record) {
-    if (!creating) return draftMatchesVersion(record, recordsRef.current.version, recordsRef.current.batches, recordsRef.current.catalog);
+    if (!creating) return keptDraftFits(record, recordsRef.current);
     return creationKind === 'edit' ? draftMatchesEdit(record) : draftMatchesCreate(record);
   }
 
@@ -455,6 +459,10 @@ export function useKeptDraft({
         const ask = askRef.current ?? PAGE_ASK;
         const act = ask.act === 'edit' ? await refusedEditAct(versionId) : ask.act;
         if (!goneRef.current) onPageStatus(openElsewhereStatus({ act }));
+        // One that no longer fits is read here all the same; Discard asks for the version again. A read that fails
+        // draws no block and adds nothing to the sentence already said: the next read of the page draws it.
+        const kept = record ?? (await read().catch(() => null));
+        if (kept && familyOf(kept) !== null && !goneRef.current && !isForeign(kept) && !fitsPage(kept) && !isElsewhere(kept, recordsRef.current.batches)) setMisfit(kept);
         settled();
         return;
       }
@@ -486,7 +494,7 @@ export function useKeptDraft({
     if (!isPenOpen()) letGo();
   }
 
-  // Restore (D-15). A pen draft that no longer fits (an import replaced the
+  // Restore (D-15). A draft that no longer fits (an import replaced the
   // version, the batch it corrects is gone) is kept and shown, never deleted;
   // one that fits reopens its pen with the ink and the page notice. Restoring
   // sets state only: nothing is written to versions or batches until the maker
@@ -633,8 +641,9 @@ export function useKeptDraft({
           payload: createDraft,
           now: new Date().toISOString(),
         });
-        // An edit record carries the base its edit began from (WR-02).
-        if (creationKind === 'edit') record = { ...record, ...base };
+        // An edit record carries the base its edit began from (WR-02), and what the editor said before the typing, so
+        // that its own words can be told from the version's once it no longer fits.
+        if (creationKind === 'edit') record = { ...record, ...base, typedOn: cleanPayload };
       }
     } else if (persistedPen === 'plan' && isPenDraftDirty(mode, penDraft, version)) {
       record = buildDraftRecord({
@@ -712,13 +721,13 @@ export function useKeptDraft({
   // A page read again takes what is stored for its version now: another window, an Import or another device may have
   // changed it. Below 724 a fitting plan is held, or none. One that no longer fits is shown; one shown that fits again is
   // opened by the page's own opening, and stays shown until that has ended. An opening that is out decides for itself.
-  function holdStored({ version: read, batches: readBatches, drafts, catalog: readCatalog }) {
+  function holdStored({ version: read, recipe: readRecipe, versions: readVersions, batches: readBatches, drafts, catalog: readCatalog }) {
     if (!draftRestoreDone) return;
     const stored = drafts.find((record) => record.versionId === versionId) ?? null;
-    const fits = stored !== null && draftMatchesVersion(stored, read, readBatches, readCatalog ?? catalog);
+    const fits = stored !== null && keptDraftFits(stored, { version: read, recipe: readRecipe, versions: readVersions, batches: readBatches, catalog: readCatalog ?? catalog });
     if (keepPlanShut) setHeldPlan(fits && stored.kind === 'plan' ? stored : null);
     if (openingRef.current) return;
-    if (stored === null || !isPenDraft(stored)) setMisfit(null);
+    if (stored === null || !(isPenDraft(stored) || (stored.kind === 'edit' && !fits))) setMisfit(null);
     else if (!fits && !isElsewhere(stored, readBatches)) setMisfit(stored);
     else if (misfitRef.current !== null) {
       rereadRef.current = true;

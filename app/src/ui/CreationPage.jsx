@@ -185,14 +185,11 @@ function editRefusalLine(reason) {
 // version: `record` is the version's kept edit draft, or a seed built from the
 // version; `cleanPayload` is that seed (an edit equal to it is not kept);
 // `stored` is { version, recipe } as the edit route read them, the records
-// Save-over expects to still be stored; `closedReason` is the reason the
-// version can no longer be edited when a kept edit opens on one (the line is
-// shown from the first render; Save re-checks inside the transaction);
+// Save-over expects to still be stored (Save re-checks inside the transaction);
 // `baseWords` is the recipe name and description a kept edit began from, null
-// when it is refused or none is kept: a field that still says them shows
-// cleanPayload's; `base` is the base keys this page's edit records carry, from
+// when none is kept: a field that still says them shows cleanPayload's; `base` is the base keys this page's edit records carry, from
 // the edit route (WR-02); `asked` is the button that met this kept edit, or null.
-export function CreationPage({ record, justStarted = false, mode = 'create', cleanPayload = null, stored = null, closedReason = null, baseWords = null, base = null, asked = null }) {
+export function CreationPage({ record, justStarted = false, mode = 'create', cleanPayload = null, stored = null, baseWords = null, base = null, asked = null }) {
   // Hooks first, in this order, above any early return.
   const navigate = useNavigate();
   const [notice, announce] = usePageNotice();
@@ -224,9 +221,9 @@ export function CreationPage({ record, justStarted = false, mode = 'create', cle
   const savingRef = useRef(false);
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
-  // Edit mode: why the version can no longer be edited, from the first render
-  // when a kept edit opened on one, or as the Save-over transaction found it.
-  const [editRefusal, setEditRefusal] = useState(closedReason);
+  // Edit mode: why the version can no longer be edited, as the Save-over
+  // transaction found it.
+  const [editRefusal, setEditRefusal] = useState(null);
   // Once Save has been refused, the refusals are recomputed live from the draft,
   // so each message clears as its field is fixed (D-11). Each refused press
   // counts, so a press that changes nothing still renders and moves focus.
@@ -734,15 +731,6 @@ export function CreationPage({ record, justStarted = false, mode = 'create', cle
     const stands = creationSaveBlock(createDraft, { libraryById });
     if (stands.length > 0) {
       focusRequestRef.current = { kind: 'refusal', target: stands[0].target };
-      setSaveAttempts((count) => count + 1);
-      return;
-    }
-    // The base the edit began from is not what the version says now: nothing is
-    // ended or written and Save-over is never called (WR-02). The press is
-    // counted so that a press which changes nothing still renders and moves focus.
-    if (editing && closedReason === 'changed') {
-      setEditRefusal('changed');
-      focusRequestRef.current = 'save';
       setSaveAttempts((count) => count + 1);
       return;
     }

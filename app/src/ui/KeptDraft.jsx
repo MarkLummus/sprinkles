@@ -5,14 +5,14 @@ import { Button } from './library/Button.jsx';
 
 export const misfitLead = (record) => `${draftKindWord(record)} draft no longer fits`;
 
-export function KeptDraft({ record, version, batches, catalog, onDiscard }) {
+export function KeptDraft({ record, version, batches, catalog, library, onDiscard }) {
   const what = record.kind === 'amend' ? 'batch' : 'version';
   return (
     <StateBlock
       mark="attention"
       lead={misfitLead(record)}
       detail={`It can’t be opened on this ${what} any more. Your words stay here until you discard them.`}
-      entries={keptWords(record, { version, batches, catalog })}
+      entries={keptWords(record, { version, batches, catalog, library })}
       action={<Button variant="outline" onClick={onDiscard}>Discard</Button>}
     />
   );

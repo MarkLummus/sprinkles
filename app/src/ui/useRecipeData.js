@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { repository } from '../store/repository.js';
-import { loadCatalog } from '../store/catalog.js';
+import { catalogFrom, readSeedTables } from '../store/catalog.js';
 
 // The page's record loading (Phase 8, EDIT-05, cut 2, D-03).
 //
@@ -39,11 +39,14 @@ async function readRecords(versionId, draftsSettled) {
     repository.listVersions(),
     repository.getAllBatches(),
   ]);
-  // A kept batch is judged on the store's scales and problems, never on what this window read at its boot.
-  const catalog = drafts.some((record) => record.versionId === versionId && record.kind === 'record') ? await loadCatalog(repository) : null;
-  if (!version) return { version: null, batches, drafts, versions, allBatches, catalog };
+  // A kept batch is judged on the store's scales and problems, and a kept edit on its styles, never on what this window
+  // read at its boot. An edit names the ingredients it added by their library entries.
+  const tables = drafts.some((record) => record.versionId === versionId && ['record', 'edit'].includes(record.kind)) ? await readSeedTables(repository) : null;
+  const catalog = tables && catalogFrom(tables);
+  const library = tables ? tables.library : [];
+  if (!version) return { version: null, batches, drafts, versions, allBatches, catalog, library };
   const recipe = (await repository.getRecipe(version.recipeId)) ?? null;
-  return { version, batches, drafts, versions, allBatches, recipe, catalog };
+  return { version, batches, drafts, versions, allBatches, recipe, catalog, library };
 }
 
 export function useRecipeData(versionId, { revision, held, isOpen, onLanding, draftsSettled }) {
@@ -60,6 +63,8 @@ export function useRecipeData(versionId, { revision, held, isOpen, onLanding, dr
   // Every batch in the store, for the recipe History outline (03.3-06
   // checkpoint feedback, G-03.3-4).
   const [allBatches, setAllBatches] = useState([]);
+  // The library's entries, read with a kept edit only.
+  const [library, setLibrary] = useState([]);
   // Set when a read fails with nothing open (WR-05): the page then says so
   // instead of rendering without data, and the draft restore never starts, so a
   // kept draft is never judged against reads that did not happen.
@@ -88,6 +93,7 @@ export function useRecipeData(versionId, { revision, held, isOpen, onLanding, dr
       setVersions(records.versions);
       setDrafts(records.drafts);
       setAllBatches(records.allBatches);
+      setLibrary(records.library);
       setLoadFailed(false);
     });
     return there;
@@ -130,5 +136,5 @@ export function useRecipeData(versionId, { revision, held, isOpen, onLanding, dr
   const citedBatch = allBatches.find((batch) => batch.id === version?.citedBatchId) ?? null;
   const parentVersion = versions.find((candidate) => candidate.id === version?.parentVersionId) ?? null;
 
-  return { version, setVersion, versions, setVersions, batches, setBatches, drafts, setDrafts, loadFailed, recipe, setRecipe, citedBatch, parentVersion, allBatches, readNow };
+  return { version, setVersion, versions, setVersions, batches, setBatches, drafts, setDrafts, loadFailed, recipe, setRecipe, citedBatch, parentVersion, allBatches, library, readNow };
 }

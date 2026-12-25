@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useOutletContext } from 'react-router';
 import { repository } from '../store/repository.js';
 import { activeWork } from '../domain/lastEvent.js';
-import { blankCreateDraft, buildDraftRecord, draftMatchesCreate, draftMatchesEdit, newestDraft } from '../domain/draft.js';
+import { blankCreateDraft, buildDraftRecord, draftMatchesCreate, newestDraft } from '../domain/draft.js';
 import { creationTitle } from '../domain/creation.js';
 import { RECIPE_NAME_TAKEN, recipeNameMessage, recipeNameTaken } from '../domain/recipe.js';
 import { freshId } from '../domain/id.js';
@@ -64,11 +64,11 @@ export function NotebookPlace() {
         // One create draft is kept at a time (decision 10): the newest is the
         // row. A plan or record draft is not a creation and shows no row.
         setDraft(newestDraft(drafts.filter(draftMatchesCreate)) ?? null);
-        // Every kept edit draft whose version the Notebook holds, a stale one
-        // (its version has since gained a batch or a child) included: the edit
-        // route shows its refused state and Cancel discards it there (D-06).
+        // Every kept edit draft whose version the Notebook holds, one that no
+        // longer fits included: the edit route sends that one to its version's
+        // page, which shows its words (TR_Draft).
         const kept = new Map();
-        for (const record of drafts.filter(draftMatchesEdit)) {
+        for (const record of drafts.filter((record) => record.kind === 'edit')) {
           const heldVersion = versions.find((candidate) => candidate.id === record.versionId);
           if (heldVersion) kept.set(heldVersion.recipeId, heldVersion.id);
         }

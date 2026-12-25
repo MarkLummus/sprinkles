@@ -6,7 +6,7 @@
 // (the status item, the region, the count) is in Shell.behind.test.jsx. The rest runs over the real provider: a
 // joined device on a real IndexedDB (fake-indexeddb) and one fake central store (tests/fake-central.js), so the
 // engine's own states and answers are what the page shows.
-import { fittingDraft } from '../../tests/kept-drafts.js';
+import { fittingDraft, fittingEdit } from '../../tests/kept-drafts.js';
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { act } from 'react';
@@ -53,6 +53,8 @@ import { FirstCopyContext } from './firstCopyContext.js';
 import { FirstCopyPanel } from './FirstCopyPanel.jsx';
 import { SENDING_DELAY_MS } from '../domain/syncState.js';
 import { dayMonthWords } from '../domain/batch.js';
+import { blankCreateDraft, buildDraftRecord } from '../domain/draft.js';
+import { codeFromVersionId } from '../domain/sheetCode.js';
 import { readAllRules } from '../styles/css-source.js';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -60,6 +62,8 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 let current = null;
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory();
+  // The page reads the kept drafts in every state (261225-041), so even a test with no records has a repository.
+  box.repo = createRepository();
   flushControl.impl = async () => true;
 });
 afterEach(async () => {
@@ -1244,9 +1248,13 @@ describe('Not shown yet on This device (261218-t4l; change-held-behind-draft.htm
   const headings = (container) => [...container.querySelectorAll('.sc-h2')].map((heading) => heading.textContent);
   const section = (container, title) => [...container.querySelectorAll('.sc-section')].find((one) => one.querySelector('.sc-h2')?.textContent === title);
   const heldRows = (container) => [...section(container, 'Not shown yet').querySelectorAll('li.sc-entry')];
+  const penHeld = (key = 'recipes:standard-base') => ({
+    ...heldEntry('recipes', 'standard-base', { kind: 'pen', versionId: null, amendingBatchId: null }, { route: { recipeId: 'standard-base', versionId: null, batchId: null } }),
+    key,
+  });
 
-  it('one held plan entry: the ring, the lead, the one-line detail, Send now outline, and one row with Go to draft', async () => {
-    const container = await show(syncState({ held: [planHeld()] }));
+  it('a hold with a pen and no draft: the ring, the lead, the one-line detail, Send now outline, and one row with Go to draft', async () => {
+    const container = await show(syncState({ held: [heldEntry('versions', 'standard-base-v2', { kind: 'pen', versionId: null, amendingBatchId: null })] }));
     const mark = container.querySelector('.sc-state .sc-state__mark');
     expect(mark.querySelectorAll('circle')).toHaveLength(1);
     expect(mark.querySelector('path')).toBeNull();
@@ -1254,48 +1262,23 @@ describe('Not shown yet on This device (261218-t4l; change-held-behind-draft.htm
     expect(detail(container)).toBe('Nothing is lost. It waits until you save or cancel your draft.');
     expect(stateButton(container).textContent).toBe('Send now');
     expect(stateButton(container).classList.contains('sc-btn--outline')).toBe(true);
+    await settled(() => section(container, 'Not shown yet'));
     expect(headings(container)).toEqual(['Not shown yet']);
     const [row] = heldRows(container);
     expect(whatOf(row)).toBe('Standard Base, version 2');
     expect(row.querySelector('.sc-body--quiet').textContent).toBe('Changed on another device.');
     expect(row.querySelectorAll('a')).toHaveLength(1);
     expect(linkOf(row).textContent).toBe('Go to draft');
-    expect(linkOf(row).getAttribute('href')).toBe('/notebook/standard-base/standard-base-v2');
+    expect(linkOf(row).getAttribute('href')).toBe('/notebook/standard-base');
     expect(linkOf(row).getAttribute('tabindex')).toBe('0');
     expect(row.querySelector('button')).toBeNull();
   });
 
   it('the policy link follows the section', async () => {
-    const container = await show(syncState({ held: [planHeld()] }));
+    const container = await show(syncState({ held: [penHeld()] }));
     const link = container.querySelector('.sc-read > p.sc-body > a.sc-link');
     expect(link.getAttribute('href')).toBe('/privacy');
-    expect(link.parentElement.previousElementSibling.classList.contains('sc-section')).toBe(true);
-  });
-
-  it('four entries read "4 changes not shown" with the many line, in the order given, each Go to draft to the page that holds the draft', async () => {
-    const container = await show(syncState({ held: [planHeld(), amendHeld(), editVersionHeld(), editRecipeHeld()] }));
-    expect(lead(container).textContent).toBe('4 changes not shown');
-    expect(detail(container)).toBe('Nothing is lost. Each waits until you save or cancel its draft.');
-    const held = heldRows(container);
-    expect(held.map(whatOf)).toEqual(['Standard Base, version 2', 'Batch 12 Nov, Pineapple', 'Olive Oil, version 1', 'Olive Oil']);
-    expect(held.map((row) => linkOf(row).getAttribute('href'))).toEqual([
-      '/notebook/standard-base/standard-base-v2',
-      '/notebook/pineapple/pineapple-v1/batch/pineapple-batch',
-      '/notebook/olive/olive-v1/edit',
-      '/notebook/olive/olive-v1/edit',
-    ]);
-  });
-
-  it('a hold with a pen and no draft leads to the recipe page; a record draft leads to its version page', async () => {
-    const pen = heldEntry('recipes', 'standard-base', { kind: 'pen', versionId: null, amendingBatchId: null }, { route: { recipeId: 'standard-base', versionId: null, batchId: null } });
-    const penVersion = heldEntry('versions', 'standard-base-v2', { kind: 'pen', versionId: null, amendingBatchId: null });
-    const record = heldEntry('versions', 'standard-base-v2', { kind: 'record', versionId: 'standard-base-v2', amendingBatchId: null });
-    const container = await show(syncState({ held: [pen, { ...penVersion, key: 'versions:other' }, record] }));
-    expect(heldRows(container).map((row) => linkOf(row).getAttribute('href'))).toEqual([
-      '/notebook/standard-base',
-      '/notebook/standard-base',
-      '/notebook/standard-base/standard-base-v2',
-    ]);
+    expect(link.parentElement.previousElementSibling).toBe(section(container, 'Not shown yet'));
   });
 
   it('with nothing held, or no held field, there is no Not shown yet', async () => {
@@ -1311,24 +1294,24 @@ describe('Not shown yet on This device (261218-t4l; change-held-behind-draft.htm
   });
 
   it('another state keeps the block when something is held as well', async () => {
-    const container = await show(syncState({ held: [planHeld()], lookAt: 2 }));
+    const container = await show(syncState({ held: [penHeld()], lookAt: 2 }));
     expect(lead(container).textContent).toBe('2 things to look at');
     expect(headings(container)).toEqual(['Not shown yet']);
   });
 
   it('a name holding markup characters shows as text', async () => {
-    const container = await show(syncState({ held: [planHeld()].map((entry) => ({ ...entry, recipeName: '<b>Bold</b> & <i>x</i>' })) }));
+    const container = await show(syncState({ held: [penHeld()].map((entry) => ({ ...entry, recipeName: '<b>Bold</b> & <i>x</i>' })) }));
     const what = heldRows(container)[0].querySelector('.sc-entry__what');
     expect(what.children).toHaveLength(0);
-    expect(what.textContent).toBe('<b>Bold</b> & <i>x</i>, version 2');
+    expect(what.textContent).toBe('<b>Bold</b> & <i>x</i>');
   });
 
   it('a held row that leaves while its link has focus hands focus to the Lead; one that leaves while focus is elsewhere moves none', async () => {
-    const container = await show(syncState({ held: [planHeld(), amendHeld()] }));
+    const container = await show(syncState({ held: [penHeld('recipes:one'), penHeld('recipes:two')] }));
     const first = linkOf(heldRows(container)[0]);
     await act(async () => first.focus());
     expect(document.activeElement).toBe(first);
-    await rerender(syncState({ held: [amendHeld()] }));
+    await rerender(syncState({ held: [penHeld('recipes:two')] }));
     expect(document.activeElement).toBe(lead(container));
 
     const second = linkOf(heldRows(container)[0]);
@@ -1338,7 +1321,7 @@ describe('Not shown yet on This device (261218-t4l; change-held-behind-draft.htm
     expect(document.activeElement).toBe(container.querySelector('h1'));
   });
 
-  it('both sections over a real provider: To look at first, then Not shown yet, then the policy link', async () => {
+  it('over a real provider: the drafts, then To look at, then the policy link, and the held change is in its draft\'s row', async () => {
     const central = fakeCentral();
     const repository = await joinedDevice(central);
     await makeEntries(repository, ['clash']);
@@ -1348,10 +1331,335 @@ describe('Not shown yet on This device (261218-t4l; change-held-behind-draft.htm
     expect((await repository.applyPulled({ items: [pulled], cursor: 100000, next: false }, { openPens: new Set() })).held).toHaveLength(1);
     const { transport } = controlled(central);
     const container = await mountOnDevice({ repository, transport, held: true });
-    await settled(() => section(container, 'Not shown yet') && section(container, 'To look at'));
+    await settled(() => section(container, 'Drafts in this browser') && section(container, 'To look at') && container.textContent.includes('waits for it'));
     expect(lead(container).textContent).toBe('1 thing to look at');
-    expect(headings(container)).toEqual(['To look at', 'Not shown yet']);
+    expect(headings(container)).toEqual(['Drafts in this browser', 'To look at']);
+    const [row] = section(container, 'Drafts in this browser').querySelectorAll('li.sc-entry');
+    expect(row.querySelector('.sc-body--quiet').textContent).toBe('Next version draft kept. Last typed 16 Dec. A change from another device waits for it.');
     const link = container.querySelector('.sc-read > p.sc-body > a.sc-link');
-    expect(link.parentElement.previousElementSibling).toBe(section(container, 'Not shown yet'));
+    expect(link.parentElement.previousElementSibling).toBe(section(container, 'To look at'));
+  });
+});
+
+// 261225-041 (TR_Drafts parts 1, 3 and 4): This device always lists the drafts kept in this browser.
+describe('Drafts in this browser on This device (261225-041)', () => {
+  const TITLE = 'Drafts in this browser';
+  const pineapple = structuredClone(seedRecipeGroups.find((entry) => entry.recipe.id === 'pineapple'));
+  const S2 = standard.versions[1];
+  const C2 = coconut.versions[1];
+  const P1 = pineapple.versions[0];
+  const B1 = pineapple.batches[0];
+
+  const at = (record, day) => ({ ...record, updatedAt: `2026-12-${day}T09:00:00.000Z` });
+  const planDraft = (day = 23, version = C2) => at(fittingDraft('plan', version), day);
+  const creation = (day = 22, name = 'Brown butter', versionId = 'v-new') =>
+    at(buildDraftRecord({ versionId, kind: 'create', payload: blankCreateDraft({ recipeId: `r-${versionId}`, versionId, name }), now: '' }), day);
+  const tasting = (day = 21) => at({ ...fittingDraft('amend', P1, B1), amendOpener: 'record-a-tasting' }, day);
+  const misfit = (day = 20) => at(fittingDraft('amend', S2, { ...B1, id: 'gone', versionId: S2.id }), day);
+
+  async function device(drafts) {
+    const repository = createRepository();
+    await seedIfEmpty(repository);
+    for (const draft of drafts) expect(await repository.saveDraft(draft)).toBe(true);
+    box.repo = repository;
+    return repository;
+  }
+  // A first version with a kept Edit of it.
+  async function withEdit(repository, id = 'v-first', day = 19) {
+    const version = { ...structuredClone(standard.versions[0]), id, parentVersionId: null, recipeId: `r-${id}`, sheetCode: codeFromVersionId(id) };
+    const recipe = { ...structuredClone(standard.recipe), id: `r-${id}` };
+    await repository.createRecipeWithVersion({ recipe, version });
+    await repository.saveDraft(at(fittingEdit(version, recipe, await repository.listStyles(), { name: 'Edited' }), day));
+    return { version, recipe };
+  }
+
+  const section = (container, title = TITLE) => [...container.querySelectorAll('.sc-section')].find((one) => one.querySelector('.sc-h2')?.textContent === title);
+  const headings = (container) => [...container.querySelectorAll('.sc-h2')].map((heading) => heading.textContent);
+  const draftRows = (container) => [...(section(container)?.querySelectorAll('li.sc-entry') ?? [])];
+  const lineOf = (row) => row.querySelector('.sc-body--quiet').textContent;
+  const drawn = (container, count) => settled(() => draftRows(container).length === count);
+  const hrefs = (container) => draftRows(container).map((row) => linkOf(row)?.getAttribute('href') ?? null);
+
+  const state = (over = {}) => ({
+    running: false, sending: false, sendingCount: 0, waiting: 0, lookAt: 0, held: [], offline: false, signedOut: false,
+    failed: false, behind: false, lastSentAt: null, lastCheckedAt: null, lastResult: null,
+    applied: { revision: 0, recipeIds: [], keptRecipeIds: [], heldRecipeIds: [] }, ...over,
+  });
+  const joined = (over = {}) => ({ behind: false, known: true, waiting: 0, sync: state(over), run: async () => {} });
+  const holds = (versionId, kind = 'plan', key = `versions:${versionId}`) => ({
+    key, tbl: 'versions', id: versionId, holder: { kind, versionId, amendingBatchId: null }, recipeName: 'Coconut', versionLabel: 'v2', ordinal: 2,
+    churnDate: null, route: { recipeId: 'coconut', versionId, batchId: null },
+  });
+  const rerender = async (sync) => {
+    await act(async () => {
+      current.root.render(
+        <MemoryRouter initialEntries={['/this-device']}>
+          <DeviceStateContext value={{ behind: false, waiting: 0, known: true, sync, run: async () => {} }}>
+            <ShellUpdateContext value={{ shown: false, offered: false, busy: false, refused: false, press: async () => {} }}>
+              <ThisDevicePage />
+            </ShellUpdateContext>
+          </DeviceStateContext>
+        </MemoryRouter>,
+      );
+    });
+  };
+
+  it('stands under the State block and above To look at, one row per draft in the store\'s order, with the board\'s words', async () => {
+    await device([planDraft(), creation(), tasting(), misfit()]);
+    const container = await mount(joined());
+    await drawn(container, 4);
+    expect(headings(container)).toEqual([TITLE]);
+    expect(section(container).previousElementSibling.classList.contains('sc-state')).toBe(true);
+    expect(draftRows(container).map(whatOf)).toEqual(['Coconut, version 2', 'Brown butter', `Batch ${dayMonthWords(B1.churn.churnDate)}, Pineapple`, 'Standard Base, version 2']);
+    expect(draftRows(container).map(lineOf)).toEqual([
+      'Next version draft kept. Last typed 23 Dec.',
+      'New recipe draft kept. Last typed 22 Dec.',
+      'Tasting draft kept. Last typed 21 Dec.',
+      'Batch draft no longer fits. Last typed 20 Dec.',
+    ]);
+    for (const row of draftRows(container)) {
+      expect(linkOf(row).textContent).toBe('Go to draft');
+      expect(linkOf(row).getAttribute('tabindex')).toBe('0');
+      expect(row.querySelector('button')).toBeNull();
+    }
+  });
+
+  it('with no draft kept it is not there', async () => {
+    await device([]);
+    const container = await mount(joined());
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 30)));
+    expect(section(container)).toBeUndefined();
+    expect(headings(container)).toEqual([]);
+  });
+
+  it.each([
+    ['no provider (the plain build)', { provider: false }],
+    ['before the device state is known', { behind: false, known: false }],
+    ['behind (Update needed)', { behind: true }],
+    ['signed out', { behind: false, known: true, signedOut: true }],
+    ['offline', { behind: false, known: true, offline: true }],
+  ])('it stands with %s', async (_name, props) => {
+    await device([planDraft()]);
+    const { signedOut = false, offline = false, ...rest } = props;
+    const container = await mount({ ...rest, sync: state({ signedOut, offline }), run: async () => {} });
+    await drawn(container, 1);
+    expect(headings(container)).toEqual([TITLE]);
+  });
+
+  it('Go to draft leads to the page each draft has', async () => {
+    const S1 = standard.versions[0];
+    const repository = await device([planDraft(28), creation(27), at(fittingDraft('record', S2), 25), at(fittingDraft('amend', S1, { ...B1, id: 'gone', versionId: S1.id }), 24)]);
+    await withEdit(repository, 'v-first', 23);
+    const gone = await withEdit(repository, 'v-old', 22);
+    // A later version of it: that Edit no longer fits.
+    await repository.createVersion({ ...structuredClone(gone.version), id: 'v-child', parentVersionId: 'v-old', sheetCode: codeFromVersionId('v-child') });
+    const container = await mount(joined());
+    await drawn(container, 6);
+    expect(hrefs(container)).toEqual([
+      `/notebook/coconut/${C2.id}`,
+      '/notebook/new',
+      `/notebook/standard-base/${S2.id}`,
+      '/notebook/r-v-first/v-first/edit',
+      `/notebook/standard-base/${S1.id}`,
+      '/notebook/r-v-old/v-old',
+    ]);
+  });
+
+  it('a tasting or a correction of a stored batch leads to the batch\'s page', async () => {
+    await device([tasting()]);
+    const container = await mount(joined());
+    await drawn(container, 1);
+    expect(hrefs(container)).toEqual([`/notebook/pineapple/${P1.id}/batch/${B1.id}`]);
+  });
+
+  it('a held change whose holder is a kept draft is counted in its row, and a pen\'s stays under Not shown yet', async () => {
+    await device([planDraft(), tasting()]);
+    const held = [
+      holds(C2.id),
+      holds(P1.id, 'amend', 'batches:b'),
+      holds(P1.id, 'amend', 'versions:p'),
+      { ...holds(C2.id, 'pen', 'recipes:coconut'), tbl: 'recipes', holder: { kind: 'pen', versionId: null, amendingBatchId: null } },
+    ];
+    const container = await mount(joined({ held }));
+    await drawn(container, 2);
+    expect(lead(container).textContent).toBe('4 changes not shown');
+    expect(draftRows(container).map(lineOf)).toEqual([
+      'Next version draft kept. Last typed 23 Dec. A change from another device waits for it.',
+      'Tasting draft kept. Last typed 21 Dec. 2 changes from other devices wait for it.',
+    ]);
+    expect(headings(container)).toEqual([TITLE, 'Not shown yet']);
+    expect(section(container, 'Not shown yet').querySelectorAll('li.sc-entry')).toHaveLength(1);
+  });
+
+  it('a held change whose draft the read did not find still shows under Not shown yet', async () => {
+    await device([]);
+    const container = await mount(joined({ held: [holds('v-unknown')] }));
+    await settled(() => section(container, 'Not shown yet'));
+    expect(headings(container)).toEqual(['Not shown yet']);
+  });
+
+  it('until the drafts have been read, a change held by a draft is in neither place', async () => {
+    const repository = await device([planDraft()]);
+    let answer;
+    box.repo = { ...repository, keptDrafts: () => new Promise((resolve) => (answer = resolve)) };
+    const container = await mount(joined({ held: [holds(C2.id)] }));
+    await act(async () => {});
+    expect(headings(container)).toEqual([]);
+    await act(async () => answer(await repository.keptDrafts()));
+    await drawn(container, 1);
+    expect(headings(container)).toEqual([TITLE]);
+  });
+
+  it('a read that fails leaves a held change under Not shown yet', async () => {
+    const repository = await device([]);
+    box.repo = { ...repository, keptDrafts: async () => Promise.reject(new Error('no store')) };
+    const container = await mount(joined({ held: [holds(C2.id)] }));
+    await settled(() => section(container, 'Not shown yet'));
+    expect(headings(container)).toEqual(['Not shown yet']);
+  });
+
+  it('two reads out at once: the older answer never lands over the newer one', async () => {
+    const repository = await device([planDraft()]);
+    const all = await repository.keptDrafts();
+    const answers = [];
+    let tell = null;
+    box.repo = {
+      ...repository,
+      keptDrafts: () => new Promise((resolve) => answers.push(resolve)),
+      subscribeDraftChange: (listener) => {
+        tell = listener;
+        return () => {};
+      },
+    };
+    const container = await mount(joined());
+    await act(async () => {});
+    await act(async () => tell());
+    expect(answers).toHaveLength(2);
+    await act(async () => answers[1]([]));
+    await act(async () => answers[0](all));
+    expect(section(container)).toBeUndefined();
+  });
+
+  it('a draft deleted in this window takes its row away with no reload', async () => {
+    const repository = await device([planDraft(), creation()]);
+    const container = await mount(joined());
+    await drawn(container, 2);
+    await act(async () => repository.deleteDraft(C2.id, 'plan'));
+    await drawn(container, 1);
+    await act(async () => repository.saveDraft(planDraft()));
+    await drawn(container, 2);
+  });
+
+  it('a draft ended in another window takes its row away through the channel', async () => {
+    const repository = await device([planDraft()]);
+    const other = createRepository();
+    const link = (to) => (data) => {
+      const copy = structuredClone(data);
+      queueMicrotask(() => to.onmessage?.({ data: copy }));
+    };
+    const end1 = { onmessage: null };
+    const end2 = { onmessage: null };
+    end1.postMessage = link(end2);
+    end2.postMessage = link(end1);
+    other.connectOtherTabs(end1);
+    repository.connectOtherTabs(end2);
+    const container = await mount(joined());
+    await drawn(container, 1);
+    await act(async () => other.deleteDraft(C2.id, 'plan'));
+    await drawn(container, 0);
+  });
+
+  it('with no channel between windows, the row leaves when the page becomes visible', async () => {
+    await device([planDraft()]);
+    const container = await mount(joined());
+    await drawn(container, 1);
+    await act(async () => createRepository().deleteDraft(C2.id, 'plan'));
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 30)));
+    expect(draftRows(container)).toHaveLength(1);
+    await act(async () => document.dispatchEvent(new Event('visibilitychange')));
+    await drawn(container, 0);
+  });
+
+  it('a focused row that leaves hands focus to the section\'s heading, and the last one to the Lead', async () => {
+    const repository = await device([planDraft(), creation()]);
+    const container = await mount(joined());
+    await drawn(container, 2);
+    await act(async () => linkOf(draftRows(container)[0]).focus());
+    await act(async () => repository.deleteDraft(C2.id, 'plan'));
+    await drawn(container, 1);
+    expect(document.activeElement).toBe(section(container).querySelector('.sc-h2'));
+    await act(async () => linkOf(draftRows(container)[0]).focus());
+    await act(async () => repository.deleteDraft('v-new', 'create'));
+    await drawn(container, 0);
+    expect(document.activeElement).toBe(lead(container));
+  });
+
+  it('with no State block the last row\'s focus goes to the page title; focus elsewhere is not moved', async () => {
+    const repository = await device([planDraft(), creation()]);
+    const container = await mount({ provider: false });
+    await drawn(container, 2);
+    await act(async () => linkOf(draftRows(container)[0]).focus());
+    await act(async () => container.querySelector('h1').blur());
+    const other = linkOf(draftRows(container)[1]);
+    await act(async () => other.focus());
+    await act(async () => repository.deleteDraft(C2.id, 'plan'));
+    await drawn(container, 1);
+    expect(document.activeElement).toBe(other);
+    await act(async () => repository.deleteDraft('v-new', 'create'));
+    await drawn(container, 0);
+    expect(document.activeElement).toBe(container.querySelector('h1'));
+  });
+
+  it('a row that leaves while the focus is on the title moves nothing', async () => {
+    const repository = await device([planDraft(), creation()]);
+    const container = await mount(joined());
+    await drawn(container, 2);
+    await act(async () => linkOf(draftRows(container)[0]).focus());
+    await act(async () => container.querySelector('h1').focus());
+    await act(async () => repository.deleteDraft(C2.id, 'plan'));
+    await drawn(container, 1);
+    expect(document.activeElement).toBe(container.querySelector('h1'));
+  });
+
+  describe('below 724', () => {
+    let originalMatchMedia;
+    beforeEach(() => {
+      originalMatchMedia = window.matchMedia;
+      window.matchMedia = (query) => ({
+        media: query,
+        get matches() {
+          const max = query.match(/max-width:\s*([\d.]+)px/);
+          return max ? 393 <= Number(max[1]) : false;
+        },
+        addEventListener() {},
+        removeEventListener() {},
+      });
+    });
+    afterEach(() => {
+      if (originalMatchMedia === undefined) delete window.matchMedia;
+      else window.matchMedia = originalMatchMedia;
+    });
+
+    it('the narrow words, no link on what the phone cannot open, and a link on the rest', async () => {
+      await device([planDraft(), creation(), tasting(), misfit()]);
+      const container = await mount(joined());
+      await drawn(container, 4);
+      expect(draftRows(container).map(lineOf)).toEqual([
+        'Next version draft kept. Last typed 23 Dec. Finish it in a wider window.',
+        'New recipe draft kept. Last typed 22 Dec. Finish it in a wider window.',
+        'Tasting draft kept. Last typed 21 Dec.',
+        'Batch draft no longer fits. Last typed 20 Dec.',
+      ]);
+      expect(hrefs(container)).toEqual([null, null, `/notebook/pineapple/${P1.id}/batch/${B1.id}`, `/notebook/standard-base/${S2.id}`]);
+    });
+  });
+
+  it('a recipe name holding markup shows as text', async () => {
+    await device([creation(22, '<b>Bold</b> & <i>x</i>')]);
+    const container = await mount(joined());
+    await drawn(container, 1);
+    const what = draftRows(container)[0].querySelector('.sc-entry__what');
+    expect(what.children).toHaveLength(0);
+    expect(what.textContent).toBe('<b>Bold</b> & <i>x</i>');
   });
 });

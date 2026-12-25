@@ -523,12 +523,14 @@ export function Shell() {
 
   // "Before importing" on This device, which lists everything in the way (261225-041, TR_Import). The words just
   // typed are written first; when they can't be written the maker stays on the page, since leaving would lose them.
+  // Already there, the entry is replaced, so Back never stays on This device; the address is the browser's own, read
+  // when it is needed, since the flush before it takes a moment.
   async function goToBeforeImporting() {
     if (!(await flushAllKeptDrafts())) {
       refuseImport(IMPORT_BLOCKED_STATUS);
       return;
     }
-    navigate('/this-device', { state: { importing: true } });
+    navigate('/this-device', { replace: window.location.pathname === '/this-device', state: { importing: true } });
   }
 
   // Every Import press goes through here: the bar's, the Tools list's and This device's. A name typed in Rename or for
@@ -584,8 +586,8 @@ export function Shell() {
       return;
     }
     const words = importPanelWords(result);
-    // A good Import ends "Before importing".
-    if (pathname === '/this-device') navigate(pathname, { replace: true, state: null });
+    // A good Import ends "Before importing", for a maker still there.
+    if (window.location.pathname === '/this-device') navigate('/this-device', { replace: true, state: null });
     if (!words.added) {
       setImportPanel(words);
       return;

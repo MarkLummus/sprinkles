@@ -1,5 +1,172 @@
+diff --git a/src/ui/CreationFlow.test.jsx b/src/ui/CreationFlow.test.jsx
+index 9d6b86d..0cdf0a8 100644
+--- a/src/ui/CreationFlow.test.jsx
++++ b/src/ui/CreationFlow.test.jsx
+@@ -290,7 +290,7 @@ describe('New recipe, a name and Start open the creation editor (MAKE-04)', () =
+     await flush(() => location.pathname === '/notebook' && buttonByText('New recipe') !== null);
+ 
+     expect(repository.deleteDraft).toHaveBeenCalledTimes(1);
+-    expect(repository.deleteDraft).toHaveBeenCalledWith(versionId, 'create');
++    expect(repository.deleteDraft).toHaveBeenCalledWith(versionId, 'create', expect.anything());
+     expect(store.drafts.size).toBe(0);
+     expect(location.pathname).toBe('/notebook');
+     expect(buttonByText('New recipe')).not.toBeNull();
+@@ -708,7 +708,7 @@ describe('a kept creation shows on the Notebook at load (MAKE-11, D-04b)', () =>
+     await click(buttonByText('Cancel'));
+     await flush(() => location.pathname === '/notebook' && root().querySelector('li.nb__draft') !== null);
+     expect(repository.deleteDraft).toHaveBeenCalledTimes(1);
+-    expect(repository.deleteDraft).toHaveBeenCalledWith('v-new', 'create');
++    expect(repository.deleteDraft).toHaveBeenCalledWith('v-new', 'create', expect.anything());
+     expect([...store.drafts.keys()]).toEqual(['v-old']);
+     const resurfaced = root().querySelectorAll('li.nb__draft');
+     expect(resurfaced).toHaveLength(1);
+@@ -1924,7 +1924,7 @@ describe('Save creates the recipe and its first version (MAKE-10, T-11-24, T-11-
+ 
+       await click(buttonByText('Cancel'));
+       expect(location.pathname).toBe('/notebook/new');
+-      expect(repository.deleteDraft).toHaveBeenCalledWith(id, 'create');
++      expect(repository.deleteDraft).toHaveBeenCalledWith(id, 'create', expect.anything());
+       // The screen is as it is today: no busy state, nothing disabled.
+       expect(saveButton().textContent).toBe('Save');
+       expect(saveButton().disabled).toBe(false);
+diff --git a/src/ui/CreationPage.jsx b/src/ui/CreationPage.jsx
+index 7b54203..2aff278 100644
+--- a/src/ui/CreationPage.jsx
++++ b/src/ui/CreationPage.jsx
+@@ -196,7 +196,8 @@ export function CreationPage({ record, justStarted = false, mode = 'create', cle
+   // writer's deletes name that family.
+   const editing = mode === 'edit';
+   const creationKind = editing ? 'edit' : 'create';
+-  const writer = useDraftWriter(record.versionId, creationKind);
++  // The seed of an Edit with none kept is no stored record: it has no time.
++  const writer = useDraftWriter(record.versionId, creationKind, record.updatedAt ? record : null);
+   // The editor never holds a payload as it was stored: a stored create draft
+   // may hold only recipeId, versionId and name, so the first state and every
+   // restore lay the payload over the blank one, then repair a draft whose uses
+diff --git a/src/ui/EditFlow.test.jsx b/src/ui/EditFlow.test.jsx
+index 2dcfd14..4bfc290 100644
+--- a/src/ui/EditFlow.test.jsx
++++ b/src/ui/EditFlow.test.jsx
+@@ -415,7 +415,7 @@ describe('the kept edit draft (D-02, D-06, D-23)', () => {
+     await type(field('Recipe name'), 'Vanilla');
+     await advance(300);
+     expect(store.drafts.size).toBe(0);
+-    expect(repository.deleteDraft).toHaveBeenCalledWith(VERSION_ID, 'edit');
++    expect(repository.deleteDraft).toHaveBeenCalledWith(VERSION_ID, 'edit', expect.anything());
+   });
+ 
+   it('Cancel deletes the draft and lands on the version page with no state', async () => {
+@@ -431,7 +431,7 @@ describe('the kept edit draft (D-02, D-06, D-23)', () => {
+     expect(location.pathname).toBe(PAGE_PATH);
+     expect(location.state).toBeNull();
+     expect(store.drafts.size).toBe(0);
+-    expect(repository.deleteDraft).toHaveBeenCalledWith(VERSION_ID, 'edit');
++    expect(repository.deleteDraft).toHaveBeenCalledWith(VERSION_ID, 'edit', expect.anything());
+     expect(repository.saveFirstVersionOver).not.toHaveBeenCalled();
+     // Nothing written back after the delete.
+     await advance(1000);
+@@ -748,6 +748,9 @@ describe('Cancel holds the save lock while its delete is out (bug-creation-cance
+     await mountAt(EDIT_PATH);
+     await flush(() => field('Recipe name') !== null);
+     await type(field('Recipe name'), 'Vanilla bean');
++    await act(async () => {
++      await new Promise((resolve) => setTimeout(resolve, 300));
++    });
+ 
+     const gate = deferred();
+     repository.deleteDraft.mockImplementationOnce(async (versionId) => {
+@@ -780,6 +783,9 @@ describe('Cancel holds the save lock while its delete is out (bug-creation-cance
+     await mountAt(EDIT_PATH);
+     await flush(() => field('Recipe name') !== null);
+     await type(field('Recipe name'), 'Vanilla bean');
++    await act(async () => {
++      await new Promise((resolve) => setTimeout(resolve, 300));
++    });
+ 
+     repository.deleteDraft.mockRejectedValueOnce(new Error('store gone'));
+     await click(buttonByText('Cancel'));
+diff --git a/src/ui/RecipePage.drafts.test.jsx b/src/ui/RecipePage.drafts.test.jsx
+index d508c05..5d5a65c 100644
+--- a/src/ui/RecipePage.drafts.test.jsx
++++ b/src/ui/RecipePage.drafts.test.jsx
+@@ -398,7 +398,7 @@ describe('a Next version draft is kept through a reload (04-09, Task 1)', () =>
+     await click(buttonByText('Cancel'));
+     await flush(() => false);
+     expect(nextVersionPen()).toBeNull();
+-    expect(store.deleteDraft).toHaveBeenCalledWith(VERSION, 'pen');
++    expect(store.deleteDraft).toHaveBeenCalledWith(VERSION, 'pen', expect.anything());
+     expect(store.drafts.has(VERSION)).toBe(false);
+ 
+     await elapse(1000);
+@@ -438,7 +438,7 @@ describe('a Next version draft is kept through a reload (04-09, Task 1)', () =>
+     await setValue(versionNameField(), '');
+     await setValue(gramsField('Whole milk, grams, portion 1'), '120');
+     await elapse(400);
+-    expect(store.deleteDraft).toHaveBeenCalledWith(VERSION, 'pen');
++    expect(store.deleteDraft).toHaveBeenCalledWith(VERSION, 'pen', expect.anything());
+     expect(store.drafts.has(VERSION)).toBe(false);
+   });
+ 
+@@ -584,7 +584,7 @@ describe('the record pen keeps its draft, its tasting section included (04-09, T
+     await flush(() => store.deleteDraft.mock.calls.length > 0);
+     expect(store.saveBatch).toHaveBeenCalledTimes(1);
+     expect(store.saveBatch.mock.calls[0][0].churn.churnDate).toBe('2026-10-09');
+-    expect(store.deleteDraft).toHaveBeenCalledWith(VERSION, 'pen');
++    expect(store.deleteDraft).toHaveBeenCalledWith(VERSION, 'pen', expect.anything());
+     expect(store.drafts.has(VERSION)).toBe(false);
+ 
+     await elapse(1000);
+@@ -601,7 +601,7 @@ describe('the record pen keeps its draft, its tasting section included (04-09, T
+     await click(buttonByText('Cancel'));
+     await elapse(1000);
+     expect(pen()).toBeNull();
+-    expect(store.deleteDraft).toHaveBeenCalledWith(VERSION, 'pen');
++    expect(store.deleteDraft).toHaveBeenCalledWith(VERSION, 'pen', expect.anything());
+     expect(store.drafts.has(VERSION)).toBe(false);
+     expect(store.saveDraft).not.toHaveBeenCalled();
+     expect(store.saveBatch).not.toHaveBeenCalled();
+@@ -686,7 +686,7 @@ describe('the Correct pen keeps its draft and reopens beside its own batch (04-0
+     expect(store.saveBatch).toHaveBeenCalledTimes(1);
+     expect(store.saveBatch.mock.calls[0][0].id).toBe(augustSecondBatch.id);
+     expect(store.saveBatch.mock.calls[0][0].tasting.note).toBe('a little firmer than I wrote');
+-    expect(store.deleteDraft).toHaveBeenCalledWith(VERSION, 'pen');
++    expect(store.deleteDraft).toHaveBeenCalledWith(VERSION, 'pen', expect.anything());
+     await elapse(1000);
+     expect(store.drafts.has(VERSION)).toBe(false);
+     expect(store.saveDraft).not.toHaveBeenCalled();
+@@ -700,7 +700,7 @@ describe('the Correct pen keeps its draft and reopens beside its own batch (04-0
+     await click(buttonByText('Cancel'));
+     await flush(() => false);
+     expect(pen()).toBeNull();
+-    expect(store.deleteDraft).toHaveBeenCalledWith(VERSION, 'pen');
++    expect(store.deleteDraft).toHaveBeenCalledWith(VERSION, 'pen', expect.anything());
+     expect(store.drafts.has(VERSION)).toBe(false);
+     expect(store.saveBatch).not.toHaveBeenCalled();
+   });
+diff --git a/src/ui/RecipePage.edit.test.jsx b/src/ui/RecipePage.edit.test.jsx
+index 3992413..1d895c4 100644
+--- a/src/ui/RecipePage.edit.test.jsx
++++ b/src/ui/RecipePage.edit.test.jsx
+@@ -314,7 +314,7 @@ describe('Edit comes back once a restored pen draft is discarded (bug-edit-missi
+ 
+     expect(buttonByText('Edit')).not.toBeNull();
+     expect(actsWords()).toEqual(['Next version', 'Edit', 'Print sheet']);
+-    expect(repository.deleteDraft).toHaveBeenCalledWith(VERSION_ID, 'pen');
++    expect(repository.deleteDraft).toHaveBeenCalledWith(VERSION_ID, 'pen', expect.anything());
+     expect(store.drafts.has(VERSION_ID)).toBe(false);
+   });
+ 
+@@ -328,7 +328,7 @@ describe('Edit comes back once a restored pen draft is discarded (bug-edit-missi
+ 
+     expect(buttonByText('Edit')).not.toBeNull();
+     expect(actsWords()).toEqual(['Next version', 'Edit', 'Print sheet']);
+-    expect(repository.deleteDraft).toHaveBeenCalledWith(VERSION_ID, 'pen');
++    expect(repository.deleteDraft).toHaveBeenCalledWith(VERSION_ID, 'pen', expect.anything());
+     expect(store.drafts.has(VERSION_ID)).toBe(false);
+   });
+ 
 diff --git a/src/ui/RecipePage.shell.test.js b/src/ui/RecipePage.shell.test.js
-index 6476e76..2e4408b 100644
+index 6476e76..7fd427c 100644
 --- a/src/ui/RecipePage.shell.test.js
 +++ b/src/ui/RecipePage.shell.test.js
 @@ -256,7 +256,7 @@ const JOBS = [
@@ -11,6 +178,36 @@ index 6476e76..2e4408b 100644
    },
    {
      name: 'useKeptDraft',
+@@ -267,9 +267,9 @@ const JOBS = [
+     markers: [
+       // The opening's reads, and the look that picks a refused Edit's sentence.
+       // 261224-ov8 moved this pin: a Discard that deleted nothing reads again, to tell a gone draft from a replaced one.
+-      ['repository.getDraft(versionId)', 3],
++      ['repository.getDraft(versionId)', 4],
+       ['repository.saveDraft(record)', 1],
+-      ['repository.deleteDraft(versionId, ', 3],
++      ['repository.deleteDraft(versionId, ', 2],
+       // 261223-rsk moved these pins: one opening for the page and every button, under the version's one claim.
+       // 261224-gjd moved this pin: Discard takes the version's claim too, and says the same sentence when refused.
+       ['claimDraft(versionId)', 2],
+@@ -284,7 +284,7 @@ const JOBS = [
+       ['draftFamily(record.kind)', 1],
+       ['onRestoreCreate(record.payload)', 1],
+       ['kind: creationKind', 1],
+-      ['setTimeout(flushPendingDraft, 250)', 1],
++      ['draftTimerRef.current = setTimeout(', 1],
+       ['if (draftRestoreStartedRef.current) return;', 1],
+       ['draftRestoreStartedRef.current = true', 1],
+       // 261224-gjd moved this pin: a returning Next version hands over the version it was typed on.
+@@ -299,7 +299,7 @@ const JOBS = [
+       '.saveDraft(',
+       '.deleteDraft(',
+       'draftRestoreStartedRef',
+-      'setTimeout(flushPendingDraft',
++      'draftTimerRef.current = setTimeout(',
+       'pagehide',
+       'buildDraftRecord(',
+       'setDraftRestoreDone',
 @@ -308,7 +308,7 @@ const JOBS = [
        'onRestoreCreate',
        'claimDraft',
@@ -22,10 +219,10 @@ index 6476e76..2e4408b 100644
      name: 'useBatchRecording',
 diff --git a/src/ui/editingPlace.js b/src/ui/editingPlace.js
 new file mode 100644
-index 0000000..1728e65
+index 0000000..045936a
 --- /dev/null
 +++ b/src/ui/editingPlace.js
-@@ -0,0 +1,303 @@
+@@ -0,0 +1,326 @@
 +// Phase 17.1 (D-01, SYNC-06): one window of a browser can change things. The place is one exclusive Web Lock, held only
 +// while a form is open in this window or for the length of an act, so a window that only reads holds nothing and leaves
 +// nothing behind. The browser lets go of it when the window closes or crashes. Whatever fails here, no locks, a refused
@@ -82,7 +279,7 @@ index 0000000..1728e65
 +    const from = locks();
 +    const mine = { letGo() {}, ended: Promise.resolve() };
 +    const without = () => {
-+      lock = mine;
++      if (lock === null) lock = mine;
 +    };
 +    if (!from || typeof from.request !== 'function') {
 +      without();
@@ -153,7 +350,9 @@ index 0000000..1728e65
 +  // The place for a form or an act: the call that gives it back, or null when another window has it. A form may give
 +  // `saving` (settles when a Save under way has ended), `untouched` (the store holds what this form left there) and
 +  // `putAway` (closes it without deleting its draft; answers { kind, done, ... } or null when it had already closed).
-+  async function takePlace(form = {}) {
++  // Each taking is an entry of its own, since a form may close and open again before its first lock has ended.
++  async function takePlace(of = {}) {
++    const form = { of };
 +    forms.add(form);
 +    if (lock === null) {
 +      taking ??= request({ ifAvailable: true }, SILENT_MS).finally(() => {
@@ -169,35 +368,48 @@ index 0000000..1728e65
 +  }
 +
 +  // Use it here: the call that gives the place back, or null when the other window could not write its words.
-+  async function takeOver(form = {}) {
++  // A press made while the answer is out waits for it, or it would find the lock its own window has just been given.
++  async function takeOver(of = {}) {
++    const form = { of };
 +    forms.add(form);
++    if (taking !== null) await taking;
 +    if (lock === null) {
-+      const id = `${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
-+      const stop = new AbortController();
-+      const heard = {};
-+      const acked = new Promise((resolve) => {
-+        heard.ack = resolve;
-+      });
-+      const refused = new Promise((resolve) => {
-+        heard.no = resolve;
-+      });
-+      asked.set(id, (type) => heard[type](type));
-+      const granted = request({ signal: stop.signal }).then((yes) => (yes ? 'taken' : 'stopped'));
-+      post({ type: 'ask', id, at: Date.now() });
-+      let answer = await Promise.race([granted, acked, wait(SILENT_MS, 'silent')]);
-+      if (answer === 'ack') answer = await Promise.race([granted, refused, wait(CAP_MS, 'no')]);
-+      asked.delete(id);
-+      if (answer !== 'taken') {
-+        stop.abort();
-+        if ((await Promise.race([granted, wait(SILENT_MS, 'stopped')])) === 'taken') answer = 'taken';
-+      }
-+      if (answer === 'no') {
++      const mine = ask();
++      taking = mine;
++      const got = await mine;
++      if (taking === mine) taking = null;
++      if (!got) {
 +        forms.delete(form);
 +        return null;
 +      }
-+      if (answer !== 'taken') await steal();
 +    }
 +    return hold(form);
++  }
++
++  // Asks the window that holds the place for it; answers whether this one has it now.
++  async function ask() {
++    const id = `${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
++    const stop = new AbortController();
++    const heard = {};
++    const acked = new Promise((resolve) => {
++      heard.ack = resolve;
++    });
++    const refused = new Promise((resolve) => {
++      heard.no = resolve;
++    });
++    asked.set(id, (type) => heard[type](type));
++    const granted = request({ signal: stop.signal }).then((yes) => (yes ? 'taken' : 'stopped'));
++    post({ type: 'ask', id, at: Date.now() });
++    let answer = await Promise.race([granted, acked, wait(SILENT_MS, 'silent')]);
++    if (answer === 'ack') answer = await Promise.race([granted, refused, wait(CAP_MS, 'no')]);
++    asked.delete(id);
++    if (answer !== 'taken') {
++      stop.abort();
++      if ((await Promise.race([granted, wait(SILENT_MS, 'stopped')])) === 'taken') answer = 'taken';
++    }
++    if (answer === 'no') return false;
++    if (answer !== 'taken') await steal();
++    return true;
 +  }
 +
 +  // The place of a window that does not answer, and with it the version's claim (openPens.js) that same window holds:
@@ -223,7 +435,7 @@ index 0000000..1728e65
 +    const left = [];
 +    for (const form of [...forms]) {
 +      try {
-+        const one = form.putAway?.();
++        const one = form.of.putAway?.();
 +        if (one) left.push(one);
 +      } catch {
 +        // One form's failure never keeps the others open.
@@ -239,9 +451,12 @@ index 0000000..1728e65
 +  async function lost() {
 +    lock = null;
 +    gone = true;
-+    const again = await request({ ifAvailable: true }, SILENT_MS);
++    taking = request({ ifAvailable: true }, SILENT_MS).finally(() => {
++      taking = null;
++    });
++    const again = await taking;
 +    if (again) {
-+      const answers = await Promise.all([...forms].map((form) => Promise.resolve(form.untouched?.() ?? true).catch(() => false)));
++      const answers = await Promise.all([...forms].map((form) => Promise.resolve(form.of.untouched?.() ?? true).catch(() => false)));
 +      if (answers.every(Boolean)) {
 +        gone = false;
 +        flush().catch(() => {});
@@ -253,7 +468,8 @@ index 0000000..1728e65
 +    lock = null;
 +    const left = putAway();
 +    mine?.letGo();
-+    if (left.length > 0) onLost(left, { free: again });
++    // Free already: the notice would not be true, so nothing is said.
++    if (left.length > 0 && !again) onLost(left);
 +  }
 +
 +  // Another window asks. The words first: a Save under way ends, every draft is written, and only then are the forms put
@@ -263,7 +479,7 @@ index 0000000..1728e65
 +    post({ type: 'ack', id });
 +    let kept = false;
 +    try {
-+      await Promise.all([...forms].map((form) => form.saving?.()));
++      await Promise.all([...forms].map((form) => form.of.saving?.()));
 +      kept = (await flush()) === true;
 +    } catch {
 +      kept = false;
@@ -277,17 +493,21 @@ index 0000000..1728e65
 +    lock = null;
 +    const left = putAway();
 +    hint(true);
-+    if (left.length > 0) onLost(left, { free: false });
++    if (left.length > 0) onLost(left);
 +    await Promise.race([Promise.allSettled(left.map((one) => one.done)), wait(SILENT_MS)]);
 +    mine.letGo();
 +  }
 +
 +  function hear({ data }) {
 +    if (data === null || typeof data !== 'object') return;
-+    if (data.type === 'held' && lock === null) hint(true);
-+    else if (data.type === 'free') hint(false);
-+    else if (typeof data.id !== 'string') return;
-+    else if (data.type === 'ask' && Number.isFinite(data.at)) handOver(data);
++    if (data.type === 'held' && lock === null) {
++      hint(true);
++      // Another window took it from a sleeper while this one was asking: that one can answer.
++      for (const id of asked.keys()) post({ type: 'ask', id, at: Date.now() });
++    }
++    if (data.type === 'free') hint(false);
++    if (typeof data.id !== 'string') return;
++    if (data.type === 'ask' && Number.isFinite(data.at)) handOver(data);
 +    else if (data.type === 'ack' || data.type === 'no') asked.get(data.id)?.(data.type);
 +  }
 +
@@ -311,7 +531,7 @@ index 0000000..1728e65
 +      listeners.add(listener);
 +      return () => listeners.delete(listener);
 +    },
-+    // The Shell's: `writeAll` is flushAllKeptDrafts, `lostIt(left, { free })` says what this window lost.
++    // The Shell's: `writeAll` is flushAllKeptDrafts, `lostIt(left)` says what this window lost.
 +    connect({ channel: made, flush: writeAll, onLost: lostIt }) {
 +      channel = made;
 +      if (channel) channel.onmessage = hear;
@@ -331,10 +551,10 @@ index 0000000..1728e65
 +export const editingPlace = createEditingPlace();
 diff --git a/src/ui/editingPlace.test.js b/src/ui/editingPlace.test.js
 new file mode 100644
-index 0000000..a5974bb
+index 0000000..c5bebf3
 --- /dev/null
 +++ b/src/ui/editingPlace.test.js
-@@ -0,0 +1,235 @@
+@@ -0,0 +1,300 @@
 +// Phase 17.1: the one editing window of a browser. The locks are Node's own Web Locks; two instances are two windows,
 +// joined by a channel whose messages a test can hold back or drop.
 +import { locks as nodeLocks } from 'node:worker_threads';
@@ -364,7 +584,7 @@ index 0000000..a5974bb
 +      },
 +    };
 +    ends.push(end);
-+    const stop = place.connect({ channel: end, flush, onLost: (left, how) => lost.push([left.map((one) => one.kind), how.free]) });
++    const stop = place.connect({ channel: end, flush, onLost: (left) => lost.push(left.map((one) => one.kind)) });
 +    closers.push(stop);
 +    // Opens a form, as a page does; `closed` tells when it was put away.
 +    const form = async (take = 'takePlace', more = {}) => {
@@ -392,6 +612,17 @@ index 0000000..a5974bb
 +    rename.release();
 +    await tick();
 +    expect(await heldNow()).toBe(0);
++  });
++
++  it('one form given back and taken again at once still holds', async () => {
++    const a = browser().open('a');
++    const pen = {};
++    const first = await a.place.takePlace(pen);
++    const second = await a.place.takePlace(pen);
++    closers.push(second);
++    first();
++    await tick(20);
++    expect(await heldNow()).toBe(1);
 +  });
 +
 +  it('is never refused because of itself: taken, given back and taken in one tick, as StrictMode does', async () => {
@@ -447,7 +678,7 @@ index 0000000..a5974bb
 +    await b.form('takeOver');
 +    said.push('in');
 +    expect(said).toEqual(['saved', 'written', 'closed', 'claim gone', 'in']);
-+    expect(a.lost).toEqual([[['draft'], false]]);
++    expect(a.lost).toEqual([['draft']]);
 +    expect(await a.form()).toBeNull();
 +  });
 +
@@ -483,7 +714,7 @@ index 0000000..a5974bb
 +    const pen = await a.form();
 +    expect(await open('b').form('takeOver')).not.toBeNull();
 +    await tick(20);
-+    expect([pen.closed, a.lost]).toEqual([1, [[['draft'], false]]]);
++    expect([pen.closed, a.lost]).toEqual([1, [['draft']]]);
 +    expect(await heldNow()).toBe(1);
 +  });
 +
@@ -526,13 +757,56 @@ index 0000000..a5974bb
 +    expect(a.lost).toEqual([]);
 +  });
 +
-+  it('two windows ask at once: one gets it', async () => {
++  it('two windows ask at once: one ends with it', async () => {
 +    const { open } = browser();
 +    await open('a').form();
 +    vi.useFakeTimers();
 +    const both = Promise.all([open('b').form('takeOver'), open('c').form('takeOver')]);
 +    await vi.advanceTimersByTimeAsync(6000);
-+    expect((await both).filter(Boolean)).toHaveLength(1);
++    // The second asks the first, whose words are kept; one form is left open.
++    expect((await both).filter((one) => one && one.closed === 0)).toHaveLength(1);
++  });
++});
++
++describe('a press while an answer is out', () => {
++  it('waits for it, and is never let in beside the other form', async () => {
++    const { open } = browser();
++    const a = open('a');
++    const pen = await a.form('takePlace', { saving: () => tick(300) });
++    const b = open('b');
++    const over = b.form('takeOver');
++    await tick(50);
++    const press = await b.form();
++    expect(pen.closed).toBe(1);
++    (await over).release();
++    press.release();
++    await tick(20);
++    expect(await heldNow()).toBe(0);
++    expect(await open('c').form()).not.toBeNull();
++  });
++
++  it('is refused with it', async () => {
++    const { open } = browser();
++    const a = open('a', { flush: async () => { await tick(100); return false; } });
++    const pen = await a.form();
++    const b = open('b');
++    const over = b.form('takeOver');
++    await tick(20);
++    expect([await b.form(), await over, pen.closed]).toEqual([null, null, 0]);
++  });
++
++  it('two ask a sleeper, one after the other: the second asks the first, and its words are written', async () => {
++    let wake;
++    nodeLocks.request(PLACE, () => new Promise((resolve) => { wake = resolve; })).catch(() => {});
++    closers.push(() => wake());
++    await tick(20);
++    const { open } = browser();
++    let written = 0;
++    const b = open('b', { flush: async () => { written += 1; return true; } });
++    const first = b.form('takeOver');
++    await tick(400);
++    const second = await open('c').form('takeOver');
++    expect([(await first).closed, written, second !== null]).toEqual([1, 1, true]);
 +  });
 +});
 +
@@ -549,7 +823,7 @@ index 0000000..a5974bb
 +    await tick(20);
 +    expect(seen).toEqual([true]);
 +    expect(a.place.placeGone()).toBe(false);
-+    expect(a.lost).toEqual([[['draft'], false]]);
++    expect(a.lost).toEqual([['draft']]);
 +  });
 +
 +  it('and free again with the store as it was (the back/forward cache): the form goes on, unsaid', async () => {
@@ -561,12 +835,23 @@ index 0000000..a5974bb
 +    expect(await heldNow()).toBe(1);
 +  });
 +
-+  it('and free again with another draft in the store: the form closes', async () => {
++  it('and free again with a press at the same moment: nothing is left held', async () => {
++    const a = browser().open('a');
++    const pen = await a.form('takePlace', { untouched: async () => true });
++    await away();
++    const other = await a.form();
++    pen.release();
++    other.release();
++    await tick(1100);
++    expect(await heldNow()).toBe(0);
++  });
++
++  it('and free again with another draft in the store: the form closes, unsaid', async () => {
 +    const a = browser().open('a');
 +    const pen = await a.form('takePlace', { untouched: async () => false });
 +    await away();
 +    await tick(20);
-+    expect([pen.closed, a.lost]).toEqual([1, [[['draft'], true]]]);
++    expect([pen.closed, a.lost]).toEqual([1, []]);
 +    expect(await heldNow()).toBe(0);
 +  });
 +});
@@ -599,8 +884,21 @@ index 599a851..718b569 100644
  }
  
  // This tab's name for its life lock, made on the first call: a random string from Math.random and the clock, because
+diff --git a/src/ui/useKeptDraft.flush.test.jsx b/src/ui/useKeptDraft.flush.test.jsx
+index ed379e6..24bb033 100644
+--- a/src/ui/useKeptDraft.flush.test.jsx
++++ b/src/ui/useKeptDraft.flush.test.jsx
+@@ -40,7 +40,7 @@ let controls = {};
+ // `clean`: a name whose draft equals what the version already says, so typing it
+ // leaves no record to keep and the stored one is deleted (an edit, D-23).
+ function Harness({ versionId, clean = null }) {
+-  const writer = useDraftWriter(versionId, 'create');
++  const writer = useDraftWriter(versionId, 'create', { versionId, kind: 'create' });
+   const [createDraft, setCreateDraft] = useState(() => blankCreateDraft({ recipeId: 'r-' + versionId, versionId, name: '' }));
+   const penOpenedAtRef = useRef(null);
+   const [cleanPayload] = useState(() => (clean === null ? null : blankCreateDraft({ recipeId: 'r-' + versionId, versionId, name: clean })));
 diff --git a/src/ui/useKeptDraft.js b/src/ui/useKeptDraft.js
-index fdc1f0e..3a063a0 100644
+index fdc1f0e..46a3194 100644
 --- a/src/ui/useKeptDraft.js
 +++ b/src/ui/useKeptDraft.js
 @@ -9,6 +9,7 @@ import { isDraftDirty } from '../domain/recordDraft.js';
@@ -611,17 +909,33 @@ index fdc1f0e..3a063a0 100644
  
  // The page notice a restored draft announces (D-15; sketch 010 decide-p4-draft-kept-words
  // C, screen-draft-kept-words.html). Sent with no options, so the router's
-@@ -73,6 +74,9 @@ export function useDraftWriter(versionId, family = 'pen') {
+@@ -44,7 +45,7 @@ const PAGE_ASK = { act: 'draft' };
+ // A flush's answer is true only when the store holds the newest record the page
+ // has handed the writer (or there was nothing to write), and false when a write
+ // was refused, failed or has no known outcome (plan 15-13, OFFL-02).
+-export function useDraftWriter(versionId, family = 'pen') {
++export function useDraftWriter(versionId, family = 'pen', kept = null) {
+   //  - draftStoredRef: whether a record may be sitting in the store for this
+   //    version, so a pen that goes clean deletes it and a pen that was never
+   //    dirty writes nothing at all.
+@@ -73,6 +74,16 @@ export function useDraftWriter(versionId, family = 'pen') {
    //    it failed, so a flush can wait for it; null when the end names no promise.
    const generationRef = useRef(0);
    const endWaitRef = useRef(null);
 +  //  - putAwayRef: how many times the form was put away for another window
 +  //    (17.1). A write begun before that never reaches the store after it.
 +  const putAwayRef = useRef(0);
++  //  - storedRef: the record the store holds from this writer: the last one it
++  //    read back or wrote, null when it left none. A delete names it, so a
++  //    window that lost the place never deletes what another wrote since.
++  //    `kept` is the record a page opens on.
++  const storedRef = useRef(kept);
++  //  - endedAtRef: putAwayRef as endDraft found it, for resumeDraft.
++  const endedAtRef = useRef(0);
  
    // Writes the record waiting out the debounce at once. Reads refs only, so
    // the listener below can hold the first render's copy for the page's life.
-@@ -92,14 +96,18 @@ export function useDraftWriter(versionId, family = 'pen') {
+@@ -92,14 +103,19 @@ export function useDraftWriter(versionId, family = 'pen') {
      pendingDraftRef.current = null;
      draftStoredRef.current = true;
      const generation = generationRef.current;
@@ -638,11 +952,70 @@ index fdc1f0e..3a063a0 100644
        )
        .then((written) => {
 -        if (!written && generationRef.current === generation) {
++        if (written && putAwayRef.current === opened) storedRef.current = record;
 +        if (!written && generationRef.current === generation && putAwayRef.current === opened) {
            if (endedRef.current) heldRef.current = heldRef.current ?? record;
            else pendingDraftRef.current = pendingDraftRef.current ?? record;
          }
-@@ -203,7 +211,20 @@ export function useDraftWriter(versionId, family = 'pen') {
+@@ -123,6 +139,23 @@ export function useDraftWriter(versionId, family = 'pen') {
+     return wait.then((succeeded) => (endedRef.current ? succeeded : flushPendingDraft()));
+   }
+ 
++  // Deletes this writer's own record and no other, once the write that is out
++  // has settled. With none of its own there is nothing to delete.
++  async function deleteOwn() {
++    await inflightRef.current;
++    const mine = storedRef.current;
++    if (mine === null) return false;
++    const deleted = await repository.deleteDraft(versionId, family, mine);
++    if (storedRef.current === mine) storedRef.current = null;
++    return deleted;
++  }
++
++  // Whether the store is as this writer left it.
++  async function untouched() {
++    await inflightRef.current;
++    return sameRecord((await repository.getDraft(versionId)) ?? null, storedRef.current);
++  }
++
+   // Save and Cancel end a draft: drop whatever is waiting to be written, so a
+   // keystroke typed just before Save cannot write the draft back after it
+   // was deleted, then delete the stored record. Returns the delete's promise.
+@@ -144,7 +177,8 @@ export function useDraftWriter(versionId, family = 'pen') {
+     pendingDraftRef.current = null;
+     draftStoredRef.current = false;
+     if (final) endedRef.current = true;
+-    const deleted = Promise.resolve().then(() => repository.deleteDraft(versionId, family));
++    const opened = putAwayRef.current;
++    const deleted = deleteOwn();
+     if (final) {
+       endWaitRef.current = deleted.then(
+         () => true,
+@@ -155,6 +189,7 @@ export function useDraftWriter(versionId, family = 'pen') {
+           pendingDraftRef.current = null;
+         },
+         () => {
++          if (putAwayRef.current !== opened) return;
+           endedRef.current = false;
+           draftStoredRef.current = true;
+           pendingDraftRef.current = pendingDraftRef.current ?? held;
+@@ -189,12 +224,15 @@ export function useDraftWriter(versionId, family = 'pen') {
+     heldRef.current = pendingDraftRef.current ?? heldRef.current;
+     pendingDraftRef.current = null;
+     endedRef.current = true;
++    endedAtRef.current = putAwayRef.current;
+   }
+ 
+   // A save that failed gives the writer back: the newest record held since
+   // endDraft (the persist effect keeps filling pendingDraftRef while ended), or
+   // the one set aside, is written at once, and later edits are debounced as before.
++  // Put away meanwhile, its words are the other window's to change: nothing is written back.
+   function resumeDraft() {
++    if (putAwayRef.current !== endedAtRef.current) return;
+     endedRef.current = false;
+     draftStoredRef.current = true;
+     pendingDraftRef.current = pendingDraftRef.current ?? heldRef.current;
+@@ -203,7 +241,20 @@ export function useDraftWriter(versionId, family = 'pen') {
      flushPendingDraft();
    }
  
@@ -660,16 +1033,107 @@ index fdc1f0e..3a063a0 100644
 +    return words;
 +  }
 +
-+  return { draftStoredRef, pendingDraftRef, draftTimerRef, endedRef, inflightRef, generationRef, flushPendingDraft, discardDraft, endDraft, resumeDraft, putAwayDraft };
++  return { draftStoredRef, pendingDraftRef, draftTimerRef, endedRef, inflightRef, generationRef, flushPendingDraft, discardDraft, endDraft, resumeDraft, putAwayDraft, storedRef, deleteOwn, untouched };
  }
  
  // Every mounted kept-draft writer, and every final flush of a writer that has
-@@ -690,7 +711,7 @@ export function useKeptDraft({
+@@ -329,7 +380,7 @@ export function useKeptDraft({
+   onPageStatus,
+   navigate,
+ }) {
+-  const { draftStoredRef, pendingDraftRef, draftTimerRef, endedRef, inflightRef, generationRef, flushPendingDraft } = writer;
++  const { draftStoredRef, pendingDraftRef, draftTimerRef, endedRef, inflightRef, generationRef, flushPendingDraft, storedRef, deleteOwn } = writer;
+   // Whose draft this page keeps: the pens' ('pen'), or the creation's own kind.
+   const family = creating ? creationKind : 'pen';
+ 
+@@ -525,6 +576,7 @@ export function useKeptDraft({
+       return;
+     }
+     if (!record || familyOf(record) === null) {
++      if (!creating) storedRef.current = null;
+       setMisfit(null);
+       settled(ask?.open);
+       return;
+@@ -550,6 +602,7 @@ export function useKeptDraft({
+     // marked as present: the persist effect writes the typed draft over it, or,
+     // when the maker cleared it back to blank, deletes it.
+     if (creating && createDraftRef.current !== createDraftAtRead) {
++      storedRef.current = record;
+       draftStoredRef.current = true;
+       settled();
+       return;
+@@ -579,6 +632,7 @@ export function useKeptDraft({
+     }
+     if (holdShut(record)) return;
+     draftStoredRef.current = true;
++    storedRef.current = record;
+     lastTypedRef.current = record;
+     landedRef.current = true;
+     typedOnRef.current = { restored: record.typedOn };
+@@ -690,9 +744,9 @@ export function useKeptDraft({
        if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
        draftTimerRef.current = null;
        pendingDraftRef.current = null;
 -      if (draftStoredRef.current) {
 +      if (draftStoredRef.current && !editingPlace.placeGone()) {
          draftStoredRef.current = false;
-         Promise.resolve().then(() => repository.deleteDraft(versionId, family)).catch(() => {});
+-        Promise.resolve().then(() => repository.deleteDraft(versionId, family)).catch(() => {});
++        deleteOwn().catch(() => {});
        }
+       return undefined;
+     }
+@@ -701,7 +755,13 @@ export function useKeptDraft({
+     // failed delete writes it back at once; a successful one drops it.
+     if (endedRef.current) return undefined;
+     if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
+-    draftTimerRef.current = setTimeout(flushPendingDraft, 250);
++    // A timer that comes this late means the window hung, long enough for another to have taken the place: the browser
++    // is asked once, so that word of it comes before the write.
++    const due = Date.now() + 250;
++    draftTimerRef.current = setTimeout(() => {
++      if (Date.now() - due < 500) flushPendingDraft();
++      else editingPlace.look().then(flushPendingDraft);
++    }, 250);
+     return () => {
+       if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
+     };
+diff --git a/src/ui/useKeptDraft.test.jsx b/src/ui/useKeptDraft.test.jsx
+index 1a15c72..29bca10 100644
+--- a/src/ui/useKeptDraft.test.jsx
++++ b/src/ui/useKeptDraft.test.jsx
+@@ -263,7 +263,8 @@ let createControls = null;
+ let createRenders = [];
+ 
+ function CreateHarness({ initial }) {
+-  const writer = useDraftWriter('v-new', 'create');
++  const [kept] = useState(() => createRecordOf(initial));
++  const writer = useDraftWriter('v-new', 'create', kept);
+   const [createDraft, setCreateDraft] = useState(initial);
+   const penOpenedAtRef = useRef(null);
+   const { draftRestoreDone } = useKeptDraft({
+@@ -602,7 +603,7 @@ describe('a create draft is kept through the same hook with no version (D-18)',
+       expect(onPageStatus).not.toHaveBeenCalled();
+       expect(repo.saveDraft).not.toHaveBeenCalled();
+       expect(repo.deleteDraft).toHaveBeenCalledTimes(1);
+-      expect(repo.deleteDraft).toHaveBeenCalledWith('v-new', 'create');
++      expect(repo.deleteDraft).toHaveBeenCalledWith('v-new', 'create', expect.anything());
+     });
+ 
+     it('schedules no write for an edit made after it', async () => {
+@@ -986,7 +987,7 @@ describe('an edit of a saved version is kept as an edit draft (D-02, D-23)', ()
+     });
+     await advance();
+     expect(repo.deleteDraft).toHaveBeenCalledTimes(1);
+-    expect(repo.deleteDraft).toHaveBeenCalledWith('v-saved', 'edit');
++    expect(repo.deleteDraft).toHaveBeenCalledWith('v-saved', 'edit', expect.anything());
+     expect(repo.saveDraft).toHaveBeenCalledTimes(1);
+   });
+ 
+@@ -1087,7 +1088,6 @@ describe("a version's one draft key is guarded by family (T-11-28, T-11-55)", ()
+       controls.discardDraft();
+     });
+     await flush();
+-    expect(repo.deleteDraft).toHaveBeenCalledWith('v-saved', 'pen');
+     expect(stored.get('v-saved')).toEqual({ kind: 'edit', versionId: 'v-saved' });
+   });
+ });

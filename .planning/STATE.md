@@ -2,19 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v2.1
 milestone_name: Central storage and hosting on Cloudflare
-current_phase: 17.1
+current_phase: "17.1"
 current_phase_name: One editing window per browser
 status: planning
-stopped_at: cd9df957 is live; Phase 17.1 (one editing window) is planned and reviewed, not built; Mark is asked for the go. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
-last_updated: "2026-12-25T13:20:19.423Z"
+stopped_at: "Phase 17.1: plans 01 and 02 built on main (b7fed6dd), not pushed or deployed; plan 03 waits on Mark. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md"
+last_updated: "2026-12-25T22:29:37.502Z"
 last_activity: 2026-12-25
 last_activity_desc: Phase 17 complete, transitioned to Phase 18
-state_head: 0e889034109d0f0ca1c71c95c9a9c5f0a12d9367
+state_head: 87dbb34406a7068576454b824f09f44fd1d77dc9
 progress:
   total_phases: 8
   completed_phases: 6
-  total_plans: 77
-  completed_plans: 77
+  total_plans: 86
+  completed_plans: 78
   percent: 75
 ---
 
@@ -30,8 +30,8 @@ See: .planning/PROJECT.md (updated 2026-12-23)
 ## Current Position
 
 Phase: 17.1 — One editing window per browser
-Plan: 0 of 9
-Status: Ready to execute
+Plan: 2 of 9
+Status: Executing
 Last activity: 2026-12-25 - Completed quick task 261225-041: Import only adds, and This device lists the kept drafts
 
 Progress: [████████░░] 75% (6 of 8 v2.1 phases)
@@ -422,8 +422,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-24T19:41:49.799Z
-Stopped at: cd9df957 is live; Phase 17.1 (one editing window) is planned and reviewed, not built; Mark is asked for the go. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
+Last session: 2026-12-25T22:29:36.906Z
+Stopped at: Phase 17.1: plans 01 and 02 built on main (b7fed6dd), not pushed or deployed; plan 03 waits on Mark. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
 Resume file: None
 
 ## Operator Next Steps

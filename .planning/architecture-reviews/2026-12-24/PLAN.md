@@ -9,7 +9,11 @@ For a fresh session. Read `COMPARISON.md` beside this file first; the evidence a
 1. **Every browser needs Update** after this deploy: a window on an older build can still delete a draft that no longer fits (before a3867ada any kind; before 644c19e4 an Edit, by its Cancel), and before cd9df957 its Import still replaces newer work.
 2. **The block on the iPad** waits on Mark: `check-kept-draft-block-ipad`. It needs a plain build with `261224-ov8-ipad-setup.html` copied in as `setup.html`, served on port 4174 with `vite preview --host --outDir`. Closed on the List: `bug-kept-draft-deleted-when-it-no-longer-fits` and `bug-kept-batch-deleted-after-import-elsewhere`.
 3. **Two windows:** findings 2 and 3 of `261224-gjd-VERIFICATION.md` and both findings of `261224-ov8-VERIFICATION.md` go with step 5.
-4. **Next: step 5,** one editing window: Phase 17.1, planned in nine plans, reviewed and rechecked 2026-12-25. Not built. Plans 01 to 03 may each be deployed alone; from 04 until 08 main may not, and a hotfix needs a branch from the last released commit. Mark is asked for the go, and before the first deploy.
+4. **Step 5 is being built:** Phase 17.1, nine plans, in `.planning/phases/17.1-one-editing-window-per-browser/`. Plans 01 and 02 are on main, not pushed or deployed (suite 8112, probes mow, 8u6 and rsk pass; the release check has not been run). **Next: plan 03,** one Sonnet executor a plan, in order. From plan 04 until 08 is done main may not be released, and a hotfix needs a branch from the last released commit (`cd9df957`, or a deploy of 01 to 03).
+   - **Waiting on Mark (asked in chat, 2026-12-25):** the look of `17.1-02-name-form-with-row.png`; and three small edits after Fable's review of the final plans (no HIGH, two MEDIUM): plan 05, `olderWindowHas` leaves out this window's own pen lock when its own mark is missing, with a test; plan 02's truth on one Save corrected; plan 09, what to do when an iPad row fails after the deploy (put the previous version back, then fix). Mark said on 2026-12-25 that no plan is changed before he has seen the findings; he has now seen them.
+   - Plan 03 onward: a held control pressed again while the notice stands does not move the focus to its words again unless the caller remounts it (17.1-01-SUMMARY.md).
+   - Plan 09's prompt needs the steps of the four bug rows, read from Mark's List.
+   - Ask Mark before every push and deploy.
 5. **The workflow review with Mark is half done:** see "The workflow review" below.
 
 ## Where it stands, 2026-12-24

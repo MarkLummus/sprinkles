@@ -77,7 +77,7 @@ Its text: `/Users/mark/Documents/projects/sprinkles-reviews/CLAUDE-md-workflow-r
 
 **Still to do, one decision at a time with Mark, in this order:**
 
-1. Find which rule caused each repeated check in the long queue of 2026-12-23: a standing instruction, GSD or a task plan, or the agent's own choice. Before any text is cut, so that the right rules go.
+1. The cause of the repeated checks in the long queue of 2026-12-23: found on 2026-12-24, from the session records. No repeat found a fault that the first run had missed. Two causes, both still in force, and neither is in `CLAUDE.md`: the orchestrator's prompts had the planner build and prove each change and the executor prove it all again (about 2 hours of browser runs and 50 minutes of mutation runs), and `.claude/agents/bishop.md:18` tells Bishop to rerun the tests and probes himself, against the risk table. Bishop's serious findings all came from probes he wrote himself. The rule that replaces both waits on Mark.
 2. One job-check command: tests and both builds.
 3. A check that refuses a badly formed Mark's List row. First confirm that a Claude Code hook can block the write.
 4. The split and cut of the List section in `CLAUDE.md`.

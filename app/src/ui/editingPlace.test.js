@@ -351,6 +351,24 @@ describe('the lock taken away', () => {
     expect(await heldNow()).toBe(0);
   });
 
+  it('and its form closed before the place is back: nothing is left held', async () => {
+    let answer;
+    const locks = {
+      query: () => nodeLocks.query(),
+      request: (name, options, act) =>
+        answer === undefined || !options.ifAvailable ? nodeLocks.request(name, options, act) : new Promise((resolve) => (answer = resolve)).then(() => nodeLocks.request(name, options, act)),
+    };
+    const a = browser({ locks: () => locks }).open('a');
+    const pen = await a.form('takePlace', { untouched: async () => true });
+    answer = null;
+    await away();
+    await vi.waitFor(() => expect(answer).toBeTypeOf('function'));
+    pen.release();
+    answer();
+    await tick(20);
+    expect(await heldNow()).toBe(0);
+  });
+
   it('and free again with another draft in the store: the form closes, unsaid', async () => {
     const a = browser().open('a');
     const pen = await a.form('takePlace', { untouched: async () => false });

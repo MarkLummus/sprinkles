@@ -713,7 +713,7 @@ describe('pageBlock, heldWords and spokenLine for a change held behind a draft (
     expect(block({ held: 1 })).toEqual({
       mark: 'waiting',
       lead: '1 change not shown',
-      detail: 'Nothing is lost. It shows once you save or cancel your draft.',
+      detail: 'Nothing is lost. It waits until you save or cancel your draft.',
       label: 'Send now',
       variant: 'outline',
       busy: false,
@@ -723,7 +723,7 @@ describe('pageBlock, heldWords and spokenLine for a change held behind a draft (
   it('four held changes: the count in full and the line for each', () => {
     const four = block({ held: 4 });
     expect(four.lead).toBe('4 changes not shown');
-    expect(four.detail).toBe('Nothing is lost. Each shows once you save or cancel its draft.');
+    expect(four.detail).toBe('Nothing is lost. Each waits until you save or cancel its draft.');
   });
 
   it('every other state keeps its block over a held change', () => {

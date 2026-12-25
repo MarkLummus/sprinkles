@@ -1,7 +1,7 @@
 // 261223-rsk: the words of OD_Draft and OD_Other (approved by Mark 2026-12-23), every pair of their table, and his
 // words for Edit refused with no edit kept (decide-words-edit-open-in-another-tab, the same day).
 import { describe, expect, it } from 'vitest';
-import { DRAFT_DISCARDED_STATUS, DRAFT_GONE_STATUS, DRAFT_KEPT_STATUS, DRAFT_NOT_DISCARDED_STATUS, draftKindWord, keptDraftStatus, misfitStatus, openElsewhereStatus } from './draftNotice.js';
+import { DRAFT_DISCARDED_STATUS, DRAFT_GONE_STATUS, DRAFT_KEPT_STATUS, DRAFT_NOT_DISCARDED_STATUS, draftKindWord, keptDraftStatus, keptRowWords, misfitStatus, openElsewhereStatus } from './draftNotice.js';
 
 const plan = { kind: 'plan', amendOpener: 'correct' };
 // A new batch's record can carry the opener of a correction made before it: its kind decides.
@@ -100,3 +100,77 @@ describe('a kept draft that no longer fits', () => {
     expect(DRAFT_GONE_STATUS).toBe('This draft is already gone.');
   });
 });
+
+// 261225-041 (TR_Drafts parts 1, 3 and 4): one row of "Drafts in this browser" on This device.
+describe('a kept draft in the list', () => {
+  const NOW = new Date(2026, 11, 25, 18, 0).getTime();
+  const today = new Date(2026, 11, 25, 14, 5).toISOString();
+  const earlier = new Date(2026, 11, 22, 9, 0).toISOString();
+  const row = (over = {}) => ({
+    versionId: 'coconut-v2', kind: 'plan', opener: 'correct', fits: true, typedAt: today, name: null, tbl: 'versions',
+    recipeName: 'Coconut', versionLabel: 'v2', ordinal: 2, churnDate: null, route: { recipeId: 'coconut', versionId: 'coconut-v2', batchId: null },
+    ...over,
+  });
+  const words = (over, how = {}) => keptRowWords(row(over), { held: 0, narrow: false, now: NOW, ...how });
+
+  it('names the version, the kind and the time of today, with one link', () => {
+    expect(words()).toEqual({ what: 'Coconut, version 2', happened: 'Next version draft kept. Last typed 14:05.', open: 'Go to draft' });
+  });
+
+  it.each([
+    [{ kind: 'edit' }, 'Edit draft kept. Last typed 14:05.'],
+    [{ kind: 'record' }, 'Batch draft kept. Last typed 14:05.'],
+    [{ kind: 'amend' }, 'Batch draft kept. Last typed 14:05.'],
+    [{ kind: 'amend', opener: 'record-a-tasting' }, 'Tasting draft kept. Last typed 14:05.'],
+    [{ kind: 'record', opener: 'record-a-tasting' }, 'Batch draft kept. Last typed 14:05.'],
+    [{ typedAt: earlier }, 'Next version draft kept. Last typed 22 Dec.'],
+  ])('%#: %s', (over, happened) => {
+    expect(words(over).happened).toBe(happened);
+  });
+
+  it('a batch is named by its day and recipe, a creation by its name or Untitled', () => {
+    expect(words({ kind: 'amend', tbl: 'batches', recipeName: 'Olive Oil Ice Cream', churnDate: '2026-05-03' }).what).toBe('Batch 3 May, Olive Oil Ice Cream');
+    const made = { kind: 'create', tbl: 'recipes', recipeName: null, versionLabel: null, ordinal: null, route: null };
+    expect(words({ ...made, name: 'Brown butter', typedAt: earlier })).toEqual({ what: 'Brown butter', happened: 'New recipe draft kept. Last typed 22 Dec.', open: 'Go to draft' });
+    expect(words({ ...made, name: '  ' }).what).toBe('Untitled');
+  });
+
+  it('one that no longer fits says so', () => {
+    expect(words({ kind: 'record', fits: false, typedAt: earlier }).happened).toBe('Batch draft no longer fits. Last typed 22 Dec.');
+  });
+
+  it('a change held by the draft is said in the row', () => {
+    expect(words({}, { held: 1 }).happened).toBe('Next version draft kept. Last typed 14:05. A change from another device waits for it.');
+    expect(words({}, { held: 2 }).happened).toBe('Next version draft kept. Last typed 14:05. 2 changes from other devices wait for it.');
+  });
+
+  it.each(['plan', 'edit', 'create'])('below 724 a fitting %s draft is finished in a wider window and has no link words', (kind) => {
+    const narrow = words({ kind, name: 'Brown butter' }, { narrow: true });
+    expect(narrow.open).toBeNull();
+    expect(narrow.happened.endsWith(' Finish it in a wider window.')).toBe(true);
+  });
+
+  it('below 724 a held change comes before the wider window', () => {
+    expect(words({}, { narrow: true, held: 1 }).happened).toBe(
+      'Next version draft kept. Last typed 14:05. A change from another device waits for it. Finish it in a wider window.',
+    );
+  });
+
+  it.each([{ kind: 'record' }, { kind: 'amend' }, { kind: 'amend', opener: 'record-a-tasting' }, { fits: false }, { kind: 'edit', fits: false }])(
+    'below 724 the link stands on a batch, a tasting and any draft that no longer fits (%#)',
+    (over) => {
+      const narrow = words(over, { narrow: true });
+      expect(narrow.open).toBe('Go to draft');
+      expect(narrow.happened).not.toContain('wider window');
+    },
+  );
+
+  it('a record with no time says the date is unknown, never a broken one', () => {
+    expect(words({ fits: false, typedAt: undefined }).happened).toBe('Next version draft no longer fits. Last typed date unknown.');
+  });
+
+  it('New recipe is the creation\'s kind word', () => {
+    expect(draftKindWord({ kind: 'create' })).toBe('New recipe');
+  });
+});
+

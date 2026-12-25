@@ -8,6 +8,7 @@ import { createRepository } from './repository.js';
 import { seedRecipeGroups } from '../data/seed-recipes.js';
 import { codeFromVersionId } from '../domain/sheetCode.js';
 import { SEED_CATALOG } from '../data/seed-catalog.js';
+import { fittingDraft } from '../../tests/kept-drafts.js';
 
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory();
@@ -171,5 +172,39 @@ describe('bug-sync-clear-not-told-to-other-tab: a maker write is told to the dev
     await lone.saveRecipe({ ...structuredClone(R1), name: 'Alone' }, { expected: R1 });
     expect(heard).toHaveBeenCalledTimes(1);
     expect(heard).toHaveBeenCalledWith({ saved: true });
+  });
+});
+
+// 261225-041: a draft that changes in one tab is heard by the other's draft listeners, so This device can redraw its
+// list; it is no record write, so no store listener hears it.
+describe('a draft that changes is told to the other tabs', () => {
+  it("a save and a delete are heard by the other tab's draft listeners and by no store listener", async () => {
+    const { tabA, tabB, pair, heardA, heardB } = await twoTabs();
+    const draftsA = vi.fn();
+    const draftsB = vi.fn();
+    tabA.subscribeDraftChange(draftsA);
+    tabB.subscribeDraftChange(draftsB);
+    await tabA.saveDraft(fittingDraft('plan', V2));
+    await flush();
+    expect(pair.posted).toEqual([{ type: 'drafts' }]);
+    expect(draftsA).toHaveBeenCalledTimes(1);
+    expect(draftsB).toHaveBeenCalledTimes(1);
+    await tabA.deleteDraft(V2.id, 'plan');
+    await flush();
+    expect(draftsB).toHaveBeenCalledTimes(2);
+    expect(heardA).not.toHaveBeenCalled();
+    expect(heardB).not.toHaveBeenCalled();
+  });
+
+  it("a creation's Save posts both, and each tab's two listeners hear their own", async () => {
+    const { tabA, tabB, pair, heardB } = await twoTabs();
+    const draftsB = vi.fn();
+    tabB.subscribeDraftChange(draftsB);
+    const version = { ...structuredClone(V1), id: 'v-made', recipeId: 'r-made', sheetCode: codeFromVersionId('v-made') };
+    await tabA.createRecipeWithVersion({ recipe: { ...structuredClone(R1), id: 'r-made' }, version });
+    await flush();
+    expect(pair.posted.map((message) => message.type).sort()).toEqual(['drafts', 'saved']);
+    expect(heardB).toHaveBeenCalledTimes(1);
+    expect(draftsB).toHaveBeenCalledTimes(1);
   });
 });

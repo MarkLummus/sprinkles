@@ -42,10 +42,10 @@ vi.mock('../store/repository.js', () => ({
 }));
 
 import { DRAFT_KEPT_STATUS, useDraftWriter, useKeptDraft } from './useKeptDraft.js';
-import { blankCreateDraft, buildDraftRecord } from '../domain/draft.js';
+import { blankCreateDraft, buildDraftRecord, newestDraft } from '../domain/draft.js';
 import { nextStepKey } from '../domain/stepKeys.js';
 import { penDraftFromVersion } from '../domain/penDraft.js';
-import { draftFromBatch } from '../domain/recordDraft.js';
+import { blankRecordDraft, draftFromBatch } from '../domain/recordDraft.js';
 import { notebookPath } from './notebookPaths.js';
 import { oliveOilVersion } from '../data/olive-oil.js';
 import { augustSecondBatch } from '../data/batch-2026-08-02.js';
@@ -1244,5 +1244,192 @@ describe('keepPlanShut (PHONE-01)', () => {
     expect(repo.getDraft).toHaveBeenCalledTimes(1);
     expect(last().mode).toBe('developing');
     expect(last().planGuard).toBe(false);
+  });
+});
+
+// 261225-041 (TR_Drafts): "Last typed" is the time of the last change to the words. Opening a kept draft, leaving it or
+// reading its page again keeps the time it had; only words typed give a new one.
+const TIME_VERSION = oliveOilVersion;
+const TIME_BATCH = augustSecondBatch;
+const amendBase = draftFromBatch(TIME_BATCH);
+
+const TIMED = {
+  plan: {
+    record: () => buildDraftRecord({ versionId: TIME_VERSION.id, kind: 'plan', payload: { ...penDraftFromVersion(TIME_VERSION), versionLabel: 'kept' }, penOpenedAt: OPENED_AT, typedOn: TIME_VERSION, now: WRITTEN_AT }),
+    type: (words) => (controls) => controls.setPenDraft((draft) => ({ ...draft, versionLabel: words })),
+  },
+  record: {
+    record: () => buildDraftRecord({ versionId: TIME_VERSION.id, kind: 'record', payload: { ...blankRecordDraft(), nextTimeNote: 'kept' }, typedOn: TIME_VERSION, now: WRITTEN_AT }),
+    type: (words) => (controls) => controls.setDraft((draft) => ({ ...draft, nextTimeNote: words })),
+  },
+  amend: {
+    record: () => buildDraftRecord({ versionId: TIME_VERSION.id, kind: 'amend', payload: { ...amendBase, nextTimeNote: 'kept' }, amendingBatchId: TIME_BATCH.id, amendBaseline: amendBase, typedOn: TIME_VERSION, now: WRITTEN_AT }),
+    type: (words) => (controls) => controls.setDraft((draft) => ({ ...draft, nextTimeNote: words })),
+  },
+  create: {
+    record: () => createRecordOf(blankCreate('kept')),
+    type: (words) => (controls) => controls.setCreateDraft((draft) => ({ ...draft, name: words })),
+  },
+  edit: {
+    record: () => editRecordOf({ ...EDIT_CLEAN, name: 'kept' }),
+    type: (words) => (controls) => controls.setCreateDraft((draft) => ({ ...draft, name: words })),
+  },
+};
+
+let timed = null;
+
+// Stands in for the recipe page (plan, record, amend) and the editor (create, edit): each restore opens its form with the
+// kept words, as `restored` (what opening itself brings in) has them.
+function TimeHarness({ kind, version, clean, restored = (payload) => payload }) {
+  const creating = kind === 'create' || kind === 'edit';
+  const versionId = creating ? (kind === 'create' ? 'v-new' : 'v-saved') : TIME_VERSION.id;
+  const writer = useDraftWriter(versionId, creating ? kind : 'pen');
+  const [mode, setMode] = useState(creating ? 'creating' : 'reading');
+  const [penDraft, setPenDraft] = useState(null);
+  const [pen, setPen] = useState({ draft: null, amendBaseline: null, amendingBatchId: null, amendOpener: null });
+  const [createDraft, setCreateDraft] = useState(() => (creating ? structuredClone(TIMED[kind].record().payload) : null));
+  const penOpenedAtRef = useRef(null);
+  useKeptDraft({
+    writer,
+    versionId,
+    recipeId: creating ? (kind === 'create' ? 'r-new' : 'r-saved') : TIME_VERSION.recipeId,
+    batchId: kind === 'amend' ? TIME_BATCH.id : undefined,
+    version,
+    batches: creating ? [] : [TIME_BATCH],
+    catalog: SEED_CATALOG,
+    loadFailed: false,
+    mode,
+    amendingBatchId: pen.amendingBatchId,
+    penDraft,
+    draft: pen.draft,
+    amendBaseline: pen.amendBaseline,
+    amendOpener: pen.amendOpener,
+    penOpenedAtRef,
+    onRestorePlan(payload, penOpenedAt) {
+      setPenDraft(restored(payload));
+      penOpenedAtRef.current = penOpenedAt;
+      setMode('developing');
+    },
+    onRestoreRecord(record) {
+      setPen({ draft: restored(record.payload), amendBaseline: record.amendBaseline, amendingBatchId: record.amendingBatchId, amendOpener: record.amendOpener });
+      setMode('recording');
+    },
+    creating,
+    creationKind: creating ? kind : 'create',
+    cleanPayload: clean,
+    createDraft,
+    onRestoreCreate(payload) {
+      setCreateDraft(restored(payload));
+    },
+    onPageStatus,
+    navigate,
+  });
+  timed = { setPenDraft, setCreateDraft, setDraft: (update) => setPen((now) => ({ ...now, draft: update(now.draft) })) };
+  return null;
+}
+
+describe('a kept draft keeps the time its words were typed (261225-041)', () => {
+  const KINDS = ['plan', 'record', 'amend', 'create', 'edit'];
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  });
+
+  async function advance(ms = 250) {
+    await act(async () => {
+      vi.advanceTimersByTime(ms);
+    });
+    await flush();
+  }
+
+  async function open(kind, props = {}) {
+    const stored = TIMED[kind].record();
+    repo.getDraft.mockResolvedValue(structuredClone(stored));
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    current = { container, root };
+    const defaults = {
+      version: kind === 'create' || kind === 'edit' ? null : TIME_VERSION,
+      clean: kind === 'edit' ? EDIT_CLEAN : null,
+      ...props,
+    };
+    const draw = (next = {}) => (
+      <StrictMode>
+        <TimeHarness kind={kind} {...defaults} {...next} />
+      </StrictMode>
+    );
+    await act(async () => root.render(draw()));
+    await flush();
+    await advance();
+    return { stored, reread: async (next) => {
+      await act(async () => root.render(draw(next)));
+      await flush();
+      await advance();
+    } };
+  }
+
+  async function leave() {
+    await act(async () => current.root.unmount());
+    current.container.remove();
+    current = null;
+    await flush();
+  }
+
+  // What the store holds after all the writes: the last one, or the record as it was.
+  const storedAfter = (stored) => repo.saveDraft.mock.calls.at(-1)?.[0] ?? stored;
+  const writtenTimes = () => repo.saveDraft.mock.calls.map(([record]) => record.updatedAt);
+
+  it.each(KINDS)('%s: opened again and left with nothing typed, it keeps its time', async (kind) => {
+    const { stored } = await open(kind);
+    await leave();
+    expect(storedAfter(stored).updatedAt).toBe(WRITTEN_AT);
+    expect(writtenTimes().filter((time) => time !== WRITTEN_AT)).toEqual([]);
+    expect(repo.deleteDraft).not.toHaveBeenCalled();
+  });
+
+  it.each(KINDS)('%s: the page read again under the open form keeps it too', async (kind) => {
+    const { stored, reread } = await open(kind);
+    if (kind === 'edit') await reread({ clean: { ...EDIT_CLEAN, name: 'Renamed elsewhere' } });
+    else if (kind === 'create') await reread();
+    else await reread({ version: structuredClone(TIME_VERSION) });
+    await leave();
+    expect(storedAfter(stored).updatedAt).toBe(WRITTEN_AT);
+    expect(writtenTimes().filter((time) => time !== WRITTEN_AT)).toEqual([]);
+  });
+
+  it.each(KINDS)('%s: a typed change gives a new time, and so does the same change taken back', async (kind) => {
+    const { stored } = await open(kind);
+    await act(async () => TIMED[kind].type('typed now')(timed));
+    await advance();
+    const typed = storedAfter(stored);
+    expect(typed.updatedAt).not.toBe(WRITTEN_AT);
+    await act(async () => TIMED[kind].type('kept')(timed));
+    await advance();
+    await leave();
+    const back = storedAfter(stored);
+    expect(back.payload).toEqual(stored.payload);
+    expect(back.updatedAt).not.toBe(WRITTEN_AT);
+    expect(back.updatedAt >= typed.updatedAt).toBe(true);
+  });
+
+  // Opening can bring in newer parts by itself: the words shown are not the words stored, and nothing was typed.
+  it.each([
+    ['edit', 'the recipe was renamed elsewhere', (payload) => ({ ...payload, name: 'Renamed elsewhere' })],
+    ['amend', 'the batch got a newer tasting', (payload) => ({ ...payload, tastingOpen: true, note: 'A newer tasting' })],
+  ])('%s: opened after %s, it keeps its time; the next typed letter moves it', async (kind, _what, restored) => {
+    const { stored } = await open(kind, { restored });
+    expect(repo.saveDraft).toHaveBeenCalled();
+    expect(writtenTimes().filter((time) => time !== WRITTEN_AT)).toEqual([]);
+    await act(async () => TIMED[kind].type('typed now')(timed));
+    await advance();
+    expect(storedAfter(stored).updatedAt).not.toBe(WRITTEN_AT);
+  });
+
+  it('newestDraft still picks the draft typed last, not the one opened last', async () => {
+    const other = { ...TIMED.record.record(), versionId: 'another', updatedAt: '2026-10-10T09:00:00.000Z' };
+    const { stored } = await open('plan');
+    await leave();
+    expect(newestDraft([storedAfter(stored), other])).toBe(other);
   });
 });

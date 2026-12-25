@@ -5,7 +5,7 @@ milestone_name: Central storage and hosting on Cloudflare
 current_phase: 17.1
 current_phase_name: One editing window per browser
 status: planning
-stopped_at: cd9df957 is live; Phase 17.1 (one editing window) is being planned. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
+stopped_at: cd9df957 is live; Phase 17.1 (one editing window) is planned and reviewed, not built; Mark is asked for the go. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
 last_updated: "2026-12-25T13:20:19.423Z"
 last_activity: 2026-12-25
 last_activity_desc: Phase 17 complete, transitioned to Phase 18
@@ -30,8 +30,8 @@ See: .planning/PROJECT.md (updated 2026-12-23)
 ## Current Position
 
 Phase: 17.1 — One editing window per browser
-Plan: Not started
-Status: Ready to plan
+Plan: 0 of 9
+Status: Ready to execute
 Last activity: 2026-12-25 - Completed quick task 261225-041: Import only adds, and This device lists the kept drafts
 
 Progress: [████████░░] 75% (6 of 8 v2.1 phases)
@@ -423,7 +423,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-24T19:41:49.799Z
-Stopped at: cd9df957 is live; Phase 17.1 (one editing window) is being planned. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
+Stopped at: cd9df957 is live; Phase 17.1 (one editing window) is planned and reviewed, not built; Mark is asked for the go. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
 Resume file: None
 
 ## Operator Next Steps

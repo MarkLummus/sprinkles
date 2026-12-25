@@ -19,6 +19,7 @@ A new build changes how things look or behave and touches no stored record, no k
 - A kept draft may gain an optional key with no number moved: the fit check ignores a key it does not know at the record's top level, and drafts are neither synced nor exported (`typedOn` came so).
 - Narrowing what a draft may hold sends every kept one to the "no longer fits" block, where it can only be read and discarded. `app/src/domain/keptWords.js` must still read the old fields.
 - A lift of stored versions (kind 3) must lift each draft's `typedOn` too, or Save over this version refuses every draft kept before the lift.
+- An edit draft's `typedOn` is the editor's payload, not a version (quick 261224-r76). An edit also carries `baseVersion`, the fingerprint of the stored version it began on, so a lift of versions must move that too: lift each kept edit's `baseVersion` and its `typedOn`, or every kept edit goes to the "no longer fits" block.
 
 ## 2. A new store or index (the shape of the database)
 

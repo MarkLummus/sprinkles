@@ -14,7 +14,6 @@ import { chromium, webkit } from '../../../app/node_modules/playwright-core/inde
 
 const DIST = process.env.PROBE_DIST;
 if (!DIST || !path.isAbsolute(DIST) || path.resolve(DIST) === path.resolve('app/dist')) throw new Error('PROBE_DIST must be an absolute path to a scratch build');
-const CHANGED = 'This version has changed and can no longer be edited.';
 const PAGE = '/notebook/r-probe/v-probe';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let passed = 0;
@@ -117,7 +116,7 @@ async function run(engine, type, options, base) {
     check(same(saved(now), ['Renamed there', 'First words.', 'Renamed there', 'Typed beside it']), `${engine} LOSS a rename in a second window: Save saves the edit and keeps the rename`, [saved(now), await refusal(page)]);
     await other.close();
 
-    // Saved over since, as a tab with no Web Locks can, and renamed: refused in the same words, the draft kept.
+    // Saved over since, as a tab with no Web Locks can, and renamed: not opened, the draft kept.
     await db(page, 'put', fresh);
     await goPage(page, base);
     if (now.draft) { await edit(page, 'Resume editing'); await button(page, 'Cancel').click(); await page.waitForSelector('.notebook-recipe__name'); }
@@ -126,11 +125,13 @@ async function run(engine, type, options, base) {
     await page.waitForSelector('.notebook-recipe__name');
     await db(page, 'put', [['versions', { ...fresh[1][1], versionLabel: 'Saved over' }]]);
     await rename(page, 'Renamed');
-    await edit(page, 'Resume editing');
-    check((await refusal(page)) === CHANGED, `${engine} KEEP a version saved over and renamed: "${CHANGED}"`, await refusal(page));
-    await save(page, base);
+    await goPage(page, base);
+    // Since 261224-r76 the words are read on the version's page.
+    await page.locator('.notebook-kept-draft').waitFor({ timeout: 3000 }).catch(() => {});
+    const block = await page.locator('.notebook-kept-draft').textContent({ timeout: 300 }).catch(() => null);
+    check(block?.includes('Edit draft no longer fits') && block.includes('Typed in Edit') && !(await button(page, 'Resume editing').count()), `${engine} KEEP a version saved over and renamed: the edit is not opened, its words are on the page`, block);
     now = await db(page, 'read');
-    check(same(saved(now), ['Renamed', 'First words.', 'Probe', 'Saved over']) && now.draft?.payload.versionLabel === 'Typed in Edit', `${engine} KEEP Save writes nothing and the draft is kept`, [saved(now), now.draft?.payload.versionLabel]);
+    check(same(saved(now), ['Renamed', 'First words.', 'Probe', 'Saved over']) && now.draft?.payload.versionLabel === 'Typed in Edit', `${engine} KEEP nothing is written and the draft is kept`, [saved(now), now.draft?.payload.versionLabel]);
   } finally {
     await browser.close();
   }

@@ -1,15 +1,15 @@
 # What comes next, after the architecture reviews of 2026-12-24
 
-For a fresh session. Read `COMPARISON.md` beside this file first; the evidence and the fault numbers are there. `a3867ada` is live (deployed 2026-12-24, night).
+For a fresh session. Read `COMPARISON.md` beside this file first; the evidence and the fault numbers are there. `644c19e4` is live (deployed 2026-12-24, night).
 
 ## Resume here (written 2026-12-24, night)
 
-`a3867ada` is live and pushed: step 1, quick 261224-fkh, quick 261224-gjd (step 3, first part) and quick 261224-ov8 (Discard's three notices, Mark's words). The release check passed on it.
+`644c19e4` is live and pushed: step 1, quick 261224-fkh, and step 3 but for its third part (quicks 261224-gjd, 261224-ov8 and 261224-r76). The release check passed on it.
 
-1. **Every browser needs Update** after this deploy: a window on the old build still deletes a draft that no longer fits.
+1. **Every browser needs Update** after this deploy: a window on an older build can still delete a draft that no longer fits (before a3867ada any kind; before 644c19e4 an Edit, by its Cancel).
 2. **The block on the iPad** waits on Mark: `check-kept-draft-block-ipad`. It needs a plain build with `261224-ov8-ipad-setup.html` copied in as `setup.html`, served on port 4174 with `vite preview --host --outDir`. Closed on the List: `bug-kept-draft-deleted-when-it-no-longer-fits` and `bug-kept-batch-deleted-after-import-elsewhere`.
 3. **Two windows:** findings 2 and 3 of `261224-gjd-VERIFICATION.md` and both findings of `261224-ov8-VERIFICATION.md` go with step 5.
-4. **Step 3, second part, is built on main, not deployed:** quick 261224-r76 (a kept Edit). Bishop passed it. The release check, then ask Mark before the push and the deploy. **Next: step 4,** whose boards are approved.
+4. **Next: step 4** (Import only adds), whose boards are approved.
 5. **The workflow review with Mark is half done:** see "The workflow review" below.
 
 ## Where it stands, 2026-12-24
@@ -17,7 +17,7 @@ For a fresh session. Read `COMPARISON.md` beside this file first; the evidence a
 - **Step 1 is live.** Quick 261224-b6q (a rename no longer blocks a kept Edit) and quick 261224-b6t (a next version keeps its parent). With them quick 261224-fkh (a save made as a check ends is sent). The app and the Worker must go out together.
 - **Step 2 is approved** (boards `TR_*`, generator `threerules.py`). The new line on TR_Import part 3, whose change was kept, is not built: Mark dropped it on 2026-12-24 for names in Phase 18 (step 8).
 - **Before each deploy:** `npm --prefix app run release-check` (about 40 minutes), which deploy requires. Any change under `app/` voids a pass.
-- **Step 3, first part, is live:** quick 261224-gjd (Next version, Batch, Correct and Tasting drafts). Its two small fixes are quick 261224-ov8. Second part, quick 261224-r76: a kept Edit that no longer fits is read on the version's page; built, not deployed. The third part goes to Phase 18.
+- **Step 3, first part, is live:** quick 261224-gjd (Next version, Batch, Correct and Tasting drafts). Its two small fixes are quick 261224-ov8. Second part, quick 261224-r76: a kept Edit that no longer fits is read on the version's page; live. The third part goes to Phase 18.
 - **For step 4's plan:** Import on a device that is behind could add a record that the central store holds in a newer state; "nothing unsent" does not rule it out (Sid, read, not run).
 
 ## Decided by Mark, 2026-12-24

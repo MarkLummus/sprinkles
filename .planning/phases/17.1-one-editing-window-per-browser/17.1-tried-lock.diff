@@ -33,7 +33,7 @@ index 9c35d21..e8be97d 100644
  
  // Sketch 013 decision 11, D-08c: a name another recipe already has is warned
 diff --git a/src/store/repository.js b/src/store/repository.js
-index 75b3e7e..844fea9 100644
+index 75b3e7e..4fa850f 100644
 --- a/src/store/repository.js
 +++ b/src/store/repository.js
 @@ -7,6 +7,7 @@ import { draftsKeptAtFirstCopy } from '../domain/firstCopyDrafts.js';
@@ -44,20 +44,42 @@ index 75b3e7e..844fea9 100644
  import { sortedVersions, versionsForRecipe } from '../domain/lineage.js';
  import { planImport, recordProblems } from './transfer.js';
  
-@@ -845,9 +846,10 @@ export function createRepository() {
+@@ -845,20 +846,21 @@ export function createRepository() {
      // With `{ expected }`, the recipe the form read, the save is checked against what is stored, in one readwrite
      // transaction over recipes and syncMeta (F1, D-09). With no expected, with none stored, or with the stored recipe
      // equal to expected, the recipe is put as it always was. When the stored recipe differs the save still goes
 -    // through (D-10), whole, never mixed field by field with the stored one (a recipe is one part): it writes nothing
 -    // when the form's recipe equals expected or equals the stored one, and otherwise puts the form's recipe. When the
 -    // stored recipe equalled its syncMeta base and the row holds no sent mark, the row's base becomes expected and its
-+    // through (D-10) and writes only what the maker changed in the form: a field he left as expected had it keeps what
-+    // is stored (17.1), and nothing is written when that is the stored recipe. When he changed a field that the stored
-+    // recipe had changed too, his stands and the two are a clash: when the stored recipe equalled its syncMeta base and
-+    // the row holds no sent mark, the row's base becomes expected and its
-     // rev one below (never below 0), its seq and any held incoming left: the store decides a recipe by its baseRev
-     // alone, so the next send is a clash at the store, the Rename stands and the other device's recipe is kept as a
-     // copy. With no held incoming, the recipe the row's base holds (the one being written over) is held at the row's
+-    // rev one below (never below 0), its seq and any held incoming left: the store decides a recipe by its baseRev
+-    // alone, so the next send is a clash at the store, the Rename stands and the other device's recipe is kept as a
+-    // copy. With no held incoming, the recipe the row's base holds (the one being written over) is held at the row's
+-    // old rev and seq, so a Rename taken back before any send lets applyHeld bring the other device's recipe in. The
+-    // rule also fires when the stored recipe differs from its base, but only when the base came from a pull (the row's
+-    // `pulled` mark, written where a pull applies a recipe) and the form did not read that base: the stored recipe is
+-    // then this device's own unsent save, made from another tab over the pulled recipe, and the form was filled before
+-    // the pull, so without the rule the Rename would reach the store as an ordinary change and erase the other device's
+-    // recipe with no copy. A base that is this device's own (its own send, or its first copy) never fires it, or two
+-    // saves of this device would clash with each other (plan 17-19's known gap). A row with a sent mark, or a form that
+-    // read the row's base, leaves the row alone.
++    // through (D-10) and writes only what the maker changed in the form (17.1, D-18): a field he left as expected had it
++    // keeps what is stored, and nothing is written when that is the stored recipe. A field changed on both sides is a
++    // clash: the form's stands. When the stored recipe equalled its syncMeta base and the row holds no sent mark, the
++    // row's base then becomes expected and its rev one below (never below 0), its seq and any held incoming left: the
++    // store decides a recipe by its baseRev alone, so the next send is a clash at the store, the Rename stands and the
++    // other device's recipe is kept as a copy. With no held incoming, the recipe the row's base holds (the one being
++    // written over) is held at the row's old rev and seq, so a Rename taken back before any send lets applyHeld bring the
++    // other device's recipe in when that had changed one field; had it changed both, this device's old name stands with
++    // the other's description, and the copy is kept. The rule also fires when the stored recipe differs from its base,
++    // but only when the base came from a pull (the row's `pulled` mark, written where a pull applies a recipe) and the
++    // form did not read that base: the stored recipe is then this device's own unsent save, made from another tab over
++    // the pulled recipe, and the form was filled before the pull, so without the rule the Rename would reach the store
++    // as an ordinary change and erase the other device's recipe with no copy. A base that is this device's own (its own
++    // send, or its first copy) never fires it, or two saves of this device would clash with each other (plan 17-19's
++    // known gap). A row with a sent mark, or a form that read the row's base, leaves the row alone.
+     async saveRecipe(recipe, { expected } = {}) {
+       const db = await dbPromise;
+       if (!expected) {
 @@ -873,12 +875,14 @@ export function createRepository() {
            queued.push(tx.objectStore('recipes').put(recipe));
            return recipe.id;
@@ -80,7 +102,7 @@ index 75b3e7e..844fea9 100644
          return recipe.id;
        });
 diff --git a/src/store/sync-apply.test.js b/src/store/sync-apply.test.js
-index 8639f6a..c3ca8f3 100644
+index 8639f6a..f5e75a6 100644
 --- a/src/store/sync-apply.test.js
 +++ b/src/store/sync-apply.test.js
 @@ -1332,10 +1332,9 @@ describe('saveRecipe checked against what its form read (plan 17-19, F1, D-09)',
@@ -138,8 +160,21 @@ index 8639f6a..c3ca8f3 100644
    it("the store's answer to a stale Rename", async () => {
      const { repository, pulled } = await pulledOver();
      const form = renamed(R1, 'Renamed from a stale form');
-@@ -1459,16 +1493,16 @@ describe('saveRecipe checked against what its form read (plan 17-19, F1, D-09)',
+@@ -1457,18 +1491,29 @@ describe('saveRecipe checked against what its form read (plan 17-19, F1, D-09)',
+     expect(await repository.waitingCount()).toBe(0);
+   });
  
++  it("a Rename taken back before any send, the other device having changed both fields: the old name stands with the other's description, and it goes out as a clash", async () => {
++    const { repository, pulled } = await pulledOver(described(renamed(R1, 'Named on another device'), 'Described on another device'));
++    await repository.saveRecipe(renamed(R1, 'Renamed from a stale form'), { expected: R1 });
++    const mine = await repository.getRecipe(R1.id);
++    await repository.saveRecipe(renamed(mine, R1.name), { expected: mine });
++    await repository.applyHeld({ openPens: new Set() });
++    const body = renamed(pulled, R1.name);
++    expect(await repository.getRecipe(R1.id)).toEqual(body);
++    expect(await repository.waitingChanges()).toEqual([{ tbl: 'recipes', id: R1.id, baseRev: 1, body }]);
++  });
++
    it('the rev is never lowered below 0 when a second stale form meets a row the rule has already fired on (second pass note)', async () => {
      const repository = await joinedDevice();
 -    const older = described(R1, 'An older description');
@@ -1151,10 +1186,10 @@ index 0000000..76923a2
 +  });
 +});
 diff --git a/src/ui/openPens.js b/src/ui/openPens.js
-index 599a851..99d86e2 100644
+index 599a851..da6b7f1 100644
 --- a/src/ui/openPens.js
 +++ b/src/ui/openPens.js
-@@ -6,7 +6,9 @@
+@@ -6,8 +6,12 @@
  // Two answers: openPenVersionIds() is this tab's set, read at the moment it is called (the repository calls it at
  // each record's decision, so a pen opened an instant before a write is held); devicePenVersionIds() also asks the
  // Web Locks of every tab of the device, so a pen open in another tab holds its record here too. The module
@@ -1163,9 +1198,24 @@ index 599a851..99d86e2 100644
 +import { SILENT_MS, wait } from './editingPlace.js';
 +
  const LOCK_PREFIX = 'sprinkles-pen:';
++// Held for its life by every window that keeps Rename behind the editing place (17.1), so that an older one shows.
++const NEW_WINDOW = 'sprinkles-new-window';
  // A tab's life lock (261220-pyf): held for as long as the tab lives, so another tab can learn that it has gone.
  const TAB_PREFIX = 'sprinkles-tab:';
-@@ -44,15 +46,25 @@ function holdLock(key) {
+ 
+@@ -31,9 +35,9 @@ const locksNow = () => globalThis.navigator?.locks ?? null;
+ // asked for only after every let-go request here has settled (devicePenVersionIds).
+ const myLocks = new Set();
+ 
+-// Asks for the key's shared lock and holds it until `release` is called. A refused request is no pen the other tabs
++// Asks for the shared lock `name` and holds it until `release` is called. A refused request is no pen the other tabs
+ // can see; this tab's set still holds the key, and the kept draft guards it from its first keystroke written.
+-function holdLock(key) {
++function holdLock(name) {
+   const locks = locksNow();
+   if (!locks || typeof locks.request !== 'function') return () => {};
+   const mine = { released: false, settled: Promise.resolve() };
+@@ -44,15 +48,25 @@ function holdLock(key) {
    const forget = () => {
      myLocks.delete(mine);
    };
@@ -1182,7 +1232,7 @@ index 599a851..99d86e2 100644
 +    let granted = false;
 +    try {
 +      mine.settled = Promise.resolve(
-+        locks.request(LOCK_PREFIX + key, { mode: 'shared' }, () => {
++        locks.request(name, { mode: 'shared' }, () => {
 +          granted = true;
 +          return held;
 +        }),
@@ -1200,7 +1250,37 @@ index 599a851..99d86e2 100644
    return () => {
      mine.released = true;
      letGo();
-@@ -116,7 +128,8 @@ const DRAFT_PREFIX = 'sprinkles-draft:';
+@@ -70,7 +84,7 @@ export function registerOpenPen(key) {
+     open.set(key, entry);
+   }
+   tellListeners();
+-  if (entry.count === 1) entry.release = holdLock(key);
++  if (entry.count === 1) entry.release = holdLock(LOCK_PREFIX + key);
+   let done = false;
+   return function unregisterOpenPen() {
+     if (done) return;
+@@ -108,6 +122,20 @@ export async function devicePenVersionIds() {
+   return ids;
+ }
+ 
++export const markNewWindow = () => holdLock(NEW_WINDOW);
++
++// Whether a window on a build from before 17.1 has the record open (D-19). One on this build that lost the place keeps
++// its Rename and its pen lock, and is no such window. A list that fails or does not come says no.
++export async function olderWindowHas(key) {
++  try {
++    const { held } = await Promise.race([locksNow().query(), wait(SILENT_MS, { held: [] })]);
++    const known = held.filter((lock) => lock.name === NEW_WINDOW).map((lock) => lock.clientId);
++    return held.some((lock) => lock.name === LOCK_PREFIX + key && !known.includes(lock.clientId));
++  } catch {
++    return false;
++  }
++}
++
+ // The one pen of a version (261223-rsk): an exclusive lock on the version's one draft, asked for before the kept draft is
+ // read and held until the pen has closed and its last write or delete has landed. The pens' own locks above are shared
+ // and only tell the sync engine what to hold back; this one is what keeps two tabs from opening one draft.
+@@ -116,7 +144,8 @@ const DRAFT_PREFIX = 'sprinkles-draft:';
  const claims = new Map();
  
  // Resolves to the call that lets go of the claim, or to null when another tab has it. A claim this tab is letting go of
@@ -1210,7 +1290,7 @@ index 599a851..99d86e2 100644
  export async function claimDraft(versionId) {
    const locks = locksNow();
    if (!locks || typeof locks.request !== 'function') return () => {};
-@@ -124,19 +137,27 @@ export async function claimDraft(versionId) {
+@@ -124,19 +153,27 @@ export async function claimDraft(versionId) {
    const held = new Promise((resolve) => {
      letGo = resolve;
    });
@@ -1245,10 +1325,27 @@ index 599a851..99d86e2 100644
  
  // This tab's name for its life lock, made on the first call: a random string from Math.random and the clock, because
 diff --git a/src/ui/openPens.test.js b/src/ui/openPens.test.js
-index a38909e..5cdd40a 100644
+index a38909e..77da883 100644
 --- a/src/ui/openPens.test.js
 +++ b/src/ui/openPens.test.js
-@@ -205,6 +205,23 @@ describe('every tab of the device (K50)', () => {
+@@ -2,7 +2,7 @@
+ // navigator.locks stands for the browser's, and a second import of the module for a second tab.
+ import { locks as nodeLocks } from 'node:worker_threads';
+ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+-import { claimDraft, devicePenVersionIds, openPenVersionIds, registerOpenPen, subscribeOpenPens } from './openPens.js';
++import { claimDraft, devicePenVersionIds, markNewWindow, olderWindowHas, openPenVersionIds, registerOpenPen, subscribeOpenPens } from './openPens.js';
+ import * as pens from './openPens.js';
+ 
+ // A shared-mode Web Locks object: a request is granted on a later tick when `grantLate` is set, held until its
+@@ -47,6 +47,7 @@ afterEach(() => {
+   for (const close of closers) close();
+   closers = [];
+   vi.unstubAllGlobals();
++  vi.useRealTimers();
+ });
+ 
+ describe('this tab\'s open pens', () => {
+@@ -205,6 +206,64 @@ describe('every tab of the device (K50)', () => {
  // 261220-pyf (bug-sync-closed-window-pen-keeps-change-held): each tab holds a life lock, and a window whose held list
  // has a pen it does not hold itself waits on the other tabs' life locks. Over Node's real lock manager; every lock a
  // test takes is let go in afterEach and every name is unique to its test.
@@ -1269,10 +1366,51 @@ index a38909e..5cdd40a 100644
 +  expect(request).toHaveBeenCalledTimes(2);
 +});
 +
++// 17.1, D-19: an older window holds the pen lock and no mark; a newer one that lost the place holds both.
++describe('a Rename open in an older window', () => {
++  const KEY = 'recipes:r1';
++  const pen = (clientId, key = KEY) => ({ name: `sprinkles-pen:${key}`, clientId, mode: 'shared' });
++  const mark = (clientId) => ({ name: 'sprinkles-new-window', clientId, mode: 'shared' });
++  it.each([
++    ['an older window has it', [mark('me'), pen('old')], true],
++    ['an older one beside a newer that lost the place', [mark('me'), mark('new'), pen('new'), pen('old')], true],
++    ['only a newer window that lost the place', [mark('me'), mark('new'), pen('new')], false],
++    ['only this window', [mark('me'), pen('me')], false],
++    ['an older window has another recipe', [mark('me'), pen('old', 'recipes:r2')], false],
++    ['nobody', [mark('me')], false],
++  ])('%s', async (_name, held, answer) => {
++    vi.stubGlobal('navigator', { locks: { query: async () => ({ held }) } });
++    expect(await olderWindowHas(KEY)).toBe(answer);
++  });
++
++  it.each([
++    ['no Web Locks', undefined],
++    ['a list that throws', { query: () => { throw new Error('no'); } }],
++    ['a list with nothing in it', { query: async () => ({}) }],
++    ['a list that never comes', { query: () => new Promise(() => {}) }],
++  ])('%s: no', async (_name, locks) => {
++    vi.useFakeTimers();
++    vi.stubGlobal('navigator', { locks });
++    const asked = olderWindowHas(KEY);
++    await vi.advanceTimersByTimeAsync(1100);
++    expect(await asked).toBe(false);
++  });
++
++  it('the mark is one shared lock until it is let go, and no pen of the sync engine', async () => {
++    const marks = async () => (await nodeLocks.query()).held.filter((lock) => lock.name === 'sprinkles-new-window').length;
++    vi.stubGlobal('navigator', { locks: nodeLocks });
++    const second = markNewWindow();
++    await vi.waitFor(async () => expect(await marks()).toBeGreaterThan(0));
++    expect([...(await devicePenVersionIds())]).toEqual([]);
++    second();
++    await vi.waitFor(async () => expect(await marks()).toBe(0));
++  });
++});
++
  describe('bug-sync-closed-window-pen-keeps-change-held: the tab lock', () => {
    let releasers = [];
    let counter = 0;
-@@ -366,4 +383,17 @@ describe('the one pen of a version (261223-rsk)', () => {
+@@ -366,4 +425,16 @@ describe('the one pen of a version (261223-rsk)', () => {
      letGo();
      expect(await claimDraft('v1')).toBeTypeOf('function');
    });
@@ -1287,7 +1425,6 @@ index a38909e..5cdd40a 100644
 +      expect(letGo).toBeTypeOf('function');
 +      letGo();
 +    }
-+    vi.useRealTimers();
 +  });
  });
 diff --git a/src/ui/useKeptDraft.flush.test.jsx b/src/ui/useKeptDraft.flush.test.jsx

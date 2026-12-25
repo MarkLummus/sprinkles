@@ -1,15 +1,15 @@
 # What comes next, after the architecture reviews of 2026-12-24
 
-For a fresh session. Read `COMPARISON.md` beside this file first; the evidence and the fault numbers are there. `644c19e4` is live (deployed 2026-12-24, night).
+For a fresh session. Read `COMPARISON.md` beside this file first; the evidence and the fault numbers are there. `cd9df957` is live (deployed 2026-12-25).
 
-## Resume here (written 2026-12-24, night)
+## Resume here (written 2026-12-25)
 
-`644c19e4` is live and pushed: step 1, quick 261224-fkh, and step 3 but for its third part (quicks 261224-gjd, 261224-ov8 and 261224-r76). The release check passed on it.
+`cd9df957` is live and pushed: step 1, quick 261224-fkh, step 3 but for its third part (quicks 261224-gjd, 261224-ov8 and 261224-r76), and step 4 (quick 261225-041). The release check passed on it.
 
-1. **Every browser needs Update** after this deploy: a window on an older build can still delete a draft that no longer fits (before a3867ada any kind; before 644c19e4 an Edit, by its Cancel).
+1. **Every browser needs Update** after this deploy: a window on an older build can still delete a draft that no longer fits (before a3867ada any kind; before 644c19e4 an Edit, by its Cancel), and before cd9df957 its Import still replaces newer work.
 2. **The block on the iPad** waits on Mark: `check-kept-draft-block-ipad`. It needs a plain build with `261224-ov8-ipad-setup.html` copied in as `setup.html`, served on port 4174 with `vite preview --host --outDir`. Closed on the List: `bug-kept-draft-deleted-when-it-no-longer-fits` and `bug-kept-batch-deleted-after-import-elsewhere`.
 3. **Two windows:** findings 2 and 3 of `261224-gjd-VERIFICATION.md` and both findings of `261224-ov8-VERIFICATION.md` go with step 5.
-4. **Step 4 is built on main, not deployed:** quick 261225-041 (This device lists the kept drafts; Import only adds). Checked and passed. The release check, then ask Mark before the push and the deploy. After it: every browser needs Update; close `todo-import-never-replaces` and `bug-kept-next-version-overwrites-newer-version` (its steps were run again and no longer reach the fault). **Next: step 5,** one editing window.
+4. **Next: step 5,** one editing window; its boards are TR_Window and TR_Controls. The plan calls it probably a small phase of its own (17.1): settle that with Mark first.
 5. **The workflow review with Mark is half done:** see "The workflow review" below.
 
 ## Where it stands, 2026-12-24

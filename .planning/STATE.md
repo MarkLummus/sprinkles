@@ -5,7 +5,7 @@ milestone_name: Central storage and hosting on Cloudflare
 current_phase: 18
 current_phase_name: Leaving a device, and the proof on Mark's devices
 status: planning
-stopped_at: Quick 261225-041 (Import only adds) on main, not deployed; the release check, then ask Mark before the push and the deploy; step 5 is next. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
+stopped_at: cd9df957 is live; step 5 (one editing window) is next. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
 last_updated: "2026-12-25T07:01:28.259Z"
 last_activity: 2026-12-25
 last_activity_desc: Phase 17 complete, transitioned to Phase 18
@@ -422,7 +422,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-24T19:41:49.799Z
-Stopped at: Quick 261225-041 (Import only adds) on main, not deployed; the release check, then ask Mark before the push and the deploy; step 5 is next. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
+Stopped at: cd9df957 is live; step 5 (one editing window) is next. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
 Resume file: None
 
 ## Operator Next Steps

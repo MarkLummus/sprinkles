@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v2.1
 milestone_name: Central storage and hosting on Cloudflare
-current_phase: 18
-current_phase_name: Leaving a device, and the proof on Mark's devices
+current_phase: 17.1
+current_phase_name: One editing window per browser
 status: planning
-stopped_at: cd9df957 is live; step 5 (one editing window) is next. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
-last_updated: "2026-12-25T07:01:28.259Z"
+stopped_at: cd9df957 is live; Phase 17.1 (one editing window) is being planned. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
+last_updated: "2026-12-25T13:20:19.423Z"
 last_activity: 2026-12-25
 last_activity_desc: Phase 17 complete, transitioned to Phase 18
-state_head: 59014994ac5792a0c16365d5261c4f8802c8763f
+state_head: 0e889034109d0f0ca1c71c95c9a9c5f0a12d9367
 progress:
-  total_phases: 7
+  total_phases: 8
   completed_phases: 6
   total_plans: 77
   completed_plans: 77
-  percent: 86
+  percent: 75
 ---
 
 # Project State
@@ -25,16 +25,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-23)
 
 **Core value:** Make something you like, understand how it turned out, and know what to keep or change next time.
-**Current focus:** Phase 18 — Leaving a device, and the proof on Mark's devices
+**Current focus:** Phase 17.1 — One editing window per browser
 
 ## Current Position
 
-Phase: 18 — Leaving a device, and the proof on Mark's devices
+Phase: 17.1 — One editing window per browser
 Plan: Not started
 Status: Ready to plan
 Last activity: 2026-12-25 - Completed quick task 261225-041: Import only adds, and This device lists the kept drafts
 
-Progress: [█████████░] 86% (6 of 7 v2.1 phases)
+Progress: [████████░░] 75% (6 of 8 v2.1 phases)
 
 
 ## Performance Metrics
@@ -399,6 +399,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 - v2.1 roadmap revised (2026-11-29), before approval: Mark brought the shared component library into the milestone as a new first phase, so Phase 13 is The component library (COMP-01 to COMP-04) and the five other phases moved to 14 to 18 with their names and requirements unchanged; the design rounds became four, the first being the whole control library in one pass
 - v2.1 roadmap approved by Mark (2026-11-29), Phases 13 to 18 as revised, with the build order: the offline shell (Phase 15) before the central store (Phase 16)
 - Phase 14.1 inserted after Phase 14: Move to sprinkl.es (URGENT)
+- Phase 17.1 inserted after Phase 17: One editing window per browser (Mark, 2026-12-25; step 5 of the architecture review's plan) (URGENT)
 
 ## Deferred Items
 
@@ -422,7 +423,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-24T19:41:49.799Z
-Stopped at: cd9df957 is live; step 5 (one editing window) is next. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
+Stopped at: cd9df957 is live; Phase 17.1 (one editing window) is being planned. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
 Resume file: None
 
 ## Operator Next Steps

@@ -66,6 +66,7 @@ Full phase detail, plans and progress: `.planning/milestones/v2.0-ROADMAP.md`.
 - [x] **Phase 15: Sprinkles opens with no connection** - After one visit, every route opens with no connection on the Mac, the iPad and the iPhone; a new build is offered and never reloads under the maker; the app asks the browser to keep its storage (completed 2026-12-07)
 - [x] **Phase 16: The central store and each device's first copy** - D16 is settled; Cloudflare holds the central store, started once from the seed and open only to a verified sign-in; a device's first sign-in replaces its copy with the central one (completed 2026-12-13)
 - [x] **Phase 17: Changes travel between the devices** - A save made with or without a connection reaches the other devices, the sync state is always shown in words, a clash never loses a change silently, and nothing that arrives destroys work in progress (completed 2026-12-23)
+- [ ] **Phase 17.1: One editing window per browser** - One window of a browser can change things and the others read; a press in a reading window offers Use it here, which keeps the other window's draft and swaps the two
 - [ ] **Phase 18: Leaving a device, and the proof on Mark's devices** - Sign out keeps waiting changes safe, a lost device is cut off by a checklist Mark has practised, a day's use is measured inside the free limits, and the whole loop passes on Mark's iPad, iPhone and Mac
 
 ## Before planning
@@ -399,10 +400,28 @@ Plans:
 **Spikes**: the cost of finding what changed on the iPad with real record counts; whether Safari supports the lock that keeps one sync running at a time across tabs; the test ladder's unreliable transport (a reply lost after the store committed, a send delivered twice, out of order, refused as out of date, or refused because the session ran out).
 **Notes**: Sync runs on events only (decision 7). Every send carries the revision the change started from, the central store assigns the order, and repeating a send is harmless (CLASH-01, SYNC-03). What counts as one "part" of a batch for CLASH-02 (for example the as-made record, the churn readings, the tasting, the changed lines) is settled in discussion from the batch's shape in `domain/batch.js`, and where the kept copy lives so the maker can be told of it; the merge itself is a pure module under `domain/`, tested under Node. CLASH-03 is enforced by the central store as well as the device, and is tested with a batch and an edit made at once on two devices (research Pitfall 11). A pull never writes into an open pen or a kept draft (SYNC-06). A pulled record that fails the store file's checks, a Sheet code clash for example, is set aside and the rest of the page still applies (research Pitfalls 9 and 12), so pulls never go through the all-or-nothing import path. Sign in again is built on Phase 15's finding about a session that has run out; if that finding is still open, it is settled first. No build that sends records deploys until CLASH-01 to CLASH-03 and SYNC-06 are in it (see Deploys). Every store access goes through the repository seam with additive methods only. The sync state is Phase 13's bar status item, placed into the existing shell bar, which is otherwise unchanged (COMP-04) except that Search, Import and Export take the library's hover and pressed beside it (Mark, 2026-11-29, a named exception); the notices, Send now and Sign in again are shared components too (COMP-01). Every visual value reads a token, announcements go through the existing announcer, and every new control is Tab-walked on the iPad.
 
+### Phase 17.1: One editing window per browser (INSERTED)
+
+**Goal:** With several windows of one browser open, only one can change things: no two forms can write over each other, no typed word is lost when the maker moves between windows, and a maker with one window notices nothing
+**Requirements**: SYNC-06, proved again with one editing window; the rule itself is Mark's of 2026-12-24 (`todo-one-editing-window`)
+**Depends on:** Phase 17, and the drafts and Import work of 2026-12-24 and 25 (quicks 261224-gjd, 261224-ov8, 261224-r76, 261225-041)
+**Success Criteria** (what must be TRUE):
+  1. With a form open in one window, every control in another window of that browser that would change something opens nothing and shows the approved notice; everything that only reads works as before
+  2. Use it here writes the other window's words first and then opens what was pressed; if they cannot be written nothing is swapped; the window that lost the place says so and can take it back, with the words
+  3. A window that was closed, has crashed or was put to sleep never keeps another from editing, and with one window open nothing new is seen, said or waited for
+  4. New recipe or Rename open in two windows can no longer destroy each other's words
+  5. A reading window shows what another window saved when the maker comes back to it, the lists of scales and problems included
+  6. A window still on the build before this one loses nothing beside a new one
+**Design gate**: done. TR_Window and TR_Controls, approved by Mark 2026-12-24.
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 17.1 to break down)
+
 ### Phase 18: Leaving a device, and the proof on Mark's devices
 
 **Goal**: Mark can sign out of a device without losing a waiting change, knows how to cut off a lost device and has practised it, and has seen the milestone work end to end on his own iPad, iPhone and Mac at the hosted address, inside the free limits
-**Depends on**: Phase 17. Planning waits for design round 4's sign-out surface; decision 9 is answered, and decision 14 stays deferred
+**Depends on**: Phase 17.1. Planning waits for design round 4's sign-out surface; decision 9 is answered, and decision 14 stays deferred
 **Requirements**: SIGN-05, SIGN-06, STORE-05, DEVICE-01
 **Success Criteria** (what must be TRUE):
   1. The maker can sign out; the app warns when changes are still waiting; the device's copy stays unless the maker chooses to remove it; a copy kept after sign-out is never shown to a different sign-in on that device and never merged into it
@@ -419,7 +438,7 @@ Plans:
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 13 → 14 → 15 → 16 → 17 → 18. Phase 14 needs Phase 13. Phase 15 needs Phase 14. Phase 16 needs Phase 14, and its first-copy end needs Phase 15; its server work can start before Phase 15 ends (see Build order). Phase 17 needs Phase 16. Phase 18 needs Phase 17.
+Phases execute in numeric order: 13 → 14 → 15 → 16 → 17 → 17.1 → 18. Phase 14 needs Phase 13. Phase 15 needs Phase 14. Phase 16 needs Phase 14, and its first-copy end needs Phase 15; its server work can start before Phase 15 ends (see Build order). Phase 17 needs Phase 16. Phase 17.1 needs Phase 17. Phase 18 needs Phase 17.1.
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
@@ -428,6 +447,7 @@ Phases execute in numeric order: 13 → 14 → 15 → 16 → 17 → 18. Phase 14
 | 15. Sprinkles opens with no connection | v2.1 | 13/13 | Complete    | 2026-12-07 |
 | 16. The central store and each device's first copy | v2.1 | 20/20 | Complete    | 2026-12-13 |
 | 17. Changes travel between the devices | v2.1 | 19/19 | Complete    | 2026-12-23 |
+| 17.1 One editing window per browser | v2.1 | 0/TBD | Not started | - |
 | 18. Leaving a device, and the proof on Mark's devices | v2.1 | 0/TBD | Not started | - |
 
 ## Later

@@ -15,7 +15,7 @@ import { createRoot } from 'react-dom/client';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useNavigate } from 'react-router';
 
 // The page and the provider read the repository through its module; the test points that at the one repository
 // over its own database.
@@ -48,10 +48,10 @@ import { fakeCentral } from '../../tests/fake-central.js';
 import { ThisDevicePage } from './ThisDevicePage.jsx';
 import { DeviceStateContext } from './deviceStateContext.js';
 import { DeviceStateProvider } from './DeviceState.jsx';
-import { ShellUpdateContext } from './shellUpdate.js';
+import { ShellImportContext, ShellUpdateContext } from './shellUpdate.js';
 import { FirstCopyContext } from './firstCopyContext.js';
 import { FirstCopyPanel } from './FirstCopyPanel.jsx';
-import { SENDING_DELAY_MS } from '../domain/syncState.js';
+import { SENDING_DELAY_MS, unsentRowWords } from '../domain/syncState.js';
 import { dayMonthWords } from '../domain/batch.js';
 import { blankCreateDraft, buildDraftRecord } from '../domain/draft.js';
 import { codeFromVersionId } from '../domain/sheetCode.js';
@@ -1661,5 +1661,189 @@ describe('Drafts in this browser on This device (261225-041)', () => {
     const what = draftRows(container)[0].querySelector('.sc-entry__what');
     expect(what.children).toHaveLength(0);
     expect(what.textContent).toBe('<b>Bold</b> & <i>x</i>');
+  });
+
+  // 261225-041 (TR_Import): a refused Import arrives with { importing: true } and the same section is "Before importing".
+  describe('Before importing', () => {
+    const BEFORE = 'Before importing';
+    const CLEAR = 'Nothing is in the way now.';
+    const IMPORTING = { pathname: '/this-device', state: { importing: true } };
+    let go = null;
+    function Go() {
+      go = useNavigate();
+      return null;
+    }
+    const pressImport = vi.fn();
+    beforeEach(() => pressImport.mockClear());
+
+    const tree = (value, entry) => (
+      <MemoryRouter initialEntries={[entry]}>
+        <Go />
+        <DeviceStateContext value={value}>
+          <ShellImportContext value={pressImport}>
+            <ShellUpdateContext value={{ shown: false, offered: false, busy: false, refused: false, press: async () => {} }}>
+              <ThisDevicePage />
+            </ShellUpdateContext>
+          </ShellImportContext>
+        </DeviceStateContext>
+      </MemoryRouter>
+    );
+    async function open(value, entry = IMPORTING) {
+      const container = document.createElement('div');
+      document.body.appendChild(container);
+      const root = createRoot(container);
+      current = { container, root };
+      await act(async () => root.render(tree(value, entry)));
+      return container;
+    }
+    const redraw = (value) => act(async () => current.root.render(tree(value, IMPORTING)));
+    const rows = (container) => [...(section(container, BEFORE)?.querySelectorAll('li.sc-entry') ?? [])];
+    const rowsDrawn = (container, count) => settled(() => rows(container).length === count);
+    const heading = (container) => section(container, BEFORE)?.querySelector('.sc-h2');
+    const rowButton = (container) => rows(container).at(-1)?.querySelector('button') ?? null;
+    const importButton = (container) => [...(section(container, BEFORE)?.querySelectorAll('.sc-acts button') ?? [])].find((button) => button.textContent === 'Import') ?? null;
+    // A device with a first copy and `count` renamed recipes, none of them sent.
+    async function unsentDevice(count, drafts = []) {
+      const repository = await joinedDevice(fakeCentral());
+      const recipes = await repository.listRecipes();
+      for (let i = 0; i < count; i += 1) await repository.saveRecipe({ ...recipes[i], name: `Renamed ${i}` });
+      for (const draft of drafts) expect(await repository.saveDraft(draft)).toBe(true);
+      box.repo = repository;
+      return repository;
+    }
+    // What another window's send leaves in the database, with no signal to this window.
+    async function sendElsewhere() {
+      const other = createRepository();
+      const changes = await other.waitingChanges();
+      await other.applySent(
+        changes.map((change, index) => ({ ...change, opKey: `op-${index}` })),
+        changes.map((change, index) => ({ opKey: `op-${index}`, outcome: 'applied', rev: change.baseRev + 1, seq: 500 + index })),
+      );
+      expect(await other.unsentForImport()).toBe(0);
+    }
+
+    it('the heading takes focus, each row says what to do, and the changes not sent come last', async () => {
+      await unsentDevice(3, [planDraft(), creation(), misfit()]);
+      const container = await open({ ...joined({ held: [holds(C2.id)] }), waiting: 3 });
+      await rowsDrawn(container, 4);
+      expect(headings(container)).toEqual([BEFORE]);
+      expect(document.activeElement).toBe(heading(container));
+      expect(rows(container).map(lineOf)).toEqual([
+        'Next version draft kept. Last typed 23 Dec. Save or cancel it. A change from another device waits for it.',
+        'New recipe draft kept. Last typed 22 Dec. Save or cancel it.',
+        'Batch draft no longer fits. Last typed 20 Dec. Discard it.',
+        'Not sent yet. Send them.',
+      ]);
+      expect(whatOf(rows(container)[3])).toBe('3 changes');
+      expect(rowButton(container).textContent).toBe('Send now');
+      expect(rowButton(container).getAttribute('tabindex')).toBe('0');
+      expect(importButton(container)).toBeNull();
+    });
+
+    it('the row’s words and what it offers, for one change and for more, in each state', () => {
+      const words = (count, over) => unsentRowWords({ count, behind: false, signedOut: false, offline: false, ...over });
+      expect(words(1)).toEqual({ what: '1 change', happened: 'Not sent yet. Send it.', press: 'send', label: 'Send now' });
+      expect(words(2)).toEqual({ what: '2 changes', happened: 'Not sent yet. Send them.', press: 'send', label: 'Send now' });
+      expect(words(1, { behind: true, signedOut: true, offline: true })).toMatchObject({ happened: 'Not sent yet. It sends after you update.', press: null });
+      expect(words(2, { behind: true })).toMatchObject({ happened: 'Not sent yet. They send after you update.', press: null });
+      expect(words(1, { signedOut: true })).toMatchObject({ happened: 'Not sent yet. It sends once you sign in.', press: 'sign-in', label: 'Sign in again' });
+      expect(words(2, { signedOut: true })).toMatchObject({ happened: 'Not sent yet. They send once you sign in.', press: 'sign-in' });
+      expect(words(1, { signedOut: true, offline: true })).toMatchObject({ happened: 'Not sent yet. It sends when the connection returns.', press: null });
+      expect(words(2, { offline: true })).toMatchObject({ happened: 'Not sent yet. They send when the connection returns.', press: null });
+    });
+
+    it('a record the store has refused is no row', async () => {
+      const repository = await unsentDevice(1);
+      const [change] = await repository.waitingChanges();
+      await repository.applySent([{ ...change, opKey: 'op' }], [{ opKey: 'op', outcome: 'refused', reason: 'parent' }]);
+      expect(await repository.waitingCount()).toBe(1);
+      const container = await open({ ...joined(), waiting: 1 });
+      await settled(() => section(container, BEFORE)?.textContent.includes(CLEAR));
+      expect(rows(container)).toEqual([]);
+    });
+
+    it('when another window has sent them, the engine’s count moving takes the row away and Import is offered, said once', async () => {
+      await unsentDevice(1);
+      const container = await open({ ...joined(), waiting: 1 });
+      await rowsDrawn(container, 1);
+      await sendElsewhere();
+      await redraw(joined());
+      await settled(() => importButton(container) !== null);
+      expect(section(container, BEFORE).querySelector('.sc-body').textContent).toBe(CLEAR);
+      expect(rows(container)).toEqual([]);
+      const heard = politeWith(container, CLEAR);
+      expect(heard).toHaveLength(1);
+      expect(heard[0].matches('.page-status-anchor > p.visually-hidden[role="status"]')).toBe(true);
+      expect(importButton(container).getAttribute('data-busy')).toBeNull();
+      expect(importButton(container).classList.contains('sc-btn')).toBe(true);
+      await act(async () => importButton(container).click());
+      expect(pressImport).toHaveBeenCalledTimes(1);
+    });
+
+    it('Send now is the State block’s press; the focus goes to the row’s heading once the row has gone', async () => {
+      await unsentDevice(1);
+      const run = vi.fn(async () => sendElsewhere());
+      const container = await open({ ...joined(), waiting: 1, run });
+      await rowsDrawn(container, 1);
+      await act(async () => rowButton(container).focus());
+      await act(async () => rowButton(container).click());
+      expect(run).toHaveBeenCalledWith('send-now');
+      await act(async () => run.mock.results[0].value);
+      await redraw({ ...joined(), run });
+      await settled(() => importButton(container) !== null);
+      expect(document.activeElement).toBe(heading(container));
+    });
+
+    it('with the row still there after the press, the focus stays on it', async () => {
+      await unsentDevice(2);
+      const run = vi.fn(async () => {});
+      const container = await open({ ...joined(), waiting: 2, run });
+      await rowsDrawn(container, 1);
+      await act(async () => rowButton(container).click());
+      await settled(() => document.activeElement === rowButton(container));
+    });
+
+    it('a kept draft discarded in another window leaves, and the last one leaves Import', async () => {
+      const repository = await unsentDevice(0, [planDraft()]);
+      const container = await open(joined());
+      await rowsDrawn(container, 1);
+      await act(async () => linkOf(rows(container)[0]).focus());
+      await act(async () => repository.deleteDraft(C2.id, 'plan'));
+      await settled(() => importButton(container) !== null);
+      expect(document.activeElement).toBe(heading(container));
+    });
+
+    it('arriving while This device is already open focuses the heading, and leaving ends it', async () => {
+      await unsentDevice(0, [planDraft()]);
+      const container = await open(joined(), '/this-device');
+      await settled(() => section(container, TITLE) !== undefined);
+      expect(document.activeElement).toBe(container.querySelector('h1'));
+      await act(async () => go('/this-device', { state: { importing: true } }));
+      await settled(() => heading(container) !== undefined);
+      expect(document.activeElement).toBe(heading(container));
+      await act(async () => go('/this-device'));
+      await settled(() => section(container, TITLE) !== undefined);
+      expect(section(container, BEFORE)).toBeUndefined();
+      await act(async () => go(-1));
+      await settled(() => section(container, BEFORE) !== undefined);
+    });
+
+    it('below 724 the section is the everyday one', async () => {
+      const originalMatchMedia = window.matchMedia;
+      window.matchMedia = (query) => {
+        const max = query.match(/max-width:\s*([\d.]+)px/);
+        return { media: query, matches: max ? 393 <= Number(max[1]) : false, addEventListener() {}, removeEventListener() {} };
+      };
+      try {
+        await unsentDevice(1, [planDraft()]);
+        const container = await open({ ...joined(), waiting: 1 });
+        await settled(() => section(container, TITLE) !== undefined);
+        expect(section(container, BEFORE)).toBeUndefined();
+        expect(draftRows(container).map(lineOf)).toEqual(['Next version draft kept. Last typed 23 Dec. Finish it in a wider window.']);
+      } finally {
+        if (originalMatchMedia === undefined) delete window.matchMedia;
+        else window.matchMedia = originalMatchMedia;
+      }
+    });
   });
 });

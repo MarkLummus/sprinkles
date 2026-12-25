@@ -9,7 +9,7 @@
 // (Shell.flyout.test.jsx's). Nothing here is the iPad: jsdom has no layout, no tap and no Magic Keyboard.
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
-import { act, useContext, useEffect } from 'react';
+import { act, useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { Link, MemoryRouter, Routes, Route } from 'react-router';
@@ -27,7 +27,10 @@ import { fakeCentral } from '../../tests/fake-central.js';
 import { createClient } from '../central/client.js';
 import { runFirstCopy } from '../central/firstCopy.js';
 import { startNewBuildWatch } from '../offline/newBuild.js';
-import { Shell, ImportGuardContext, IMPORT_BLOCKED_STATUS } from './Shell.jsx';
+import { Shell, IMPORT_BLOCKED_STATUS } from './Shell.jsx';
+import { useHoldUpdate } from './shellUpdate.js';
+import { ThisDevicePage } from './ThisDevicePage.jsx';
+import { createSync } from '../central/sync.js';
 import { DeviceStateProvider } from './DeviceState.jsx';
 import { FirstCopyContext } from './firstCopyContext.js';
 import { CatalogFixture } from './catalog.fixtures.jsx';
@@ -100,12 +103,10 @@ function EscapeProbe() {
   );
 }
 
-// A routed page with a pen open: it registers its page-notice function through the Shell's import guard.
-const penNotices = [];
-function OpenPen() {
-  const guard = useContext(ImportGuardContext);
-  useEffect(() => guard((message) => penNotices.push(message)), [guard]);
-  return <p>A pen is open</p>;
+// A routed page holding a typed name that no draft keeps, as a Rename and a new recipe's name do (261225-041).
+function HeldName() {
+  useHoldUpdate('Save or cancel your changes to Vanilla before updating.');
+  return <p>A name is typed</p>;
 }
 
 let current = null;
@@ -116,7 +117,6 @@ beforeEach(() => {
   globalThis.indexedDB = new IDBFactory();
   fakeSW = { calls: [], registerSW: (options) => (fakeSW.calls.push(options), vi.fn()) };
   stopWatch = startNewBuildWatch(fakeSW.registerSW, { doc: new EventTarget(), win: new EventTarget() });
-  penNotices.length = 0;
 });
 
 afterEach(async () => {
@@ -175,7 +175,7 @@ async function mountAt(initialWidth, { path = '/', repository = createRepository
             <Route path="/" element={<EscapeProbe />} />
             <Route path="/notebook" element={<p>Notebook page</p>} />
             <Route path="/search" element={<p>Search page</p>} />
-            <Route path="/pen" element={<OpenPen />} />
+            <Route path="/held" element={<HeldName />} />
             <Route path="/notebook/:recipeId/:versionId/edit" element={<p>Editing</p>} />
           </Route>
         </Routes>
@@ -201,8 +201,8 @@ async function mountAt(initialWidth, { path = '/', repository = createRepository
       ),
     );
   });
-  // The Shell's first drafts read goes through an IndexedDB open that takes several turns; Import is refused
-  // until it has settled ("unknown"), so the tests that press Import wait for it, as a maker's first tap does.
+  // The Shell's first read of what holds an Import goes through an IndexedDB open that takes several turns; the tests
+  // that press Import wait for it, as a maker's first tap does.
   await repository.listDrafts();
   await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
   return container;
@@ -578,24 +578,24 @@ describe('Import from the list runs the bar\'s own path (review K58)', () => {
     expect(document.activeElement).toBe(toolsButton());
   });
 
-  it('with a pen open the page notice the bar gives today comes, and the file input is not clicked', async () => {
-    await mountAt(1024, { path: '/pen' });
-    const chooser = vi.spyOn(fileInput(), 'click').mockImplementation(() => {});
-    await openList();
-    await click(rowNamed('Import'));
-    expect(penNotices).toEqual([IMPORT_BLOCKED_STATUS]);
-    expect(chooser).not.toHaveBeenCalled();
-    expect(list()).toBeNull();
-    expect(document.activeElement).toBe(toolsButton());
-  });
-
-  it('on an edit path the same refusal comes through the Shell\'s own notice, and the file input is not clicked', async () => {
-    await mountAt(1024, { path: '/notebook/r1/v1/edit' });
+  it('with a name typed that no draft keeps the page notice comes, and the file input is not clicked', async () => {
+    await mountAt(1024, { path: '/held' });
     const chooser = vi.spyOn(fileInput(), 'click').mockImplementation(() => {});
     await openList();
     await click(rowNamed('Import'));
     expect([...current.container.querySelectorAll('.page-status')].map((node) => node.textContent)).toEqual([IMPORT_BLOCKED_STATUS]);
     expect(chooser).not.toHaveBeenCalled();
+    expect(list()).toBeNull();
+    expect(document.activeElement).toBe(toolsButton());
+  });
+
+  it('on an edit path with nothing typed the file input is clicked and no notice comes', async () => {
+    await mountAt(1024, { path: '/notebook/r1/v1/edit' });
+    const chooser = vi.spyOn(fileInput(), 'click').mockImplementation(() => {});
+    await openList();
+    await click(rowNamed('Import'));
+    expect([...current.container.querySelectorAll('.page-status')].map((node) => node.textContent)).toEqual(['']);
+    expect(chooser).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -686,5 +686,81 @@ describe('the Tab order (D-09)', () => {
     const arrow = await press(toolsButton(), { key: 'ArrowDown' });
     expect(arrow.defaultPrevented).toBe(false);
     expect(document.activeElement).toBe(toolsButton());
+  });
+});
+
+// The recheck's note (261225-041): another window's send raises no store or draft signal here, only the engine's count.
+describe('another window sends what was in the way of an Import (261225-041)', () => {
+  // A joined device with one renamed recipe, this window with no connection, and a second window that has one.
+  async function twoWindows(path) {
+    const central = fakeCentral();
+    const repository = createRepository();
+    for (const name of ['machines', 'styles', 'scales', 'problems']) await repository.seedTableIfEmpty(name, SEED_CATALOG[name]);
+    expect((await runFirstCopy({ repository, client: createClient({ transport: central, timeoutMs: 1000 }), secureContext: false })).end).toBe('ready');
+    const [recipe] = await repository.listRecipes();
+    await repository.saveRecipe({ ...recipe, name: 'Renamed here' });
+    installMatchMedia(1024);
+    box.repo = repository;
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    current = { container, root };
+    const offline = createClient({ transport: async () => { throw new TypeError('Failed to fetch'); }, timeoutMs: 1000 });
+    await act(async () => {
+      root.render(
+        <CatalogFixture>
+          <DeviceStateProvider repository={repository} client={offline} sleep={async () => {}}>
+            <MemoryRouter initialEntries={[path]}>
+              <Routes>
+                <Route element={<Shell />}>
+                  <Route path="/" element={<p><Link to="/this-device" state={{ importing: true }}>List</Link></p>} />
+                  <Route path="/this-device" element={<ThisDevicePage />} />
+                </Route>
+              </Routes>
+            </MemoryRouter>
+          </DeviceStateProvider>
+        </CatalogFixture>,
+      );
+    });
+    await settled(() => container.textContent.includes('Offline'));
+    const send = async () => {
+      const second = createRepository();
+      const other = createSync({ repository: second, client: createClient({ transport: central, timeoutMs: 1000 }), sleep: async () => {} });
+      await act(async () => {
+        expect((await other.run()).end).toBe('ok');
+      });
+      expect(await second.unsentForImport()).toBe(0);
+      other.dispose();
+    };
+    return { container, send };
+  }
+  const chooserSpy = () => vi.spyOn(fileInput(), 'click').mockImplementation(() => {});
+  const sectionText = (container) => [...container.querySelectorAll('.sc-section')].map((node) => node.textContent).join(' ');
+  const sectionImport = (container) => [...container.querySelectorAll('.sc-section .sc-acts button')].find((button) => button.textContent === 'Import') ?? null;
+
+  it('with This device open: the row leaves by itself and Import there opens the chooser', async () => {
+    const { container, send } = await twoWindows('/');
+    const chooser = chooserSpy();
+    await settled(() => container.querySelector('.sc-barlist > button') !== null);
+    await openList();
+    await click(rowNamed('Import'));
+    await settled(() => sectionText(container).includes('Not sent yet.'));
+    expect(chooser).not.toHaveBeenCalled();
+    await send();
+    await settled(() => sectionImport(container) !== null);
+    expect(sectionText(container)).not.toContain('Not sent yet.');
+    await click(sectionImport(container));
+    expect(chooser).toHaveBeenCalledTimes(1);
+  });
+
+  it('with This device opened fresh after the send: the section offers Import, and it opens the chooser', async () => {
+    const { container, send } = await twoWindows('/');
+    const chooser = chooserSpy();
+    await send();
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
+    await click(container.querySelector('main a[href="/this-device"]'));
+    await settled(() => sectionImport(container) !== null);
+    await click(sectionImport(container));
+    expect(chooser).toHaveBeenCalledTimes(1);
   });
 });

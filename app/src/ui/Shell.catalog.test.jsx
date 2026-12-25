@@ -22,7 +22,7 @@ vi.mock('../store/transfer.js', async (importOriginal) => {
     ...actual,
     importStore: vi.fn(async () => {
       await hooks.beforeResolve();
-      return { ok: true };
+      return { ok: true, errors: [], added: { recipes: 1 }, here: {} };
     }),
   };
 });
@@ -153,6 +153,30 @@ describe('the Shell reloads the catalog before the routed page sees the new stor
     await chooseFile(() => current.container.querySelector('.shell__import-errors') !== null);
     expect(reloadCatalog).not.toHaveBeenCalled();
     expect(current.container.querySelector('.shell__import-errors-title').textContent).toBe('This file can’t be imported');
+  });
+});
+
+describe('an Import that added nothing (261225-041)', () => {
+  it('reloads nothing, moves no revision and says Nothing to add', async () => {
+    const log = [];
+    const reloadCatalog = vi.fn(async () => {});
+    importStore.mockResolvedValueOnce({ ok: true, errors: [], added: { recipes: 0 }, here: { recipes: 7 } });
+    const Home = makeChild(log, 'home');
+    await mount(
+      <CatalogFixture reloadCatalog={reloadCatalog}>
+        <MemoryRouter initialEntries={['/']}>
+          <Routes>
+            <Route element={<Shell />}>
+              <Route path="/" element={<Home />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </CatalogFixture>,
+    );
+    await chooseFile(() => current.container.querySelector('.shell__import-errors') !== null);
+    expect(current.container.querySelector('.shell__import-errors-title').textContent).toBe('Nothing to add');
+    expect(reloadCatalog).not.toHaveBeenCalled();
+    expect(log).not.toContain('home:revision:1');
   });
 });
 

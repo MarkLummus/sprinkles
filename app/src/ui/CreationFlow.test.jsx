@@ -462,7 +462,7 @@ describe('Cancel waits for the delete (Pitfall 6, D-03)', () => {
     });
     await flush(() => location.pathname === '/notebook');
     expect(location.pathname).toBe('/notebook');
-    expect(stateTrail).toContainEqual({ discarded: true, createKept: false });
+    expect(stateTrail).toContainEqual({ discarded: true });
     expect(store.drafts.size).toBe(0);
   });
 
@@ -767,7 +767,7 @@ describe('the page notices (D-10a, MAKE-11)', () => {
     expect(statusTexts()).toEqual(['Draft discarded.']);
     expect(root().querySelector('li.nb__draft')).toBeNull();
     expect(buttonByText('New recipe')).not.toBeNull();
-    expect(stateTrail).toContainEqual({ discarded: true, createKept: false });
+    expect(stateTrail).toContainEqual({ discarded: true });
     // The flag is read once: the entry's state is replaced, so Back or a reload
     // never repeats the notice.
     expect(location.state).toBeNull();
@@ -785,7 +785,7 @@ describe('the page notices (D-10a, MAKE-11)', () => {
     expect(statusTexts()).toEqual(['']);
   });
 
-  it('with two create drafts stored, Cancel lands with createKept true and the Notebook announces over the older row', async () => {
+  it('with two create drafts stored, Cancel lands on the Notebook, which announces over the older row', async () => {
     store.drafts.set('v-old', twoDrafts().old);
     store.drafts.set('v-new', twoDrafts().newer);
     await mountAt('/notebook/new');
@@ -794,20 +794,9 @@ describe('the page notices (D-10a, MAKE-11)', () => {
     await click(buttonByText('Cancel'));
     await flush(() => location.pathname === '/notebook' && root().querySelector('li.nb__draft') !== null);
 
-    expect(stateTrail).toContainEqual({ discarded: true, createKept: true });
+    expect(stateTrail).toContainEqual({ discarded: true });
     expect(statusTexts()).toEqual(['Draft discarded.']);
     expect(root().querySelector('li.nb__draft').textContent).toContain('Vanilla');
-  });
-
-  it('leaves createKept out when the drafts read after the delete fails, and still announces', async () => {
-    await startVanilla();
-    repository.listDrafts.mockRejectedValueOnce(new Error('store gone'));
-    await click(buttonByText('Cancel'));
-    await flush(() => location.pathname === '/notebook' && buttonByText('New recipe') !== null);
-
-    expect(stateTrail).toContainEqual({ discarded: true });
-    expect(stateTrail.some((state) => state && 'createKept' in state)).toBe(false);
-    expect(statusTexts()).toEqual(['Draft discarded.']);
   });
 
   it('a delete that fails says so in the editor and never announces "Draft discarded."', async () => {
@@ -1904,20 +1893,14 @@ describe('Save creates the recipe and its first version (MAKE-10, T-11-24, T-11-
   });
 
   describe("while Cancel's delete is out (bug-creation-cancel-save-race)", () => {
-    it('a Save pressed during the delete, or during the read of the other drafts after it, writes nothing', async () => {
+    it('a Save pressed during the delete writes nothing', async () => {
       await startWithSugar();
       const id = [...store.drafts.keys()][0];
       const deleteGate = deferred();
-      const listGate = deferred();
       repository.deleteDraft.mockClear();
-      repository.listDrafts.mockClear();
       repository.deleteDraft.mockImplementationOnce(async (versionId) => {
         await deleteGate.promise;
         store.drafts.delete(versionId);
-      });
-      repository.listDrafts.mockImplementationOnce(async () => {
-        await listGate.promise;
-        return [...store.drafts.values()].map((record) => structuredClone(record));
       });
 
       await click(buttonByText('Cancel'));
@@ -1938,19 +1921,9 @@ describe('Save creates the recipe and its first version (MAKE-10, T-11-24, T-11-
       await act(async () => {
         deleteGate.resolve();
       });
-      await flush();
-      // The read of the other drafts is held, so the page has not left yet.
-      expect(location.pathname).toBe('/notebook/new');
-      expect(repository.listDrafts).toHaveBeenCalled();
-      await click(saveButton());
-      expect(repository.createRecipeWithVersion).not.toHaveBeenCalled();
-
-      await act(async () => {
-        listGate.resolve();
-      });
       await flush(() => location.pathname === '/notebook');
       expect(location.pathname).toBe('/notebook');
-      expect(stateTrail).toContainEqual({ discarded: true, createKept: false });
+      expect(stateTrail).toContainEqual({ discarded: true });
       expect(store.recipes).toHaveLength(0);
       expect(store.versions).toHaveLength(0);
       expect(store.drafts.size).toBe(0);
@@ -1985,7 +1958,7 @@ describe('Save creates the recipe and its first version (MAKE-10, T-11-24, T-11-
       await click(buttonByText('Cancel'));
       await flush(() => location.pathname === '/notebook');
       expect(location.pathname).toBe('/notebook');
-      expect(stateTrail).toContainEqual({ discarded: true, createKept: false });
+      expect(stateTrail).toContainEqual({ discarded: true });
       expect(store.drafts.size).toBe(0);
       expect(repository.deleteDraft).toHaveBeenCalledTimes(2);
       expect(repository.createRecipeWithVersion).not.toHaveBeenCalled();

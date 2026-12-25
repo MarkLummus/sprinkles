@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
 //
-// Quick 261011-dz2, decide-import-refreshes-open-recipe-pens = refuse: while a
-// recipe pen is open (Next version, the record pen with its Tasting section,
-// Correct), pressing Import in the header opens no file
-// chooser, reads no file, calls importStore not at all and leaves storeRevision
-// where it was; the page notice says IMPORT_BLOCKED_STATUS. With no pen open,
-// Import works as before. Shell, the routed wrapper (router.jsx's
+// 261225-041 (TR_Import; it replaces 261011-dz2's refusal of every open pen): a
+// recipe pen open with nothing typed (Next version, the record pen, Correct) is
+// not in the way of Import, which opens the file chooser. With words typed, the
+// press writes them and goes to This device at "Before importing", with no
+// chooser; when they can't be written it stays on the page and the notice says
+// IMPORT_BLOCKED_STATUS. Shell, the routed wrapper (router.jsx's
 // RecipePageForRoute) and RecipePage are mounted whole over the in-memory
 // repository stand-in the draft tests use.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { MemoryRouter, Routes, Route, useOutletContext } from 'react-router';
+import { MemoryRouter, Routes, Route, useLocation, useOutletContext } from 'react-router';
 
 const store = vi.hoisted(() => ({
   drafts: new Map(),
@@ -52,10 +52,11 @@ vi.mock('../store/repository.js', async () => {
 // factory vi.fn, so mount() clears it.
 vi.mock('../store/transfer.js', async (importOriginal) => {
   const actual = await importOriginal();
-  return { ...actual, importStore: vi.fn(async () => ({ ok: true })) };
+  return { ...actual, importStore: vi.fn(async () => ({ ok: true, errors: [], added: { recipes: 1 }, here: {} })) };
 });
 
 import { importStore } from '../store/transfer.js';
+import { repository } from '../store/repository.js';
 import { Shell, IMPORT_BLOCKED_STATUS } from './Shell.jsx';
 import { RecipePageForRoute } from '../router.jsx';
 import { oliveOilVersion } from '../data/olive-oil.js';
@@ -73,6 +74,13 @@ let current = null;
 let revisionNow = null;
 let originalMatchMedia = null;
 let chooserClick = null;
+let landed = null;
+
+function Device() {
+  const location = useLocation();
+  landed = { pathname: location.pathname, state: location.state };
+  return <p>This device stand-in</p>;
+}
 
 function Routed() {
   revisionNow = useOutletContext();
@@ -117,6 +125,7 @@ async function mountAt(path) {
             <Route element={<Shell />}>
               <Route path="/notebook/:recipeId/:versionId" element={<Routed />} />
               <Route path="/notebook/:recipeId/:versionId/batch/:batchId" element={<Routed />} />
+              <Route path="/this-device" element={<Device />} />
             </Route>
           </Routes>
         </MemoryRouter>
@@ -143,6 +152,7 @@ afterEach(async () => {
   delete Element.prototype.scrollIntoView;
   store.drafts.clear();
   store.batches = [];
+  landed = null;
 });
 
 function buttonByText(text, scope) {
@@ -168,37 +178,62 @@ async function chooseFile(content) {
 const headerImport = () => buttonByText('Import', current.container.querySelector('.shell__tools'));
 const notice = () => current.container.querySelector('.page-status').textContent;
 
-function expectRefused() {
-  expect(chooserClick).not.toHaveBeenCalled();
-  expect(importStore).not.toHaveBeenCalled();
-  expect(revisionNow).toBe(0);
-  expect(notice()).toBe(IMPORT_BLOCKED_STATUS);
+const LIST = { pathname: '/this-device', state: { importing: true } };
+
+async function type(element, value) {
+  const prototype = element instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  const setter = Object.getOwnPropertyDescriptor(prototype, 'value').set;
+  await act(async () => {
+    setter.call(element, value);
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+  });
 }
 
-describe('Import is refused while a pen is open (261011-dz2, decide-import-refreshes-open-recipe-pens = refuse)', () => {
-  it('Next version pen: the header Import opens no chooser, reads nothing, and the notice says why', async () => {
-    await mountAt(VERSION_PATH);
-    await click(buttonByText('Next version'));
-    await flush(() => current.container.querySelector('form[aria-label="Next version"]') !== null);
+const PENS = [
+  ['Next version pen', VERSION_PATH, 'Next version', () => current.container.querySelector('form[aria-label="Next version"]') !== null, () => current.container.querySelector('form[aria-label="Next version"] input[type="text"], form[aria-label="Next version"] textarea')],
+  ['record pen', VERSION_PATH, 'Record batch', () => buttonByText('Save batch') !== null, () => current.container.querySelector('textarea')],
+  ['Correct pen', BATCH_PATH, 'Correct', () => buttonByText('Save batch') !== null, () => current.container.querySelector('textarea')],
+];
+
+async function openPen([, path, words, opened]) {
+  if (path === BATCH_PATH) store.batches = [structuredClone(augustSecondBatch)];
+  await mountAt(path);
+  await click(buttonByText(words));
+  await flush(opened);
+}
+
+describe('Import with a pen open (261225-041)', () => {
+  it.each(PENS)('%s with nothing typed: the header Import opens the chooser and the form stays', async (...pen) => {
+    await openPen(pen);
     await click(headerImport());
-    expectRefused();
+    expect(chooserClick).toHaveBeenCalledTimes(1);
+    expect(notice()).toBe('');
+    expect(pen[3]()).toBe(true);
   });
 
-  it('record pen: Import is refused', async () => {
-    await mountAt(VERSION_PATH);
-    await click(buttonByText('Record batch'));
-    await flush(() => buttonByText('Save batch') !== null);
+  it.each(PENS)('%s with words just typed: they are written and This device opens, with no chooser', async (...pen) => {
+    await openPen(pen);
+    await type(pen[4](), 'typed before Import');
+    expect(store.drafts.size).toBe(0);
     await click(headerImport());
-    expectRefused();
+    await flush(() => landed !== null);
+    expect(chooserClick).not.toHaveBeenCalled();
+    expect(importStore).not.toHaveBeenCalled();
+    expect(landed).toEqual(LIST);
+    expect([...store.drafts.values()].map((record) => JSON.stringify(record).includes('typed before Import'))).toEqual([true]);
   });
 
-  it('Correct pen (the Tasting section opens inside it): Import is refused', async () => {
-    store.batches = [structuredClone(augustSecondBatch)];
-    await mountAt(BATCH_PATH);
-    await click(buttonByText('Correct'));
-    await flush(() => buttonByText('Save batch') !== null);
+  it('words that can’t be written: the page stays, with the line, and the words are still in the field', async () => {
+    const pen = PENS[0];
+    await openPen(pen);
+    repository.saveDraft.mockImplementationOnce(async () => false);
+    await type(pen[4](), 'typed and not written');
     await click(headerImport());
-    expectRefused();
+    await flush(() => notice() === IMPORT_BLOCKED_STATUS);
+    expect(notice()).toBe(IMPORT_BLOCKED_STATUS);
+    expect(landed).toBeNull();
+    expect(chooserClick).not.toHaveBeenCalled();
+    expect(pen[4]().value).toBe('typed and not written');
   });
 
   it('after Cancel closes the pen, Import opens the chooser and a chosen file reaches importStore', async () => {

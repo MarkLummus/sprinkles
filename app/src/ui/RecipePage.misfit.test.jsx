@@ -1050,7 +1050,7 @@ describe('a kept Edit that no longer fits (261224-r76)', () => {
     expect(formOpen(win)).toBe(false);
     expect(await draftNow(ELSE)).toEqual(row);
   });
-  it('Discard ends it, the entry is replaced, and Edit opens on the version as it is now', async () => {
+  it('Discard ends it, the entry stays, and Edit opens on the version as it is now', async () => {
     await keepEdit();
     await EDIT_CAUSES['saved over']();
     const win = await openWindow(1, EDITABLE);
@@ -1058,8 +1058,8 @@ describe('a kept Edit that no longer fits (261224-r76)', () => {
     await settle(() => block(win) === null);
     expect(win.notices.at(-1)).toBe(DISCARDED);
     expect(document.activeElement.className).toContain('notebook-version__identity');
-    // The Shell reads the kept drafts again on a new entry state, so Import no longer names this edit.
-    expect([win.paths, win.state]).toEqual([[EDITABLE], {}]);
+    // The page's entry is left as it was: the Shell hears of the deleted draft from the store (261225-041).
+    expect([win.paths, win.state]).toEqual([[EDITABLE], null]);
     expect(await draftNow(ELSE)).toBeUndefined();
     await press(win, 'Edit');
     await settle(() => win.path === EDIT && field(win, 'Version name') !== null);

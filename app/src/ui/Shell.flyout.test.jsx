@@ -500,12 +500,73 @@ describe('The Import error panel (sketch 011 decision 52 B; Mark 2026-10-05)', (
     expect(panel()).toBeNull();
   });
 
-  it('a good import after a failure closes the panel', async () => {
+  it('a good import after a failure takes the place of the errors with what was added', async () => {
     await mountAt(1024);
     await chooseFile('not json');
     expect(header().nextElementSibling).toBe(panel());
-    vi.mocked(importStore).mockResolvedValueOnce({ ok: true });
+    expect(panel().getAttribute('role')).toBe('alert');
+    vi.mocked(importStore).mockResolvedValueOnce(ADDED);
     await chooseFile('{}');
+    expect(panel().getAttribute('role')).toBe('status');
+    expect(header().nextElementSibling).toBe(panel());
+    expect(lineTexts()).toEqual([]);
+  });
+});
+
+const ADDED = { ok: true, errors: [], added: { recipes: 1, versions: 2, batches: 3, library: 4 }, here: { recipes: 7, versions: 13, batches: 9, machines: 1 } };
+const panelWords = () => [...panel().querySelectorAll('.shell__import-errors-head p')].map((p) => p.textContent);
+
+describe('the Import panel after a good Import (261225-041, TR_Import)', () => {
+  const good = async (answer = ADDED, width = 1024, path = '/') => {
+    await mountAt(width, path);
+    vi.mocked(importStore).mockResolvedValueOnce(answer);
+    await chooseFile('{}');
+  };
+
+  it('says what was added and what was already here, in the order of the kinds, as a status', async () => {
+    await good();
+    expect(panel().getAttribute('role')).toBe('status');
+    expect(panelWords()).toEqual(['File imported', 'Added: 1 recipe, 2 versions, 3 batches, 4 ingredients', 'Already here, not changed: 7 recipes, 13 versions, 9 batches, 1 machine']);
+    expect(panel().querySelector('ul')).toBeNull();
+  });
+
+  it('leaves the second line out when nothing was already here', async () => {
+    await good({ ok: true, errors: [], added: { scales: 1, problems: 2, styles: 1 }, here: { recipes: 0 } });
+    expect(panelWords()).toEqual(['File imported', 'Added: 1 scale, 2 problems, 1 style']);
+  });
+
+  it('says Nothing to add when the file held nothing new', async () => {
+    await good({ ok: true, errors: [], added: { recipes: 0 }, here: { recipes: 7 } });
+    expect(panelWords()).toEqual(['Nothing to add', 'Everything in this file is already here.']);
+    expect(panel().getAttribute('role')).toBe('status');
+  });
+
+  it('Close returns focus to Tools, Escape closes it, and a page change closes it', async () => {
+    await good(ADDED, 1024, '/notebook');
+    panelClose().focus();
+    await click(panelClose());
+    expect(panel()).toBeNull();
+    expect(document.activeElement).toBe(header().querySelector('.sc-barlist > button'));
+
+    vi.mocked(importStore).mockResolvedValueOnce(ADDED);
+    await chooseFile('{}');
+    await press(document.body, { key: 'Escape' });
+    expect(panel()).toBeNull();
+
+    vi.mocked(importStore).mockResolvedValueOnce(ADDED);
+    await chooseFile('{}');
+    await click(current.container.querySelector('.shell__brand a'));
+    expect(panel()).toBeNull();
+  });
+
+  it('opening More closes it', async () => {
+    await good(ADDED, 393);
+    const more = current.container.querySelector('details.shell__more');
+    await act(async () => {
+      more.querySelector('summary').click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(more.open).toBe(true);
     expect(panel()).toBeNull();
   });
 });

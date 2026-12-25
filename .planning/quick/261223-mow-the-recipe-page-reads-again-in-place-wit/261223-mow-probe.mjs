@@ -191,14 +191,16 @@ async function narrow(ctx) {
   let seen = await land(ctx, page, TRIGGERS["another window's Save"]);
   check(seen.shown && Math.abs(seen.after.y - seen.before.y) <= 2 && seen.after.focused && seen.after.folds === seen.before.folds, tag('PLACE at 393 the scroll place, the folds and focus are kept'), JSON.stringify([seen.before, seen.after]));
 
-  // window 2 keeps a plan: the record act that had focus goes, the page is not scrolled by it
+  // window 2 keeps a plan: the record act that had focus goes, the page is not scrolled by it. The page hears of the plan
+  // as it is typed (17.1-02), so the act takes focus, and is read, before window 2 types.
   const act = await recordAct(page);
+  await arrange(page, act, 0);
+  const before = await snap(page);
   await openPen(w2, base, R, V);
   await w2.locator(WHY).fill('a plan'); await sleep(700);
-  await arrange(page, act, 0);
   seen = await land(ctx, page, TRIGGERS["another window's Save"]);
   check(seen.shown && (await draftLine(page)) !== null && (await recordAct(page)) === null && !(await penIsOpen(page)), tag('KEEP at 393 a plan kept since the page opened is held shut after a re-read, with no record act'), JSON.stringify([await draftLine(page), await recordAct(page)]));
-  check(seen.before.focused && seen.after.active.startsWith('H2:Version'), tag('KEEP at 393 focus on the record act that went is on the version heading'), seen.after.active);
+  check(before.focused && seen.after.active.startsWith('H2:Version'), tag('KEEP at 393 focus on the record act that went is on the version heading'), seen.after.active);
   // window 2 cancels the plan: it is held no more
   await cancelButton(w2).click(); await sleep(600);
   seen = await land(ctx, page, TRIGGERS["another window's Save"]);

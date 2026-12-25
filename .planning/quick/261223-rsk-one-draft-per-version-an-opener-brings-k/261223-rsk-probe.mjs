@@ -217,6 +217,18 @@ async function pairs(ctx) {
     if ((await draftOf(w1, 'coconut-v2')) !== null) await clearDraft(w1, 'coconut-v2');
   }
 }
+const putDraft = (page, row) => page.evaluate((record) => new Promise((resolve) => {
+  const open = indexedDB.open('sprinkles');
+  open.onsuccess = () => { const db = open.result; const tx = db.transaction('drafts', 'readwrite'); tx.objectStore('drafts').put(record); tx.oncomplete = () => { db.close(); resolve(); }; };
+}), row);
+// A page that was not told of a kept draft: the row is taken out, the page opened, and the row put straight into the store,
+// which no window hears of (17.1-02: a draft window 2 keeps is otherwise heard, and the page reads again).
+async function notTold(page, versionId, row, open) {
+  if (row === null) return;
+  await clearDraft(page, versionId);
+  await open();
+  await putDraft(page, row);
+}
 const clearDraft = (page, versionId) => page.evaluate((id) => new Promise((resolve) => {
   const open = indexedDB.open('sprinkles');
   open.onsuccess = () => { const db = open.result; const tx = db.transaction('drafts', 'readwrite'); tx.objectStore('drafts').delete(id); tx.oncomplete = () => { db.close(); resolve(); }; };
@@ -465,8 +477,10 @@ async function edit(ctx) {
   const EDIT_PATH = `${EDITABLE}/edit`;
   await w1.setViewportSize(WIDE);
   for (const [name, act] of [['Next version', 'opening Next version'], ['Record batch', 'recording a batch']]) {
-    await go(w1, base, EDITABLE);
     const words = await keep(ctx, 'edit');
+    // A page of the site that opens no draft, to read the row from.
+    await w1.goto(base + '/privacy');
+    await notTold(w1, 'editable-v1', await draftOf(w1, 'editable-v1'), () => go(w1, base, EDITABLE));
     await button(w1, name).click();
     const said = await noticeIs(w1, other('Edit', act));
     const back = await poll(() => fieldValue(w1, EDIT_NAME), (value) => value === words, 3000, 50);
@@ -486,6 +500,7 @@ async function edit(ctx) {
     await openPenIn(w2, base, 'edit');
     if (typed) await typeIn(w2, 'edit', 'window 2 edits');
     const row = await draftOf(w1, 'editable-v1');
+    await notTold(w1, 'editable-v1', row, () => go(w1, base, EDITABLE));
     await button(w1, 'Next version').click();
     const said = await noticeIs(w1, elsewhere('opening Next version'));
     check(said.ok && !(await penIsOpen(w1)), tag(`HOLD an Edit open in window 2${typed ? ' with words' : ', untouched'}: Next version gives the notice and opens nothing`), JSON.stringify(said.value));
@@ -517,6 +532,7 @@ async function edit(ctx) {
     await openPenIn(w2, base, 'planE');
     if (typed) await typeIn(w2, 'planE', 'window 2 next version');
     const row = await draftOf(w1, 'editable-v1');
+    await notTold(w1, 'editable-v1', row, () => go(w1, base, EDITABLE));
     await inPlace(ctx, 'Edit', NO_EDIT_WORDS, `a pen open in window 2${typed ? ' with words' : ', untouched'}`);
     const what = `a pen open in window 2${typed ? ' with words' : ', untouched'}, Edit pressed here:`;
     check((await pathOf(w1)) === EDITABLE && !(await penIsOpen(w1)), tag(`HOLD ${what} no editor opens`), JSON.stringify([await pathOf(w1), await readNotice(w1)]));
@@ -527,8 +543,9 @@ async function edit(ctx) {
     if ((await draftOf(w2, 'editable-v1')) !== null) await clearDraft(w2, 'editable-v1');
   }
   // Edit pressed on a page that stood before a Next version was kept elsewhere, with no tab holding the pen.
-  await go(w1, base, EDITABLE);
   const keptPlan = await keep(ctx, 'planE');
+  await w1.goto(base + '/privacy');
+  await notTold(w1, 'editable-v1', await draftOf(w1, 'editable-v1'), () => go(w1, base, EDITABLE));
   await button(w1, 'Edit').click();
   const planBack = await poll(() => fieldValue(w1, WHY), (value) => value === keptPlan, 4000, 50);
   check(planBack.ok && (await pathOf(w1)) === EDITABLE && (await readNotice(w1)) === KEPT, tag(`KEEP Edit pressed over a kept Next version, no tab open: its words open on the version's page with "${KEPT}"`), JSON.stringify([planBack.value, await readNotice(w1)]));
@@ -545,9 +562,9 @@ async function edit(ctx) {
 const draftLine = (page) => page.evaluate(() => document.querySelector('.notebook-version__draft')?.textContent ?? null);
 async function phone(ctx) {
   const { tag, w1, w2, base } = ctx;
-  await stand(w1, base, OPENERS.phoneTasting);
   const words = await keep(ctx, 'plan');
   const row = await draftOf(w1, 'coconut-v2');
+  await notTold(w1, 'coconut-v2', row, () => stand(w1, base, OPENERS.phoneTasting));
   await button(w1, 'Record tasting').focus();
   await w1.keyboard.press('Enter');
   const line = await poll(() => draftLine(w1), (text) => text !== null, 3000, 30);

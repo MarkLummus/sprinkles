@@ -94,7 +94,8 @@ export function NotebookPlace() {
     navigate({ pathname: location.pathname }, { replace: true, state: null });
   }, [location.state]);
 
-  if (failed) {
+  // A read that fails under a list already shown keeps the list, and with it a name being typed (17.1-02).
+  if (failed && data === null) {
     return (
       <>
         <PageNotice message={notice} />
@@ -132,7 +133,8 @@ export function NotebookPlace() {
       const kept = newestDraft((await repository.listDrafts()).filter(draftMatchesCreate));
       if (kept) {
         setDraft(kept);
-        return;
+        // The entry hides its form for a Start that met a kept draft.
+        return true;
       }
       const recipeId = freshId();
       const versionId = freshId();
@@ -176,7 +178,11 @@ export function NotebookPlace() {
 
 // The title row and, while the maker is starting a recipe, the entry under it
 // (sketch 013 notebook-new-recipe.html, panels nA1 and nB1). New recipe is
-// offered only while no draft is kept and the entry is closed; opening moves
+// offered only while no draft is kept and the entry is closed. A draft that
+// another window keeps while a name is typed here leaves the entry standing, the
+// draft's row under it, until a Start meets that draft: the entry is then
+// hidden, not closed, and comes back with its name when the draft has gone
+// (17.1-02). With no word typed the entry gives way to the row. Opening moves
 // focus to Name, and the entry's Cancel returns it to New recipe. Start is the
 // form's submit button, so a click and Enter take the one path. Below 724 neither
 // New recipe nor the entry is drawn (PHONE-01, bug-p12-start-after-narrowing-strands-draft):
@@ -188,12 +194,20 @@ function NotebookHead({ draft, recipes, below724 = false, onStart, onCancel }) {
   const [name, setName] = useState('');
   // Set when Start is pressed over a blank name; the next keystroke clears it.
   const [required, setRequired] = useState(false);
+  // Set by a Start that met a kept draft; it goes with the draft.
+  const [met, setMet] = useState(false);
   const nameRef = useRef(null);
   const newRef = useRef(null);
   const returnFocusRef = useRef(false);
 
+  const drawn = open && (!draft || (name.trim() !== '' && !met));
+
   // A typed name holds Update while the entry holds it; a kept creation's row in its place does not.
-  useHoldUpdate(open && !draft && name !== '' ? NEW_RECIPE_UPDATE_BLOCKED_STATUS : null);
+  useHoldUpdate(drawn && name !== '' ? NEW_RECIPE_UPDATE_BLOCKED_STATUS : null);
+
+  useEffect(() => {
+    if (!draft) setMet(false);
+  }, [draft]);
 
   useEffect(() => {
     if (open) {
@@ -208,17 +222,18 @@ function NotebookHead({ draft, recipes, below724 = false, onStart, onCancel }) {
     returnFocusRef.current = true;
     setName('');
     setRequired(false);
+    setMet(false);
     setOpen(false);
     onCancel?.();
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     if (recipeNameMessage(name)) {
       setRequired(true);
       return;
     }
-    onStart?.(name);
+    if (await onStart?.(name)) setMet(true);
   }
 
   // The one line under the field: the required sentence after a refused Start,
@@ -239,7 +254,7 @@ function NotebookHead({ draft, recipes, below724 = false, onStart, onCancel }) {
           </Button>
         )}
       </div>
-      {!below724 && !draft && open && (
+      {!below724 && drawn && (
         <form className="nb__new" aria-label="New recipe" onSubmit={handleSubmit}>
           <label className="notebook-field">
             <span className="notebook-caption">Name</span>

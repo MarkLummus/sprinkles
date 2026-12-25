@@ -740,10 +740,12 @@ describe('Rename and New recipe beside a waiting build, over the real forms', ()
     expect(notices(container)).toEqual(['']);
   });
 
+  // A typed name keeps the entry, and its hold, beside another window's new recipe (17.1-02); with no word in it the
+  // row still takes its place.
   it("New recipe's entry, once a kept creation's row takes its place, does not hold Update (update-form-open)", async () => {
     const container = await mountForm(<NotebookWithLateDraft />);
     await clickNamed(container, 'New recipe');
-    await type(field(container, 'Name'), 'Pistachio');
+    await type(field(container, 'Name'), '  ');
     await act(async () => {
       keepCreation({ payload: { name: 'Kept' } });
     });

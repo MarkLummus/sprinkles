@@ -5,6 +5,8 @@ import { exportStore, importStore } from '../store/transfer.js';
 import { useBelow724, useBelow1100, useBelowRail } from './useBelowDesktop.js';
 import { Button } from './Button.jsx';
 import { useCatalog } from './CatalogContext.jsx';
+import { loadCatalog } from '../store/catalog.js';
+import { useOtherWindow } from './useOtherWindow.js';
 import { importPanelWords } from './countWords.js';
 import { draftWordsWaiting, flushAllKeptDrafts } from './useKeptDraft.js';
 import { PageNotice, PageNoticeContext, usePageNotice } from './PageNotice.jsx';
@@ -202,7 +204,7 @@ export function Shell() {
   // did (261225-041), or null.
   const [importPanel, setImportPanel] = useState(null);
   const [storeRevision, setStoreRevision] = useState(0);
-  const { reloadCatalog } = useCatalog();
+  const { reloadCatalog, takeCatalog } = useCatalog();
   // True once an import has committed but the catalog could not be reloaded. The
   // routed page is then withheld (see the main element) and nothing in the app
   // clears it: only a page reload does, because the next boot reads and
@@ -336,6 +338,15 @@ export function Shell() {
     if (appliedRevision > appliedSeenRef.current) setStoreRevision((revision) => revision + 1);
     appliedSeenRef.current = appliedRevision;
   }, [appliedRevision]);
+  // Another window of this device saved, imported or kept a draft (17.1-02, D-06): the catalog is taken first, so no
+  // page reads new records against old scales, then the routed pages read again. A catalog that cannot be read keeps
+  // the old one. The print sheet is keyed by the revision and draws no draft, so a draft alone leaves it as it is.
+  useOtherWindow(repository, ({ saved }) => {
+    if (!saved && pathname.endsWith('/print')) return;
+    loadCatalog(repository)
+      .then(takeCatalog, () => {})
+      .then(() => setStoreRevision((revision) => revision + 1));
+  });
   // The region's lines, in their fixed order; a line with no text is left out.
   const regionLines = [
     ['first', firstCopy.spoken ?? ''],

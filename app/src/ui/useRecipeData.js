@@ -31,7 +31,7 @@ import { catalogFrom, readSeedTables } from '../store/catalog.js';
 // The drafts are asked for once `draftsSettled`, the page's own write or delete
 // of a draft that is still out, is done, so that what Cancel deleted is not read
 // back.
-async function readRecords(versionId, draftsSettled) {
+async function readRecords(versionId, draftsSettled, seedTables = false) {
   const [version, batches, drafts, versions, allBatches] = await Promise.all([
     repository.getVersion(versionId),
     repository.listBatchesForVersion(versionId),
@@ -40,8 +40,11 @@ async function readRecords(versionId, draftsSettled) {
     repository.getAllBatches(),
   ]);
   // A kept batch is judged on the store's scales and problems, and a kept edit on its styles, never on what this window
-  // read at its boot. An edit names the ingredients it added by their library entries.
-  const tables = drafts.some((record) => record.versionId === versionId && ['record', 'edit'].includes(record.kind)) ? await readSeedTables(repository) : null;
+  // read at its boot. An edit names the ingredients it added by their library entries. An opening asks for them always
+  // (17.1-02), so no form opens on what another window has added to since; with no kept draft to judge, a read of them
+  // that fails opens the form on what the window holds, as before.
+  const judged = drafts.some((record) => record.versionId === versionId && ['record', 'edit'].includes(record.kind));
+  const tables = judged ? await readSeedTables(repository) : seedTables ? await readSeedTables(repository).catch(() => null) : null;
   const catalog = tables && catalogFrom(tables);
   const library = tables ? tables.library : [];
   if (!version) return { version: null, batches, drafts, versions, allBatches, catalog, library };
@@ -99,14 +102,14 @@ export function useRecipeData(versionId, { revision, held, isOpen, onLanding, dr
     return there;
   }
 
-  // For an opening, which knows that no pen is open: the store as it is now. A change the page is told of while the
-  // read is out is read too.
+  // For an opening, which knows that no pen is open: the store as it is now, its seed tables included. A change the
+  // page is told of while the read is out is read too.
   async function readNow() {
     let read;
     let records;
     do {
       read = revisionRef.current;
-      records = await readRecords(versionId, draftsSettled());
+      records = await readRecords(versionId, draftsSettled(), true);
     } while (read !== revisionRef.current);
     return () => land(records, read);
   }

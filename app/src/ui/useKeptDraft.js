@@ -469,7 +469,9 @@ export function useKeptDraft({
       if (claimRef.current === null) {
         const ask = askRef.current ?? PAGE_ASK;
         const act = ask.act === 'edit' ? await refusedEditAct(versionId) : ask.act;
-        if (!goneRef.current) onPageStatus(openElsewhereStatus({ act }));
+        // An opening a re-read started was pressed for by nobody, and says nothing (17.1-02).
+        const unasked = askRef.current === null && rereadRef.current;
+        if (!goneRef.current && !unasked) onPageStatus(openElsewhereStatus({ act }));
         // One that no longer fits is read here all the same; Discard asks for the version again. A read that fails
         // draws no block and adds nothing to the sentence already said: the next read of the page draws it.
         const kept = record ?? (await read().catch(() => null));

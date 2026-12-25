@@ -101,9 +101,8 @@ describe('useOtherWindow', () => {
     const other = fakeRepository();
     const onChange = mount(other.repository);
     other.save({ saved: true });
-    other.save(undefined);
-    // Called with no argument, as this window's draft writes are.
-    other.draft(undefined);
+    other.save(null);
+    other.draft(null);
     wait(1000);
     expect(onChange).not.toHaveBeenCalled();
     expect(vi.getTimerCount()).toBe(0);

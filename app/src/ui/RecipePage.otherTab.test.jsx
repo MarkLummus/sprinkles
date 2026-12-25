@@ -1611,6 +1611,7 @@ describe('17.1-02: the recipe page follows what another window imported or kept'
       await click(buttonByText(entry.container, 'Add tasting'));
       await settle(() => false, 10);
       expect(buttonByText(entry.container, PROBLEM)).not.toBeNull();
+      await type(entry.container.querySelector('input[type="date"]'), '2026-12-20');
       await click(buttonByText(entry.container, 'Save batch'));
       await settle(() => buttonByText(entry.container, 'Save batch') === null);
       const saved = (await tab2.listBatchesForVersion(VERSION_ID)).filter((batch) => !before.includes(batch.id));
@@ -1618,6 +1619,17 @@ describe('17.1-02: the recipe page follows what another window imported or kept'
       expect(saved[0].snapshot.coreProblems).toContain(PROBLEM);
     },
   );
+
+  // The read every opening now makes of the seed tables is no new way to be shut out: a form opened without them
+  // before, and opens on what the window holds. A kept batch or edit, judged on them, fails as it did.
+  it('the seed tables cannot be read: Record batch opens all the same', async () => {
+    const { tab2, entry } = await twoTabs();
+    vi.spyOn(tab2, 'listScales').mockRejectedValue(new Error('read failed'));
+    await click(buttonByText(entry.container, 'Record batch'));
+    await settle(() => buttonByText(entry.container, 'Save batch') !== null);
+    expect(buttonByText(entry.container, 'Save batch')).not.toBeNull();
+    expect(noticeOf(entry)).toBe('');
+  });
 
   // Edit is offered on a first version with no batch, which the seed has none of: one is added before the page opens.
   const EDITABLE = 'editable-v1';

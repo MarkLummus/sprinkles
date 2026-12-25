@@ -528,12 +528,12 @@ export function createRepository() {
     }
   }
   // A draft write is no record write, so it has listeners of its own (261225-041): told after a draft is written or
-  // deleted, here and in the other tabs.
+  // deleted, here and in the other tabs. Another tab's is told with { otherTab: true } (17.1-02).
   const draftListeners = new Set();
-  function draftsChanged() {
+  function draftsChanged(event) {
     for (const listener of [...draftListeners]) {
       try {
-        listener();
+        listener(event);
       } catch {
         // The write is committed; a failing listener is the listener's own.
       }
@@ -613,15 +613,15 @@ export function createRepository() {
     // The channel to the other tabs of this device (261220-pyf). A maker write here is posted on it as
     // { type: 'saved', recipeIds }, and a message from another tab calls this repository's listeners with
     // { otherTab: true, recipeIds }, so a page re-reads the store; nothing is written for it. A draft written or
-    // deleted is posted as { type: 'drafts' } and calls the draft listeners only. A second call lets go of the first
-    // channel.
+    // deleted is posted as { type: 'drafts' } and calls the draft listeners only, with { otherTab: true }. A second
+    // call lets go of the first channel.
     connectOtherTabs(channel) {
       if (otherTabs !== null) otherTabs.onmessage = null;
       otherTabs = channel;
       channel.onmessage = (message) => {
         const data = message?.data;
         if (data === null || typeof data !== 'object') return;
-        if (data.type === 'drafts') draftsChanged();
+        if (data.type === 'drafts') draftsChanged({ otherTab: true });
         if (data.type !== 'saved') return;
         const ids = data.recipeIds;
         const recipeIds = Array.isArray(ids) && ids.every((id) => typeof id === 'string') ? [...ids] : null;

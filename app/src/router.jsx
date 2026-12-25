@@ -21,6 +21,8 @@ import { NotFoundPage } from './ui/NotFoundPage.jsx';
 import { penKey, registerOpenPen } from './ui/openPens.js';
 import { flushAllKeptDrafts } from './ui/useKeptDraft.js';
 import { useSyncNotice } from './ui/useSyncNotice.js';
+import { useOtherWindow } from './ui/useOtherWindow.js';
+import { repository } from './store/repository.js';
 
 // A different version, or a different batch of the same version, must be a
 // different page instance (one-pen-rule-leaks.md Evidence 8-9). React
@@ -117,7 +119,15 @@ export function RecipePageForRoute() {
     : renaming
       ? penKey('recipes', recipeId)
       : null;
-  const pageRevision = useSyncNotice({ recipeId, versionId, holdKey, penOpen: holding, announce: announcePageStatus });
+  const syncRevision = useSyncNotice({ recipeId, versionId, holdKey, penOpen: holding, announce: announcePageStatus });
+
+  // Another window's kept draft reads the page again too (17.1-02). Its Save already does, above, at once and only for
+  // its own recipe.
+  const [draftRevision, setDraftRevision] = useState(0);
+  useOtherWindow(repository, ({ drafts }) => {
+    if (drafts) setDraftRevision((current) => current + 1);
+  });
+  const pageRevision = syncRevision + draftRevision;
 
   // The route's own notice receives a creation's import refusal (D-10a), so the
   // Shell's fallback notice is never drawn on a recipe route.

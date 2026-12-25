@@ -1,3 +1,163 @@
+diff --git a/src/domain/recipe.js b/src/domain/recipe.js
+index 3d7423a..4cd563f 100644
+--- a/src/domain/recipe.js
++++ b/src/domain/recipe.js
+@@ -32,11 +32,12 @@ export function recipeNameTaken(recipes, name) {
+ 
+ /**
+  * renamedRecipe(recipe, { name, description }) -> a new recipe record with
+- * the name trimmed and the description passed through as typed — never
++ * the name trimmed (one the maker left alone stays as it is, so that the
++ * store can tell) and the description passed through as typed — never
+  * mutates its `recipe` argument. Copies only id, name and description
+  * (T-03.5-15): a rename can never smuggle a version, Why, or Sheet field
+  * into the recipe store.
+  */
+ export function renamedRecipe(recipe, { name, description }) {
+-  return { id: recipe.id, name: name.trim(), description };
++  return { id: recipe.id, name: name === recipe.name ? name : name.trim(), description };
+ }
+diff --git a/src/domain/recipe.test.js b/src/domain/recipe.test.js
+index 9c35d21..e8be97d 100644
+--- a/src/domain/recipe.test.js
++++ b/src/domain/recipe.test.js
+@@ -25,6 +25,10 @@ describe('renamedRecipe', () => {
+     expect(next).toEqual({ id: 'r', name: 'New', description: 'd' });
+     expect(recipe).toEqual({ id: 'r', name: 'a', description: 'b' });
+   });
++
++  it('leaves a name the maker did not touch exactly as it is, stray spaces included', () => {
++    expect(renamedRecipe({ id: 'r', name: 'a ', description: 'b' }, { name: 'a ', description: 'd' }).name).toBe('a ');
++  });
+ });
+ 
+ // Sketch 013 decision 11, D-08c: a name another recipe already has is warned
+diff --git a/src/store/repository.js b/src/store/repository.js
+index 75b3e7e..844fea9 100644
+--- a/src/store/repository.js
++++ b/src/store/repository.js
+@@ -7,6 +7,7 @@ import { draftsKeptAtFirstCopy } from '../domain/firstCopyDrafts.js';
+ import { countWaiting } from '../domain/waiting.js';
+ import { decidePulled } from '../domain/mergeApply.js';
+ import { mergeBatch } from '../domain/merge.js';
++import { withNewestWords } from '../domain/creationSave.js';
+ import { sortedVersions, versionsForRecipe } from '../domain/lineage.js';
+ import { planImport, recordProblems } from './transfer.js';
+ 
+@@ -845,9 +846,10 @@ export function createRepository() {
+     // With `{ expected }`, the recipe the form read, the save is checked against what is stored, in one readwrite
+     // transaction over recipes and syncMeta (F1, D-09). With no expected, with none stored, or with the stored recipe
+     // equal to expected, the recipe is put as it always was. When the stored recipe differs the save still goes
+-    // through (D-10), whole, never mixed field by field with the stored one (a recipe is one part): it writes nothing
+-    // when the form's recipe equals expected or equals the stored one, and otherwise puts the form's recipe. When the
+-    // stored recipe equalled its syncMeta base and the row holds no sent mark, the row's base becomes expected and its
++    // through (D-10) and writes only what the maker changed in the form: a field he left as expected had it keeps what
++    // is stored (17.1), and nothing is written when that is the stored recipe. When he changed a field that the stored
++    // recipe had changed too, his stands and the two are a clash: when the stored recipe equalled its syncMeta base and
++    // the row holds no sent mark, the row's base becomes expected and its
+     // rev one below (never below 0), its seq and any held incoming left: the store decides a recipe by its baseRev
+     // alone, so the next send is a clash at the store, the Rename stands and the other device's recipe is kept as a
+     // copy. With no held incoming, the recipe the row's base holds (the one being written over) is held at the row's
+@@ -873,12 +875,14 @@ export function createRepository() {
+           queued.push(tx.objectStore('recipes').put(recipe));
+           return recipe.id;
+         }
+-        if (sameRecord(recipe, expected) || sameRecord(recipe, stored)) return recipe.id;
+-        queued.push(tx.objectStore('recipes').put(recipe));
+-        if (hasBase(row) && !row.sent && (sameRecord(stored, row.base) || (row.pulled === true && !sameRecord(expected, row.base)))) {
+-          const next = { ...withoutField(row, 'pulled'), base: expected, rev: Math.max(0, row.rev - 1) };
+-          if (!row.incoming) next.incoming = { rev: row.rev, seq: row.seq, body: row.base };
+-          queued.push(tx.objectStore('syncMeta').put(next));
++        const next = withNewestWords(recipe, expected, stored);
++        if (sameRecord(next, stored)) return recipe.id;
++        queued.push(tx.objectStore('recipes').put(next));
++        const over = ['name', 'description'].some((field) => stored[field] !== expected[field] && stored[field] !== next[field]);
++        if (over && hasBase(row) && !row.sent && (sameRecord(stored, row.base) || (row.pulled === true && !sameRecord(expected, row.base)))) {
++          const clash = { ...withoutField(row, 'pulled'), base: expected, rev: Math.max(0, row.rev - 1) };
++          if (!row.incoming) clash.incoming = { rev: row.rev, seq: row.seq, body: row.base };
++          queued.push(tx.objectStore('syncMeta').put(clash));
+         }
+         return recipe.id;
+       });
+diff --git a/src/store/sync-apply.test.js b/src/store/sync-apply.test.js
+index 8639f6a..c3ca8f3 100644
+--- a/src/store/sync-apply.test.js
++++ b/src/store/sync-apply.test.js
+@@ -1332,10 +1332,9 @@ describe('saveRecipe checked against what its form read (plan 17-19, F1, D-09)',
+     repository.subscribeStoreChange(listener);
+     return listener;
+   };
+-  // R1 as first copied, then another device's description landed at rev 2 through a pull with no pen.
+-  async function pulledOver() {
++  // R1 as first copied, then another device's name (or `pulled`) landed at rev 2 through a pull with no pen.
++  async function pulledOver(pulled = renamed(R1, 'Named on another device')) {
+     const repository = await joinedDevice();
+-    const pulled = described(R1, 'Another device wrote this description');
+     await repository.applyPulled(page([record('recipes', pulled, 2, 70)]));
+     return { repository, pulled };
+   }
+@@ -1364,6 +1363,41 @@ describe('saveRecipe checked against what its form read (plan 17-19, F1, D-09)',
+     expect(row.incoming).toEqual({ rev: 2, seq: 70, body: pulled });
+   });
+ 
++  // Fault 7 (17.1): only what the maker changed in the form is written.
++  it('two windows each change another field: both keep their change, whoever saves first, and one field changed by both is the last Save\'s', async () => {
++    const repository = await joinedDevice();
++    const name = renamed(R1, 'New name');
++    const words = described(R1, 'New description');
++    await repository.saveRecipe(name, { expected: R1 });
++    await repository.saveRecipe(words, { expected: R1 });
++    expect(await repository.getRecipe(R1.id)).toEqual(described(name, 'New description'));
++    await repository.saveRecipe(R1);
++    await repository.saveRecipe(words, { expected: R1 });
++    await repository.saveRecipe(name, { expected: R1 });
++    expect(await repository.getRecipe(R1.id)).toEqual(described(name, 'New description'));
++    await repository.saveRecipe(renamed(R1, 'Last'), { expected: R1 });
++    expect(await repository.getRecipe(R1.id)).toEqual(renamed(words, 'Last'));
++  });
++
++  it('the same once the first Save has been sent and answered: no clash, and it goes out at the new rev', async () => {
++    const repository = await joinedDevice();
++    const name = renamed(R1, 'New name');
++    await repository.saveRecipe(name, { expected: R1 });
++    await repository.applySent([change('recipes', name, 'op')], [result('op', 'applied', 2, 60)], { openPens: new Set() });
++    await repository.saveRecipe(described(R1, 'New description'), { expected: R1 });
++    const both = described(name, 'New description');
++    expect(await repository.waitingChanges()).toEqual([{ tbl: 'recipes', id: R1.id, baseRev: 2, body: both }]);
++    expect((await metaRow('recipes', R1.id)).incoming).toBeUndefined();
++  });
++
++  it("another device's description landed under a form that changes the name: both stand, and it is an ordinary change", async () => {
++    const { repository, pulled } = await pulledOver(described(R1, 'Another device wrote this description'));
++    await repository.saveRecipe(renamed(R1, 'Renamed from a stale form'), { expected: R1 });
++    const both = renamed(pulled, 'Renamed from a stale form');
++    expect(await repository.getRecipe(R1.id)).toEqual(both);
++    expect(await repository.waitingChanges()).toEqual([{ tbl: 'recipes', id: R1.id, baseRev: 2, body: both }]);
++  });
++
+   it("the store's answer to a stale Rename", async () => {
+     const { repository, pulled } = await pulledOver();
+     const form = renamed(R1, 'Renamed from a stale form');
+@@ -1459,16 +1493,16 @@ describe('saveRecipe checked against what its form read (plan 17-19, F1, D-09)',
+ 
+   it('the rev is never lowered below 0 when a second stale form meets a row the rule has already fired on (second pass note)', async () => {
+     const repository = await joinedDevice();
+-    const older = described(R1, 'An older description');
++    const older = renamed(R1, 'An older name');
+     // The recipe equals its base at rev 1, and the form read something else: the rule fires, rev 1 to 0.
+     await repository.saveRecipe(renamed(R1, 'Renamed from a stale form'), { expected: older });
+     expect(await metaRow('recipes', R1.id)).toMatchObject({ rev: 0, base: older });
+     // The maker takes the Rename back to what the row's base holds; a second stale form then meets a recipe equal to its base at rev 0.
+     await repository.saveRecipe(structuredClone(older));
+-    await repository.saveRecipe(renamed(R1, 'Renamed from a second stale form'), { expected: described(R1, 'Yet another description') });
++    await repository.saveRecipe(renamed(R1, 'Renamed from a second stale form'), { expected: renamed(R1, 'Yet another name') });
+     const row = await metaRow('recipes', R1.id);
+     expect(row.rev).toBe(0);
+-    expect(row.base).toEqual(described(R1, 'Yet another description'));
++    expect(row.base).toEqual(renamed(R1, 'Yet another name'));
+   });
+ 
+   // 261220-pyf: a Rename form filled before a pull, saved after another tab's unsent Rename.
 diff --git a/src/ui/CreationFlow.test.jsx b/src/ui/CreationFlow.test.jsx
 index 9d6b86d..0cdf0a8 100644
 --- a/src/ui/CreationFlow.test.jsx
@@ -225,12 +385,52 @@ index 6476e76..4c80297 100644
    },
    {
      name: 'useBatchRecording',
+diff --git a/src/ui/RecipePage.staleRename.test.jsx b/src/ui/RecipePage.staleRename.test.jsx
+index 8d8ad08..205d920 100644
+--- a/src/ui/RecipePage.staleRename.test.jsx
++++ b/src/ui/RecipePage.staleRename.test.jsx
+@@ -32,7 +32,7 @@ const group = structuredClone(seedRecipeGroups.find((entry) => entry.recipe.id =
+ const VERSION = group.versions[0];
+ const BATCH = group.batches[0];
+ const FIRST = { ...structuredClone(group.recipe), description: 'First description' };
+-const PULLED = { ...structuredClone(FIRST), description: 'Pulled description' };
++const PULLED = { ...structuredClone(FIRST), name: 'Pulled name' };
+ const VERSION_PATH = `/notebook/${FIRST.id}/${VERSION.id}`;
+ 
+ async function joinedDevice() {
+@@ -173,7 +173,7 @@ describe('a Rename saved over a recipe that changed under its form (F1)', () =>
+     expect(bandOf().querySelector('.form-status')).toBeNull();
+   });
+ 
+-  it('Rename opened over a recipe that changed under it and saved with nothing typed leaves the pulled recipe, nothing waits, and the band shows the pulled description', async () => {
++  it('Rename opened over a recipe that changed under it and saved with nothing typed leaves the pulled recipe, nothing waits, and the band shows the pulled name', async () => {
+     await mountPage();
+     await box.repo.applyPulled(pulledPage(PULLED));
+ 
+@@ -182,8 +182,7 @@ describe('a Rename saved over a recipe that changed under its form (F1)', () =>
+ 
+     expect(await box.repo.getRecipe(FIRST.id)).toEqual(PULLED);
+     expect(await box.repo.waitingCount()).toBe(0);
+-    expect(bandOf().textContent).toContain('Pulled description');
+-    expect(bandOf().textContent).not.toContain('First description');
++    expect(bandOf().querySelector('h1').textContent).toBe('Pulled name');
+   });
+ 
+   it('a Rename with nothing changed under it: saveRecipe is given expected equal to the stored recipe and the stored recipe is the form\'s, as before', async () => {
+@@ -243,6 +242,6 @@ describe('RecipeBand hands over the recipe its form was filled from', () => {
+     await click(buttonByText(container, 'Save'));
+ 
+     expect(onSave.mock.calls[0][1]).toEqual(PULLED);
+-    expect(onSave.mock.calls[0][0].description).toBe('Pulled description');
++    expect(onSave.mock.calls[0][0].name).toBe('Pulled name');
+   });
+ });
 diff --git a/src/ui/editingPlace.js b/src/ui/editingPlace.js
 new file mode 100644
-index 0000000..97a1c8f
+index 0000000..b59ff10
 --- /dev/null
 +++ b/src/ui/editingPlace.js
-@@ -0,0 +1,333 @@
+@@ -0,0 +1,351 @@
 +// Phase 17.1 (D-01, SYNC-06): one window of a browser can change things. The place is one exclusive Web Lock, held only
 +// while a form is open in this window or for the length of an act, so a window that only reads holds nothing and leaves
 +// nothing behind. The browser lets go of it when the window closes or crashes. Whatever fails here, no locks, a refused
@@ -249,7 +449,12 @@ index 0000000..97a1c8f
 +const STALE_MS = 500;
 +const CAP_MS = 5000;
 +
-+const wait = (ms, value) => new Promise((resolve) => setTimeout(resolve, ms, value));
++// Time this window lives through: a hang uses up one of the four steps at most, so an answer that came during it is
++// heard before the wait is over.
++export async function wait(ms, value) {
++  for (let step = 0; step < 4; step += 1) await new Promise((resolve) => setTimeout(resolve, ms / 4));
++  return value;
++}
 +
 +export function createEditingPlace({ locks = () => globalThis.navigator?.locks ?? null } = {}) {
 +  let channel = null;
@@ -282,7 +487,7 @@ index 0000000..97a1c8f
 +  }
 +
 +  // One request for the lock; answers whether this window has the place. With no locks, a refusal that is not another
-+  // window's hold, or no answer within `limit`, it has.
++  // window's hold, or no answer within `limit`, it has. A refusal that comes later still counts: it is a loss.
 +  function request(options, limit = 0) {
 +    const from = locks();
 +    const mine = { letGo() {}, ended: Promise.resolve() };
@@ -296,17 +501,16 @@ index 0000000..97a1c8f
 +    return new Promise((resolve) => {
 +      let answered = false;
 +      let granted = false;
-+      let timer = null;
 +      const answer = (yes) => {
 +        answered = true;
-+        clearTimeout(timer);
 +        resolve(yes);
 +      };
 +      if (limit > 0) {
-+        timer = setTimeout(() => {
++        wait(limit).then(() => {
++          if (answered) return;
 +          without();
 +          answer(true);
-+        }, limit);
++        });
 +      }
 +      const held = new Promise((letGo) => {
 +        mine.letGo = letGo;
@@ -317,6 +521,7 @@ index 0000000..97a1c8f
 +          from.request(PLACE, options, (got) => {
 +            if (got === null) {
 +              if (!answered) answer(false);
++              else if (lock === mine) lost(true);
 +              return undefined;
 +            }
 +            if (answered && lock !== mine) return undefined;
@@ -341,12 +546,17 @@ index 0000000..97a1c8f
 +    });
 +  }
 +
++  // Lets go, and says so once it is true.
++  function giveBack(mine) {
++    mine.letGo();
++    mine.ended.then(() => post({ type: 'free' }));
++  }
++
 +  function release(form) {
 +    if (!forms.delete(form) || forms.size > 0 || lock === null) return;
 +    const mine = lock;
 +    lock = null;
-+    mine.letGo();
-+    mine.ended.then(() => post({ type: 'free' }));
++    giveBack(mine);
 +  }
 +
 +  function hold(form) {
@@ -408,7 +618,7 @@ index 0000000..97a1c8f
 +    asked.set(id, (type) => heard[type](type));
 +    const granted = request({ signal: stop.signal }).then((yes) => (yes ? 'taken' : 'stopped'));
 +    post({ type: 'ask', id, at: Date.now() });
-+    let answer = await Promise.race([granted, acked, wait(SILENT_MS, 'silent')]);
++    let answer = await Promise.race([granted, refused, acked, wait(SILENT_MS, 'silent')]);
 +    if (answer === 'ack') answer = await Promise.race([granted, refused, wait(CAP_MS, 'no')]);
 +    asked.delete(id);
 +    if (answer !== 'taken') {
@@ -441,7 +651,7 @@ index 0000000..97a1c8f
 +    await request({ steal: true }, SILENT_MS);
 +    for (const { name } of claims) {
 +      // eslint-disable-next-line no-await-in-loop
-+      await Promise.resolve(locks().request(name, { steal: true }, () => {})).catch(() => {});
++      await Promise.race([locks().request(name, { steal: true }, () => {}), wait(SILENT_MS)]).catch(() => {});
 +    }
 +  }
 +
@@ -462,14 +672,17 @@ index 0000000..97a1c8f
 +  }
 +
 +  // The lock was taken away. WebKit also does this to a page it kept in its back/forward cache: when the place is free
-+  // and the store is as every form left it, nothing has happened and the forms go on.
-+  async function lost() {
++  // and the store is as every form left it, nothing has happened and the forms go on. `refused`: it was never this
++  // window's, and the answer that says so came late.
++  async function lost(refused = false) {
 +    lock = null;
 +    gone = true;
-+    taking = request({ ifAvailable: true }, SILENT_MS).finally(() => {
-+      taking = null;
-+    });
-+    const again = await taking;
++    if (!refused) {
++      taking = request({ ifAvailable: true }, SILENT_MS).finally(() => {
++        taking = null;
++      });
++    }
++    const again = !refused && (await taking);
 +    if (again) {
 +      const answers = await Promise.all([...forms].map((form) => Promise.resolve(form.of.untouched?.() ?? true).catch(() => false)));
 +      if (answers.every(Boolean)) {
@@ -482,20 +695,25 @@ index 0000000..97a1c8f
 +    const mine = lock;
 +    lock = null;
 +    const left = putAway();
-+    mine?.letGo();
++    if (mine !== null) giveBack(mine);
 +    // Free already: the notice would not be true, so nothing is said.
 +    if (left.length > 0 && !again) onLost(left);
 +  }
 +
-+  // Another window asks. The words first: a Save under way ends, every draft is written, and only then are the forms put
-+  // away and the place let go.
++  // A Save under way ends, and every draft is written.
++  async function wordsKept() {
++    await Promise.all([...forms].map((form) => form.of.saving?.()));
++    return (await flush()) === true;
++  }
++
++  // Another window asks. The words first, and once more for a Save or a key that came while they were written; only then
++  // are the forms put away and the place let go.
 +  async function handOver({ id, at }) {
 +    if (lock === null || Date.now() - at > STALE_MS) return;
 +    post({ type: 'ack', id });
 +    let kept = false;
 +    try {
-+      await Promise.all([...forms].map((form) => form.of.saving?.()));
-+      kept = (await flush()) === true;
++      kept = (await wordsKept()) && (await wordsKept());
 +    } catch {
 +      kept = false;
 +    }
@@ -566,10 +784,10 @@ index 0000000..97a1c8f
 +export const editingPlace = createEditingPlace();
 diff --git a/src/ui/editingPlace.test.js b/src/ui/editingPlace.test.js
 new file mode 100644
-index 0000000..10ade15
+index 0000000..76923a2
 --- /dev/null
 +++ b/src/ui/editingPlace.test.js
-@@ -0,0 +1,315 @@
+@@ -0,0 +1,362 @@
 +// Phase 17.1: the one editing window of a browser. The locks are Node's own Web Locks; two instances are two windows,
 +// joined by a channel whose messages a test can hold back or drop.
 +import { locks as nodeLocks } from 'node:worker_threads';
@@ -658,6 +876,26 @@ index 0000000..10ade15
 +    expect(await open('b').form('takeOver')).not.toBeNull();
 +  });
 +
++  it('a hang of its own does not use up the wait: the answer that came meanwhile is heard, and it is refused', async () => {
++    // As the engines do: the answer is a task of its own, and runs after a timer that fell due during the hang.
++    const locks = { query: async () => ({ held: [] }), request: async (_name, _options, act) => { await tick(20); await new Promise(setImmediate); return act(null); } };
++    const got = browser({ locks: () => locks }).open('b').form();
++    await tick(0);
++    for (const end = Date.now() + 1500; Date.now() < end; );
++    expect(await got).toBeNull();
++  });
++
++  it('a refusal that comes after it has let itself in closes the form, with the notice', async () => {
++    const { open } = browser();
++    const a = await open('a').form();
++    const late = { query: () => nodeLocks.query(), request: async (...asked) => { await tick(1200); return nodeLocks.request(...asked); } };
++    const b = browser({ locks: () => late }).open('b');
++    const pen = await b.form();
++    expect([pen !== null, pen.closed]).toEqual([true, 0]);
++    await vi.waitFor(() => expect([pen.closed, b.lost]).toEqual([1, [['draft']]]), 4000);
++    expect([b.place.seemsElsewhere(), a.closed, await heldNow()]).toEqual([true, 0, 1]);
++  });
++
 +  it('a request that never answers lets it edit after a second', async () => {
 +    vi.useFakeTimers();
 +    const a = browser({ locks: () => ({ request: () => new Promise(() => {}), query: () => new Promise(() => {}) }) }).open('a');
@@ -678,6 +916,15 @@ index 0000000..10ade15
 +    await vi.advanceTimersByTimeAsync(1100);
 +    expect(looked).toBe(true);
 +    await vi.advanceTimersByTimeAsync(3000);
++    expect(await over).not.toBeNull();
++  });
++
++  it("nor does a sleeper's draft lock that no request can take", async () => {
++    vi.useFakeTimers();
++    const held = [{ name: PLACE, clientId: 'x' }, { name: 'sprinkles-draft:v1', clientId: 'x' }];
++    const locks = { request: (name, options, act) => (options.steal && name === PLACE ? act({}) : new Promise(() => {})), query: async () => ({ held }) };
++    const over = browser({ locks: () => locks }).open('a').form('takeOver');
++    await vi.advanceTimersByTimeAsync(4100);
 +    expect(await over).not.toBeNull();
 +  });
 +});
@@ -707,9 +954,27 @@ index 0000000..10ade15
 +    });
 +    await b.form('takeOver');
 +    said.push('in');
-+    expect(said).toEqual(['saved', 'written', 'closed', 'claim gone', 'in']);
++    expect([...new Set(said)]).toEqual(['saved', 'written', 'closed', 'claim gone', 'in']);
 +    expect(a.lost).toEqual([['draft']]);
 +    expect(await a.form()).toBeNull();
++  });
++
++  it('a Save that begins while the words are written ends first too', async () => {
++    const { open } = browser();
++    let save = null;
++    let ended = false;
++    const a = open('a', { flush: async () => { await tick(10); save ??= tick(100).then(() => { ended = true; }); return true; } });
++    await a.form('takePlace', { saving: () => save });
++    expect(await open('b').form('takeOver')).not.toBeNull();
++    expect(ended).toBe(true);
++  });
++
++  it('a refusal stands also when the answer before it was lost', async () => {
++    const { open } = browser({ drop: (message) => message.type === 'ack' });
++    const a = open('a', { flush: async () => false });
++    const pen = await a.form();
++    expect(await open('b').form('takeOver')).toBeNull();
++    expect([pen.closed, a.lost, await heldNow()]).toEqual([0, [], 1]);
 +  });
 +
 +  it('words that cannot be written: nothing is swapped', async () => {
@@ -836,7 +1101,7 @@ index 0000000..10ade15
 +    const first = b.form('takeOver');
 +    await tick(400);
 +    const second = await open('c').form('takeOver');
-+    expect([(await first).closed, written, second !== null]).toEqual([1, 1, true]);
++    expect([(await first).closed, written > 0, second !== null]).toEqual([1, true, true]);
 +  });
 +});
 +
@@ -886,22 +1151,87 @@ index 0000000..10ade15
 +  });
 +});
 diff --git a/src/ui/openPens.js b/src/ui/openPens.js
-index 599a851..718b569 100644
+index 599a851..99d86e2 100644
 --- a/src/ui/openPens.js
 +++ b/src/ui/openPens.js
-@@ -124,8 +124,9 @@ export async function claimDraft(versionId) {
+@@ -6,7 +6,9 @@
+ // Two answers: openPenVersionIds() is this tab's set, read at the moment it is called (the repository calls it at
+ // each record's decision, so a pen opened an instant before a write is held); devicePenVersionIds() also asks the
+ // Web Locks of every tab of the device, so a pen open in another tab holds its record here too. The module
+-// imports nothing, so the pens reach the engine through the provider, never through the central code.
++// imports only the editing place's wait, so the pens reach the engine through the provider, never through the central code.
++import { SILENT_MS, wait } from './editingPlace.js';
++
+ const LOCK_PREFIX = 'sprinkles-pen:';
+ // A tab's life lock (261220-pyf): held for as long as the tab lives, so another tab can learn that it has gone.
+ const TAB_PREFIX = 'sprinkles-tab:';
+@@ -44,15 +46,25 @@ function holdLock(key) {
+   const forget = () => {
+     myLocks.delete(mine);
+   };
+-  try {
+-    mine.settled = Promise.resolve(locks.request(LOCK_PREFIX + key, { mode: 'shared' }, () => held)).then(
+-      forget,
+-      forget,
+-    );
+-    myLocks.add(mine);
+-  } catch {
+-    // The request was refused at once: this tab holds no lock to wait for.
+-  }
++  const ask = () => {
++    let granted = false;
++    try {
++      mine.settled = Promise.resolve(
++        locks.request(LOCK_PREFIX + key, { mode: 'shared' }, () => {
++          granted = true;
++          return held;
++        }),
++      ).then(forget, () => {
++        forget();
++        // Taken from an open pen: WebKit does it to a page in its back/forward cache, and tells it when it is back.
++        if (granted && !mine.released) ask();
++      });
++      myLocks.add(mine);
++    } catch {
++      // The request was refused at once: this tab holds no lock to wait for.
++    }
++  };
++  ask();
+   return () => {
+     mine.released = true;
+     letGo();
+@@ -116,7 +128,8 @@ const DRAFT_PREFIX = 'sprinkles-draft:';
+ const claims = new Map();
+ 
+ // Resolves to the call that lets go of the claim, or to null when another tab has it. A claim this tab is letting go of
+-// is waited for, so no tab is refused because of itself. With no Web Locks nobody is asked and the answer is a claim.
++// is waited for, so no tab is refused because of itself. With no Web Locks nobody is asked and the answer is a claim; so
++// it is when the browser has not answered in a second (17.1), or the maker could open nothing.
+ export async function claimDraft(versionId) {
+   const locks = locksNow();
+   if (!locks || typeof locks.request !== 'function') return () => {};
+@@ -124,19 +137,27 @@ export async function claimDraft(versionId) {
    const held = new Promise((resolve) => {
      letGo = resolve;
    });
 +  let ended;
    const granted = await new Promise((answer) => {
 -    const ended = Promise.resolve(claims.get(versionId))
-+    ended = Promise.resolve(claims.get(versionId))
-       .then(() =>
-         locks.request(DRAFT_PREFIX + versionId, { ifAvailable: true }, (lock) => {
+-      .then(() =>
+-        locks.request(DRAFT_PREFIX + versionId, { ifAvailable: true }, (lock) => {
++    const asked = Promise.resolve(claims.get(versionId))
++      .then(() => {
++        wait(SILENT_MS).then(() => answer(true));
++        return locks.request(DRAFT_PREFIX + versionId, { ifAvailable: true }, (lock) => {
            answer(lock !== null);
-@@ -136,7 +137,12 @@ export async function claimDraft(versionId) {
+           return lock === null ? undefined : held;
+-        }),
+-      )
++        });
++      })
+       // A request the browser would not take says nothing about another tab.
        .catch(() => answer(true));
++    ended = Promise.race([asked, held.then(() => wait(SILENT_MS))]);
      claims.set(versionId, ended);
    });
 -  return granted ? letGo : null;
@@ -914,6 +1244,52 @@ index 599a851..718b569 100644
  }
  
  // This tab's name for its life lock, made on the first call: a random string from Math.random and the clock, because
+diff --git a/src/ui/openPens.test.js b/src/ui/openPens.test.js
+index a38909e..5cdd40a 100644
+--- a/src/ui/openPens.test.js
++++ b/src/ui/openPens.test.js
+@@ -205,6 +205,23 @@ describe('every tab of the device (K50)', () => {
+ // 261220-pyf (bug-sync-closed-window-pen-keeps-change-held): each tab holds a life lock, and a window whose held list
+ // has a pen it does not hold itself waits on the other tabs' life locks. Over Node's real lock manager; every lock a
+ // test takes is let go in afterEach and every name is unique to its test.
++// 17.1: WebKit takes the locks of a page it keeps in its back/forward cache, and rejects their requests when it is back.
++it('a pen lock taken from an open pen is asked for again, and one taken from a closed pen is not', async () => {
++  const taken = [];
++  const request = vi.fn((name, options, act) => new Promise((resolve, reject) => {
++    act({ name });
++    taken.push(() => reject(new DOMException('going away', 'AbortError')));
++  }));
++  vi.stubGlobal('navigator', { locks: { request } });
++  const close = registerOpenPen('versions:v1');
++  taken[0]();
++  await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(2));
++  close();
++  taken[1]();
++  await new Promise((resolve) => setTimeout(resolve, 5));
++  expect(request).toHaveBeenCalledTimes(2);
++});
++
+ describe('bug-sync-closed-window-pen-keeps-change-held: the tab lock', () => {
+   let releasers = [];
+   let counter = 0;
+@@ -366,4 +383,17 @@ describe('the one pen of a version (261223-rsk)', () => {
+     letGo();
+     expect(await claimDraft('v1')).toBeTypeOf('function');
+   });
++
++  it('a lock manager that never answers: a claim after a second, and the next one too', async () => {
++    vi.useFakeTimers();
++    vi.stubGlobal('navigator', { locks: { request: () => new Promise(() => {}) } });
++    for (let i = 0; i < 2; i += 1) {
++      const asked = claimDraft('v-dead');
++      await vi.advanceTimersByTimeAsync(2100);
++      const letGo = await asked;
++      expect(letGo).toBeTypeOf('function');
++      letGo();
++    }
++    vi.useRealTimers();
++  });
+ });
 diff --git a/src/ui/useKeptDraft.flush.test.jsx b/src/ui/useKeptDraft.flush.test.jsx
 index ed379e6..2932edd 100644
 --- a/src/ui/useKeptDraft.flush.test.jsx
@@ -1322,5 +1698,53 @@ index 1a15c72..29bca10 100644
      await flush();
 -    expect(repo.deleteDraft).toHaveBeenCalledWith('v-saved', 'pen');
      expect(stored.get('v-saved')).toEqual({ kind: 'edit', versionId: 'v-saved' });
+   });
+ });
+diff --git a/tests/sync-ladder.test.js b/tests/sync-ladder.test.js
+index 465aa43..eedcce2 100644
+--- a/tests/sync-ladder.test.js
++++ b/tests/sync-ladder.test.js
+@@ -1166,15 +1166,15 @@ describe('a batch that changed under an amend pen (A25)', () => {
+ });
+ 
+ describe('the stale Rename (F1)', () => {
+-  it('the stale Rename: B saves a new description and runs, A pulls it, A saves a Rename built from the recipe as it was before that pull, and both devices end with A Rename, B recipe a kept copy listed on both', async () => {
++  it('the stale Rename: B saves a new name and runs, A pulls it, A saves a Rename built from the recipe as it was before that pull, and both devices end with A Rename, B recipe a kept copy listed on both', async () => {
+     const central = fakeCentral();
+     const a = await device(central);
+     const b = await device(central);
+     const read = await a.repository.getRecipe(RECIPE.id); // the form's read, before the pull
+-    await b.repository.saveRecipe(described(RECIPE, 'B description'));
++    await b.repository.saveRecipe({ ...structuredClone(RECIPE), name: 'B name' });
+     await b.engine.run('b');
+     await a.engine.run('a'); // the pull lands B's recipe: no pen in A's set
+-    expect((await a.repository.getRecipe(RECIPE.id)).description).toBe('B description');
++    expect((await a.repository.getRecipe(RECIPE.id)).name).toBe('B name');
+     const rename = { ...structuredClone(read), name: 'A new name' };
+     await a.repository.saveRecipe(rename, { expected: read });
+ 
+@@ -1187,6 +1187,23 @@ describe('the stale Rename (F1)', () => {
+       expect(await lookAt(d)).toBe(1);
+     }
+     const store = await expectConverged([a, b], central, { keptWhy: ['clash'] });
+-    expect([...store.kept.values()][0].body.description).toBe('B description');
++    expect([...store.kept.values()][0].body.name).toBe('B name');
++  });
++
++  it('B changed the description and A the name: both devices end with both, and nothing is kept as a copy (17.1)', async () => {
++    const central = fakeCentral();
++    const a = await device(central);
++    const b = await device(central);
++    const read = await a.repository.getRecipe(RECIPE.id);
++    await b.repository.saveRecipe(described(RECIPE, 'B description'));
++    await b.engine.run('b');
++    await a.engine.run('a');
++    await a.repository.saveRecipe({ ...structuredClone(read), name: 'A new name' }, { expected: read });
++    await runUntilQuiet([a, b]);
++    for (const d of [a, b]) {
++      expect(await d.repository.getRecipe(RECIPE.id)).toEqual({ ...described(RECIPE, 'B description'), name: 'A new name' });
++      expect(await lookAt(d)).toBe(0);
++    }
++    await expectConverged([a, b], central, { keptWhy: [] });
    });
  });

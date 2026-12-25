@@ -91,6 +91,7 @@ Task { @MainActor in
     let said = await a.js("return \(notice)")
     if scene == "nobody" {
       check(words == "kept words" && said.isEmpty, "\(scene): the form goes on as it was, and nothing is said", "\(words) | \(said)")
+      check(await a.js("return (await navigator.locks.query()).held.some((lock) => lock.name === 'sprinkles-pen:versions:coconut-v2') ? 'yes' : 'no'") == "yes", "\(scene): and a change from another device still waits for it: its pen lock is held")
       await a.type(" again")
       await b.go(base + page)
       check(await b.until("(\(notice)).startsWith('Sprinkles is being used in another window.')"), "\(scene): and it holds the place again", await b.js("return \(notice)"))

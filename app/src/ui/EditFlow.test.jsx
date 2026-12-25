@@ -612,6 +612,7 @@ describe('a kept edit whose version has since gained a batch or a later version'
     expect(EDIT_DRAFT_HELD).toBe('This version has a Next version or a batch open in another tab. Save or cancel it there, then save.');
     expect(EDIT_CHANGED).toBe('This version has changed and can no longer be edited.');
     expect(EDIT_CLOSED).toBe('This version can no longer be edited.');
+    expect(EDIT_HAS_CHILD).toBe('This version has a later version now and can no longer be edited.');
     // The store itself was never written to (the stand-in's refusals write nothing).
     expect(store.versions[0].sheetTitle).toBe('Vanilla');
     expect(repository.deleteDraft).not.toHaveBeenCalled();

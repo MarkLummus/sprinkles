@@ -1752,6 +1752,25 @@ describe('Drafts in this browser on This device (261225-041)', () => {
       expect(words(2, { offline: true })).toMatchObject({ happened: 'Not sent yet. They send when the connection returns.', press: null });
     });
 
+    it('with the browser itself saying there is no connection the row says so before a run has ended, as the bar does', async () => {
+      await unsentDevice(1);
+      const online = vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(true);
+      try {
+        const container = await open({ ...joined(), waiting: 1 });
+        await rowsDrawn(container, 1);
+        expect(lineOf(rows(container)[0])).toBe('Not sent yet. Send it.');
+        online.mockReturnValue(false);
+        await act(async () => window.dispatchEvent(new Event('offline')));
+        expect(lineOf(rows(container)[0])).toBe('Not sent yet. It sends when the connection returns.');
+        expect(rowButton(container)).toBeNull();
+        online.mockReturnValue(true);
+        await act(async () => window.dispatchEvent(new Event('online')));
+        expect(rowButton(container).textContent).toBe('Send now');
+      } finally {
+        online.mockRestore();
+      }
+    });
+
     it('a record the store has refused is no row', async () => {
       const repository = await unsentDevice(1);
       const [change] = await repository.waitingChanges();

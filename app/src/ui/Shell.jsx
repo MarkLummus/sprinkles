@@ -1,4 +1,4 @@
-import { createContext, Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createContext, Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { repository } from '../store/repository.js';
 import { exportStore, importStore } from '../store/transfer.js';
@@ -13,21 +13,9 @@ import { BarList } from './library/BarList.jsx';
 import { BarStatusItem } from './library/BarStatusItem.jsx';
 import { useNewBuild } from './useNewBuild.js';
 import { useFirstCopy } from './firstCopyContext.js';
-import { ShellImportContext, ShellUpdateContext, updateHeldLine, useImportHolds } from './shellUpdate.js';
+import { ShellImportContext, ShellUpdateContext, updateHeldLine, useImportHolds, useOnline } from './shellUpdate.js';
 import { useDeviceState } from './deviceStateContext.js';
 import { barLine, spokenLine } from '../domain/syncState.js';
-
-// Whether the browser says it has a connection, read through the window's online and offline events so the bar
-// turns Offline when the connection drops with no other render (review K55). The offline event starts no run.
-function subscribeOnline(callback) {
-  window.addEventListener('online', callback);
-  window.addEventListener('offline', callback);
-  return () => {
-    window.removeEventListener('online', callback);
-    window.removeEventListener('offline', callback);
-  };
-}
-const readOnline = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false);
 
 // One source of truth for the App's five destinations (DESIGN.md "App
 // marks", D-09, D-10, D-16): the rail, the bottom tab row, and router.jsx's
@@ -280,7 +268,7 @@ export function Shell() {
     },
     waiting,
   );
-  const online = useSyncExternalStore(subscribeOnline, readOnline, () => true);
+  const online = useOnline();
   let status = null;
   if (sync) {
     if (known) {

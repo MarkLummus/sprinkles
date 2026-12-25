@@ -5,7 +5,7 @@
 // together, and a refusal is said once. `offered` is true while a new build waits, whether or not the bar shows Update
 // (below 724 it does not), so a page below 724 can stand the page's own Update (Phase 17, plan 17-11). With no Shell
 // above, nothing is shown or offered and a press does nothing.
-import { createContext, useContext, useEffect, useRef } from 'react';
+import { createContext, useContext, useEffect, useRef, useSyncExternalStore } from 'react';
 import { creationTitle } from '../domain/creation.js';
 
 export const ShellUpdateContext = createContext({ shown: false, offered: false, busy: false, refused: false, press: async () => {} });
@@ -39,6 +39,19 @@ export function renameUpdateBlockedStatus(name) {
 }
 
 export const NEW_RECIPE_UPDATE_BLOCKED_STATUS = 'Start or cancel the new recipe before updating.';
+
+// Whether the browser says it has a connection, read through the window's online and offline events so what the bar
+// says turns Offline when the connection drops with no other render (review K55). The offline event starts no run.
+function subscribeOnline(callback) {
+  window.addEventListener('online', callback);
+  window.addEventListener('offline', callback);
+  return () => {
+    window.removeEventListener('online', callback);
+    window.removeEventListener('offline', callback);
+  };
+}
+const readOnline = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false);
+export const useOnline = () => useSyncExternalStore(subscribeOnline, readOnline, () => true);
 
 // The Shell's own Import press, for a page that offers Import (This device, 261225-041).
 export const ShellImportContext = createContext(() => {});

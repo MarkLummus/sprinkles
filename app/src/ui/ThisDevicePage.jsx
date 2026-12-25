@@ -57,7 +57,7 @@ import { EntryList, EntryRow } from './library/EntryRow.jsx';
 import { TextLink } from './library/TextLink.jsx';
 import { PageNotice, usePageNotice } from './PageNotice.jsx';
 import { useDeviceState } from './deviceStateContext.js';
-import { ShellImportContext, useImportHolds, useShellUpdate } from './shellUpdate.js';
+import { ShellImportContext, useImportHolds, useOnline, useShellUpdate } from './shellUpdate.js';
 import { useBelow724 } from './useBelowDesktop.js';
 import { entryWords, heldWords, pageBlock, resultLine, unsentRowWords } from '../domain/syncState.js';
 import { keptRowWords } from './draftNotice.js';
@@ -125,6 +125,7 @@ export function ThisDevicePage() {
   // Below 724 there is no Import, so the section is the everyday one.
   const importing = location.state?.importing === true && !below724;
   const pressImport = useContext(ShellImportContext);
+  const online = useOnline();
   const [notice, announce] = usePageNotice();
   const [result, setResult] = useState(null);
   const [unseenLine, setUnseenLine] = useState(null);
@@ -149,8 +150,9 @@ export function ThisDevicePage() {
   );
   const draftsTitleRef = useRef(null);
   const rows = drafts ?? [];
+  // The connection is the engine's last run or the browser's own word, whichever says offline, as in the bar.
   const unsentWords =
-    importing && unsent > 0 ? unsentRowWords({ count: unsent, behind, signedOut: sync?.signedOut === true, offline: sync?.offline === true }) : null;
+    importing && unsent > 0 ? unsentRowWords({ count: unsent, behind, signedOut: sync?.signedOut === true, offline: sync?.offline === true || !online }) : null;
   // Nothing in the way any more, once both reads have answered.
   const nothingInWay = importing && drafts !== null && unsent === 0 && rows.length === 0;
   // A held change is said in its draft's row. One whose draft the read did not find, or held by a pen with nothing

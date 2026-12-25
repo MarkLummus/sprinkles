@@ -212,6 +212,18 @@ export function resultLine({ kind, count, at }) {
 
 const OPEN = { recipes: 'Open recipe', versions: 'Open version', batches: 'Open batch' };
 
+// The last row of "Before importing" on This device (261225-041, board TR_Import): the changes not sent. `press` is
+// the button it offers, 'send' or 'sign-in', with `label`; null offers none (an update is needed, or no connection).
+export function unsentRowWords({ count, behind, signedOut, offline }) {
+  const one = count === 1;
+  const row = (rest, press = null, label = null) => ({ what: changes(count), happened: `Not sent yet. ${rest}`, press, label });
+  const sends = one ? 'It sends' : 'They send';
+  if (behind) return row(`${sends} after you update.`);
+  if (signedOut && !offline) return row(`${sends} once you sign in.`, 'sign-in', 'Sign in again');
+  if (offline) return row(`${sends} when the connection returns.`);
+  return row(`Send ${one ? 'it' : 'them'}.`, 'send', 'Send now');
+}
+
 // How an entry names its record, for To look at, the records a draft holds back and the kept drafts. A version is named by its
 // recipe and its number; one with no number here (a set-aside version, which cannot be counted) by its recipe and
 // its own label (decide-sync-set-aside-version-name, 2026-12-21), by the recipe alone when it has no label, and by

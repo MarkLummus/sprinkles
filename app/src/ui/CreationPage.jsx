@@ -16,7 +16,6 @@ import { moveFocusTarget, stepMoveWord } from './StepMoves.jsx';
 import { useStructureWord } from './useAnnouncer.js';
 import { holdReturn, stripNewlines } from './oneLineField.js';
 import { repository } from '../store/repository.js';
-import { draftMatchesCreate } from '../domain/draft.js';
 import { NOTEBOOK_PLACE_PATH, notebookPath } from './notebookPaths.js';
 import { freshId } from '../domain/id.js';
 import {
@@ -641,9 +640,7 @@ export function CreationPage({ record, justStarted = false, mode = 'create', cle
   // still kept. While the delete is out the hook holds every write; when it
   // fails the hook gives persistence back and the page stays where it is and
   // says so, so a failed Cancel loses nothing. There is no dialog and no Undo
-  // (D-03). After a successful delete the drafts are read once more so the
-  // Notebook's route state says whether another creation remains (createKept,
-  // a boolean computed here, left out when that read fails). It holds the save
+  // (D-03). It holds the save
   // lock while the delete is out, so a Save pressed then does nothing, and a
   // failed delete releases it so Save and Cancel work again.
   async function handleCancel() {
@@ -661,14 +658,7 @@ export function CreationPage({ record, justStarted = false, mode = 'create', cle
       navigate(notebookPath(stored.recipe.id, stored.version.id), { replace: true });
       return;
     }
-    let state = { discarded: true };
-    try {
-      const records = await Promise.resolve().then(() => repository.listDrafts());
-      state = { discarded: true, createKept: records.some(draftMatchesCreate) };
-    } catch {
-      // Nothing is known about other drafts; the flag is left out.
-    }
-    navigate(NOTEBOOK_PLACE_PATH, { replace: true, state });
+    navigate(NOTEBOOK_PLACE_PATH, { replace: true, state: { discarded: true } });
   }
 
   const refusals = saveAttempts > 0 ? creationSaveBlock(createDraft, { libraryById }) : [];

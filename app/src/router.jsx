@@ -3,7 +3,7 @@ import { createBrowserRouter, useLocation, useNavigate, useParams } from 'react-
 import { RouterProvider } from 'react-router/dom';
 import { RecipeList } from './ui/RecipeList.jsx';
 import { RecipePage } from './ui/RecipePage.jsx';
-import { Shell, ImportGuardContext } from './ui/Shell.jsx';
+import { Shell } from './ui/Shell.jsx';
 import { Placeholder } from './ui/Placeholder.jsx';
 import { SheetCodeSearch } from './ui/SheetCodeSearch.jsx';
 import { NotebookPlace } from './ui/NotebookPlace.jsx';
@@ -57,11 +57,10 @@ export function RecipePageForRoute() {
     setPenOpen(open);
     setAmendingBatchId(open ? amendedBatchId : null);
   }, []);
-  // A Rename is no pen (the Import guard stays on penOpen), but a pulled change must not land over what is typed in it.
+  // A Rename is no pen, but a pulled change must not land over what is typed in it.
   const [renaming, setRenaming] = useState(false);
   // An open Rename form crosses a move a pen makes within the recipe; it stands outside the keyed page.
   const carriedRenameRef = useRef(null);
-  const guardImport = useContext(ImportGuardContext);
   const registerPageNotice = useContext(PageNoticeContext);
 
   useEffect(
@@ -83,15 +82,6 @@ export function RecipePageForRoute() {
       }, 5000);
     }
   }, []);
-
-  // While a pen is open the Shell refuses Import (decide-import-refreshes-
-  // open-recipe-pens = refuse) and says so through this same page notice
-  // 'Version saved.' uses, so it clears after 5 s. The cleanup releases the
-  // guard when the pen closes or the page unmounts.
-  useEffect(() => {
-    if (!penOpen) return undefined;
-    return guardImport(announcePageStatus);
-  }, [penOpen, guardImport, announcePageStatus]);
 
   // An open pen holds the record it edits (an amend pen its batch, any other pen its version) and Rename holds the
   // recipe, each by its `tbl:id` key, so a pulled change to that very record waits (SYNC-06, K64); a new batch or

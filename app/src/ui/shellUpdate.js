@@ -5,7 +5,7 @@
 // together, and a refusal is said once. `offered` is true while a new build waits, whether or not the bar shows Update
 // (below 724 it does not), so a page below 724 can stand the page's own Update (Phase 17, plan 17-11). With no Shell
 // above, nothing is shown or offered and a press does nothing.
-import { createContext, useContext, useEffect } from 'react';
+import { createContext, useContext, useEffect, useRef } from 'react';
 import { creationTitle } from '../domain/creation.js';
 
 export const ShellUpdateContext = createContext({ shown: false, offered: false, busy: false, refused: false, press: async () => {} });
@@ -39,3 +39,49 @@ export function renameUpdateBlockedStatus(name) {
 }
 
 export const NEW_RECIPE_UPDATE_BLOCKED_STATUS = 'Start or cancel the new recipe before updating.';
+
+// The Shell's own Import press, for a page that offers Import (This device, 261225-041).
+export const ShellImportContext = createContext(() => {});
+
+// What holds an Import back, as the Shell and This device both read it (261225-041): the kept drafts (keptDrafts) and
+// the number of unsent changes (unsentForImport), read together when the reader mounts, when a draft or the store
+// changes, when the page becomes visible and when the engine's `waiting` count moves, which is all this window hears
+// of another window's send. Only the newest read lands; apply(drafts, unsent) gets null for a read that failed. A
+// repository without these methods holds nothing and signals nothing.
+export function useImportHolds(repository, apply, waiting) {
+  const applyRef = useRef(apply);
+  applyRef.current = apply;
+  const loadRef = useRef(() => {});
+  useEffect(() => {
+    let newest = 0;
+    const load = () => {
+      newest += 1;
+      const mine = newest;
+      const read = (work) => Promise.resolve().then(work).catch(() => null);
+      Promise.all([read(() => repository.keptDrafts?.() ?? []), read(() => repository.unsentForImport?.() ?? 0)]).then(([drafts, unsent]) => {
+        if (mine === newest) applyRef.current(drafts, unsent);
+      });
+    };
+    loadRef.current = load;
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') load();
+    };
+    load();
+    const unsubscribeDrafts = repository.subscribeDraftChange?.(load);
+    const unsubscribeStore = repository.subscribeStoreChange?.(load);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      newest += 1;
+      loadRef.current = () => {};
+      unsubscribeDrafts?.();
+      unsubscribeStore?.();
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [repository]);
+  const waitingRef = useRef(waiting);
+  useEffect(() => {
+    if (waitingRef.current === waiting) return;
+    waitingRef.current = waiting;
+    loadRef.current();
+  }, [waiting]);
+}

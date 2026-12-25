@@ -23,3 +23,29 @@ export function ingredientCountWords(shown, total, filtered) {
   if (filtered) return `${shown} of ${total} ingredients`;
   return `${shown} ingredient${shown === 1 ? '' : 's'}`;
 }
+
+// The kinds an Import counts, in the order its panel names them.
+const IMPORT_KINDS = [
+  ['recipes', 'recipe', 'recipes'],
+  ['versions', 'version', 'versions'],
+  ['batches', 'batch', 'batches'],
+  ['library', 'ingredient', 'ingredients'],
+  ['scales', 'scale', 'scales'],
+  ['problems', 'problem', 'problems'],
+  ['styles', 'style', 'styles'],
+  ['machines', 'machine', 'machines'],
+];
+
+// importPanelWords(answer) -> what the Import panel says of a good Import (261225-041, board TR_Import): { title,
+// lines, added }, from importStore's counts by table. A kind counted zero is left out; `added` is false when the file
+// held nothing this device lacked.
+export function importPanelWords({ added = {}, here = {} }) {
+  const counted = (counts) =>
+    IMPORT_KINDS.filter(([kind]) => counts[kind] > 0)
+      .map(([kind, one, many]) => `${counts[kind]} ${counts[kind] === 1 ? one : many}`)
+      .join(', ');
+  const more = counted(added);
+  if (more === '') return { title: 'Nothing to add', lines: ['Everything in this file is already here.'], added: false };
+  const already = counted(here);
+  return { title: 'File imported', lines: [`Added: ${more}`, ...(already ? [`Already here, not changed: ${already}`] : [])], added: true };
+}

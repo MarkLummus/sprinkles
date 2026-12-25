@@ -1,21 +1,19 @@
 import { createContext, Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { repository } from '../store/repository.js';
 import { exportStore, importStore } from '../store/transfer.js';
 import { useBelow724, useBelow1100, useBelowRail } from './useBelowDesktop.js';
 import { Button } from './Button.jsx';
 import { useCatalog } from './CatalogContext.jsx';
-import { draftMatchesCreate, draftMatchesEdit, newestDraft } from '../domain/draft.js';
-import { creationTitle } from '../domain/creation.js';
-import { NEW_RECIPE_PATH } from './notebookPaths.js';
-import { PAGE_LOAD_ERROR } from './RecipePage.jsx';
+import { importPanelWords } from './countWords.js';
+import { draftWordsWaiting, flushAllKeptDrafts } from './useKeptDraft.js';
 import { PageNotice, PageNoticeContext, usePageNotice } from './PageNotice.jsx';
 import { BarButton } from './library/BarButton.jsx';
 import { BarList } from './library/BarList.jsx';
 import { BarStatusItem } from './library/BarStatusItem.jsx';
 import { useNewBuild } from './useNewBuild.js';
 import { useFirstCopy } from './firstCopyContext.js';
-import { ShellUpdateContext, updateHeldLine } from './shellUpdate.js';
+import { ShellImportContext, ShellUpdateContext, updateHeldLine, useImportHolds } from './shellUpdate.js';
 import { useDeviceState } from './deviceStateContext.js';
 import { barLine, spokenLine } from '../domain/syncState.js';
 
@@ -43,29 +41,10 @@ export const PLACES = [
   { path: '/kitchen', name: 'Kitchen', slug: 'kitchen' },
 ];
 
-// The page notice for Import while a batch or version form is open (quick
-// 261011-dz2, decide-import-refreshes-open-recipe-pens = refuse). The one home
-// of the sentence. Wording by Mark (2026-10-25): decide-notice-copy, which
-// supersedes decide-new-lines-import-block-and-too-long ("pen" is not the
-// maker's word).
+// The page notice for Import while words are typed that no draft keeps (a Rename, a new recipe's name), or that could
+// not be written (261225-041): the maker stays on the page. The one home of the sentence. Wording by Mark (2026-10-25,
+// decide-notice-copy). Every other thing in the way sends him to This device, which lists it.
 export const IMPORT_BLOCKED_STATUS = 'Save or cancel your changes before importing.';
-
-// The page notice for Import while a new recipe draft is kept (Phase 10 D-10,
-// decide-import-refreshes-open-recipe-pens = refuse): an import replaces the
-// library a kept creation's rows link to. The one home of the sentence. Claude's
-// wording within the shape of IMPORT_BLOCKED_STATUS; it names the creation and
-// points at Cancel, which Resume reaches.
-export const CREATION_IMPORT_BLOCKED_STATUS = 'Cancel the new recipe draft before importing.';
-
-// The page notice for Import while an edit draft is kept on a saved first
-// version (Phase 11 D-04): an import replaces the library the edit's rows link
-// to, so it is refused on every route, and the notice names the recipe so the
-// maker knows what to save or cancel. The recipe name is a React text child
-// wherever the notice is drawn, never markup; 'Untitled' stands for a blank one.
-// Claude's wording within the shape of IMPORT_BLOCKED_STATUS.
-export function editImportBlockedStatus(name) {
-  return `Save or cancel your changes to ${creationTitle(name)} before importing.`;
-}
 
 // The page notice after an Update press that could not write a kept draft
 // (takeNewBuild's 'flush-failed', a throw included), so Update did not reload.
@@ -75,49 +54,11 @@ export function editImportBlockedStatus(name) {
 // sentence.
 export const UPDATE_REFUSED_STATUS = 'This version is open in another tab. Save or cancel it there before updating.';
 
-// The edit route's address, /notebook/:recipeId/:versionId/edit: the editor is an
-// open form, so Import is refused there even before the first change keeps a
-// draft (D-23).
-function isEditPath(pathname) {
-  return /^\/notebook\/[^/]+\/[^/]+\/edit$/.test(pathname);
-}
-
-// What the address and the route state alone say about a kept creation (D-10a):
-// 'present' on the creation editor's address, and on Cancel's landing when
-// another creation remains (createKept true); 'absent' when none remains
-// (createKept false); 'unknown' when Cancel's own drafts read failed (createKept
-// left out), never absent on `discarded` alone; 'absent' too on the landing a
-// creation's Save writes (state.saved 'created': Save deleted the draft in its
-// own transaction). null: the route says nothing. The edit address is not the
-// creation's, so it answers nothing here.
-function creationStateFromRoute(pathname, state) {
-  if (pathname === NEW_RECIPE_PATH) return 'present';
-  if (state?.saved === 'created') return 'absent';
-  if (state?.discarded === true) {
-    if (state.createKept === true) return 'present';
-    if (state.createKept === false) return 'absent';
-    return 'unknown';
-  }
-  return null;
-}
-
-// One drafts read for the Shell. Wrapped so a repository stub without
-// listDrafts rejects instead of throwing.
-function readDrafts() {
-  return Promise.resolve().then(() => repository.listDrafts());
-}
-
 // The one line of the recovery page the Shell shows when the catalog could not be
 // reloaded after an import had committed (D-03a): the file did land, so the
 // Import panel's "Nothing was changed" would be false. Claude's wording, on
 // plan 09-17's look row for Mark.
 export const IMPORT_RELOAD_LINE = 'The file was imported. Reload the page to see it.';
-
-// A routed page with a pen open registers its page-notice function here
-// through guardImport(announce) and gets back a release function. The Shell
-// consults the registration at the Import click. Default: a no-op registrar,
-// so a page rendered outside a Shell registers nothing.
-export const ImportGuardContext = createContext(() => undefined);
 
 // Line icons, one per place — inline SVG with stroke="currentColor" and
 // plain numeric geometry (the GraduatedRule.jsx precedent: SVG
@@ -269,7 +210,9 @@ function RailPlace({ place }) {
 // Element::isKeyboardFocusable. Search is therefore the document's first
 // keyboard-focusable element for Safari's chrome-to-page hand-off.
 export function Shell() {
-  const [importErrors, setImportErrors] = useState([]);
+  // What the Import panel says: { errors } for a file that can't be imported, { title, lines } for what a good Import
+  // did (261225-041), or null.
+  const [importPanel, setImportPanel] = useState(null);
   const [storeRevision, setStoreRevision] = useState(0);
   const { reloadCatalog } = useCatalog();
   // True once an import has committed but the catalog could not be reloaded. The
@@ -278,25 +221,15 @@ export function Shell() {
   // validates the imported tables.
   const [catalogStale, setCatalogStale] = useState(false);
   const fileInputRef = useRef(null);
-  const importGuardRef = useRef(null);
   const importRef = useRef(null);
-  const importErrorsRef = useRef(null);
+  const importPanelRef = useRef(null);
+  const navigate = useNavigate();
 
   const [moreOpen, setMoreOpen] = useState(false);
   const moreSummaryRef = useRef(null);
   const location = useLocation();
   const { pathname } = location;
 
-  // Whether a create draft is kept, known at the click without awaiting
-  // (D-10a): 'unknown' (no read has settled since boot), 'absent' or 'present'.
-  // Only the newest read counts; a rejected read leaves the state as it was.
-  const creationStateRef = useRef('unknown');
-  const creationReadRef = useRef(0);
-  // The name of the newest kept edit draft the same read found, or null when
-  // none is kept (D-04): the third state beside the creation's and the open edit
-  // route's. A Save-over's landing (state.saved 'edited') settles it to null at
-  // the route's commit; any other stale moment can only refuse an import.
-  const editNameRef = useRef(null);
   // The routed page's own notice announcer, when it has registered one; until
   // then the Shell shows the notice itself.
   const pageNoticeRef = useRef(null);
@@ -336,6 +269,17 @@ export function Shell() {
   // barLine's. With no sync the Phase 16 rule and words stand: the item only while the device is behind. The
   // connection is the engine's last run or the browser's own word, whichever says offline.
   const { behind, waiting, known, sync } = useDeviceState();
+  // Whether a kept draft or an unsent change is in the way of an Import, known at the press without awaiting, so the
+  // file chooser opens inside the tap. It decides only which way the press goes; the store decides the Import.
+  const holdsRef = useRef({ drafts: 0, unsent: 0 });
+  useImportHolds(
+    repository,
+    (drafts, unsent) => {
+      if (drafts !== null) holdsRef.current.drafts = drafts.length;
+      if (unsent !== null) holdsRef.current.unsent = unsent;
+    },
+    waiting,
+  );
   const online = useSyncExternalStore(subscribeOnline, readOnline, () => true);
   let status = null;
   if (sync) {
@@ -419,18 +363,18 @@ export function Shell() {
   // button, where focus goes when the list or the Import error panel closes (review N8).
   const [toolsOpen, setToolsOpen] = useState(false);
   const toolsRef = useRef(null);
-  // The list is open only while Tools is in the bar and neither the Places fly-out nor the Import error
+  // The list is open only while Tools is in the bar and neither the Places fly-out nor the Import
   // panel is: the three are never open together, so their capture-phase Escape listeners on document never
   // stand at once (a second listener on the same node is not stopped by stopPropagation, so one Escape
   // would close both; review round 2 Q6). Opening any of the others resets toolsOpen below, so the list
   // does not come back when the other one closes.
-  const listOpen = showTools && toolsOpen && !open && importErrors.length === 0;
+  const listOpen = showTools && toolsOpen && !open && importPanel === null;
 
   useEffect(() => {
     setMoreOpen(false);
     setPlacesOpen(false);
     setToolsOpen(false);
-    setImportErrors([]);
+    setImportPanel(null);
   }, [pathname]);
 
   // Crossing 1100 or 724 takes Tools out of the bar (or puts it back): the list is closed, and stays
@@ -439,39 +383,10 @@ export function Shell() {
     if (!showTools) setToolsOpen(false);
   }, [showTools]);
 
-  // The fly-out opening, or the Import error panel opening, closes the list.
+  // The fly-out opening, or the Import panel opening, closes the list.
   useEffect(() => {
-    if (open || importErrors.length > 0) setToolsOpen(false);
-  }, [open, importErrors.length]);
-
-  function readCreationState() {
-    creationReadRef.current += 1;
-    const mine = creationReadRef.current;
-    readDrafts()
-      .then((records) => {
-        if (mine !== creationReadRef.current) return;
-        creationStateRef.current = records.some(draftMatchesCreate) ? 'present' : 'absent';
-        const keptEdit = newestDraft(records.filter(draftMatchesEdit));
-        editNameRef.current = keptEdit ? keptEdit.payload.name : null;
-      })
-      .catch(() => {});
-  }
-
-  // Start and Cancel reach the Shell through the address and the route state they
-  // land with: that word is written at the route's commit, bumping the counter so
-  // no read started earlier can overwrite it, then a fresh read follows.
-  useEffect(() => {
-    const fromRoute = creationStateFromRoute(pathname, location.state);
-    if (fromRoute) {
-      creationReadRef.current += 1;
-      creationStateRef.current = fromRoute;
-    }
-    if (location.state?.saved === 'edited') {
-      creationReadRef.current += 1;
-      editNameRef.current = null;
-    }
-    readCreationState();
-  }, [pathname, location.state]);
+    if (open || importPanel !== null) setToolsOpen(false);
+  }, [open, importPanel]);
 
   useEffect(() => {
     if (!flyout) setPlacesOpen(false);
@@ -523,26 +438,26 @@ export function Shell() {
     moreSummaryRef.current?.focus();
   }
 
-  // Close on the Import error panel: when focus was inside the panel, it goes
+  // Close on the Import panel: when focus was inside the panel, it goes
   // back to the opener, the header's Import. Below 724 that control is not
   // drawn (More holds no Import, PHONE-01), yet a panel opened from 724 up can
   // still be showing after the window narrows, so focus goes to More's summary.
   // From 1099 down to 724 the opener is the Tools button (BarList's ref to it, review N8).
-  function closeImportErrors() {
-    const focusWasInside = importErrorsRef.current?.contains(document.activeElement);
-    setImportErrors([]);
+  function closeImportPanel() {
+    const focusWasInside = importPanelRef.current?.contains(document.activeElement);
+    setImportPanel(null);
     if (focusWasInside) (below724 ? moreSummaryRef : below1100 ? toolsRef : importRef).current?.focus();
   }
 
-  // The Tools list's own open and close. Opening it closes the Import error panel and the Places fly-out,
+  // The Tools list's own open and close. Opening it closes the Import panel and the Places fly-out,
   // so the three are never open together. The fly-out's return of focus to Places (closePlaces) is left out:
   // focus goes to Tools, where the list is, and so does the focus of a panel that held it (a tap on a button
   // does not always focus it on WebKit, so it is set here rather than left to the tap). Closing the list
   // asks nothing of the others.
   function changeToolsOpen(next) {
     if (next) {
-      const focusWasInside = importErrorsRef.current?.contains(document.activeElement);
-      setImportErrors([]);
+      const focusWasInside = importPanelRef.current?.contains(document.activeElement);
+      setImportPanel(null);
       setPlacesOpen(false);
       if (focusWasInside || open) toolsRef.current?.focus();
     }
@@ -550,29 +465,29 @@ export function Shell() {
   }
 
   // Escape closes the panel and stops there. The listener exists only while
-  // errors show and the fly-out is closed: the fly-out's own capture listener
+  // the panel shows and the fly-out is closed: the fly-out's own capture listener
   // is also on document, and stopPropagation would not stop a second one on the
   // same node, so one Escape would close both.
-  const importErrorsShowing = importErrors.length > 0;
+  const importPanelShowing = importPanel !== null;
   useEffect(() => {
-    if (!importErrorsShowing || open) return undefined;
+    if (!importPanelShowing || open) return undefined;
     function handleKeyDown(event) {
       if (event.key !== 'Escape') return;
       event.stopPropagation();
-      closeImportErrors();
+      closeImportPanel();
     }
     document.addEventListener('keydown', handleKeyDown, true);
     return () => document.removeEventListener('keydown', handleKeyDown, true);
-  }, [importErrorsShowing, open, below724, below1100]);
+  }, [importPanelShowing, open, below724, below1100]);
 
   // More's open state follows the details' own toggle. Opening More also closes
-  // the Import error panel (sketch 011 decision 52, Mark 2026-10-05), because at
+  // the Import panel (sketch 011 decision 52, Mark 2026-10-05), because at
   // the phone the panel would cover More's list. It uses Close's own path, so
   // focus moves only when it was inside the panel.
   function toggleMore(event) {
     const nowOpen = event.currentTarget.open;
     setMoreOpen(nowOpen);
-    if (nowOpen && importErrorsShowing) closeImportErrors();
+    if (nowOpen && importPanelShowing) closeImportPanel();
   }
 
   // Export hands the maker a file, using the browser's own object URL and
@@ -592,19 +507,9 @@ export function Shell() {
     setTimeout(() => URL.revokeObjectURL(url), 0);
   }
 
-  // The routed page's registrar: while a pen is open it hands over its own
-  // page-notice function; the release it gets back clears the registration
-  // only if it still holds that same function.
-  const guardImport = useCallback((announce) => {
-    importGuardRef.current = announce;
-    return () => {
-      if (importGuardRef.current === announce) importGuardRef.current = null;
-    };
-  }, []);
-
-  // The routed page's registrar for its own page notice (D-10a), the same
-  // pattern: the release clears the registration only if it still holds that
-  // same function.
+  // The routed page's registrar for its own page notice (D-10a): it hands over
+  // its announcer, and the release it gets back clears the registration only if
+  // it still holds that same function.
   const registerPageNotice = useCallback((announce) => {
     pageNoticeRef.current = announce;
     setRouteOwnsNotice(true);
@@ -628,46 +533,37 @@ export function Shell() {
     if (result === 'flush-failed') refuseImport(updateHeldLine() ?? UPDATE_REFUSED_STATUS);
   }
 
-  // The header's Import opens the one hidden file input through here. A pen
-  // open on the routed page refuses the click (decide-import-refreshes-open-
-  // recipe-pens = refuse): no chooser, no file read, a notice instead. So does a
-  // kept new recipe draft (D-10): only the state 'absent' opens the chooser. The
-  // route's own word for this render comes before the ref, so it is never a
-  // commit late. Three states are kept apart and refused in this order: an open
-  // pen, a kept creation, a kept edit (named by its recipe, D-04), the open edit
-  // route with nothing kept yet (the editor is an open form, D-23), and last an
-  // unknown drafts read, which says the store sentence and reads again. Nothing
-  // here awaits.
-  function chooseImportFile() {
-    if (importGuardRef.current) {
-      importGuardRef.current(IMPORT_BLOCKED_STATUS);
-      return;
-    }
-    const creationState = creationStateFromRoute(pathname, location.state) ?? creationStateRef.current;
-    if (creationState === 'present') {
-      refuseImport(CREATION_IMPORT_BLOCKED_STATUS);
-      return;
-    }
-    if (editNameRef.current !== null) {
-      refuseImport(editImportBlockedStatus(editNameRef.current));
-      return;
-    }
-    if (isEditPath(pathname)) {
+  // "Before importing" on This device, which lists everything in the way (261225-041, TR_Import). The words just
+  // typed are written first; when they can't be written the maker stays on the page, since leaving would lose them.
+  async function goToBeforeImporting() {
+    if (!(await flushAllKeptDrafts())) {
       refuseImport(IMPORT_BLOCKED_STATUS);
       return;
     }
-    if (creationState === 'unknown') {
-      refuseImport(PAGE_LOAD_ERROR);
-      readCreationState();
+    navigate('/this-device', { state: { importing: true } });
+  }
+
+  // Every Import press goes through here: the bar's, the Tools list's and This device's. A name typed in Rename or for
+  // a new recipe has no draft, so the maker stays on the page with a line. A kept draft, words not yet written or an
+  // unsent change send him to the list. Otherwise the one hidden file input opens. A form with nothing typed is not in
+  // the way. Nothing here awaits before the chooser, or WebKit would not open it.
+  function chooseImportFile() {
+    if (updateHeldLine() !== null) {
+      refuseImport(IMPORT_BLOCKED_STATUS);
+      return;
+    }
+    const { drafts, unsent } = holdsRef.current;
+    if (drafts > 0 || unsent > 0 || draftWordsWaiting()) {
+      goToBeforeImporting();
       return;
     }
     fileInputRef.current?.click();
   }
 
   // Import reads a file the maker chose, using the browser's local file
-  // reading. A pen open on the routed page refuses the click before it gets
-  // here (decide-import-refreshes-open-recipe-pens = refuse). On rejection the errors render as text in the Import error panel; nothing is replaced
-  // or cleared. On success storeRevision increments, which every routed
+  // reading. On rejection the errors render as text in the Import panel; nothing is replaced
+  // or cleared. On success the panel says what was added, and when something was,
+  // storeRevision increments, which every routed
   // page reads through the Outlet context, so Home can reload its own
   // data without a page reload and without the shell reaching into any
   // route's state.
@@ -680,36 +576,30 @@ export function Shell() {
     try {
       parsed = JSON.parse(await file.text());
     } catch {
-      setImportErrors(['$: the file is not valid JSON']);
+      setImportPanel({ errors: ['$: the file is not valid JSON'] });
       return;
     }
 
-    // A creation may have started while the file was read (between Start's write
-    // and its arrival at /notebook/new, or in another tab), and an older sight of
-    // none cannot say none exists now: read the drafts again, and refuse when
-    // one is kept or when the read fails.
-    let records;
-    try {
-      records = await readDrafts();
-    } catch {
-      refuseImport(PAGE_LOAD_ERROR);
-      return;
-    }
-    if (creationStateRef.current === 'present' || records.some(draftMatchesCreate)) {
-      refuseImport(CREATION_IMPORT_BLOCKED_STATUS);
-      return;
-    }
-    // The same for a kept edit: an older sight of none cannot say none exists
-    // now, so a stale ref can only ever refuse here, never let an import through.
-    const keptEdit = newestDraft(records.filter(draftMatchesEdit));
-    if (keptEdit) {
-      refuseImport(editImportBlockedStatus(keptEdit.payload.name));
+    // The same questions again: something may have come in the way while the chooser was open.
+    if (updateHeldLine() !== null || !(await flushAllKeptDrafts())) {
+      refuseImport(IMPORT_BLOCKED_STATUS);
       return;
     }
 
     const result = await importStore(repository, parsed);
+    if (result.inTheWay) {
+      goToBeforeImporting();
+      return;
+    }
     if (!result.ok) {
-      setImportErrors(result.errors);
+      setImportPanel({ errors: result.errors });
+      return;
+    }
+    const words = importPanelWords(result);
+    // A good Import ends "Before importing".
+    if (pathname === '/this-device') navigate(pathname, { replace: true, state: null });
+    if (!words.added) {
+      setImportPanel(words);
       return;
     }
     // The catalog is reloaded before any routed page re-renders for the new
@@ -723,14 +613,13 @@ export function Shell() {
       // different version route would mount a new RecipePage that reads the
       // imported records against the old catalog. Holding storeRevision would
       // stop one refresh and no navigation, so the routed page itself is
-      // withheld until a page reload. The Import panel's title says the file
-      // can't be imported, which is no longer true, so its lines are cleared
-      // and the line goes on the recovery page instead.
-      setImportErrors([]);
+      // withheld until a page reload. The panel is cleared and the line goes on
+      // the recovery page instead.
+      setImportPanel(null);
       setCatalogStale(true);
       return;
     }
-    setImportErrors([]);
+    setImportPanel(words);
     setStoreRevision((revision) => revision + 1);
   }
 
@@ -876,28 +765,40 @@ export function Shell() {
           />
         </div>
       </header>
-      {/* The Import error panel (sketch 011 decision 52 B, Mark 2026-10-05):
+      {/* The Import panel (sketch 011 decision 52 B, Mark 2026-10-05):
           fixed under Import from 724 and above the tab row below it, over the
           page, so the bar never grows. It stays until Close, Escape, a good
-          import, a page change or More opening. Its place in the stack is in tokens.css. */}
-      {importErrorsShowing && (
-        <div className="shell__import-errors" role="alert" ref={importErrorsRef}>
+          import, a page change or More opening. Its place in the stack is in tokens.css.
+          A file that can't be imported is an alert with its problems; a good
+          Import says what it did, as a status (261225-041, TR_Import). */}
+      {importPanel && (
+        <div className="shell__import-errors" role={importPanel.errors ? 'alert' : 'status'} ref={importPanelRef}>
           <div className="shell__import-errors-head">
             <div>
-              <p className="shell__import-errors-title">This file can’t be imported</p>
-              <p className="shell__import-errors-count">
-                {importErrors.length === 1 ? '1 problem found' : `${importErrors.length} problems found`}
-              </p>
+              <p className="shell__import-errors-title">{importPanel.errors ? 'This file can’t be imported' : importPanel.title}</p>
+              {importPanel.errors ? (
+                <p className="shell__import-errors-count">
+                  {importPanel.errors.length === 1 ? '1 problem found' : `${importPanel.errors.length} problems found`}
+                </p>
+              ) : (
+                importPanel.lines.map((line) => (
+                  <p key={line} className="shell__import-errors-count">
+                    {line}
+                  </p>
+                ))
+              )}
             </div>
-            <Button className="shell__place" onClick={closeImportErrors}>
+            <Button className="shell__place" onClick={closeImportPanel}>
               Close
             </Button>
           </div>
-          <ul className="shell__import-errors-list">
-            {importErrors.map((error, index) => (
-              <li key={index}>{error}</li>
-            ))}
-          </ul>
+          {importPanel.errors && (
+            <ul className="shell__import-errors-list">
+              {importPanel.errors.map((error, index) => (
+                <li key={index}>{error}</li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
       <div className="shell__body">
@@ -943,11 +844,11 @@ export function Shell() {
                 {noCopy && pathname !== '/privacy' ? (
                   <Panel />
                 ) : (
-                  <ImportGuardContext value={guardImport}>
+                  <ShellImportContext value={chooseImportFile}>
                     <PageNoticeContext value={registerPageNotice}>
                       <Outlet context={storeRevision} />
                     </PageNoticeContext>
-                  </ImportGuardContext>
+                  </ShellImportContext>
                 )}
               </>
             )}

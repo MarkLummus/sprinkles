@@ -38,11 +38,13 @@ const WIDE_ONLY = ['plan', 'edit', 'create'];
 
 // One row of "Drafts in this browser" on This device (TR_Drafts, approved words): `row` is one keptDrafts answers,
 // `held` how many changes from other devices wait for this draft, `narrow` below 724, `now` the present time (ms).
-// `open` is the link's words, null where the phone cannot open the draft.
-export function keptRowWords(row, { held, narrow, now }) {
+// `importing` is "Before importing" (TR_Import), where each row says what to do. `open` is the link's words, null where
+// the phone cannot open the draft.
+export function keptRowWords(row, { held, narrow, now, importing = false }) {
   const word = draftKindWord({ kind: row.kind, amendOpener: row.opener });
   const typed = Number.isNaN(Date.parse(row.typedAt)) ? 'date unknown' : checkedWhen(row.typedAt, now);
   const said = [`${word} draft ${row.fits ? 'kept' : 'no longer fits'}. Last typed ${typed}.`];
+  if (importing) said.push(row.fits ? 'Save or cancel it.' : 'Discard it.');
   if (held === 1) said.push('A change from another device waits for it.');
   if (held > 1) said.push(`${held} changes from other devices wait for it.`);
   const wider = narrow && row.fits && WIDE_ONLY.includes(row.kind);

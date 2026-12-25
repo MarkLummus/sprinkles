@@ -8,6 +8,11 @@
 // it stands in every state of the page, the plain build included, and is left out with no draft kept. It reads again
 // when a draft changes (in this window or another), when the store changes and when the page becomes visible.
 //
+// An Import that something holds back comes here with the route state { importing: true } (261225-041, board
+// TR_Import), and from 724 up the same section is "Before importing": its heading takes focus, each row says what to
+// do, and the changes not sent are its last row, with Send now or Sign in again. When nothing is left it says so once
+// and offers Import, the Shell's own press. Leaving the page ends it, and so does a good Import.
+//
 // While the device is behind, the State block is Phase 16's: the attention mark, the lead "Update needed", one
 // line of detail, and Update when a new build is waiting. Update is the Shell's one Update (useShellUpdate,
 // review K53), so it reads Updating together with the bar's and a refusal is said once, in the page notice.
@@ -39,20 +44,22 @@
 // page that holds it, no Clear (sketch 021 decisions 19 to 22, change-held-behind-draft.html). The foot is the link to the policy page. The board's Sign-in section with Sign out is
 // not built: Sign out is Phase 18's. Below 724 a device that is behind says where Update shows and offers the
 // page's own Update once a build waits (D-16, this-device-under-724.html).
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router';
 import { repository } from '../store/repository.js';
 import { ReadingLayout } from './library/ReadingLayout.jsx';
 import { StateBlock } from './library/StateBlock.jsx';
 import { Button } from './library/Button.jsx';
 import { Body } from './library/Body.jsx';
+import { Actions } from './library/Actions.jsx';
 import { Section } from './library/Heading.jsx';
 import { EntryList, EntryRow } from './library/EntryRow.jsx';
 import { TextLink } from './library/TextLink.jsx';
 import { PageNotice, usePageNotice } from './PageNotice.jsx';
 import { useDeviceState } from './deviceStateContext.js';
-import { useShellUpdate } from './shellUpdate.js';
+import { ShellImportContext, useImportHolds, useShellUpdate } from './shellUpdate.js';
 import { useBelow724 } from './useBelowDesktop.js';
-import { entryWords, heldWords, pageBlock, resultLine } from '../domain/syncState.js';
+import { entryWords, heldWords, pageBlock, resultLine, unsentRowWords } from '../domain/syncState.js';
 import { keptRowWords } from './draftNotice.js';
 import { editPath, notebookPath } from './notebookPaths.js';
 
@@ -67,6 +74,7 @@ const DETAIL_WITH_BUILD_NARROW =
 const DETAIL_WITHOUT_BUILD_NARROW =
   'This device has an older Sprinkles. Update shows here when it is ready. You can still read.';
 const POLICY_LINK = 'Privacy and network policy';
+const IMPORT_CLEAR = 'Nothing is in the way now.';
 // What a Sign in again press says when a kept draft could not be written, so the page did not leave (K57). The
 // sentence of the Update press's refusal (UPDATE_REFUSED_STATUS in Shell.jsx) with "signing in" for "updating".
 export const SIGNIN_REFUSED_STATUS = 'This version is open in another tab. Save or cancel it there before signing in.';
@@ -110,9 +118,13 @@ const rowId = (entry) => `${entry.source}:${entry.key}`;
 export function ThisDevicePage() {
   const titleRef = useRef(null);
   const leadRef = useRef(null);
-  const { behind, known, sync, run, signIn } = useDeviceState();
+  const { behind, waiting, known, sync, run, signIn } = useDeviceState();
   const update = useShellUpdate();
   const below724 = useBelow724();
+  const location = useLocation();
+  // Below 724 there is no Import, so the section is the everyday one.
+  const importing = location.state?.importing === true && !below724;
+  const pressImport = useContext(ShellImportContext);
   const [notice, announce] = usePageNotice();
   const [result, setResult] = useState(null);
   const [unseenLine, setUnseenLine] = useState(null);
@@ -123,10 +135,24 @@ export function ThisDevicePage() {
   const nextFocusRef = useRef(null);
   const syncShown = !behind && known && Boolean(sync);
   const held = syncShown && Array.isArray(sync?.held) ? sync.held : [];
-  // The kept drafts, null until they have been read.
+  // The kept drafts and the number of unsent changes, each null until it has been read. A read that fails keeps what
+  // was read before, or counts none, so a held change falls back to Not shown yet.
   const [drafts, setDrafts] = useState(null);
+  const [unsent, setUnsent] = useState(null);
+  useImportHolds(
+    repository,
+    (read, count) => {
+      setDrafts((before) => read ?? before ?? []);
+      setUnsent((before) => count ?? before ?? 0);
+    },
+    waiting,
+  );
   const draftsTitleRef = useRef(null);
   const rows = drafts ?? [];
+  const unsentWords =
+    importing && unsent > 0 ? unsentRowWords({ count: unsent, behind, signedOut: sync?.signedOut === true, offline: sync?.offline === true }) : null;
+  // Nothing in the way any more, once both reads have answered.
+  const nothingInWay = importing && drafts !== null && unsent === 0 && rows.length === 0;
   // A held change is said in its draft's row. One whose draft the read did not find, or held by a pen with nothing
   // kept, is listed under Not shown yet; until the drafts are read, a draft's is in neither place, so nothing jumps.
   const heldFor = new Map();
@@ -140,7 +166,13 @@ export function ThisDevicePage() {
   // The links of both lists, by row, and the row whose link last took focus.
   const rowLinksRef = useRef({});
   const focusedRowRef = useRef(null);
-  const rowKeys = [...rows.map((row) => `draft:${row.versionId}`), ...notShown.map((entry) => `held:${entry.key}`)].join('\n');
+  // `draft:` keys stand in the drafts' section, the unsent row's button and the section's Import among them.
+  const rowKeys = [
+    ...rows.map((row) => `draft:${row.versionId}`),
+    ...(unsentWords?.press ? ['draft:~unsent'] : []),
+    ...(nothingInWay ? ['draft:~import'] : []),
+    ...notShown.map((entry) => `held:${entry.key}`),
+  ].join('\n');
   const rememberLink = (key) => (element) => {
     if (element) rowLinksRef.current[key] = element;
     else delete rowLinksRef.current[key];
@@ -169,15 +201,40 @@ export function ThisDevicePage() {
   const saidOnce = (kind) => kind === 'nothing' && sentWords?.mark === 'up-to-date' && sync?.lastSentAt == null;
 
   useEffect(() => {
-    titleRef.current?.focus();
+    if (!importing) titleRef.current?.focus();
   }, []);
+
+  // A refused Import lands on the section's heading, also when this page was already open.
+  const headingWantedRef = useRef(false);
+  useEffect(() => {
+    headingWantedRef.current = importing;
+  }, [location.key]);
+  useEffect(() => {
+    if (!headingWantedRef.current || !draftsTitleRef.current) return;
+    headingWantedRef.current = false;
+    draftsTitleRef.current.focus();
+  });
+
+  // Said once when it comes, unseen: the section says it on screen.
+  useEffect(() => {
+    if (!nothingInWay) return;
+    setUnseenLine(IMPORT_CLEAR);
+    announce(IMPORT_CLEAR);
+  }, [nothingInWay]);
 
   // A press's run has ended. This render holds the engine's snapshot as the run left it, so lastResult is the
   // press's own answer (null for a run that did not go through: the State block says the state, DS28).
+  const fromRowRef = useRef(false);
   useEffect(() => {
     if (ended === 0) return;
     const line = sync?.lastResult ? resultLine(sync.lastResult) : null;
     setResult(line ? { line, lead: currentLead, kind: sync.lastResult.kind } : null);
+    // A press from the "Before importing" row keeps the focus there, or on its heading once the row has gone, and
+    // says nothing of its own: "Nothing is in the way now." is what is heard.
+    if (fromRowRef.current) {
+      (rowLinksRef.current['draft:~unsent'] ?? draftsTitleRef.current ?? leadRef.current)?.focus();
+      return;
+    }
     // A run with no answer keeps unseenLine: the notice can still hold the earlier press's words.
     if (line) {
       setUnseenLine(line);
@@ -204,39 +261,6 @@ export function ThisDevicePage() {
     loadEntries();
     return repository.subscribeStoreChange(loadEntries);
   }, [syncShown, loadEntries]);
-
-  // The kept drafts. Only the newest read lands. A read that fails keeps what was read before, or lists none, so a
-  // held change falls back to Not shown yet.
-  useEffect(() => {
-    let newest = 0;
-    const load = () => {
-      newest += 1;
-      const mine = newest;
-      Promise.resolve()
-        .then(() => repository.keptDrafts?.() ?? [])
-        .then(
-          (read) => {
-            if (mine === newest) setDrafts(read);
-          },
-          () => {
-            if (mine === newest) setDrafts((before) => before ?? []);
-          },
-        );
-    };
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') load();
-    };
-    load();
-    const unsubscribeDrafts = repository.subscribeDraftChange?.(load);
-    const unsubscribeStore = repository.subscribeStoreChange?.(load);
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      newest += 1;
-      unsubscribeDrafts?.();
-      unsubscribeStore?.();
-      document.removeEventListener('visibilitychange', onVisible);
-    };
-  }, []);
 
   // After a Clear: focus goes where the Clear decided, once the list has been redrawn.
   useEffect(() => {
@@ -280,9 +304,10 @@ export function ThisDevicePage() {
   // the provider asks /api/state, then runs or leaves for the sign-in page. A second press while one is in hand
   // does nothing. A press that ended in a run answers like any other (Result line, the Lead's focus); one that left
   // the page, or was refused because a kept draft could not be written, says nothing of the kind.
-  async function press(signingIn) {
+  async function press(signingIn, fromRow = false) {
     if (pressingRef.current || !run) return;
     pressingRef.current = true;
+    fromRowRef.current = fromRow;
     setResult(null);
     let ran = true;
     try {
@@ -349,28 +374,53 @@ export function ThisDevicePage() {
       <PageNotice message={notice} unseen={notice !== '' && notice === unseenLine} />
       <ReadingLayout title="This device" titleRef={titleRef}>
         {block}
-        {rows.length > 0 ? (
-          <Section title="Drafts in this browser" titleRef={draftsTitleRef}>
-            <EntryList>
-              {rows.map((row) => {
-                const words = keptRowWords(row, { held: heldFor.get(row.versionId) ?? 0, narrow: below724, now: Date.now() });
-                const to = words.open ? keptPath(row) : null;
-                return (
+        {importing || rows.length > 0 ? (
+          <Section title={importing ? 'Before importing' : 'Drafts in this browser'} titleRef={draftsTitleRef}>
+            {nothingInWay ? (
+              <>
+                <Body>{IMPORT_CLEAR}</Body>
+                <Actions>
+                  <Button ref={rememberLink('draft:~import')} onClick={pressImport}>
+                    Import
+                  </Button>
+                </Actions>
+              </>
+            ) : (
+              <EntryList>
+                {rows.map((row) => {
+                  const words = keptRowWords(row, { held: heldFor.get(row.versionId) ?? 0, narrow: below724, now: Date.now(), importing });
+                  const to = words.open ? keptPath(row) : null;
+                  return (
+                    <EntryRow
+                      key={row.versionId}
+                      what={words.what}
+                      happened={words.happened}
+                      actions={
+                        to ? (
+                          <TextLink to={to} ref={rememberLink(`draft:${row.versionId}`)}>
+                            {words.open}
+                          </TextLink>
+                        ) : null
+                      }
+                    />
+                  );
+                })}
+                {unsentWords ? (
                   <EntryRow
-                    key={row.versionId}
-                    what={words.what}
-                    happened={words.happened}
+                    key="~unsent"
+                    what={unsentWords.what}
+                    happened={unsentWords.happened}
                     actions={
-                      to ? (
-                        <TextLink to={to} ref={rememberLink(`draft:${row.versionId}`)}>
-                          {words.open}
-                        </TextLink>
+                      unsentWords.press && run ? (
+                        <Button variant="word" ref={rememberLink('draft:~unsent')} onClick={() => press(unsentWords.press === 'sign-in', true)}>
+                          {unsentWords.label}
+                        </Button>
                       ) : null
                     }
                   />
-                );
-              })}
-            </EntryList>
+                ) : null}
+              </EntryList>
+            )}
           </Section>
         ) : null}
         {syncShown && entries.length > 0 ? (

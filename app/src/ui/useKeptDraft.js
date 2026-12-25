@@ -238,6 +238,12 @@ export async function flushAllKeptDrafts() {
   return false;
 }
 
+// Whether a mounted writer, or one that has just unmounted, has words the store does not hold yet (261225-041: an
+// Import asks before it opens the file chooser).
+export function draftWordsWaiting() {
+  return unmountWrites.size > 0 || [...keptWriters].some((entry) => entry.waiting());
+}
+
 // The kept-draft effects (Phase 8 cut 6, EDIT-05, D-08, D-10). `catalog` is the
 // page's { scales, problems }: the restore checks a kept record draft against
 // it (a Correct draft against its batch's own snapshot, a plan draft against

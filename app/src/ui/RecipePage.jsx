@@ -311,8 +311,6 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
       if (!heading) return;
       heading.tabIndex = -1;
       heading.focus();
-      // The Shell reads the kept drafts again on a new entry state, so Import no longer names an edit that has ended.
-      navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: {} });
     },
     isRenaming: () => openRef.current.renaming,
     blockHasFocus: () => Boolean(rootRef.current?.querySelector('.notebook-kept-draft')?.contains(document.activeElement)),

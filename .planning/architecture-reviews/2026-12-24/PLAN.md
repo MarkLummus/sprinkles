@@ -7,7 +7,7 @@ For a fresh session. Read `COMPARISON.md` beside this file first; the evidence a
 `a3867ada` is live and pushed: step 1, quick 261224-fkh, quick 261224-gjd (step 3, first part) and quick 261224-ov8 (Discard's three notices, Mark's words). The release check passed on it.
 
 1. **Every browser needs Update** after this deploy: a window on the old build still deletes a draft that no longer fits.
-2. **The block on the iPad** is given to Mark in chat, on a preview with test data; no answer yet. Closed on the List: `bug-kept-draft-deleted-when-it-no-longer-fits` and `bug-kept-batch-deleted-after-import-elsewhere`.
+2. **The block on the iPad** waits on Mark: `check-kept-draft-block-ipad`. It needs a plain build with `261224-ov8-ipad-setup.html` copied in as `setup.html`, served on port 4174 with `vite preview --host --outDir`. Closed on the List: `bug-kept-draft-deleted-when-it-no-longer-fits` and `bug-kept-batch-deleted-after-import-elsewhere`.
 3. **Two windows:** findings 2 and 3 of `261224-gjd-VERIFICATION.md` and both findings of `261224-ov8-VERIFICATION.md` go with step 5.
 4. **Next: step 3, second part** (a kept Edit), and step 4, whose boards are approved.
 5. **The workflow review with Mark is half done:** see "The workflow review" below.
@@ -51,6 +51,7 @@ He asked for the work to start in a fresh session, after a clear. Steps 1 and 2 
 ## Waiting on Mark
 
 - `check-update-waits-for-rename-ipad`, ready since the deploy
+- `check-kept-draft-block-ipad`, ready
 
 Do not fix a bug before he has answered its row.
 

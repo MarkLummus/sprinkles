@@ -5,11 +5,11 @@ milestone_name: Central storage and hosting on Cloudflare
 current_phase: 18
 current_phase_name: Leaving a device, and the proof on Mark's devices
 status: planning
-stopped_at: 644c19e4 is live; step 4 (Import only adds) is next. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
-last_updated: "2026-12-25T01:39:24.223Z"
-last_activity: 2026-12-24
+stopped_at: Quick 261225-041 (Import only adds) on main, not deployed; the release check, then ask Mark before the push and the deploy; step 5 is next. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
+last_updated: "2026-12-25T07:01:28.259Z"
+last_activity: 2026-12-25
 last_activity_desc: Phase 17 complete, transitioned to Phase 18
-state_head: b1f5d09d5aeb5b4a041c0ffc1182a3a4ddda2b79
+state_head: 59014994ac5792a0c16365d5261c4f8802c8763f
 progress:
   total_phases: 7
   completed_phases: 6
@@ -32,7 +32,7 @@ See: .planning/PROJECT.md (updated 2026-12-23)
 Phase: 18 — Leaving a device, and the proof on Mark's devices
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-24 - Completed quick task 261224-r76: A kept Edit that no longer fits is read on its version's page
+Last activity: 2026-12-25 - Completed quick task 261225-041: Import only adds, and This device lists the kept drafts
 
 Progress: [█████████░] 86% (6 of 7 v2.1 phases)
 
@@ -376,6 +376,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 261224-gjd | The app no longer deletes a kept draft by itself: pens (bug-kept-draft-deleted-when-it-no-longer-fits, part 1 of 3) | 2026-12-24 | 692ed006 | [261224-gjd-a-kept-draft-is-never-deleted-by-the-app](./quick/261224-gjd-a-kept-draft-is-never-deleted-by-the-app/) |
 | 261224-ov8 | Discard on a kept draft that no longer fits: right words when it fails, is refused, or the draft is already gone | 2026-12-24 | 1e400690 | [261224-ov8-discard-on-a-kept-draft-that-no-longer-f](./quick/261224-ov8-discard-on-a-kept-draft-that-no-longer-f/) |
 | 261224-r76 | A kept Edit that no longer fits is read on its version's page (bug-kept-draft-deleted-when-it-no-longer-fits, part 2 of 3) | 2026-12-24 | b1f5d09d | [261224-r76-a-kept-edit-that-no-longer-fits-is-read-](./quick/261224-r76-a-kept-edit-that-no-longer-fits-is-read-/) |
+| 261225-041 | Import only adds what is missing; a refused Import goes to This device, which lists this browser's kept drafts | 2026-12-25 | 59014994 | [261225-041-import-only-adds-what-is-missing-and-thi](./quick/261225-041-import-only-adds-what-is-missing-and-thi/) |
 
 ### Roadmap Evolution
 
@@ -421,7 +422,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-24T19:41:49.799Z
-Stopped at: 644c19e4 is live; step 4 (Import only adds) is next. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
+Stopped at: Quick 261225-041 (Import only adds) on main, not deployed; the release check, then ask Mark before the push and the deploy; step 5 is next. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
 Resume file: None
 
 ## Operator Next Steps

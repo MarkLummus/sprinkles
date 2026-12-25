@@ -1162,9 +1162,10 @@ async function pensEngine(engine, launcher, launchOptions) {
     check(saidKept.length === 1, tag('kept draft: the region says "1 change not shown." once'), JSON.stringify(afterMark(await regionWordsSeen(b.page), 'kept-held')));
     await goThisDevice(b.page);
     const keptBlock = await poll(() => readBlock(b.page), (block) => block !== null && block.lead === '1 change not shown', 10000);
-    check(keptBlock.ok && keptBlock.value.detail === 'Nothing is lost. It shows once you save or cancel your draft.' && keptBlock.value.button === 'Send now' && /sc-btn--outline/.test(keptBlock.value.variant ?? ''), tag('kept draft: This device reads "1 change not shown" over "Nothing is lost. It shows once you save or cancel your draft." with the outline button "Send now"'), JSON.stringify(keptBlock.value));
-    const notShown = await b.page.evaluate(() => {
-      const section = [...document.querySelectorAll('.sc-section')].find((el) => el.querySelector(':scope > .sc-h2')?.textContent.trim() === 'Not shown yet');
+    check(keptBlock.ok && keptBlock.value.detail === 'Nothing is lost. It waits until you save or cancel your draft.' && keptBlock.value.button === 'Send now' && /sc-btn--outline/.test(keptBlock.value.variant ?? ''), tag('kept draft: This device reads "1 change not shown" over "Nothing is lost. It waits until you save or cancel your draft." with the outline button "Send now"'), JSON.stringify(keptBlock.value));
+    // The rows are read from the store after the page draws.
+    const { value: draftRows } = await poll(() => b.page.evaluate(() => {
+      const section = [...document.querySelectorAll('.sc-section')].find((el) => el.querySelector(':scope > .sc-h2')?.textContent.trim() === 'Drafts in this browser');
       if (!section) return null;
       return [...section.querySelectorAll('li.sc-entry')].map((li) => ({
         what: li.querySelector('.sc-entry__what')?.textContent ?? null,
@@ -1172,8 +1173,9 @@ async function pensEngine(engine, launcher, launchOptions) {
         links: [...li.querySelectorAll('a')].map((a) => ({ text: a.textContent.trim(), href: a.getAttribute('href') })),
         buttons: li.querySelectorAll('button').length,
       }));
-    });
-    check(JSON.stringify(notShown) === JSON.stringify([{ what: 'Standard Base, version 2', line: 'Changed on another device.', links: [{ text: 'Go to draft', href: '/notebook/standard-base/standard-base-v2' }], buttons: 0 }]), tag('kept draft: under "Not shown yet" one row names the version, says "Changed on another device." and has the link "Go to draft" and no button'), JSON.stringify(notShown));
+    }), (rows) => rows?.length === 1, 10000, 100);
+    const rowLine = /^Next version draft kept\. Last typed \d\d:\d\d\. A change from another device waits for it\.$/;
+    check(draftRows?.length === 1 && draftRows[0].what === 'Standard Base, version 2' && rowLine.test(draftRows[0].line) && JSON.stringify(draftRows[0].links) === JSON.stringify([{ text: 'Go to draft', href: '/notebook/standard-base/standard-base-v2' }]) && draftRows[0].buttons === 0, tag('kept draft: under "Drafts in this browser" one row names the version, says "Next version draft kept. Last typed HH:MM. A change from another device waits for it." and has the link "Go to draft" and no button'), JSON.stringify(draftRows));
     await b.page.getByRole('button', { name: 'Send now', exact: true }).click();
     const pressed = await poll(() => readBlock(b.page), (block) => block !== null && /^Nothing to send\. Checked \d{1,2}:\d{2}\.$/.test(block.result ?? ''), 15000);
     check(pressed.ok && pressed.value.lead === '1 change not shown', tag('kept draft: Send now answers "Nothing to send. Checked HH:MM." and the hold stands'), JSON.stringify(pressed.value));

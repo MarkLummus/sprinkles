@@ -49,8 +49,9 @@
 //                      a Save turns it to Couldn't send; a check that goes through ends Up to date (decisions 15 to 17)
 //   --set-aside        a record written to the local D1 with a body this build refuses is set aside on B with its
 //                      entry; once the record is fixed in D1 a later run lands it and the entry goes (SYNC-08)
-//   --import           a file imported on A reaches B and nothing is deleted; a file exported before A's last edit and
-//                      imported on B is sent as a Save would be (SYNC-07, D-15)
+//   --import           Import only adds (261225-041): a file with one new recipe and version, imported on A, reaches B,
+//                      nothing deleted and exactly those two more; a file exported before A's last edit, imported on B,
+//                      sends nothing and A's edit stands on both (SYNC-07)
 //   --print / --narrow the status item under the print medium, at 678, 600 and 393, and the To look at list at 393
 //                      and 375, read from layout boxes (K62, K75)
 //   --recount          500 records on one device, the waiting recount after a store change timed in each engine
@@ -75,6 +76,7 @@ import { chromium, webkit } from '../../../app/node_modules/playwright-core/inde
 import { stagedWorkerFiles } from '../../../app/scripts/deploy-checks.mjs';
 import { SYNC_LOCK_NAME } from '../../../app/src/central/sync.js';
 import { SEED_RECORDS } from '../../../app/worker/seed.generated.js';
+import { codeFromVersionId } from '../../../app/src/domain/sheetCode.js';
 import { DIST, check, fail, freePort, nudge, pass, sleep, tally, within } from '../15-sprinkles-opens-with-no-connection/15-offline-walk.mjs';
 import { joinDevice } from '../16-the-central-store-and-each-device-s-first-copy/16-api-fake.mjs';
 
@@ -1464,6 +1466,8 @@ async function setAsideEngine(engine, launcher, launchOptions) {
 // ---- --import -----------------------------------------------------------------------------------------------------------
 
 const FROM_FILE = 'Pineapple, from file';
+const NEW_RECIPE = 'walk-new';
+const NEW_VERSION = 'walk-new-v1';
 const DOWNLOADS = path.join(SCRATCH17, 'downloads');
 
 // Export through the bar's own button, the file saved under the walk's scratch folder with a name of the walk's own.
@@ -1500,36 +1504,38 @@ async function importEngine(engine, launcher, launchOptions) {
     await nudge(b.page);
     check((await poll(() => recipeName(b.page), (name) => name === NAME_ONE, 20000)).ok, tag('and B has it'));
 
-    // A file with a changed recipe, imported on A: it reaches B and nothing on either is deleted.
+    // SYNC-07: a file with one new recipe and version, imported on A, reaches B. Import only adds: the file is the one
+    // exported before A's last edit, and the edit stands.
     const content = JSON.parse(readFileSync(oldFile, 'utf8'));
-    content.recipes = content.recipes.map((recipe) => (recipe.id === RECIPE ? { ...recipe, name: FROM_FILE } : recipe));
+    const model = content.versions.find((version) => version.id === VERSION);
+    content.recipes.push({ id: NEW_RECIPE, name: FROM_FILE, description: '' });
+    content.versions.push({ ...model, id: NEW_VERSION, recipeId: NEW_RECIPE, parentVersionId: null, parentVersionLabel: null, citedBatchId: null, sheetCode: codeFromVersionId(NEW_VERSION) });
     const newFile = path.join(DOWNLOADS, `walk-${engine}-new.json`);
     writeFileSync(newFile, JSON.stringify(content));
     await importFile(a.page, newFile);
-    // The reload line shows only when the file changes the library's catalog; these files carry the catalog as it was.
-    const onA = await poll(() => readDb(a.page, ['recipes']), (got) => (got.stores.recipes ?? []).some((recipe) => recipe.name === FROM_FILE), 15000);
-    check(onA.ok, tag('A holds the imported recipe'));
-    await a.page.reload({ waitUntil: 'load' });
-    await a.page.waitForSelector('.shell', { timeout: 20000 });
-    check((await waitBar(a.page, 'Up to date', 40000)).ok, tag('A sends the imported change, as a Save would be sent, and reads "Up to date"'), JSON.stringify(await readBar(a.page)));
+    const nameOn = async (page, id = RECIPE) => ((await readDb(page, ['recipes'])).stores.recipes ?? []).find((recipe) => recipe.id === id)?.name;
+    const onA = await poll(() => nameOn(a.page, NEW_RECIPE), (name) => name === FROM_FILE, 15000);
+    check(onA.ok && (await nameOn(a.page)) === NAME_ONE, tag('A holds the imported recipe, and its own edit stands'), JSON.stringify([onA.value, await nameOn(a.page)]));
+    check((await waitBar(a.page, 'Up to date', 40000)).ok, tag('A sends what was added and reads "Up to date"'), JSON.stringify(await readBar(a.page)));
     await nudge(b.page);
-    const onB = await poll(() => readDb(b.page, ['recipes']), (got) => (got.stores.recipes ?? []).some((recipe) => recipe.name === FROM_FILE), 30000);
-    check(onB.ok, tag('the imported recipe reaches B'));
+    const onB = await poll(() => recordIds(b.page), (ids) => ids.recipes.includes(NEW_RECIPE) && ids.versions.includes(NEW_VERSION), 30000);
+    check(onB.ok, tag('the imported recipe and version reach B'));
+    const two = { recipes: [...before.recipes, NEW_RECIPE].sort(), versions: [...before.versions, NEW_VERSION].sort(), batches: before.batches };
     const afterNew = [await recordIds(a.page), await recordIds(b.page)];
-    check(afterNew.every((ids) => sameJson(ids, before)), tag('and nothing is deleted on either device: the same recipes, versions and batches'), JSON.stringify(afterNew.map((ids) => Object.values(ids).map((list) => list.length))));
+    check(afterNew.every((ids) => sameJson(ids, two)), tag('and nothing is deleted on either device: exactly that recipe and that version more'), JSON.stringify(afterNew.map((ids) => Object.values(ids).map((list) => list.length))));
 
-    // The file exported before A's last edit, imported on B: sent as a Save on B would be; its body stands on both.
+    // The file exported before A's last edit, imported on B: everything in it is there, so nothing is written or sent.
+    const sends = () => b.control.seen.filter((request) => request.method === 'POST').length;
+    const sent = sends();
     await importFile(b.page, oldFile);
-    await sleep(1500);
-    await b.page.reload({ waitUntil: 'load' });
-    await b.page.waitForSelector('.shell', { timeout: 20000 });
-    check((await waitBar(b.page, 'Up to date', 40000)).ok, tag('B sends it and reads "Up to date"'), JSON.stringify(await readBar(b.page)));
+    await b.page.getByText('Nothing to add', { exact: true }).waitFor({ timeout: 15000 }).catch(() => {});
+    await sleep(2500);
+    check((await b.page.getByText('Nothing to add', { exact: true }).count()) === 1 && sends() === sent, tag('B says "Nothing to add" and sends nothing'), JSON.stringify([sent, sends()]));
     await nudge(a.page);
-    const bodyAfter = async (page) => ((await readDb(page, ['recipes'])).stores.recipes ?? []).find((recipe) => recipe.id === RECIPE)?.name;
-    check((await poll(() => bodyAfter(a.page), (name) => name === 'Pineapple', 30000)).ok && (await bodyAfter(b.page)) === 'Pineapple', tag('the file\'s body stands on both devices ("Pineapple")'), JSON.stringify([await bodyAfter(a.page), await bodyAfter(b.page)]));
-    check((await waitBar(a.page, 'Up to date', 20000)).ok && (await waitBar(b.page, 'Up to date', 20000)).ok, tag('both bars read "Up to date": it was a Save, not a clash'), JSON.stringify([await readBar(a.page), await readBar(b.page)]));
+    check((await nameOn(a.page)) === NAME_ONE && (await nameOn(b.page)) === NAME_ONE, tag(`A's edit stands on both devices ("${NAME_ONE}")`), JSON.stringify([await nameOn(a.page), await nameOn(b.page)]));
+    check((await waitBar(a.page, 'Up to date', 20000)).ok && (await waitBar(b.page, 'Up to date', 20000)).ok, tag('both bars read "Up to date"'), JSON.stringify([await readBar(a.page), await readBar(b.page)]));
     const afterOld = [await recordIds(a.page), await recordIds(b.page)];
-    check(afterOld.every((ids) => sameJson(ids, before)), tag('and nothing is deleted on either device'), JSON.stringify(afterOld.map((ids) => Object.values(ids).map((list) => list.length))));
+    check(afterOld.every((ids) => sameJson(ids, two)), tag('and nothing is deleted on either device'), JSON.stringify(afterOld.map((ids) => Object.values(ids).map((list) => list.length))));
     await a.context.close();
     await b.context.close();
   });

@@ -46,6 +46,7 @@ Sign out, the lost-device checklist, the free-limit measurement (STORE-05) and t
 
 ### Import (SYNC-07)
 - **D-15:** **An import is the same as saving each imported record on this device.** Each imported record is sent on as a change from what this device last had from the central store. It clashes only if another device changed that record in the meantime, and then D-04 and D-09 apply. An import never deletes anything, on the device or in the central store. Pulls never go through the all-or-nothing import path (ROADMAP Notes).
+  - Replaced on 2026-12-24 by Mark: Import only adds (quick 261225-041).
 
 ### Words under 724
 - **D-16:** **The two under-724 sentences are approved as drawn** (Mark, 2026-12-15; closes sketch 021 decision 12):

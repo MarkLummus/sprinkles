@@ -21,6 +21,8 @@ A new build changes how things look or behave and touches no stored record, no k
 - A lift of stored versions (kind 3) must lift each draft's `typedOn` too, or Save over this version refuses every draft kept before the lift.
 - An edit draft's `typedOn` is the editor's payload, not a version (quick 261224-r76). An edit also carries `baseVersion`, the fingerprint of the stored version it began on, so a lift of versions must move that too: lift each kept edit's `baseVersion` and its `typedOn`, or every kept edit goes to the "no longer fits" block.
 
+**A device's own sync rows under this kind** (quick 261225-041). A `syncMeta` row may carry `added`: the body an Import added the record with, kept while the record has no base. It is never sent and never exported, and no number moved for it. A lift of records (kind 3) must lift that body as it lifts the base, or an added record is taken for the maker's change and is sent over newer work.
+
 ## 2. A new store or index (the shape of the database)
 
 Raise `DB_VERSION`. Guarded creates only: `if (!db.objectStoreNames.contains(...))`, no drop, no clear, no lift of records. `DATA_VERSION` stays, because no record changed. The ratchets in `app/src/store/db.test.js` hold this. This kind needs the old-shape trial below.

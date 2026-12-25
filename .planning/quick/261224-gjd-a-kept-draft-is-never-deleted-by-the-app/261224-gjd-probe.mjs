@@ -1,5 +1,6 @@
 // 261224-gjd: the app never deletes a kept draft (TR_Draft). What needs a real browser and no more: the block beside
-// the board's measures, focus by keyboard and touch, two windows with the app's own Export and Import, and reloads.
+// the board's measures, focus by keyboard and touch, two windows (one adding through the app's own Export and Import),
+// and reloads.
 // The rules are in the Vitest files.
 //
 // LOSS lines fail on a build of the commit before this quick; KEEP lines pass on both.
@@ -144,7 +145,6 @@ async function importInto(page, file, landed) {
   await sleep(400);
   return ok;
 }
-const changed = (file, versionId, change) => ({ ...file, versions: file.versions.map((version) => (version.id === versionId ? change(structuredClone(version)) : version)) });
 const without = (rowId) => (version) => ({ ...version, rows: version.rows.filter((row) => row.id !== rowId), method: version.method.map((step) => ({ ...step, uses: step.uses?.filter((id) => id !== rowId) })) });
 const hasRow = async (page, versionId, rowId) => (await versionOf(page, versionId)).rows.some((row) => row.id === rowId);
 const gramsOf = (version, rowId) => version.rows.find((row) => row.id === rowId)?.portions[0].grams;
@@ -176,9 +176,10 @@ async function kept(engine, context, base) {
   const stored = await draftOf(a, 'coconut-v2');
   check(stored?.payload.versionLabel === WORDS.name && stored.payload.rows['row-03'].portions[0].grams === '88', `${engine} KEEP the typed Next version is kept`, stored);
 
+  // Import only adds since 261225-041, so the second window writes the changed version itself, as scene `older` does.
   await go(b, base, '/');
-  const file = await exportFrom(b);
-  check(await importInto(b, changed(file, 'coconut-v2', without('row-03')), async () => !(await hasRow(b, 'coconut-v2', 'row-03'))), `${engine} KEEP the app's own Import in a second window takes Dextrose out`);
+  await db(b, 'put', 'versions', without('row-03')(await versionOf(b, 'coconut-v2')));
+  check(!(await hasRow(b, 'coconut-v2', 'row-03')), `${engine} KEEP a write from a second window takes Dextrose out`);
 
   await go(a, base, COCONUT);
   const shown = await blockWords(a);
@@ -299,20 +300,23 @@ async function gone(engine, context, base) {
   check(shown && reached && !seen[4] && seen[2] === 'This draft is already gone.' && seen[3].includes('notebook-version__identity'), `${engine} LOSS Discard on a draft window 2 has ended says so and the version's heading has the focus`, seen);
 }
 
-// 5: the right backup imported in the window that shows the block.
+// 5: the right version written back in the window that shows the block.
 async function backup(engine, context, base) {
+  // Import only adds since 261225-041, so both changes of the version are written by the probe, as in scene `older`.
   const a = await context.newPage();
   const b = await context.newPage();
   await go(a, base, BELLY);
   await typeNextVersion(a, { name: 'Mine', why: 'less powder', grams: [['Dextrose', '40']] });
   await leave(a, base);
   await go(b, base, '/');
-  const file = await exportFrom(b);
-  await importInto(b, changed(file, 'underbelly-light-base-v2', without('row-05')), async () => !(await hasRow(b, 'underbelly-light-base-v2', 'row-05')));
+  const right = await versionOf(b, 'underbelly-light-base-v2');
+  await db(b, 'put', 'versions', without('row-05')(structuredClone(right)));
   await go(a, base, BELLY);
   const shown = await has(block(a));
-  check(await importInto(a, file, async () => hasRow(a, 'underbelly-light-base-v2', 'row-05')), `${engine} KEEP the right backup is imported in the window on the page`);
-  check(shown && (await has(block(a))), `${engine} LOSS the block stands after an Import in its own window`, [shown, await has(block(a))]);
+  await db(a, 'put', 'versions', right);
+  check(await hasRow(a, 'underbelly-light-base-v2', 'row-05'), `${engine} KEEP the right version is written back in the window on the page`);
+  await sleep(400);
+  check(shown && (await has(block(a))), `${engine} LOSS the block stands after a write in its own window`, [shown, await has(block(a))]);
   await press(a, 'Next version');
   await until(() => has(textarea(a, 'Why')), 3000);
   const words = [await valueOf(textarea(a, 'Version name')), await valueOf(textarea(a, 'Why')), await valueOf(textarea(a, 'Dextrose, grams'))];
@@ -321,19 +325,18 @@ async function backup(engine, context, base) {
 
 // 5b: Save over a version that has moved since the draft was typed.
 async function moved(engine, context, base) {
+  // Import only adds since 261225-041, so the second window writes the moved version itself, as in scene `older`.
   const a = await context.newPage();
   const b = await context.newPage();
   await go(a, base, BELLY);
   await typeNextVersion(a, { name: 'Mine', why: 'less powder', grams: [['Dextrose', '40']] });
   await leave(a, base);
   await go(b, base, '/');
-  const file = await exportFrom(b);
-  const sucrose = gramsOf(file.versions.find((version) => version.id === 'underbelly-light-base-v2'), 'row-04');
-  const nudged = changed(file, 'underbelly-light-base-v2', (version) => {
-    version.rows.find((row) => row.id === 'row-04').portions[0].grams = sucrose + 5;
-    return version;
-  });
-  check(await importInto(b, nudged, async () => gramsOf(await versionOf(b, 'underbelly-light-base-v2'), 'row-04') === sucrose + 5), `${engine} KEEP the app's own Import moves the version`);
+  const nudged = await versionOf(b, 'underbelly-light-base-v2');
+  const sucrose = gramsOf(nudged, 'row-04');
+  nudged.rows.find((row) => row.id === 'row-04').portions[0].grams = sucrose + 5;
+  await db(b, 'put', 'versions', nudged);
+  check(gramsOf(await versionOf(b, 'underbelly-light-base-v2'), 'row-04') === sucrose + 5, `${engine} KEEP a write from the second window moves the version`);
   await go(a, base, BELLY);
   check((await valueOf(textarea(a, 'Why'))) === 'less powder', `${engine} KEEP the draft comes back on the moved version with its words`, await valueOf(textarea(a, 'Why')));
   await press(a, 'Save over this version');

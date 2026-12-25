@@ -9,9 +9,10 @@
 // Lines: LOSS is what the change is for (they fail on a build of 5a641aea), KEEP is what must stay as it was (passes on
 // both builds), INFO is a reading and no check.
 //
-// How the batch comes to change under a kept draft: a file imported in either window (the real Import, step `file`; the
-// other steps put the row as Import does, with no click); another window's own Save where the browser has no Web Locks
-// (the LAN preview, step `lan`, on PROBE_PLAIN); another device's change (step `device`), which waits behind the draft.
+// How the batch comes to change under a kept draft: the row written straight to the database from either window (Import
+// used to do it; since 261225-041 Import only adds, so steps `file` and the others put the row, with no click); another
+// window's own Save where the browser has no Web Locks (the LAN preview, step `lan`, on PROBE_PLAIN); another device's
+// change (step `device`), which waits behind the draft.
 //
 // Usage from the repo root, one engine at a time. PROBE_DIST is a scratch build made with SPRINKLES_CENTRAL=on and
 // PROBE_PLAIN one made without it, never app/dist; TMPDIR keeps the walk's scratch sites in a folder of the caller's.
@@ -20,14 +21,14 @@
 // It ends "PROBE PASS <n> checks" (exit 0) or "PROBE FAIL <m> lines, <n> passed" (exit 1).
 //
 // The engines are Playwright WebKit and the installed Google Chrome on the Mac. Nothing here is device-verified.
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { chromium, webkit } from '../../../app/node_modules/playwright-core/index.mjs';
 import { sameRecord } from '../../../app/src/domain/canonical.js';
 import * as walk from '../../phases/17-changes-travel-between-the-devices/17-sync-walk.mjs';
 
-const { DIST, bodyText, check, exportFile, fail, freePort, goThisDevice, importFile, joinPair, nudge, offlineApi, poll, readBar, readDb, readNotice, sleep, startEntry, stopEntry, tally } = walk;
+const { DIST, bodyText, check, fail, freePort, goThisDevice, joinPair, nudge, offlineApi, poll, readBar, readDb, readNotice, sleep, startEntry, stopEntry, tally } = walk;
 const args = process.argv.slice(2);
 const ONLY = args.find((a) => a.startsWith('--engine='))?.slice('--engine='.length);
 const PARTS = args.find((a) => a.startsWith('--only='))?.slice('--only='.length).split(',') ?? null;
@@ -499,8 +500,9 @@ async function device(ctx) {
   }
 }
 
-// ---- a real file imported in the other window ---------------------------------------------------------------------------------------------
+// ---- the batch written from the other window ------------------------------------------------------------------------------------------------
 async function file(ctx) {
+  // Import only adds since 261225-041, so the other window writes the row itself, as the steps before this one do.
   const { tag, engine, w1, w2, base } = ctx;
   await w1.setViewportSize(WIDE); await w2.setViewportSize(WIDE);
   await park(w1, base);
@@ -514,19 +516,15 @@ async function file(ctx) {
   await sleep(400);
   await w2.goto(`${base}/`, { waitUntil: 'load' });
   await w2.waitForSelector('.shell');
-  const exported = await exportFile(w2, `62h-${engine}.json`);
-  const content = JSON.parse(readFileSync(exported, 'utf8'));
   const newest = changed(before, ['churn', 'tasting']);
-  content.batches = content.batches.map((batch) => (batch.id === X_ID ? newest : batch));
-  writeFileSync(exported, JSON.stringify(content));
-  await importFile(w2, exported);
+  await putBatch(w2, newest);
   const landed = await poll(() => batchOf(w1), (batch) => sameRecord(batch, newest), 10000);
-  check(landed.ok && (await draftOf(w1)) !== null, tag('KEEP a file imported in the other window replaces the batch and leaves the draft'));
+  check(landed.ok && (await draftOf(w1)) !== null, tag('KEEP a write from the other window replaces the batch and leaves the draft'));
   await sent(w2);
   await w1.getByRole('link', { name: 'Go to draft', exact: true }).first().click();
   await poll(() => penIsOpen(w1), Boolean, 6000, 50);
   await sleep(300);
-  await finish(ctx, 'a file imported in the other window, then Go to draft', { before, newest, words, copies: 1 });
+  await finish(ctx, 'the batch written from the other window, then Go to draft', { before, newest, words, copies: 1 });
 }
 
 // ---- the LAN preview: no central store and no Web Locks, so two windows can each have a pen --------------------------------------------------

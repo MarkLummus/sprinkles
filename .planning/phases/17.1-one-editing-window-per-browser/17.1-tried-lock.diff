@@ -1,5 +1,5 @@
 diff --git a/src/domain/recipe.js b/src/domain/recipe.js
-index 3d7423a..4cd563f 100644
+index 3d7423a3..4cd563fc 100644
 --- a/src/domain/recipe.js
 +++ b/src/domain/recipe.js
 @@ -32,11 +32,12 @@ export function recipeNameTaken(recipes, name) {
@@ -18,7 +18,7 @@ index 3d7423a..4cd563f 100644
 +  return { id: recipe.id, name: name === recipe.name ? name : name.trim(), description };
  }
 diff --git a/src/domain/recipe.test.js b/src/domain/recipe.test.js
-index 9c35d21..e8be97d 100644
+index 9c35d211..e8be97d8 100644
 --- a/src/domain/recipe.test.js
 +++ b/src/domain/recipe.test.js
 @@ -25,6 +25,10 @@ describe('renamedRecipe', () => {
@@ -33,7 +33,7 @@ index 9c35d21..e8be97d 100644
  
  // Sketch 013 decision 11, D-08c: a name another recipe already has is warned
 diff --git a/src/store/repository.js b/src/store/repository.js
-index 75b3e7e..4fa850f 100644
+index 2baca030..392113b7 100644
 --- a/src/store/repository.js
 +++ b/src/store/repository.js
 @@ -7,6 +7,7 @@ import { draftsKeptAtFirstCopy } from '../domain/firstCopyDrafts.js';
@@ -102,7 +102,7 @@ index 75b3e7e..4fa850f 100644
          return recipe.id;
        });
 diff --git a/src/store/sync-apply.test.js b/src/store/sync-apply.test.js
-index 8639f6a..f5e75a6 100644
+index 8639f6a1..f5e75a66 100644
 --- a/src/store/sync-apply.test.js
 +++ b/src/store/sync-apply.test.js
 @@ -1332,10 +1332,9 @@ describe('saveRecipe checked against what its form read (plan 17-19, F1, D-09)',
@@ -194,7 +194,7 @@ index 8639f6a..f5e75a6 100644
  
    // 261220-pyf: a Rename form filled before a pull, saved after another tab's unsent Rename.
 diff --git a/src/ui/CreationFlow.test.jsx b/src/ui/CreationFlow.test.jsx
-index 9d6b86d..0cdf0a8 100644
+index 9d6b86d0..0cdf0a86 100644
 --- a/src/ui/CreationFlow.test.jsx
 +++ b/src/ui/CreationFlow.test.jsx
 @@ -290,7 +290,7 @@ describe('New recipe, a name and Start open the creation editor (MAKE-04)', () =
@@ -225,7 +225,7 @@ index 9d6b86d..0cdf0a8 100644
        expect(saveButton().textContent).toBe('Save');
        expect(saveButton().disabled).toBe(false);
 diff --git a/src/ui/CreationPage.jsx b/src/ui/CreationPage.jsx
-index 7b54203..2aff278 100644
+index 7b542039..2aff278e 100644
 --- a/src/ui/CreationPage.jsx
 +++ b/src/ui/CreationPage.jsx
 @@ -196,7 +196,8 @@ export function CreationPage({ record, justStarted = false, mode = 'create', cle
@@ -239,7 +239,7 @@ index 7b54203..2aff278 100644
    // may hold only recipeId, versionId and name, so the first state and every
    // restore lay the payload over the blank one, then repair a draft whose uses
 diff --git a/src/ui/EditFlow.test.jsx b/src/ui/EditFlow.test.jsx
-index 2dcfd14..4bfc290 100644
+index 2dcfd14b..4bfc290a 100644
 --- a/src/ui/EditFlow.test.jsx
 +++ b/src/ui/EditFlow.test.jsx
 @@ -415,7 +415,7 @@ describe('the kept edit draft (D-02, D-06, D-23)', () => {
@@ -281,7 +281,7 @@ index 2dcfd14..4bfc290 100644
      repository.deleteDraft.mockRejectedValueOnce(new Error('store gone'));
      await click(buttonByText('Cancel'));
 diff --git a/src/ui/RecipePage.drafts.test.jsx b/src/ui/RecipePage.drafts.test.jsx
-index d508c05..5d5a65c 100644
+index d508c05d..5d5a65c0 100644
 --- a/src/ui/RecipePage.drafts.test.jsx
 +++ b/src/ui/RecipePage.drafts.test.jsx
 @@ -398,7 +398,7 @@ describe('a Next version draft is kept through a reload (04-09, Task 1)', () =>
@@ -339,7 +339,7 @@ index d508c05..5d5a65c 100644
      expect(store.saveBatch).not.toHaveBeenCalled();
    });
 diff --git a/src/ui/RecipePage.edit.test.jsx b/src/ui/RecipePage.edit.test.jsx
-index 3992413..1d895c4 100644
+index 39924131..1d895c4c 100644
 --- a/src/ui/RecipePage.edit.test.jsx
 +++ b/src/ui/RecipePage.edit.test.jsx
 @@ -314,7 +314,7 @@ describe('Edit comes back once a restored pen draft is discarded (bug-edit-missi
@@ -361,7 +361,7 @@ index 3992413..1d895c4 100644
    });
  
 diff --git a/src/ui/RecipePage.shell.test.js b/src/ui/RecipePage.shell.test.js
-index 6476e76..4c80297 100644
+index 6476e76b..4c802978 100644
 --- a/src/ui/RecipePage.shell.test.js
 +++ b/src/ui/RecipePage.shell.test.js
 @@ -256,7 +256,7 @@ const JOBS = [
@@ -421,7 +421,7 @@ index 6476e76..4c80297 100644
    {
      name: 'useBatchRecording',
 diff --git a/src/ui/RecipePage.staleRename.test.jsx b/src/ui/RecipePage.staleRename.test.jsx
-index 8d8ad08..205d920 100644
+index 8d8ad089..205d9201 100644
 --- a/src/ui/RecipePage.staleRename.test.jsx
 +++ b/src/ui/RecipePage.staleRename.test.jsx
 @@ -32,7 +32,7 @@ const group = structuredClone(seedRecipeGroups.find((entry) => entry.recipe.id =
@@ -462,7 +462,7 @@ index 8d8ad08..205d920 100644
  });
 diff --git a/src/ui/editingPlace.js b/src/ui/editingPlace.js
 new file mode 100644
-index 0000000..b59ff10
+index 00000000..b59ff10f
 --- /dev/null
 +++ b/src/ui/editingPlace.js
 @@ -0,0 +1,351 @@
@@ -819,7 +819,7 @@ index 0000000..b59ff10
 +export const editingPlace = createEditingPlace();
 diff --git a/src/ui/editingPlace.test.js b/src/ui/editingPlace.test.js
 new file mode 100644
-index 0000000..76923a2
+index 00000000..76923a2b
 --- /dev/null
 +++ b/src/ui/editingPlace.test.js
 @@ -0,0 +1,362 @@
@@ -1186,7 +1186,7 @@ index 0000000..76923a2
 +  });
 +});
 diff --git a/src/ui/openPens.js b/src/ui/openPens.js
-index 599a851..da6b7f1 100644
+index 599a8510..582d447d 100644
 --- a/src/ui/openPens.js
 +++ b/src/ui/openPens.js
 @@ -6,8 +6,12 @@
@@ -1203,7 +1203,7 @@ index 599a851..da6b7f1 100644
  // A tab's life lock (261220-pyf): held for as long as the tab lives, so another tab can learn that it has gone.
  const TAB_PREFIX = 'sprinkles-tab:';
  
-@@ -31,9 +35,9 @@ const locksNow = () => globalThis.navigator?.locks ?? null;
+@@ -31,12 +35,12 @@ const locksNow = () => globalThis.navigator?.locks ?? null;
  // asked for only after every let-go request here has settled (devicePenVersionIds).
  const myLocks = new Set();
  
@@ -1214,7 +1214,11 @@ index 599a851..da6b7f1 100644
 +function holdLock(name) {
    const locks = locksNow();
    if (!locks || typeof locks.request !== 'function') return () => {};
-   const mine = { released: false, settled: Promise.resolve() };
+-  const mine = { released: false, settled: Promise.resolve() };
++  const mine = { name, granted: false, released: false, settled: Promise.resolve() };
+   let letGo = () => {};
+   const held = new Promise((resolve) => {
+     letGo = resolve;
 @@ -44,15 +48,25 @@ function holdLock(key) {
    const forget = () => {
      myLocks.delete(mine);
@@ -1229,17 +1233,17 @@ index 599a851..da6b7f1 100644
 -    // The request was refused at once: this tab holds no lock to wait for.
 -  }
 +  const ask = () => {
-+    let granted = false;
++    mine.granted = false;
 +    try {
 +      mine.settled = Promise.resolve(
 +        locks.request(name, { mode: 'shared' }, () => {
-+          granted = true;
++          mine.granted = true;
 +          return held;
 +        }),
 +      ).then(forget, () => {
 +        forget();
 +        // Taken from an open pen: WebKit does it to a page in its back/forward cache, and tells it when it is back.
-+        if (granted && !mine.released) ask();
++        if (mine.granted && !mine.released) ask();
 +      });
 +      myLocks.add(mine);
 +    } catch {
@@ -1259,15 +1263,17 @@ index 599a851..da6b7f1 100644
    let done = false;
    return function unregisterOpenPen() {
      if (done) return;
-@@ -108,6 +122,20 @@ export async function devicePenVersionIds() {
+@@ -108,6 +122,22 @@ export async function devicePenVersionIds() {
    return ids;
  }
  
 +export const markNewWindow = () => holdLock(NEW_WINDOW);
 +
 +// Whether a window on a build from before 17.1 has the record open (D-19). One on this build that lost the place keeps
-+// its Rename and its pen lock, and is no such window. A list that fails or does not come says no.
++// its Rename and its pen lock, and is no such window. A list that fails or does not come says no; so does a window whose
++// own mark was not granted, since it would take its own Rename for an older window's.
 +export async function olderWindowHas(key) {
++  if (![...myLocks].some((mine) => mine.name === NEW_WINDOW && mine.granted)) return false;
 +  try {
 +    const { held } = await Promise.race([locksNow().query(), wait(SILENT_MS, { held: [] })]);
 +    const known = held.filter((lock) => lock.name === NEW_WINDOW).map((lock) => lock.clientId);
@@ -1280,7 +1286,7 @@ index 599a851..da6b7f1 100644
  // The one pen of a version (261223-rsk): an exclusive lock on the version's one draft, asked for before the kept draft is
  // read and held until the pen has closed and its last write or delete has landed. The pens' own locks above are shared
  // and only tell the sync engine what to hold back; this one is what keeps two tabs from opening one draft.
-@@ -116,7 +144,8 @@ const DRAFT_PREFIX = 'sprinkles-draft:';
+@@ -116,7 +146,8 @@ const DRAFT_PREFIX = 'sprinkles-draft:';
  const claims = new Map();
  
  // Resolves to the call that lets go of the claim, or to null when another tab has it. A claim this tab is letting go of
@@ -1290,7 +1296,7 @@ index 599a851..da6b7f1 100644
  export async function claimDraft(versionId) {
    const locks = locksNow();
    if (!locks || typeof locks.request !== 'function') return () => {};
-@@ -124,19 +153,27 @@ export async function claimDraft(versionId) {
+@@ -124,19 +155,27 @@ export async function claimDraft(versionId) {
    const held = new Promise((resolve) => {
      letGo = resolve;
    });
@@ -1325,7 +1331,7 @@ index 599a851..da6b7f1 100644
  
  // This tab's name for its life lock, made on the first call: a random string from Math.random and the clock, because
 diff --git a/src/ui/openPens.test.js b/src/ui/openPens.test.js
-index a38909e..77da883 100644
+index a38909e7..28fb24e7 100644
 --- a/src/ui/openPens.test.js
 +++ b/src/ui/openPens.test.js
 @@ -2,7 +2,7 @@
@@ -1345,7 +1351,7 @@ index a38909e..77da883 100644
  });
  
  describe('this tab\'s open pens', () => {
-@@ -205,6 +206,64 @@ describe('every tab of the device (K50)', () => {
+@@ -205,6 +206,77 @@ describe('every tab of the device (K50)', () => {
  // 261220-pyf (bug-sync-closed-window-pen-keeps-change-held): each tab holds a life lock, and a window whose held list
  // has a pen it does not hold itself waits on the other tabs' life locks. Over Node's real lock manager; every lock a
  // test takes is let go in afterEach and every name is unique to its test.
@@ -1371,6 +1377,7 @@ index a38909e..77da883 100644
 +  const KEY = 'recipes:r1';
 +  const pen = (clientId, key = KEY) => ({ name: `sprinkles-pen:${key}`, clientId, mode: 'shared' });
 +  const mark = (clientId) => ({ name: 'sprinkles-new-window', clientId, mode: 'shared' });
++  const grants = (name, _options, act) => Promise.resolve(act({ name }));
 +  it.each([
 +    ['an older window has it', [mark('me'), pen('old')], true],
 +    ['an older one beside a newer that lost the place', [mark('me'), mark('new'), pen('new'), pen('old')], true],
@@ -1379,18 +1386,30 @@ index a38909e..77da883 100644
 +    ['an older window has another recipe', [mark('me'), pen('old', 'recipes:r2')], false],
 +    ['nobody', [mark('me')], false],
 +  ])('%s', async (_name, held, answer) => {
-+    vi.stubGlobal('navigator', { locks: { query: async () => ({ held }) } });
++    vi.stubGlobal('navigator', { locks: { request: grants, query: async () => ({ held }) } });
++    closers.push(markNewWindow());
 +    expect(await olderWindowHas(KEY)).toBe(answer);
++  });
++
++  // Its own Rename would be taken for an older window's.
++  it.each([
++    ['was refused', () => Promise.reject(new Error('no'))],
++    ['has not been granted yet', () => new Promise((end) => closers.push(end))],
++  ])('no, while the mark of this window %s', async (_name, request) => {
++    vi.stubGlobal('navigator', { locks: { request, query: async () => ({ held: [pen('me')] }) } });
++    closers.push(markNewWindow());
++    expect(await olderWindowHas(KEY)).toBe(false);
 +  });
 +
 +  it.each([
 +    ['no Web Locks', undefined],
-+    ['a list that throws', { query: () => { throw new Error('no'); } }],
-+    ['a list with nothing in it', { query: async () => ({}) }],
-+    ['a list that never comes', { query: () => new Promise(() => {}) }],
++    ['a list that throws', { request: grants, query: () => { throw new Error('no'); } }],
++    ['a list with nothing in it', { request: grants, query: async () => ({}) }],
++    ['a list that never comes', { request: grants, query: () => new Promise(() => {}) }],
 +  ])('%s: no', async (_name, locks) => {
 +    vi.useFakeTimers();
 +    vi.stubGlobal('navigator', { locks });
++    closers.push(markNewWindow());
 +    const asked = olderWindowHas(KEY);
 +    await vi.advanceTimersByTimeAsync(1100);
 +    expect(await asked).toBe(false);
@@ -1410,7 +1429,7 @@ index a38909e..77da883 100644
  describe('bug-sync-closed-window-pen-keeps-change-held: the tab lock', () => {
    let releasers = [];
    let counter = 0;
-@@ -366,4 +425,16 @@ describe('the one pen of a version (261223-rsk)', () => {
+@@ -366,4 +438,16 @@ describe('the one pen of a version (261223-rsk)', () => {
      letGo();
      expect(await claimDraft('v1')).toBeTypeOf('function');
    });
@@ -1428,7 +1447,7 @@ index a38909e..77da883 100644
 +  });
  });
 diff --git a/src/ui/useKeptDraft.flush.test.jsx b/src/ui/useKeptDraft.flush.test.jsx
-index ed379e6..2932edd 100644
+index ed379e62..2932edd3 100644
 --- a/src/ui/useKeptDraft.flush.test.jsx
 +++ b/src/ui/useKeptDraft.flush.test.jsx
 @@ -25,6 +25,7 @@ vi.mock('../store/repository.js', () => ({
@@ -1541,7 +1560,7 @@ index ed379e6..2932edd 100644
 +  });
 +});
 diff --git a/src/ui/useKeptDraft.js b/src/ui/useKeptDraft.js
-index fdc1f0e..a543ae7 100644
+index 2723a076..a8fd0255 100644
 --- a/src/ui/useKeptDraft.js
 +++ b/src/ui/useKeptDraft.js
 @@ -9,6 +9,7 @@ import { isDraftDirty } from '../domain/recordDraft.js';
@@ -1723,7 +1742,7 @@ index fdc1f0e..a543ae7 100644
    // Whose draft this page keeps: the pens' ('pen'), or the creation's own kind.
    const family = creating ? creationKind : 'pen';
  
-@@ -525,6 +601,7 @@ export function useKeptDraft({
+@@ -527,6 +603,7 @@ export function useKeptDraft({
        return;
      }
      if (!record || familyOf(record) === null) {
@@ -1731,7 +1750,7 @@ index fdc1f0e..a543ae7 100644
        setMisfit(null);
        settled(ask?.open);
        return;
-@@ -550,6 +627,7 @@ export function useKeptDraft({
+@@ -552,6 +629,7 @@ export function useKeptDraft({
      // marked as present: the persist effect writes the typed draft over it, or,
      // when the maker cleared it back to blank, deletes it.
      if (creating && createDraftRef.current !== createDraftAtRead) {
@@ -1739,7 +1758,7 @@ index fdc1f0e..a543ae7 100644
        draftStoredRef.current = true;
        settled();
        return;
-@@ -579,6 +657,7 @@ export function useKeptDraft({
+@@ -581,6 +659,7 @@ export function useKeptDraft({
      }
      if (holdShut(record)) return;
      draftStoredRef.current = true;
@@ -1747,7 +1766,7 @@ index fdc1f0e..a543ae7 100644
      lastTypedRef.current = record;
      landedRef.current = true;
      typedOnRef.current = { restored: record.typedOn };
-@@ -690,18 +769,18 @@ export function useKeptDraft({
+@@ -692,18 +771,18 @@ export function useKeptDraft({
        if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
        draftTimerRef.current = null;
        pendingDraftRef.current = null;
@@ -1770,7 +1789,7 @@ index fdc1f0e..a543ae7 100644
      return () => {
        if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
      };
-@@ -714,21 +793,21 @@ export function useKeptDraft({
+@@ -716,21 +795,21 @@ export function useKeptDraft({
    // lost to a hard kill).
    useEffect(() => {
      function handleVisibilityChange() {
@@ -1798,7 +1817,7 @@ index fdc1f0e..a543ae7 100644
        last.then(() => unmountWrites.delete(last));
      };
 diff --git a/src/ui/useKeptDraft.test.jsx b/src/ui/useKeptDraft.test.jsx
-index 1a15c72..29bca10 100644
+index 1a15c720..29bca108 100644
 --- a/src/ui/useKeptDraft.test.jsx
 +++ b/src/ui/useKeptDraft.test.jsx
 @@ -263,7 +263,8 @@ let createControls = null;
@@ -1838,7 +1857,7 @@ index 1a15c72..29bca10 100644
    });
  });
 diff --git a/tests/sync-ladder.test.js b/tests/sync-ladder.test.js
-index 465aa43..eedcce2 100644
+index 465aa434..eedcce2f 100644
 --- a/tests/sync-ladder.test.js
 +++ b/tests/sync-ladder.test.js
 @@ -1166,15 +1166,15 @@ describe('a batch that changed under an amend pen (A25)', () => {

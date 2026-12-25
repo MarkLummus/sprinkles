@@ -83,7 +83,8 @@ describe('keptDrafts(): every draft kept in this browser', () => {
     await repository.createRecipeWithVersion({ recipe, version });
     await repository.saveDraft(fittingEdit(version, recipe, styles, { name: 'Edited' }));
     expect(await repository.keptDrafts()).toMatchObject([{ versionId: 'v-first', kind: 'edit', fits: true, tbl: 'versions', ordinal: 1 }]);
-    await repository.saveVersion({ ...version, sheetTitle: 'Saved over' });
+    // A later version of it: the first one can no longer be edited.
+    await repository.createVersion({ ...structuredClone(version), id: 'v-second', parentVersionId: version.id, sheetCode: codeFromVersionId('v-second') });
     expect(await repository.keptDrafts()).toMatchObject([{ versionId: 'v-first', kind: 'edit', fits: false }]);
   });
 

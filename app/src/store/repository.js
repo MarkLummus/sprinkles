@@ -2,7 +2,7 @@ import { openStore } from './db.js';
 import { normaliseCode, sheetCodeProblems, SheetCodeError } from '../domain/sheetCode.js';
 import { catalogFrom } from './catalog.js';
 import { firstVersionRefusal, keptDraftFits, sameRecord, VersionChangedError } from '../domain/firstVersion.js';
-import { draftFamily, isPenDraft } from '../domain/draft.js';
+import { draftFamily, draftMatchesCreate, isPenDraft } from '../domain/draft.js';
 import { draftsKeptAtFirstCopy } from '../domain/firstCopyDrafts.js';
 import { countWaiting } from '../domain/waiting.js';
 import { decidePulled } from '../domain/mergeApply.js';
@@ -110,6 +110,14 @@ async function inTransaction(db, storeNames, work) {
     for (const request of [...queued, done]) request.catch(() => {});
     throw error;
   }
+}
+
+// Whether a kept draft has a page to go to: a creation the editor can open, or a pen's or an edit's whose version is
+// on this device. `versions` maps id to version. A record of no known kind, a damaged creation and a draft of a version
+// that is not here have none.
+function draftHasAPlace(draft, versions) {
+  if (draft.kind === 'create') return draftMatchesCreate(draft);
+  return familyOrNull(draft.kind) !== null && versions.has(draft.versionId);
 }
 
 // The records a kept draft edits, as syncMeta keys (`tbl:id`): an amend its batch; an edit its version and its recipe,
@@ -487,15 +495,34 @@ export function createRepository() {
       }
     }
   }
+  // A draft write is no record write, so it has listeners of its own (261225-041): told after a draft is written or
+  // deleted, here and in the other tabs.
+  const draftListeners = new Set();
+  function draftsChanged() {
+    for (const listener of [...draftListeners]) {
+      try {
+        listener();
+      } catch {
+        // The write is committed; a failing listener is the listener's own.
+      }
+    }
+  }
   // The channel to the device's other tabs (main.jsx makes it), or null. Only ids go over it.
   let otherTabs = null;
-  function tellOtherTabs(recipeIds) {
+  function postToOtherTabs(message) {
     if (otherTabs === null) return;
     try {
-      otherTabs.postMessage({ type: 'saved', recipeIds });
+      otherTabs.postMessage(message);
     } catch {
       // A closed channel never turns a committed write into a rejected one.
     }
+  }
+  function tellOtherTabs(recipeIds) {
+    postToOtherTabs({ type: 'saved', recipeIds });
+  }
+  function draftSavedHere() {
+    draftsChanged();
+    postToOtherTabs({ type: 'drafts' });
   }
   // A maker write: this tab's listeners, then the other tabs.
   function savedHere(recipeIds) {
@@ -553,14 +580,17 @@ export function createRepository() {
     },
     // The channel to the other tabs of this device (261220-pyf). A maker write here is posted on it as
     // { type: 'saved', recipeIds }, and a message from another tab calls this repository's listeners with
-    // { otherTab: true, recipeIds }, so a page re-reads the store; nothing is written for it. A second call lets go of
-    // the first channel.
+    // { otherTab: true, recipeIds }, so a page re-reads the store; nothing is written for it. A draft written or
+    // deleted is posted as { type: 'drafts' } and calls the draft listeners only. A second call lets go of the first
+    // channel.
     connectOtherTabs(channel) {
       if (otherTabs !== null) otherTabs.onmessage = null;
       otherTabs = channel;
       channel.onmessage = (message) => {
         const data = message?.data;
-        if (data === null || typeof data !== 'object' || data.type !== 'saved') return;
+        if (data === null || typeof data !== 'object') return;
+        if (data.type === 'drafts') draftsChanged();
+        if (data.type !== 'saved') return;
         const ids = data.recipeIds;
         const recipeIds = Array.isArray(ids) && ids.every((id) => typeof id === 'string') ? [...ids] : null;
         changed({ otherTab: true, recipeIds });
@@ -644,6 +674,7 @@ export function createRepository() {
         throw error;
       }
       savedHere([recipe.id]);
+      draftSavedHere();
     },
     // Save over a first version (STRUCT-04, D-03, D-06): the recipe, the version
     // and the removal of the kept edit draft are ONE readwrite transaction, and
@@ -696,6 +727,7 @@ export function createRepository() {
         if (draft && draft.kind === 'edit') queued.push(tx.objectStore('drafts').delete(version.id));
         await Promise.all([...queued, done]);
         savedHere([recipe.id]);
+        draftSavedHere();
         return { saved: true };
       } catch (error) {
         try {
@@ -1019,6 +1051,7 @@ export function createRepository() {
         }
         queued.push(drafts.put(record));
         await Promise.all([...queued, done]);
+        draftSavedHere();
         return true;
       } catch (error) {
         try {
@@ -1052,6 +1085,7 @@ export function createRepository() {
         }
         queued.push(tx.store.delete(versionId));
         await Promise.all([...queued, done]);
+        draftSavedHere();
         return true;
       } catch (error) {
         try {
@@ -1066,6 +1100,52 @@ export function createRepository() {
     async listDrafts() {
       const db = await dbPromise;
       return db.getAll('drafts');
+    },
+    // The drafts kept in this browser, for This device (261225-041, TR_Drafts): the ones that fit newest first, then
+    // the ones that no longer do, newest first, each named as lookAtEntries names a record. A creation carries its own
+    // name. Read in one transaction, with the one judge of fit (keptDraftFits).
+    async keptDrafts() {
+      const db = await dbPromise;
+      const tx = db.transaction(['recipes', 'versions', 'batches', 'drafts', 'scales', 'problems', 'styles'], 'readonly');
+      const [recipes, versions, batches, drafts, scales, problems, styles] = await Promise.all([
+        ...['recipes', 'versions', 'batches', 'drafts', 'scales', 'problems', 'styles'].map((name) => tx.objectStore(name).getAll()),
+        tx.done,
+      ]);
+      const records = {
+        recipes: new Map(recipes.map((record) => [record.id, record])),
+        versions: new Map(versions.map((record) => [record.id, record])),
+        batches: new Map(batches.map((record) => [record.id, record])),
+      };
+      const catalog = catalogFrom({ machines: [], styles, scales, problems });
+      const rows = drafts.filter((draft) => draftHasAPlace(draft, records.versions)).map((draft) => {
+        const creating = draft.kind === 'create';
+        const version = records.versions.get(draft.versionId);
+        const fits =
+          creating ||
+          keptDraftFits(draft, {
+            version,
+            recipe: records.recipes.get(version.recipeId),
+            versions,
+            batches: batches.filter((batch) => batch.versionId === draft.versionId),
+            catalog,
+          });
+        const byBatch = draft.kind === 'amend' && records.batches.has(draft.amendingBatchId);
+        const tbl = creating ? 'recipes' : byBatch ? 'batches' : 'versions';
+        const { route, ...facts } = entryFacts(records, tbl, byBatch ? draft.amendingBatchId : draft.versionId);
+        return {
+          versionId: draft.versionId,
+          kind: draft.kind,
+          opener: draft.amendOpener,
+          fits,
+          typedAt: draft.updatedAt,
+          name: creating ? draft.payload.name : null,
+          tbl,
+          ...facts,
+          route: creating ? null : route,
+        };
+      });
+      const typed = (row) => (typeof row.typedAt === 'string' ? row.typedAt : '');
+      return rows.sort((a, b) => Number(b.fits) - Number(a.fits) || typed(b).localeCompare(typed(a)));
     },
     // The device's one sync row (key 'device'), or null before a first copy
     // has been taken (SYNC-02).
@@ -1578,6 +1658,13 @@ export function createRepository() {
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
+      };
+    },
+    // Told when a draft is written or deleted, in this tab or another (261225-041).
+    subscribeDraftChange(listener) {
+      draftListeners.add(listener);
+      return () => {
+        draftListeners.delete(listener);
       };
     },
     storeChangeRevision() {

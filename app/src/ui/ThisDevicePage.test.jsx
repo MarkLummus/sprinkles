@@ -1251,7 +1251,7 @@ describe('Not shown yet on This device (261218-t4l; change-held-behind-draft.htm
     expect(mark.querySelectorAll('circle')).toHaveLength(1);
     expect(mark.querySelector('path')).toBeNull();
     expect(lead(container).textContent).toBe('1 change not shown');
-    expect(detail(container)).toBe('Nothing is lost. It shows once you save or cancel your draft.');
+    expect(detail(container)).toBe('Nothing is lost. It waits until you save or cancel your draft.');
     expect(stateButton(container).textContent).toBe('Send now');
     expect(stateButton(container).classList.contains('sc-btn--outline')).toBe(true);
     expect(headings(container)).toEqual(['Not shown yet']);
@@ -1275,7 +1275,7 @@ describe('Not shown yet on This device (261218-t4l; change-held-behind-draft.htm
   it('four entries read "4 changes not shown" with the many line, in the order given, each Go to draft to the page that holds the draft', async () => {
     const container = await show(syncState({ held: [planHeld(), amendHeld(), editVersionHeld(), editRecipeHeld()] }));
     expect(lead(container).textContent).toBe('4 changes not shown');
-    expect(detail(container)).toBe('Nothing is lost. Each shows once you save or cancel its draft.');
+    expect(detail(container)).toBe('Nothing is lost. Each waits until you save or cancel its draft.');
     const held = heldRows(container);
     expect(held.map(whatOf)).toEqual(['Standard Base, version 2', 'Batch 12 Nov, Pineapple', 'Olive Oil, version 1', 'Olive Oil']);
     expect(held.map((row) => linkOf(row).getAttribute('href'))).toEqual([

@@ -1,3 +1,6 @@
+import { creationTitle } from '../domain/creation.js';
+import { checkedWhen, recordName } from '../domain/syncState.js';
+
 // What the page says about a version's one kept draft (OD_Draft and OD_Other, approved by Mark 2026-12-23; `edit` is
 // his answer of that day, decide-words-edit-open-in-another-tab). An `ask` is what the maker pressed: { act, batchId },
 // where `act` is one of ACTS' keys and `batchId` the batch that button acts on. It may travel in route state, so it
@@ -27,7 +30,24 @@ export function openElsewhereStatus({ act }) {
 // The kind word a kept draft is named by.
 export function draftKindWord(record) {
   const tasting = record.kind === 'amend' && record.amendOpener === 'record-a-tasting';
-  return { plan: 'Next version', record: 'Batch', amend: tasting ? 'Tasting' : 'Batch', edit: 'Edit' }[record.kind];
+  return { plan: 'Next version', record: 'Batch', amend: tasting ? 'Tasting' : 'Batch', edit: 'Edit', create: 'New recipe' }[record.kind];
+}
+
+// The kinds whose form the phone does not open (TR_Drafts, part 4).
+const WIDE_ONLY = ['plan', 'edit', 'create'];
+
+// One row of "Drafts in this browser" on This device (TR_Drafts, approved words): `row` is one keptDrafts answers,
+// `held` how many changes from other devices wait for this draft, `narrow` below 724, `now` the present time (ms).
+// `open` is the link's words, null where the phone cannot open the draft.
+export function keptRowWords(row, { held, narrow, now }) {
+  const word = draftKindWord({ kind: row.kind, amendOpener: row.opener });
+  const typed = Number.isNaN(Date.parse(row.typedAt)) ? 'date unknown' : checkedWhen(row.typedAt, now);
+  const said = [`${word} draft ${row.fits ? 'kept' : 'no longer fits'}. Last typed ${typed}.`];
+  if (held === 1) said.push('A change from another device waits for it.');
+  if (held > 1) said.push(`${held} changes from other devices wait for it.`);
+  const wider = narrow && row.fits && WIDE_ONLY.includes(row.kind);
+  if (wider) said.push('Finish it in a wider window.');
+  return { what: row.kind === 'create' ? creationTitle(row.name) : recordName(row), happened: said.join(' '), open: wider ? null : 'Go to draft' };
 }
 
 // The kept draft no longer fits, so the form pressed is refused (TR_Draft, part 3).

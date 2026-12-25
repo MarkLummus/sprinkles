@@ -39,7 +39,7 @@ export function clockTime(ms) {
 // When the last check that went through happened, for the Couldn't check line: the time when it falls on the same
 // local day as `now`, the day and month ('12 Dec', the form of 'Batch 12 Nov', no time) on any other day, so an
 // old check never reads as today's. The local date parts are handed to dayMonthWords, never the UTC date.
-function checkedWhen(checkedAt, now) {
+export function checkedWhen(checkedAt, now) {
   const then = new Date(checkedAt);
   const present = new Date(now);
   const sameDay =
@@ -189,7 +189,7 @@ export function pageBlock({ signedOut, failed, lookAt, offline, sending, waiting
       return {
         mark: 'waiting',
         lead: `${changes(held)} not shown`,
-        detail: held === 1 ? 'Nothing is lost. It shows once you save or cancel your draft.' : 'Nothing is lost. Each shows once you save or cancel its draft.',
+        detail: held === 1 ? 'Nothing is lost. It waits until you save or cancel your draft.' : 'Nothing is lost. Each waits until you save or cancel its draft.',
         label: 'Send now',
         variant: 'outline',
         busy: false,
@@ -212,11 +212,11 @@ export function resultLine({ kind, count, at }) {
 
 const OPEN = { recipes: 'Open recipe', versions: 'Open version', batches: 'Open batch' };
 
-// How an entry names its record, for To look at and for the records a draft holds back. A version is named by its
+// How an entry names its record, for To look at, the records a draft holds back and the kept drafts. A version is named by its
 // recipe and its number; one with no number here (a set-aside version, which cannot be counted) by its recipe and
 // its own label (decide-sync-set-aside-version-name, 2026-12-21), by the recipe alone when it has no label, and by
 // the label alone when the recipe's name is not known.
-function recordName({ tbl, recipeName, versionLabel, ordinal, churnDate }) {
+export function recordName({ tbl, recipeName, versionLabel, ordinal, churnDate }) {
   if (tbl === 'batches') {
     const day = `Batch ${dayMonthWords(churnDate)}`;
     return recipeName ? `${day}, ${recipeName}` : day;

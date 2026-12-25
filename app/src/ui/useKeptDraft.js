@@ -379,6 +379,11 @@ export function useKeptDraft({
   // The version the open pen's draft was typed on: a restored draft's own (none for one an older build kept), else the
   // version the pen opened on.
   const typedOnRef = useRef(null);
+  // The record last restored or last built: one with the same words keeps its time, so "Last typed" says when the words
+  // changed (261225-041). What an opening brings in by itself (a rename, a newer tasting) is not typing, so the first
+  // record built after a restore keeps the time whatever it says.
+  const lastTypedRef = useRef(null);
+  const landedRef = useRef(false);
 
   // The opening that is out: the button it answers (the last one pressed, null for the page itself) and whether one
   // is out at all; the claim this page holds, and whether the page has gone.
@@ -568,6 +573,8 @@ export function useKeptDraft({
     }
     if (holdShut(record)) return;
     draftStoredRef.current = true;
+    lastTypedRef.current = record;
+    landedRef.current = true;
     typedOnRef.current = { restored: record.typedOn };
     setMisfit(null);
     setQuietOpen(quiet);
@@ -668,6 +675,10 @@ export function useKeptDraft({
     }
     // Counted whether it hands over a record or clears one: flushAllKeptDrafts
     // and a refused write both read it to tell that the page moved on.
+    const last = lastTypedRef.current;
+    if (record && last && (landedRef.current || sameRecord(record.payload, last.payload))) record = { ...record, updatedAt: last.updatedAt };
+    landedRef.current = false;
+    lastTypedRef.current = record;
     generationRef.current += 1;
     if (!record) {
       if (draftTimerRef.current) clearTimeout(draftTimerRef.current);

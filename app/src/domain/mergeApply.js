@@ -22,6 +22,8 @@ import { sameRecord } from './canonical.js';
  *                          answer for, or null
  *   answer                 true only for a store answer plan 17-06's applySent held; false
  *                          for every pulled item
+ *   added                  the body an Import added this record with (261225-041), or
+ *                          null; it counts only while there is no base
  *
  * action is one of:
  *   skip      the incoming rev is at or below the base rev, so a stale page never moves the
@@ -34,21 +36,26 @@ import { sameRecord } from './canonical.js';
  *   apply     write the body, base, rev and seq
  *   adopt     take the store's rev, seq and body as the base with no record write: the
  *             incoming body equals the local body, or equals what this device last sent
- *             (its own save landing after a lost reply, K34, K35)
+ *             (its own save landing after a lost reply, K34, K35), or equals the
+ *             added body with no send out
  * heldFor is null on every other action. The rows run in the order they are written.
  */
-export function decidePulled({ local, base, incoming, guarded, waitingOnVersion, problems, sent, answer, baseRev }) {
+export function decidePulled({ local, base, incoming, guarded, waitingOnVersion, problems, sent, answer, baseRev, added = null }) {
   const hasBase = base !== null && base !== undefined;
   if (hasBase && (incoming.rev < baseRev || (incoming.rev === baseRev && !answer))) return { action: 'skip', heldFor: null };
   if (problems && problems.length > 0) return { action: 'setAside', heldFor: null };
   if (guarded) return { action: 'hold', heldFor: 'guard' };
   if (local === null || local === undefined) return { action: 'apply', heldFor: null };
-  if (sameRecord(incoming.body, local) || (sent !== null && sent !== undefined && sameRecord(incoming.body, sent))) {
+  const unanswered = sent !== null && sent !== undefined;
+  const fromFile = !hasBase && added !== null;
+  if (sameRecord(incoming.body, local) || (unanswered && sameRecord(incoming.body, sent)) || (fromFile && !unanswered && sameRecord(incoming.body, added))) {
     return { action: 'adopt', heldFor: null };
   }
+  // An added record the maker has not touched gives way to the store's, unless he has made a batch or a next version
+  // from it (D-11, below).
+  if (fromFile && sameRecord(local, added) && !waitingOnVersion) return { action: 'apply', heldFor: null };
   // A record with an unanswered send counts as waiting even when its body equals its base: the send is settled
   // first, and the store's answer to it (or the next send) decides what another device wrote meanwhile (A2).
-  const unanswered = sent !== null && sent !== undefined;
   const waiting = !hasBase || !sameRecord(local, base) || unanswered;
   if (waiting) return { action: 'hold', heldFor: 'waiting' };
   if (waitingOnVersion) return { action: 'hold', heldFor: 'madeFrom' };

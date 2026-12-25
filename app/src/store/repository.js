@@ -8,8 +8,7 @@ import { countWaiting } from '../domain/waiting.js';
 import { decidePulled } from '../domain/mergeApply.js';
 import { mergeBatch } from '../domain/merge.js';
 import { sortedVersions, versionsForRecipe } from '../domain/lineage.js';
-import { catalogConflicts, mergeById, CatalogConflictError } from './seedTables.js';
-import { recordProblems } from './transfer.js';
+import { planImport, recordProblems } from './transfer.js';
 
 // The one write both createVersion and saveVersion make: the read of every stored
 // version, the pure check and the put share one readwrite transaction. A problem
@@ -211,22 +210,50 @@ function isGuarded(ctx, tbl, body) {
   return guard.has(metaKey(tbl, body.id));
 }
 
-// The refused record's body is the body its unsent note holds, and the refusal depends on the body alone (K37).
-function refusedForItsBody(ctx, tbl, body) {
+// The refused record's body is the body its unsent note holds (refusedAsItIs), and the refusal depends on the body
+// alone (refusedForItsBody, K37).
+function refusedAsItIs(ctx, tbl, body) {
   const note = ctx.notes.get(`unsent:${tbl}:${body.id}`);
-  return Boolean(note) && !DEPENDENCY_REASONS.has(note.reason) && sameRecord(note.body, body);
+  return Boolean(note) && sameRecord(note.body, body);
+}
+function refusedForItsBody(ctx, tbl, body) {
+  return refusedAsItIs(ctx, tbl, body) && !DEPENDENCY_REASONS.has(ctx.notes.get(`unsent:${tbl}:${body.id}`).reason);
+}
+// A copy an Import added here (`added` on its syncMeta row is the body from the file), unchanged, for which the store
+// is known to hold the record in a state this device has not taken (261225-041). The file's copy is not sent over it.
+function heldAtStore(ctx, tbl, body) {
+  const key = metaKey(tbl, body.id);
+  const row = ctx.meta.get(key);
+  if (!row?.added || hasBase(row) || !sameRecord(row.added, body)) return false;
+  return Boolean(row.incoming) || ctx.notes.has(`setAside:${key}`);
 }
 // A record waits when it differs from its base, has none, or has a send nobody has answered yet (a sent mark, A2).
 function isWaiting(ctx, tbl, body) {
+  if (heldAtStore(ctx, tbl, body)) return false;
   const row = ctx.meta.get(metaKey(tbl, body.id));
   return (!hasBase(row) || !sameRecord(body, row.base) || Boolean(row.sent)) && !refusedForItsBody(ctx, tbl, body);
 }
+// How many of the stored records wait to be sent, the one count under waitingCount and under Import. `refused` false,
+// Import's, also leaves out every record the store has refused with this same body, whatever the reason: To look at
+// lists it, and it never holds an Import. A row with a sent mark is left out of the bases, so its record counts even
+// when its body equals its base (A2).
+function waitingAmong(stored, meta, notes, { refused = true } = {}) {
+  const ctx = { meta: new Map(meta.map((row) => [row.key, row])), notes: new Map(notes.map((note) => [note.key, note])) };
+  const records = SYNC_TABLES.flatMap((tbl) => stored[tbl].map((body) => ({ tbl, id: body.id, body }))).filter(
+    ({ tbl, body }) => !refusedForItsBody(ctx, tbl, body) && !heldAtStore(ctx, tbl, body) && (refused || !refusedAsItIs(ctx, tbl, body)),
+  );
+  return countWaiting(records, new Map(meta.filter((row) => !row.sent).map((row) => [row.key, row.base])));
+}
 // A batch or a next version made from this version waits to be sent, so the version must stay the body it was made
-// from (D-11). A next version the store holds locks its parent there, so an edit to one holds nothing.
+// from (D-11). A next version the store holds locks its parent there, so an edit to one holds nothing. One an Import
+// added was made nowhere on this device, so it holds nothing either (261225-041).
 function waitingOnVersion(ctx, versionId) {
-  for (const batch of ctx.records.batches.values()) if (batch.versionId === versionId && isWaiting(ctx, 'batches', batch)) return true;
+  const fromFile = (tbl, id) => Boolean(ctx.meta.get(metaKey(tbl, id))?.added);
+  for (const batch of ctx.records.batches.values()) {
+    if (batch.versionId === versionId && !fromFile('batches', batch.id) && isWaiting(ctx, 'batches', batch)) return true;
+  }
   for (const child of ctx.records.versions.values()) {
-    if (child.parentVersionId === versionId && !hasBase(ctx.meta.get(metaKey('versions', child.id))) && isWaiting(ctx, 'versions', child)) return true;
+    if (child.parentVersionId === versionId && !fromFile('versions', child.id) && !hasBase(ctx.meta.get(metaKey('versions', child.id))) && isWaiting(ctx, 'versions', child)) return true;
   }
   return false;
 }
@@ -325,6 +352,7 @@ function decideItem(ctx, item, problems) {
     problems,
     sent: row?.sent?.body ?? null,
     answer: item.answer === true,
+    added: row?.added ?? null,
   });
 }
 
@@ -363,7 +391,11 @@ function landItems(ctx, items, { source, now }) {
       if (source !== 'held') {
         const existing = row?.incoming;
         if (!existing || existing.seq <= item.seq) {
-          writeMeta(ctx, { ...(row ?? blankMeta(tbl, id)), incoming: { rev: item.rev, seq: item.seq, body: item.body } });
+          // A record an Import added was made from the file's body, which the store is past. That body becomes its base,
+          // so what the maker changed since is merged by part (a batch) and what he did not is not sent over the
+          // store's. It stands one rev below the incoming, unless the two bodies are equal (261225-041).
+          const fromFile = row?.added && !hasBase(row) && !row.sent ? { base: row.added, rev: sameRecord(item.body, row.added) ? item.rev : Math.max(0, item.rev - 1) } : {};
+          writeMeta(ctx, { ...(row ?? blankMeta(tbl, id)), ...fromFile, incoming: { rev: item.rev, seq: item.seq, body: item.body } });
         }
         deleteNote(ctx, noteKey);
       }
@@ -931,55 +963,45 @@ export function createRepository() {
       const db = await dbPromise;
       return db.getAll('problems');
     },
-    // An import is one readwrite transaction over the eight stores it
-    // writes: a failed put aborts it, so a storage failure part-way leaves
-    // every store exactly as it was. A put replaces the row of the same id and
-    // leaves the others, and nothing is ever deleted (D-14). A put the store
-    // cannot clone throws before it queues and leaves the transaction open, so
-    // the catch aborts it by hand or the puts already queued would commit.
-    async importAll({ recipes, versions, batches, library, machines, styles, scales, problems }) {
+    // Import only adds (261225-041; Mark, 2026-12-24): one readwrite transaction over the eight stores it writes, the
+    // drafts and the sync stores, so what another window, a sync or a second Import writes between the press and here
+    // changes nothing of the rule. It is refused, with { inTheWay: true } and nothing written, while a draft with a
+    // place to go is kept or, on a joined device, while a change is unsent; planImport's errors refuse the whole file.
+    // Each added row goes in with `add`, never `put`, so no stored record is ever replaced, and on a joined device each
+    // added recipe, version and batch gets a syncMeta row with `added`, the body from the file. A put the store cannot
+    // clone throws before it queues, and inTransaction aborts by hand.
+    //
+    // The mark is why a device that is behind cannot send its old copy over newer work: a pulled record replaces an
+    // added one that is unchanged, and a held or set-aside one stops the send. The gap that is left is a record first
+    // made on another device in the moment between this device's last pull and its send: then the copy sent last stands
+    // and the other is kept under To look at, as for any record made twice.
+    async importAll(file) {
       const db = await dbPromise;
-      const tx = db.transaction(FILE_STORES, 'readwrite');
-      const done = tx.done;
-      // Every queued put is kept so a failure can quiet the ones the abort
-      // rejects behind it.
-      const queued = [];
-      try {
-        // The two checks importStore ran before the transaction, repeated over
-        // what this transaction reads, because two imports, or an import and
-        // another tab's createVersion, can each pass them: the Sheet code rule
-        // over the stored and incoming versions (CODE-01, D-04a), and
-        // catalogConflicts over the scales, problems and versions the store
-        // would hold after the import (a file row replaces the stored row of its
-        // id; stored rows it lacks stay). Either aborts before any put.
-        const [storedVersions, storedScales, storedProblems] = await Promise.all([
-          tx.objectStore('versions').getAll(),
-          tx.objectStore('scales').getAll(),
-          tx.objectStore('problems').getAll(),
-        ]);
-        const codeProblems = sheetCodeProblems(storedVersions, versions);
-        if (codeProblems.length > 0) throw new SheetCodeError(codeProblems);
-        const conflicts = catalogConflicts({
-          scales: mergeById(storedScales, scales),
-          problems: mergeById(storedProblems, problems),
-          versions: mergeById(storedVersions, versions),
-        });
-        if (conflicts.length > 0) throw new CatalogConflictError(conflicts);
-        const incoming = { recipes, versions, batches, library, machines, styles, scales, problems };
-        for (const name of FILE_STORES) {
-          for (const row of incoming[name]) queued.push(tx.objectStore(name).put(row));
+      const { result, wrote } = await inTransaction(db, [...FILE_STORES, 'drafts', 'syncMeta', 'syncNotes', 'syncState'], async (tx, queued) => {
+        const all = (name) => tx.objectStore(name).getAll();
+        const [rows, drafts, meta, notes, device] = await Promise.all([Promise.all(FILE_STORES.map(all)), all('drafts'), all('syncMeta'), all('syncNotes'), tx.objectStore('syncState').get('device')]);
+        const stored = Object.fromEntries(FILE_STORES.map((name, index) => [name, rows[index]]));
+        const versions = new Map(stored.versions.map((version) => [version.id, version]));
+        if (drafts.some((draft) => draftHasAPlace(draft, versions)) || (device && waitingAmong(stored, meta, notes, { refused: false }) > 0)) {
+          return { ok: false, inTheWay: true, errors: [] };
         }
-        await Promise.all([...queued, done]);
-      } catch (error) {
-        try {
-          tx.abort();
-        } catch {
-          // The transaction already finished or aborted itself.
+        const { add, added, here, errors } = planImport(stored, file);
+        if (errors.length > 0) return { ok: false, errors };
+        for (const name of FILE_STORES) for (const row of add[name]) queued.push(tx.objectStore(name).add(row));
+        if (device) {
+          const metaRows = new Map(meta.map((row) => [row.key, row]));
+          for (const tbl of SYNC_TABLES) {
+            for (const body of add[tbl]) queued.push(tx.objectStore('syncMeta').put({ ...(metaRows.get(metaKey(tbl, body.id)) ?? blankMeta(tbl, body.id)), added: body }));
+          }
         }
-        for (const request of [...queued, done]) request.catch(() => {});
-        throw error;
+        return { ok: true, errors: [], added, here };
+      });
+      // The page on screen is told as another tab's page is (useSyncNotice): every recipe may have changed.
+      if (wrote) {
+        changed({ saved: true, recipeIds: null });
+        tellOtherTabs(null);
       }
-      savedHere(null);
+      return result;
     },
     // D-07a: an export reads the eight stores it carries, and the kept copies,
     // in one readonly transaction, so a second tab writing mid-export cannot
@@ -1263,14 +1285,19 @@ export function createRepository() {
         tx.objectStore('syncNotes').getAll(),
         tx.done,
       ]);
-      const noteCtx = { notes: new Map(notes.map((note) => [note.key, note])) };
-      const records = [
-        ...recipes.map((body) => ({ tbl: 'recipes', id: body.id, body })),
-        ...versions.map((body) => ({ tbl: 'versions', id: body.id, body })),
-        ...batches.map((body) => ({ tbl: 'batches', id: body.id, body })),
-      ].filter(({ tbl, body }) => !refusedForItsBody(noteCtx, tbl, body));
-      // A row with a sent mark is left out of the bases, so its record counts even when its body equals its base (A2).
-      return countWaiting(records, new Map(meta.filter((row) => !row.sent).map((row) => [row.key, row.base])));
+      return waitingAmong({ recipes, versions, batches }, meta, notes);
+    },
+    // How many changes hold an Import back: waitingCount without what the store has refused, and none on a device that
+    // never joined. importAll counts the same inside its own transaction; the Shell and This device read this.
+    async unsentForImport() {
+      const db = await dbPromise;
+      const tx = db.transaction(['recipes', 'versions', 'batches', 'syncMeta', 'syncNotes', 'syncState'], 'readonly');
+      const [recipes, versions, batches, meta, notes, device] = await Promise.all([
+        ...['recipes', 'versions', 'batches', 'syncMeta', 'syncNotes'].map((name) => tx.objectStore(name).getAll()),
+        tx.objectStore('syncState').get('device'),
+        tx.done,
+      ]);
+      return device ? waitingAmong({ recipes, versions, batches }, meta, notes, { refused: false }) : 0;
     },
     // Phase 17 (SYNC-03): what waits to be sent, in one readonly transaction. Every recipe, version and batch whose
     // body differs from its syncMeta base, or has none, as { tbl, id, baseRev, base, body, madeFrom }: baseRev 0 with
@@ -1307,11 +1334,14 @@ export function createRepository() {
           const change = { tbl, id: body.id, baseRev: hasBase(row) ? row.rev : 0 };
           if (tbl === 'batches') {
             change.base = hasBase(row) ? row.base : null;
+            // The store reads a batch's base only from rev 1 up, and an added one may stand at 0 (landItems).
+            if (hasBase(row)) change.baseRev = Math.max(1, row.rev);
             change.body = listed;
-            change.madeFrom = { versionId: listed.versionId, body: versionById.get(listed.versionId) ?? null };
+            // One an Import added says nothing of what it was made from, so it sets no version back (261225-041).
+            if (!row?.added) change.madeFrom = { versionId: listed.versionId, body: versionById.get(listed.versionId) ?? null };
           } else {
             change.body = listed;
-            if (tbl === 'versions' && change.baseRev === 0 && isString(listed.parentVersionId)) {
+            if (tbl === 'versions' && change.baseRev === 0 && !row?.added && isString(listed.parentVersionId)) {
               change.madeFrom = { versionId: listed.parentVersionId, body: versionById.get(listed.parentVersionId) ?? null };
             }
           }

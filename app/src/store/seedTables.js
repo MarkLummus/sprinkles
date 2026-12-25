@@ -376,22 +376,3 @@ export function mergeById(stored, incoming) {
   }
   return [...merged.values()];
 }
-
-function describeConflict(conflict) {
-  if (conflict?.kind === 'core-count') return `${conflict.count} core scales instead of ${CORE_SCALE_COUNT}`;
-  if (conflict?.kind === 'declared-core-key') return `version ${conflict.versionId} declares the core scale ${conflict.key}`;
-  if (conflict?.kind === 'problem-name') return `the problem ${JSON.stringify(conflict.name)} is held by ${conflict.ids.length} rows`;
-  return 'an unknown conflict';
-}
-
-// What repository.importAll throws (plan 09-10) when the merged tables would
-// make a batch's snapshot invalid. It lives here, not in repository.js, so
-// transfer.js can recognise it with instanceof through the module it already
-// imports (the Shell tests mock repository.js, which transfer.js must not import).
-export class CatalogConflictError extends Error {
-  constructor(conflicts) {
-    super(`The scales and problems would not work together: ${conflicts.map(describeConflict).join('; ')}`);
-    this.name = 'CatalogConflictError';
-    this.conflicts = conflicts;
-  }
-}

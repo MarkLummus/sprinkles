@@ -328,11 +328,12 @@ export function DeviceStateProvider({ repository = appRepository, client, sleep,
     }
   }, [client, runner, navigate]);
   // What a recipe's page hears of the device's other tabs: each Save or Clear they make, as { otherTab: true,
-  // recipeIds } (repository.js). It starts no run; the page reads again (useSyncNotice.js). Absent with no provider.
+  // recipeIds } (repository.js), and this tab's own Import, as recipeIds null (261225-041). It starts no run here; the
+  // page reads again (useSyncNotice.js). Absent with no provider.
   const subscribeOtherTabs = useCallback(
     (listener) =>
       repository.subscribeStoreChange((event) => {
-        if (event?.otherTab === true) listener(event);
+        if (event?.otherTab === true || event?.recipeIds === null) listener(event);
       }),
     [repository],
   );

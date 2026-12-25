@@ -11,13 +11,12 @@
 // is no ladder here.
 import { isScaleDefinition, CORE_SCALE_COUNT, MAX_RECIPE_SCALES } from '../domain/catalog.js';
 import { SEGMENT_OPTIONS, MARK_ONE_OPTIONS } from '../domain/battery.js';
-import { normaliseCode, sheetCodeProblems, SheetCodeError } from '../domain/sheetCode.js';
+import { normaliseCode, sheetCodeProblems } from '../domain/sheetCode.js';
 import { VERSION_SCHEMA_VERSION } from '../data/olive-oil.js';
 import { BATCH_SCHEMA_VERSION } from '../domain/batch.js';
 import {
   UNSAFE_KEYS,
   SEED_TABLES,
-  CatalogConflictError,
   catalogConflicts,
   mergeById,
   isPlainObject,
@@ -702,7 +701,7 @@ export function recordProblems(tbl, record, scales) {
  * offending path in each message so the maker can see what was wrong.
  * Pure: it has no repository parameter and makes no store call — the D-09
  * parent-resolves check and the D-11 recipe-resolves check, which need to
- * know what the store already holds, live in importStore below, after
+ * know what the store already holds, live in planImport below, after
  * this gate and before any write.
  *
  * D-10, D-11 (03.5-CONTEXT.md), D-06 (06-CONTEXT.md), decision 20: the
@@ -772,9 +771,7 @@ export const IMPORT_STORAGE_ERROR = 'Couldn’t save this file. Nothing was chan
 
 // The path-named line a maker reads for each way an import would leave a
 // catalog the next batch could not be recorded against (plan 09-09's
-// catalogConflicts). importStore's pre-check and the in-transaction check
-// (CatalogConflictError) both word their refusal through here, so the two
-// places cannot drift.
+// catalogConflicts), as planImport words its refusal.
 function catalogConflictMessages(conflicts) {
   return conflicts.map((conflict) => {
     if (conflict.kind === 'core-count') {
@@ -788,10 +785,9 @@ function catalogConflictMessages(conflicts) {
 }
 
 // The path-named line a maker reads for each way an import would break the
-// Sheet code rule (D-04a, D-04b), from sheetCodeProblems' list. Both the
-// pre-check and the SheetCodeError importAll throws inside its transaction word
-// their refusal through here. `fileVersions` is the file's own list, so a
-// problem names the file path of each side that is in the file.
+// Sheet code rule (D-04a), from sheetCodeProblems' list, as planImport words its
+// refusal. `fileVersions` is the file's own list, so a problem names the file
+// path of each side that is in the file.
 function sheetCodeMessages(problems, fileVersions) {
   const fileIndex = new Map(fileVersions.map((version, index) => [version.id, index]));
   return problems.map((problem) => {
@@ -843,126 +839,63 @@ export async function exportStore(repository) {
 }
 
 /**
- * importStore(repository, parsed) -> { ok, errors }. Validates parsed
- * directly — STORE_SCHEMA_VERSION is the only shape this function ever
- * sees, so there is no lift to run first. Writes nothing on failure — a
- * partially applied import is worse than a refused one (T-04-01, T-02-08):
- * the write is one repository.importAll transaction over all eight stores,
- * and a storage failure on any store call returns IMPORT_STORAGE_ERROR
- * instead of throwing. The file wins: a row with the same id replaces the
- * local row in every table, local rows the file lacks stay, and import never
- * deletes (D-14).
- * The D-09 parent-resolves gate and the D-11 recipe-resolves gate run
- * after validation and before any write, in the same two-step "validate
- * then write" shape: a version whose parentVersionId does not resolve to
- * another version in this file or an id already in the store, or whose
- * recipeId does not resolve to a recipe in this file or the store,
- * refuses the whole import.
+ * planImport(stored, file) -> { add, added, here, errors }, the one rule for what an Import does (261225-041; Mark,
+ * 2026-12-24: Import only adds). `stored` and `file` carry the eight arrays. In each table the file's rows count once
+ * per id, the last of them; the ones whose id is stored are left out, whatever their state (`here`), and the rest are
+ * `add` (`added` counts them). `errors` refuses the whole file: an added version whose parent or recipe, or an added
+ * batch whose version, is neither in the file nor stored; an added version whose Sheet code another version holds; and
+ * a catalog the next batch could not be recorded against once the added rows are in (catalogConflicts). It is pure:
+ * repository.importAll calls it on what its own write transaction read.
+ */
+export function planImport(stored, file) {
+  const add = {};
+  const added = {};
+  const here = {};
+  const ids = {};
+  for (const name of ['recipes', 'versions', 'batches', ...FILE_TABLES]) {
+    ids[name] = new Set(stored[name].map((row) => row.id));
+    const rows = mergeById([], file[name]);
+    // Batches too: one whose version is here in another state is added to that version as it is here (Mark, 2026-12-25).
+    add[name] = rows.filter((row) => !ids[name].has(row.id));
+    added[name] = add[name].length;
+    here[name] = rows.length - added[name];
+    for (const row of add[name]) ids[name].add(row.id);
+  }
+  const at = (name, row) => file[name].lastIndexOf(row);
+  const errors = [];
+  for (const version of add.versions) {
+    if (version.parentVersionId !== null && !ids.versions.has(version.parentVersionId)) {
+      errors.push(`$.versions[${at('versions', version)}].parentVersionId: refers to a version not present in this file or the store, ${JSON.stringify(version.parentVersionId)}`);
+    }
+    if (!ids.recipes.has(version.recipeId)) {
+      errors.push(`$.versions[${at('versions', version)}].recipeId: refers to a recipe not present in this file or the store, ${JSON.stringify(version.recipeId)}`);
+    }
+  }
+  for (const batch of add.batches) {
+    if (!ids.versions.has(batch.versionId)) {
+      errors.push(`$.batches[${at('batches', batch)}].versionId: refers to a version not present in this file or the store, ${JSON.stringify(batch.versionId)}`);
+    }
+  }
+  errors.push(...sheetCodeMessages(sheetCodeProblems(stored.versions, add.versions), file.versions));
+  errors.push(...catalogConflictMessages(catalogConflicts({ scales: [...stored.scales, ...add.scales], problems: [...stored.problems, ...add.problems], versions: [...stored.versions, ...add.versions] })));
+  return { add, added, here, errors };
+}
+
+/**
+ * importStore(repository, parsed) -> the answer of repository.importAll: { ok: true, errors: [], added, here }, or
+ * { ok: false, errors }, with inTheWay true when a kept draft or an unsent change holds the Import back. Validates
+ * parsed directly — STORE_SCHEMA_VERSION is the only shape this function ever sees, so there is no lift to run first.
+ * Writes nothing on failure — a partially applied import is worse than a refused one (T-04-01, T-02-08): the check
+ * against the store and the write are one repository.importAll transaction over all eight stores, and anything it
+ * throws answers IMPORT_STORAGE_ERROR. Import only adds: a row whose id is stored stays as it is, and nothing is ever
+ * replaced or deleted (planImport; it replaces D-14 and D-15's "the file wins").
  */
 export async function importStore(repository, parsed) {
   const { ok, errors } = validateStoreFile(parsed);
   if (!ok) return { ok: false, errors };
-
-  // A storage failure on any store call returns the one sentence rather
-  // than throwing, so the import panel always has something to show.
-  const storageFailure = { ok: false, errors: [IMPORT_STORAGE_ERROR] };
-
-  const fileIds = new Set(parsed.versions.map((version) => version.id));
-  let storeVersions;
   try {
-    storeVersions = await repository.getAll();
+    return await repository.importAll(parsed);
   } catch {
-    return storageFailure;
+    return { ok: false, errors: [IMPORT_STORAGE_ERROR] };
   }
-  const storeIds = new Set(storeVersions.map((version) => version.id));
-  const parentErrors = [];
-  parsed.versions.forEach((version, index) => {
-    if (version.parentVersionId !== null && !fileIds.has(version.parentVersionId) && !storeIds.has(version.parentVersionId)) {
-      parentErrors.push(
-        `$.versions[${index}].parentVersionId: refers to a version not present in this file or the store, ${JSON.stringify(version.parentVersionId)}`,
-      );
-    }
-  });
-  if (parentErrors.length > 0) return { ok: false, errors: parentErrors };
-
-  // D-11: a version whose recipeId names no recipe, in this file or
-  // already in the store, refuses the whole import — the same shape as
-  // the parent-resolves gate above.
-  const fileRecipeIds = new Set(parsed.recipes.map((recipe) => recipe.id));
-  let storeRecipes;
-  try {
-    storeRecipes = await repository.listRecipes();
-  } catch {
-    return storageFailure;
-  }
-  const storeRecipeIds = new Set(storeRecipes.map((recipe) => recipe.id));
-  const recipeErrors = [];
-  parsed.versions.forEach((version, index) => {
-    if (!fileRecipeIds.has(version.recipeId) && !storeRecipeIds.has(version.recipeId)) {
-      recipeErrors.push(
-        `$.versions[${index}].recipeId: refers to a recipe not present in this file or the store, ${JSON.stringify(version.recipeId)}`,
-      );
-    }
-  });
-  if (recipeErrors.length > 0) return { ok: false, errors: recipeErrors };
-
-  // CODE-01, D-04a: no two versions may share a Sheet code once the file's
-  // versions have replaced the stored ones of the same ids, and a file version
-  // may not give a stored version a different code. The codes are kept as
-  // written; nothing is re-drawn. repository.importAll repeats this over the
-  // versions it reads inside its own transaction, so a version another tab
-  // writes after this read still aborts the import.
-  const codeProblems = sheetCodeProblems(storeVersions, parsed.versions);
-  if (codeProblems.length > 0) return { ok: false, errors: sheetCodeMessages(codeProblems, parsed.versions) };
-
-  // The store this import would leave must be one a valid batch can be
-  // recorded against: the file wins (a file row replaces the local row of the
-  // same id), local rows the file lacks stay, and import never deletes (D-14).
-  // So catalogConflicts runs over the merged scales and problems and the
-  // merged versions, retained local versions included. The four-core-scale
-  // rule is a deliberate design choice, not a CONTEXT decision (LIB-09 and
-  // D-14 bind no count): it follows from the record pen's desktop grid of four
-  // places, and decide-p9-boot-check-scope's lift-core-count option can remove
-  // it after the phase. The other two rules are what a batch's snapshot needs
-  // (plan 09-14). repository.importAll repeats this check inside its own
-  // transaction, because two imports, or an import and another tab's
-  // createVersion, can both pass it.
-  let storeScales;
-  let storeProblems;
-  try {
-    storeScales = await repository.listScales();
-    storeProblems = await repository.listProblems();
-  } catch {
-    return storageFailure;
-  }
-  const conflicts = catalogConflicts({
-    scales: mergeById(storeScales, parsed.scales),
-    problems: mergeById(storeProblems, parsed.problems),
-    versions: mergeById(storeVersions, parsed.versions),
-  });
-  if (conflicts.length > 0) return { ok: false, errors: catalogConflictMessages(conflicts) };
-
-  // One transaction over all eight stores: every one lands or none does
-  // (Mark, 2026-10-11; 06-CONTEXT.md D-07). The file's library and tables are
-  // checked above with the rest (D-08).
-  try {
-    await repository.importAll({
-      recipes: parsed.recipes,
-      versions: parsed.versions,
-      batches: parsed.batches,
-      library: parsed.library,
-      machines: parsed.machines,
-      styles: parsed.styles,
-      scales: parsed.scales,
-      problems: parsed.problems,
-    });
-  } catch (error) {
-    // A clash another tab wrote between the pre-checks and the write is a
-    // refusal in the pre-check's words, not a storage failure, and the
-    // transaction left every store as the other tab left it.
-    if (error instanceof SheetCodeError) return { ok: false, errors: sheetCodeMessages(error.problems, parsed.versions) };
-    if (error instanceof CatalogConflictError) return { ok: false, errors: catalogConflictMessages(error.conflicts) };
-    return storageFailure;
-  }
-  return { ok: true, errors: [] };
 }

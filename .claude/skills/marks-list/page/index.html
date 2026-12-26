@@ -1,5 +1,6 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Mark's List</title>
+<meta name="claude:search" content="A to-do and decision list of cards, grouped by who acts next: things to do, questions to answer, queued work, parked and done. A person searches and filters the cards, picks an answer, writes a note, sets a phase, and marks a card done or parks it. One narrow column, light or dark. Also: task tracker, inbox, checklist.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -143,6 +144,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .links .open:hover { background: var(--bg); }
 .where { font: 500 12.5px/1.4 var(--font-mono); color: var(--muted); overflow-wrap: anywhere; }
 .where a { color: var(--focus); }
+.foot { font-size: 12px; }
 
 .options { display: flex; flex-direction: column; gap: 6px; }
 .opt { display: flex; gap: 10px; align-items: flex-start; text-align: left; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 8px 10px; cursor: pointer; min-width: 0; }
@@ -339,7 +341,7 @@ details.folded .group { margin-top: 10px; }
     btn.setAttribute("aria-expanded", expanded ? "true" : "false");
     var l1 = el("span", "head-l1");
     l1.appendChild(el("span", "tag " + it.kind, KIND_LABEL[it.kind] || it.kind));
-    var by = [it.addedBy, it.severity, it.phase, it.source].filter(Boolean).join(" · ");
+    var by = [it.severity, it.phase && (/^\d/.test(it.phase) ? "phase " + it.phase : it.phase)].filter(Boolean).join(" · ");
     if (by) l1.appendChild(el("span", "meta", by));
     if (it.status === "parked") l1.appendChild(el("span", "meta", "parked"));
     if (it.status === "scheduled") l1.appendChild(el("span", "meta", "scheduled"));
@@ -353,7 +355,6 @@ details.folded .group { margin-top: 10px; }
     head.appendChild(btn);
     card.appendChild(head);
     var out = el("div", "body");
-    out.appendChild(el("div", "where", "id: " + it.id));
     if (it.detail) renderDetail(it.detail, out);
     if (it.cause) {
       var cp = el("p", "detail");
@@ -377,13 +378,6 @@ details.folded .group { margin-top: 10px; }
       });
       out.appendChild(lr);
     }
-    if (it.where) {
-      var w = el("div", "where");
-      var url = safeUrl(it.where.url);
-      if (url) { var a = el("a", null, it.where.label || url); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; w.appendChild(a); }
-      else w.textContent = it.where.label || "";
-      out.appendChild(w);
-    }
     if ((it.kind === "decide" || it.kind === "bug") && it.options && it.options.length) {
       var opts = el("div", "options");
       var choices = it.options.concat([{ id: "other", label: "Other (say what in the note)" }]);
@@ -403,24 +397,6 @@ details.folded .group { margin-top: 10px; }
       });
       out.appendChild(opts);
     }
-    var pr = el("div", "phase-row");
-    var pl = el("label", null, "Phase"); pl.htmlFor = "phase-" + it.id;
-    var pi = el("input"); pi.type = "text"; pi.id = "phase-" + it.id;
-    pi.placeholder = "none, or type a new phase"; pi.value = it.phase || "";
-    pi.addEventListener("change", function () {
-      var v = pi.value.trim();
-      if (v !== (it.phase || "")) write(it.id, { phase: v });
-    });
-    pr.appendChild(pl); pr.appendChild(pi);
-    // Existing phases are buttons, not a datalist: the browser's suggestion popup took focus mid-word.
-    var known = {}; items.forEach(function (i) { if (i.phase && i.phase !== it.phase) known[i.phase] = 1; });
-    Object.keys(known).sort().forEach(function (p) {
-      var chip = el("button", "pill", p); chip.type = "button"; chip.tabIndex = 0;
-      chip.setAttribute("aria-label", "Set phase to " + p);
-      chip.addEventListener("click", function () { write(it.id, { phase: p }); });
-      pr.appendChild(chip);
-    });
-    out.appendChild(pr);
     var ta = el("textarea", "note"); ta.id = "note-" + it.id; ta.rows = 2;
     ta.placeholder = it.kind === "decide" || it.kind === "bug" ? "Your answer or reasoning" : "Result or note";
     ta.setAttribute("aria-label", (it.kind === "decide" || it.kind === "bug" ? "Your answer or reasoning" : "Result or note") + " for: " + it.title);
@@ -455,6 +431,12 @@ details.folded .group { margin-top: 10px; }
       re.addEventListener("click", function () { write(it.id, { status: "open", resolvedAt: null }); });
       act.appendChild(re);
     }
+    var phaseOpen = state.phaseFor === it.id;
+    var pb = el("button", "btn", "Phase"); pb.type = "button"; pb.tabIndex = 0;
+    pb.setAttribute("aria-expanded", phaseOpen ? "true" : "false");
+    pb.setAttribute("data-phase-for", it.id);
+    pb.addEventListener("click", function () { state.phaseFor = phaseOpen ? null : it.id; state.focusPhase = it.id; render(); });
+    act.appendChild(pb);
     // Any row with a detail can be copied as plain text; a check's steps are the case that needs it.
     if (it.detail) {
       var cb = el("button", "btn", it.kind === "check" ? "Copy steps" : "Copy detail"); cb.type = "button"; cb.tabIndex = 0;
@@ -462,8 +444,57 @@ details.folded .group { margin-top: 10px; }
       act.appendChild(cb);
     }
     out.appendChild(act);
+    if (phaseOpen) out.appendChild(renderPhase(it));
+    // The small print, last: what the card is called in chat, where it is, and where it came from.
+    var foot = el("div", "where foot", it.id);
+    if (it.where && (it.where.label || it.where.url)) {
+      foot.appendChild(document.createTextNode(" · "));
+      var url = safeUrl(it.where.url);
+      if (url) { var wa = el("a", null, it.where.label || url); wa.href = url; wa.target = "_blank"; wa.rel = "noopener noreferrer"; wa.tabIndex = 0; foot.appendChild(wa); }
+      else foot.appendChild(document.createTextNode(it.where.label || ""));
+    }
+    if (it.source) foot.appendChild(document.createTextNode(" · " + it.source));
+    out.appendChild(foot);
     if (expanded) card.appendChild(out);
     return card;
+  }
+
+  // The field and choices behind a card's Phase button. The choices are the phases of unfinished rows; any other is typed.
+  function renderPhase(it) {
+    var pr = el("div", "phase-row"), closed = false;
+    function close(v) {
+      if (closed) return;
+      closed = true;
+      state.phaseFor = null;
+      if (v !== undefined && v !== (it.phase || "")) write(it.id, { phase: v });
+      state.focusPhase = it.id;
+      render();
+    }
+    var pl = el("label", null, "Phase"); pl.htmlFor = "phase-" + it.id;
+    var pi = el("input"); pi.type = "text"; pi.id = "phase-" + it.id; pi.tabIndex = 0;
+    pi.placeholder = "none, or type a new phase"; pi.value = it.phase || "";
+    pi.addEventListener("keydown", function (ev) {
+      if (ev.isComposing) return;
+      if (ev.key === "Enter") { ev.preventDefault(); close(pi.value.trim()); }
+      if (ev.key === "Escape") { ev.preventDefault(); close(); }
+    });
+    // Leaving the field saves what was typed, but never rebuilds the list itself: see the note's blur above.
+    pi.addEventListener("change", function () {
+      var v = pi.value.trim();
+      if (!closed && v !== (it.phase || "")) write(it.id, { phase: v });
+    });
+    pr.appendChild(pl); pr.appendChild(pi);
+    // Buttons, not a datalist: the browser's suggestion popup took focus mid-word.
+    function chip(text, v) {
+      var c = el("button", "pill", text); c.type = "button"; c.tabIndex = 0;
+      c.setAttribute("aria-label", v ? "Set phase to " + v : "Clear the phase");
+      c.addEventListener("click", function () { close(v); });
+      pr.appendChild(c);
+    }
+    if (it.phase) chip("None", "");
+    var known = {}; items.forEach(function (i) { if (i.phase && i.phase !== it.phase && i.status !== "done") known[i.phase] = 1; });
+    Object.keys(known).sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); }).forEach(function (p) { chip(p, p); });
+    return pr;
   }
 
   // Every group is a fold: the three lanes (the two for Mark and the one queued for Claude), Parked and Done.
@@ -483,6 +514,9 @@ details.folded .group { margin-top: 10px; }
   }
 
   function render() {
+    // A rebuild replaces the Phase button: if it had focus, the new one takes it, at the end.
+    var focusPhase = state.focusPhase || (!state.focusHead && document.activeElement && document.activeElement.getAttribute("data-phase-for"));
+    state.focusPhase = null;
     var all = items.filter(function (i) { return i.status !== "done" && i.status !== "parked"; });
     var parkedAll = items.filter(function (i) { return i.status === "parked"; });
     var s = $("summary"); s.textContent = "";
@@ -524,6 +558,9 @@ details.folded .group { margin-top: 10px; }
       doneShown.sort(function (a, b) { return String(b.resolvedAt).localeCompare(String(a.resolvedAt)); });
       list.appendChild(makeFold("done", "Done", doneShown));
     }
+    if (focusPhase) list.querySelectorAll("[data-phase-for]").forEach(function (b) {
+      if (b.getAttribute("data-phase-for") === focusPhase) b.focus({ preventScroll: true });
+    });
   }
 
   // A snapshot rebuilds every card. While a field inside the list has focus (a note, a phase), hold it back so typing,

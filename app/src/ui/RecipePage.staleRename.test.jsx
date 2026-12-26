@@ -32,7 +32,7 @@ const group = structuredClone(seedRecipeGroups.find((entry) => entry.recipe.id =
 const VERSION = group.versions[0];
 const BATCH = group.batches[0];
 const FIRST = { ...structuredClone(group.recipe), description: 'First description' };
-const PULLED = { ...structuredClone(FIRST), description: 'Pulled description' };
+const PULLED = { ...structuredClone(FIRST), name: 'Pulled name' };
 const VERSION_PATH = `/notebook/${FIRST.id}/${VERSION.id}`;
 
 async function joinedDevice() {
@@ -173,7 +173,7 @@ describe('a Rename saved over a recipe that changed under its form (F1)', () => 
     expect(bandOf().querySelector('.form-status')).toBeNull();
   });
 
-  it('Rename opened over a recipe that changed under it and saved with nothing typed leaves the pulled recipe, nothing waits, and the band shows the pulled description', async () => {
+  it('Rename opened over a recipe that changed under it and saved with nothing typed leaves the pulled recipe, nothing waits, and the band shows the pulled name', async () => {
     await mountPage();
     await box.repo.applyPulled(pulledPage(PULLED));
 
@@ -182,8 +182,7 @@ describe('a Rename saved over a recipe that changed under its form (F1)', () => 
 
     expect(await box.repo.getRecipe(FIRST.id)).toEqual(PULLED);
     expect(await box.repo.waitingCount()).toBe(0);
-    expect(bandOf().textContent).toContain('Pulled description');
-    expect(bandOf().textContent).not.toContain('First description');
+    expect(bandOf().querySelector('h1').textContent).toBe('Pulled name');
   });
 
   it('a Rename with nothing changed under it: saveRecipe is given expected equal to the stored recipe and the stored recipe is the form\'s, as before', async () => {
@@ -243,6 +242,6 @@ describe('RecipeBand hands over the recipe its form was filled from', () => {
     await click(buttonByText(container, 'Save'));
 
     expect(onSave.mock.calls[0][1]).toEqual(PULLED);
-    expect(onSave.mock.calls[0][0].description).toBe('Pulled description');
+    expect(onSave.mock.calls[0][0].name).toBe('Pulled name');
   });
 });

@@ -25,6 +25,10 @@ describe('renamedRecipe', () => {
     expect(next).toEqual({ id: 'r', name: 'New', description: 'd' });
     expect(recipe).toEqual({ id: 'r', name: 'a', description: 'b' });
   });
+
+  it('leaves a name the maker did not touch exactly as it is, stray spaces included', () => {
+    expect(renamedRecipe({ id: 'r', name: 'a ', description: 'b' }, { name: 'a ', description: 'd' }).name).toBe('a ');
+  });
 });
 
 // Sketch 013 decision 11, D-08c: a name another recipe already has is warned

@@ -1166,15 +1166,15 @@ describe('a batch that changed under an amend pen (A25)', () => {
 });
 
 describe('the stale Rename (F1)', () => {
-  it('the stale Rename: B saves a new description and runs, A pulls it, A saves a Rename built from the recipe as it was before that pull, and both devices end with A Rename, B recipe a kept copy listed on both', async () => {
+  it('the stale Rename: B saves a new name and runs, A pulls it, A saves a Rename built from the recipe as it was before that pull, and both devices end with A Rename, B recipe a kept copy listed on both', async () => {
     const central = fakeCentral();
     const a = await device(central);
     const b = await device(central);
     const read = await a.repository.getRecipe(RECIPE.id); // the form's read, before the pull
-    await b.repository.saveRecipe(described(RECIPE, 'B description'));
+    await b.repository.saveRecipe({ ...structuredClone(RECIPE), name: 'B name' });
     await b.engine.run('b');
     await a.engine.run('a'); // the pull lands B's recipe: no pen in A's set
-    expect((await a.repository.getRecipe(RECIPE.id)).description).toBe('B description');
+    expect((await a.repository.getRecipe(RECIPE.id)).name).toBe('B name');
     const rename = { ...structuredClone(read), name: 'A new name' };
     await a.repository.saveRecipe(rename, { expected: read });
 
@@ -1187,6 +1187,23 @@ describe('the stale Rename (F1)', () => {
       expect(await lookAt(d)).toBe(1);
     }
     const store = await expectConverged([a, b], central, { keptWhy: ['clash'] });
-    expect([...store.kept.values()][0].body.description).toBe('B description');
+    expect([...store.kept.values()][0].body.name).toBe('B name');
+  });
+
+  it('B changed the description and A the name: both devices end with both, and nothing is kept as a copy (17.1)', async () => {
+    const central = fakeCentral();
+    const a = await device(central);
+    const b = await device(central);
+    const read = await a.repository.getRecipe(RECIPE.id);
+    await b.repository.saveRecipe(described(RECIPE, 'B description'));
+    await b.engine.run('b');
+    await a.engine.run('a');
+    await a.repository.saveRecipe({ ...structuredClone(read), name: 'A new name' }, { expected: read });
+    await runUntilQuiet([a, b]);
+    for (const d of [a, b]) {
+      expect(await d.repository.getRecipe(RECIPE.id)).toEqual({ ...described(RECIPE, 'B description'), name: 'A new name' });
+      expect(await lookAt(d)).toBe(0);
+    }
+    await expectConverged([a, b], central, { keptWhy: [] });
   });
 });

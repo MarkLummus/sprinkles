@@ -1332,10 +1332,9 @@ describe('saveRecipe checked against what its form read (plan 17-19, F1, D-09)',
     repository.subscribeStoreChange(listener);
     return listener;
   };
-  // R1 as first copied, then another device's description landed at rev 2 through a pull with no pen.
-  async function pulledOver() {
+  // R1 as first copied, then another device's name (or `pulled`) landed at rev 2 through a pull with no pen.
+  async function pulledOver(pulled = renamed(R1, 'Named on another device')) {
     const repository = await joinedDevice();
-    const pulled = described(R1, 'Another device wrote this description');
     await repository.applyPulled(page([record('recipes', pulled, 2, 70)]));
     return { repository, pulled };
   }
@@ -1362,6 +1361,41 @@ describe('saveRecipe checked against what its form read (plan 17-19, F1, D-09)',
     expect(await repository.waitingCount()).toBe(1);
     expect(await repository.waitingChanges()).toEqual([{ tbl: 'recipes', id: R1.id, baseRev: 1, body: form }]);
     expect(row.incoming).toEqual({ rev: 2, seq: 70, body: pulled });
+  });
+
+  // Fault 7 (17.1): only what the maker changed in the form is written.
+  it('two windows each change another field: both keep their change, whoever saves first, and one field changed by both is the last Save\'s', async () => {
+    const repository = await joinedDevice();
+    const name = renamed(R1, 'New name');
+    const words = described(R1, 'New description');
+    await repository.saveRecipe(name, { expected: R1 });
+    await repository.saveRecipe(words, { expected: R1 });
+    expect(await repository.getRecipe(R1.id)).toEqual(described(name, 'New description'));
+    await repository.saveRecipe(R1);
+    await repository.saveRecipe(words, { expected: R1 });
+    await repository.saveRecipe(name, { expected: R1 });
+    expect(await repository.getRecipe(R1.id)).toEqual(described(name, 'New description'));
+    await repository.saveRecipe(renamed(R1, 'Last'), { expected: R1 });
+    expect(await repository.getRecipe(R1.id)).toEqual(renamed(words, 'Last'));
+  });
+
+  it('the same once the first Save has been sent and answered: no clash, and it goes out at the new rev', async () => {
+    const repository = await joinedDevice();
+    const name = renamed(R1, 'New name');
+    await repository.saveRecipe(name, { expected: R1 });
+    await repository.applySent([change('recipes', name, 'op')], [result('op', 'applied', 2, 60)], { openPens: new Set() });
+    await repository.saveRecipe(described(R1, 'New description'), { expected: R1 });
+    const both = described(name, 'New description');
+    expect(await repository.waitingChanges()).toEqual([{ tbl: 'recipes', id: R1.id, baseRev: 2, body: both }]);
+    expect((await metaRow('recipes', R1.id)).incoming).toBeUndefined();
+  });
+
+  it("another device's description landed under a form that changes the name: both stand, and it is an ordinary change", async () => {
+    const { repository, pulled } = await pulledOver(described(R1, 'Another device wrote this description'));
+    await repository.saveRecipe(renamed(R1, 'Renamed from a stale form'), { expected: R1 });
+    const both = renamed(pulled, 'Renamed from a stale form');
+    expect(await repository.getRecipe(R1.id)).toEqual(both);
+    expect(await repository.waitingChanges()).toEqual([{ tbl: 'recipes', id: R1.id, baseRev: 2, body: both }]);
   });
 
   it("the store's answer to a stale Rename", async () => {
@@ -1457,18 +1491,29 @@ describe('saveRecipe checked against what its form read (plan 17-19, F1, D-09)',
     expect(await repository.waitingCount()).toBe(0);
   });
 
+  it("a Rename taken back before any send, the other device having changed both fields: the old name stands with the other's description, and it goes out as a clash", async () => {
+    const { repository, pulled } = await pulledOver(described(renamed(R1, 'Named on another device'), 'Described on another device'));
+    await repository.saveRecipe(renamed(R1, 'Renamed from a stale form'), { expected: R1 });
+    const mine = await repository.getRecipe(R1.id);
+    await repository.saveRecipe(renamed(mine, R1.name), { expected: mine });
+    await repository.applyHeld({ openPens: new Set() });
+    const body = renamed(pulled, R1.name);
+    expect(await repository.getRecipe(R1.id)).toEqual(body);
+    expect(await repository.waitingChanges()).toEqual([{ tbl: 'recipes', id: R1.id, baseRev: 1, body }]);
+  });
+
   it('the rev is never lowered below 0 when a second stale form meets a row the rule has already fired on (second pass note)', async () => {
     const repository = await joinedDevice();
-    const older = described(R1, 'An older description');
+    const older = renamed(R1, 'An older name');
     // The recipe equals its base at rev 1, and the form read something else: the rule fires, rev 1 to 0.
     await repository.saveRecipe(renamed(R1, 'Renamed from a stale form'), { expected: older });
     expect(await metaRow('recipes', R1.id)).toMatchObject({ rev: 0, base: older });
     // The maker takes the Rename back to what the row's base holds; a second stale form then meets a recipe equal to its base at rev 0.
     await repository.saveRecipe(structuredClone(older));
-    await repository.saveRecipe(renamed(R1, 'Renamed from a second stale form'), { expected: described(R1, 'Yet another description') });
+    await repository.saveRecipe(renamed(R1, 'Renamed from a second stale form'), { expected: renamed(R1, 'Yet another name') });
     const row = await metaRow('recipes', R1.id);
     expect(row.rev).toBe(0);
-    expect(row.base).toEqual(described(R1, 'Yet another description'));
+    expect(row.base).toEqual(renamed(R1, 'Yet another name'));
   });
 
   // 261220-pyf: a Rename form filled before a pull, saved after another tab's unsent Rename.

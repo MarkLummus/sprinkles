@@ -5,7 +5,7 @@ milestone_name: Central storage and hosting on Cloudflare
 current_phase: "17.1"
 current_phase_name: One editing window per browser
 status: planning
-stopped_at: "Phase 17.1: plans 01 and 02 built on main (b7fed6dd), not pushed or deployed; plan 03 waits on Mark. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md"
+stopped_at: "Phase 17.1: plans 01 to 03 built on main (d6c041ae), not pushed or deployed; plan 04 is next. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md"
 last_updated: "2026-12-25T22:29:37.502Z"
 last_activity: 2026-12-25
 last_activity_desc: Phase 17 complete, transitioned to Phase 18
@@ -14,7 +14,7 @@ progress:
   total_phases: 8
   completed_phases: 6
   total_plans: 86
-  completed_plans: 78
+  completed_plans: 79
   percent: 75
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-23)
 ## Current Position
 
 Phase: 17.1 — One editing window per browser
-Plan: 2 of 9
+Plan: 3 of 9
 Status: Executing
 Last activity: 2026-12-25 - Completed quick task 261225-041: Import only adds, and This device lists the kept drafts
 
@@ -423,7 +423,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-25T22:29:36.906Z
-Stopped at: Phase 17.1: plans 01 and 02 built on main (b7fed6dd), not pushed or deployed; plan 03 waits on Mark. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
+Stopped at: Phase 17.1: plans 01 to 03 built on main (d6c041ae), not pushed or deployed; plan 04 is next. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
 Resume file: None
 
 ## Operator Next Steps

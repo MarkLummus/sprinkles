@@ -424,7 +424,7 @@ Plans:
 
 **Wave 2**
 
-- [ ] 17.1-03-PLAN.md — the lock module, a draft writer that deletes only its own record, and the Shell's notice, with no page using them yet (may be deployed)
+- [x] 17.1-03-PLAN.md — the lock module, a draft writer that deletes only its own record, and the Shell's notice, with no page using them yet (may be deployed)
 
 **Wave 3**
 

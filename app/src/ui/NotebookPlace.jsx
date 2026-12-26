@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, useLocation, useNavigate, useOutletContext } from 'react-router';
 import { repository } from '../store/repository.js';
 import { activeWork } from '../domain/lastEvent.js';
@@ -15,6 +16,7 @@ import { FieldFeedback } from './FieldFeedback.jsx';
 import { stripNewlines, submitOnReturn } from './oneLineField.js';
 import { useBelow724 } from './useBelowDesktop.js';
 import { NEW_RECIPE_UPDATE_BLOCKED_STATUS, useHoldUpdate } from './shellUpdate.js';
+import { usePlace, usePlaceWhile } from './placeContext.js';
 
 export const DRAFT_DISCARDED_STATUS = 'Draft discarded.';
 
@@ -24,6 +26,9 @@ export const DRAFT_DISCARDED_STATUS = 'Draft discarded.';
 // Start), and a kept creation shows as a draft row with Resume. Below 724 the
 // jobs a phone does not do are left out of the markup (PHONE-01, CONTRACT
 // section 3 and section 11 number 4): New recipe, Resume and Resume editing.
+//
+// Each of those three asks the editing place first (17.1): one window of a browser has a form open. So does the name
+// form while it is drawn, and its Start.
 export function NotebookPlace() {
   // Shell.jsx increments this after a successful import, so the list reloads
   // what the import just wrote (the same context Home and Search read).
@@ -31,6 +36,7 @@ export function NotebookPlace() {
   const navigate = useNavigate();
   const location = useLocation();
   const below724 = useBelow724();
+  const place = usePlace();
   const [notice, announce] = usePageNotice();
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -147,7 +153,8 @@ export function NotebookPlace() {
       await repository.saveDraft(record);
       if (!mountedRef.current) return;
       if (withdrawnRef.current) setDraft(record);
-      else navigate(NEW_RECIPE_PATH, { state: { started: true } });
+      // Drawn at once, so that the editor has the place before this Start lets go of it.
+      else await navigate(NEW_RECIPE_PATH, { state: { started: true }, flushSync: true });
     } catch {
       if (mountedRef.current) announce(PAGE_LOAD_ERROR);
     } finally {
@@ -169,8 +176,8 @@ export function NotebookPlace() {
         onCancel={() => {
           withdrawnRef.current = true;
         }}
-        onResume={() => navigate(NEW_RECIPE_PATH)}
-        onResumeEdit={(recipeId, versionId) => navigate(editPath(recipeId, versionId))}
+        onResume={() => place.press(() => navigate(NEW_RECIPE_PATH, { flushSync: true }))}
+        onResumeEdit={(recipeId, versionId) => place.press(() => navigate(editPath(recipeId, versionId), { flushSync: true }))}
       />
     </>
   );
@@ -189,6 +196,10 @@ export function NotebookPlace() {
 // starting a recipe is a desk job, as the editor is (DeskOnly.jsx). An entry open
 // as the window narrows leaves the page with what was typed kept, and is drawn
 // again from 724 up.
+//
+// While it is drawn the entry holds the editing place (17.1). A name typed here
+// is kept nowhere else, so in a window that has lost the place the entry stays
+// with it, and Start asks for the place; with no word typed it closes.
 function NotebookHead({ draft, recipes, below724 = false, onStart, onCancel }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
@@ -198,9 +209,25 @@ function NotebookHead({ draft, recipes, below724 = false, onStart, onCancel }) {
   const [met, setMet] = useState(false);
   const nameRef = useRef(null);
   const newRef = useRef(null);
+  const formRef = useRef(null);
   const returnFocusRef = useRef(false);
+  const place = usePlace();
+  // The name as the entry has it, null with none open, and which opening of the entry that is: a Start that waited for
+  // the place reads both when it runs, so one pressed in an entry since closed starts nothing.
+  const typedRef = useRef(null);
+  typedRef.current = open ? name : null;
+  const openingsRef = useRef(0);
+  // The Start that is out.
+  const startRef = useRef(null);
+  // Set by New recipe, so that only a press is answered with a notice that takes the focus.
+  const pressedRef = useRef(false);
 
   const drawn = open && (!draft || (name.trim() !== '' && !met));
+  const shown = !below724 && drawn;
+
+  useEffect(() => {
+    if (!shown) pressedRef.current = false;
+  }, [shown]);
 
   // A typed name holds Update while the entry holds it; a kept creation's row in its place does not.
   useHoldUpdate(drawn && name !== '' ? NEW_RECIPE_UPDATE_BLOCKED_STATUS : null);
@@ -218,22 +245,80 @@ function NotebookHead({ draft, recipes, below724 = false, onStart, onCancel }) {
     }
   }, [open]);
 
-  function handleCancel() {
-    returnFocusRef.current = true;
+  function openEntry() {
+    openingsRef.current += 1;
+    pressedRef.current = true;
+    setOpen(true);
+  }
+
+  function close() {
     setName('');
     setRequired(false);
     setMet(false);
     setOpen(false);
+  }
+
+  function handleCancel() {
+    returnFocusRef.current = true;
+    close();
     onCancel?.();
   }
 
-  async function handleSubmit(event) {
+  const retake = usePlaceWhile(shown, {
+    saving: () => startRef.current,
+    // Another window has the place.
+    putAway() {
+      if (typedRef.current === null) return null;
+      if (typedRef.current.trim() !== '') {
+        const again = () => {
+          retake();
+          nameRef.current?.focus();
+        };
+        return { kind: 'typed', again };
+      }
+      const inside = formRef.current?.contains(document.activeElement);
+      flushSync(close);
+      if (inside) newRef.current?.focus();
+      return { kind: 'empty', again: () => place.press(openEntry) };
+    },
+    // Another window had it all along.
+    refused() {
+      if (typedRef.current?.trim()) {
+        place.refused(() => retake(), { pressed: false });
+        return;
+      }
+      const pressed = pressedRef.current;
+      flushSync(close);
+      if (pressed) place.refused(() => place.press(openEntry), { pressed: true, back: () => newRef.current });
+    },
+  });
+
+  // Runs with the place held.
+  function start(opening) {
+    const typed = typedRef.current;
+    if (startRef.current || typed === null || openingsRef.current !== opening) return startRef.current;
+    if (recipeNameMessage(typed)) {
+      setRequired(true);
+      return null;
+    }
+    startRef.current = Promise.resolve(onStart?.(typed))
+      .then((keptOne) => {
+        if (keptOne) setMet(true);
+      })
+      .finally(() => {
+        startRef.current = null;
+      });
+    return startRef.current;
+  }
+
+  function handleSubmit(event) {
     event.preventDefault();
     if (recipeNameMessage(name)) {
       setRequired(true);
       return;
     }
-    if (await onStart?.(name)) setMet(true);
+    const opening = openingsRef.current;
+    place.run(() => start(opening));
   }
 
   // The one line under the field: the required sentence after a refused Start,
@@ -249,13 +334,13 @@ function NotebookHead({ draft, recipes, below724 = false, onStart, onCancel }) {
       <div className="nb__head">
         <h1 className="place__title">Notebook</h1>
         {!below724 && !draft && !open && (
-          <Button ref={newRef} className="notebook-action" onClick={() => setOpen(true)}>
+          <Button ref={newRef} className="notebook-action" onClick={() => place.press(openEntry)}>
             New recipe
           </Button>
         )}
       </div>
-      {!below724 && drawn && (
-        <form className="nb__new" aria-label="New recipe" onSubmit={handleSubmit}>
+      {shown && (
+        <form ref={formRef} className="nb__new" aria-label="New recipe" onSubmit={handleSubmit}>
           <label className="notebook-field">
             <span className="notebook-caption">Name</span>
             <textarea

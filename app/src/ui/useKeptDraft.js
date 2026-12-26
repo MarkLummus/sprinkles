@@ -9,6 +9,7 @@ import { isDraftDirty } from '../domain/recordDraft.js';
 import { editPath, notebookPath } from './notebookPaths.js';
 import { DRAFT_DISCARDED_STATUS, DRAFT_GONE_STATUS, DRAFT_KEPT_STATUS, DRAFT_NOT_DISCARDED_STATUS, keptDraftStatus, misfitStatus, openElsewhereStatus } from './draftNotice.js';
 import { claimDraft } from './openPens.js';
+import { editingPlace } from './editingPlace.js';
 
 // The page notice a restored draft announces (D-15; sketch 010 decide-p4-draft-kept-words
 // C, screen-draft-kept-words.html). Sent with no options, so the router's
@@ -24,6 +25,9 @@ export async function refusedEditAct(versionId) {
     return 'edit';
   }
 }
+
+// How long after the last change a draft is written.
+const DEBOUNCE_MS = 250;
 
 // What the page asks for when it opens itself, with no button pressed.
 const PAGE_ASK = { act: 'draft' };
@@ -44,7 +48,7 @@ const PAGE_ASK = { act: 'draft' };
 // A flush's answer is true only when the store holds the newest record the page
 // has handed the writer (or there was nothing to write), and false when a write
 // was refused, failed or has no known outcome (plan 15-13, OFFL-02).
-export function useDraftWriter(versionId, family = 'pen') {
+export function useDraftWriter(versionId, family = 'pen', kept = null) {
   //  - draftStoredRef: whether a record may be sitting in the store for this
   //    version, so a pen that goes clean deletes it and a pen that was never
   //    dirty writes nothing at all.
@@ -73,6 +77,37 @@ export function useDraftWriter(versionId, family = 'pen') {
   //    it failed, so a flush can wait for it; null when the end names no promise.
   const generationRef = useRef(0);
   const endWaitRef = useRef(null);
+  //  - putAwayRef: how many times the form was put away for another window
+  //    (17.1). A write begun before that never reaches the store after it.
+  const putAwayRef = useRef(0);
+  //  - storedRef: the record the store holds from this writer: the last one it
+  //    read back or wrote, null when it left none. A delete names it, so a
+  //    window that lost the place never deletes what another wrote since.
+  //    `kept` is the record a page opens on.
+  const storedRef = useRef(kept);
+  //  - endedAtRef: putAwayRef as endDraft found it, for resumeDraft.
+  const endedAtRef = useRef(0);
+  //  - dueRef: when the waiting record was to be written; Infinity with none
+  //    waiting, or with one that a failed write gave back.
+  const dueRef = useRef(Infinity);
+
+  // A write this late means that the window hung, long enough for another to
+  // have taken the place without its knowing.
+  const isLate = () => pendingDraftRef.current !== null && Date.now() - dueRef.current >= 500;
+
+  // Takes the newest record and the time it is due. A key pressed while the
+  // window hung does not make the waiting record any less late.
+  function keepWaiting(record) {
+    if (!isLate()) dueRef.current = Date.now() + DEBOUNCE_MS;
+    pendingDraftRef.current = record;
+  }
+
+  // The hook's one way to write: at once, in the same task, since a page that
+  // is going waits for nothing. Only a late write asks the lock list first, so
+  // that word of a place taken comes before it.
+  function flushInTime() {
+    return isLate() ? editingPlace.look().then(flushPendingDraft) : flushPendingDraft();
+  }
 
   // Writes the record waiting out the debounce at once. Reads refs only, so
   // the listener below can hold the first render's copy for the page's life.
@@ -90,16 +125,22 @@ export function useDraftWriter(versionId, family = 'pen') {
     const record = pendingDraftRef.current;
     if (!record) return inflightRef.current ?? Promise.resolve(true);
     pendingDraftRef.current = null;
+    dueRef.current = Infinity;
     draftStoredRef.current = true;
     const generation = generationRef.current;
+    const opened = putAwayRef.current;
     const write = (inflightRef.current ?? Promise.resolve())
-      .then(() => repository.saveDraft(record))
+      .then(() => {
+        if (putAwayRef.current !== opened) return true;
+        return editingPlace.placeGone() ? false : repository.saveDraft(record);
+      })
       .then(
         (stored) => stored !== false,
         () => false,
       )
       .then((written) => {
-        if (!written && generationRef.current === generation) {
+        if (written && putAwayRef.current === opened) storedRef.current = record;
+        if (!written && generationRef.current === generation && putAwayRef.current === opened) {
           if (endedRef.current) heldRef.current = heldRef.current ?? record;
           else pendingDraftRef.current = pendingDraftRef.current ?? record;
         }
@@ -123,6 +164,23 @@ export function useDraftWriter(versionId, family = 'pen') {
     return wait.then((succeeded) => (endedRef.current ? succeeded : flushPendingDraft()));
   }
 
+  // Deletes this writer's own record and no other, once the write that is out
+  // has settled. With none of its own there is nothing to delete.
+  async function deleteOwn() {
+    await inflightRef.current;
+    const mine = storedRef.current;
+    if (mine === null) return false;
+    const deleted = await repository.deleteDraft(versionId, family, mine);
+    if (storedRef.current === mine) storedRef.current = null;
+    return deleted;
+  }
+
+  // Whether the store is as this writer left it.
+  async function untouched() {
+    await inflightRef.current;
+    return sameRecord((await repository.getDraft(versionId)) ?? null, storedRef.current);
+  }
+
   // Save and Cancel end a draft: drop whatever is waiting to be written, so a
   // keystroke typed just before Save cannot write the draft back after it
   // was deleted, then delete the stored record. Returns the delete's promise.
@@ -144,7 +202,8 @@ export function useDraftWriter(versionId, family = 'pen') {
     pendingDraftRef.current = null;
     draftStoredRef.current = false;
     if (final) endedRef.current = true;
-    const deleted = Promise.resolve().then(() => repository.deleteDraft(versionId, family));
+    const opened = putAwayRef.current;
+    const deleted = deleteOwn();
     if (final) {
       endWaitRef.current = deleted.then(
         () => true,
@@ -155,6 +214,7 @@ export function useDraftWriter(versionId, family = 'pen') {
           pendingDraftRef.current = null;
         },
         () => {
+          if (putAwayRef.current !== opened) return;
           endedRef.current = false;
           draftStoredRef.current = true;
           pendingDraftRef.current = pendingDraftRef.current ?? held;
@@ -189,12 +249,15 @@ export function useDraftWriter(versionId, family = 'pen') {
     heldRef.current = pendingDraftRef.current ?? heldRef.current;
     pendingDraftRef.current = null;
     endedRef.current = true;
+    endedAtRef.current = putAwayRef.current;
   }
 
   // A save that failed gives the writer back: the newest record held since
   // endDraft (the persist effect keeps filling pendingDraftRef while ended), or
   // the one set aside, is written at once, and later edits are debounced as before.
+  // Put away meanwhile, its words are the other window's to change: nothing is written back.
   function resumeDraft() {
+    if (putAwayRef.current !== endedAtRef.current) return;
     endedRef.current = false;
     draftStoredRef.current = true;
     pendingDraftRef.current = pendingDraftRef.current ?? heldRef.current;
@@ -203,7 +266,20 @@ export function useDraftWriter(versionId, family = 'pen') {
     flushPendingDraft();
   }
 
-  return { draftStoredRef, pendingDraftRef, draftTimerRef, endedRef, inflightRef, generationRef, flushPendingDraft, discardDraft, endDraft, resumeDraft };
+  // Another window has the place (17.1): the form closes and its draft stays. Nothing waiting is written and nothing is
+  // deleted, by a timer, a flush, an unmount or the persist effect. Answers whether the form had words of its own.
+  function putAwayDraft() {
+    const words = draftStoredRef.current || pendingDraftRef.current !== null;
+    putAwayRef.current += 1;
+    if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
+    draftTimerRef.current = null;
+    pendingDraftRef.current = null;
+    heldRef.current = null;
+    draftStoredRef.current = false;
+    return words;
+  }
+
+  return { draftStoredRef, pendingDraftRef, draftTimerRef, endedRef, inflightRef, generationRef, keepWaiting, flushInTime, discardDraft, endDraft, resumeDraft, putAwayDraft, storedRef, deleteOwn, untouched };
 }
 
 // Every mounted kept-draft writer, and every final flush of a writer that has
@@ -329,7 +405,7 @@ export function useKeptDraft({
   onPageStatus,
   navigate,
 }) {
-  const { draftStoredRef, pendingDraftRef, draftTimerRef, endedRef, inflightRef, generationRef, flushPendingDraft } = writer;
+  const { draftStoredRef, pendingDraftRef, draftTimerRef, endedRef, inflightRef, generationRef, keepWaiting, flushInTime, storedRef, deleteOwn } = writer;
   // Whose draft this page keeps: the pens' ('pen'), or the creation's own kind.
   const family = creating ? creationKind : 'pen';
 
@@ -527,6 +603,7 @@ export function useKeptDraft({
       return;
     }
     if (!record || familyOf(record) === null) {
+      if (!creating) storedRef.current = null;
       setMisfit(null);
       settled(ask?.open);
       return;
@@ -552,6 +629,7 @@ export function useKeptDraft({
     // marked as present: the persist effect writes the typed draft over it, or,
     // when the maker cleared it back to blank, deletes it.
     if (creating && createDraftRef.current !== createDraftAtRead) {
+      storedRef.current = record;
       draftStoredRef.current = true;
       settled();
       return;
@@ -581,6 +659,7 @@ export function useKeptDraft({
     }
     if (holdShut(record)) return;
     draftStoredRef.current = true;
+    storedRef.current = record;
     lastTypedRef.current = record;
     landedRef.current = true;
     typedOnRef.current = { restored: record.typedOn };
@@ -692,18 +771,18 @@ export function useKeptDraft({
       if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
       draftTimerRef.current = null;
       pendingDraftRef.current = null;
-      if (draftStoredRef.current) {
+      if (draftStoredRef.current && !editingPlace.placeGone()) {
         draftStoredRef.current = false;
-        Promise.resolve().then(() => repository.deleteDraft(versionId, family)).catch(() => {});
+        deleteOwn().catch(() => {});
       }
       return undefined;
     }
-    pendingDraftRef.current = record;
+    keepWaiting(record);
     // A final discard is out: hold the newest record, schedule nothing. A
     // failed delete writes it back at once; a successful one drops it.
     if (endedRef.current) return undefined;
     if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
-    draftTimerRef.current = setTimeout(flushPendingDraft, 250);
+    draftTimerRef.current = setTimeout(flushInTime, DEBOUNCE_MS);
     return () => {
       if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
     };
@@ -716,21 +795,21 @@ export function useKeptDraft({
   // lost to a hard kill).
   useEffect(() => {
     function handleVisibilityChange() {
-      if (document.visibilityState === 'hidden') flushPendingDraft();
+      if (document.visibilityState === 'hidden') flushInTime();
     }
-    window.addEventListener('pagehide', flushPendingDraft);
+    window.addEventListener('pagehide', flushInTime);
     document.addEventListener('visibilitychange', handleVisibilityChange);
     const entry = {
-      flush: flushPendingDraft,
+      flush: flushInTime,
       generation: () => generationRef.current,
       waiting: () => inflightRef.current !== null || (!endedRef.current && pendingDraftRef.current !== null),
     };
     keptWriters.add(entry);
     return () => {
-      window.removeEventListener('pagehide', flushPendingDraft);
+      window.removeEventListener('pagehide', flushInTime);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       keptWriters.delete(entry);
-      const last = flushPendingDraft();
+      const last = flushInTime();
       unmountWrites.add(last);
       last.then(() => unmountWrites.delete(last));
     };

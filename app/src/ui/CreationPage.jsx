@@ -196,7 +196,8 @@ export function CreationPage({ record, justStarted = false, mode = 'create', cle
   // writer's deletes name that family.
   const editing = mode === 'edit';
   const creationKind = editing ? 'edit' : 'create';
-  const writer = useDraftWriter(record.versionId, creationKind);
+  // The seed of an Edit with none kept is no stored record: it has no time.
+  const writer = useDraftWriter(record.versionId, creationKind, record.updatedAt ? record : null);
   // The editor never holds a payload as it was stored: a stored create draft
   // may hold only recipeId, versionId and name, so the first state and every
   // restore lay the payload over the blank one, then repair a draft whose uses

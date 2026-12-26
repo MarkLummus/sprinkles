@@ -6,8 +6,12 @@
 // Two answers: openPenVersionIds() is this tab's set, read at the moment it is called (the repository calls it at
 // each record's decision, so a pen opened an instant before a write is held); devicePenVersionIds() also asks the
 // Web Locks of every tab of the device, so a pen open in another tab holds its record here too. The module
-// imports nothing, so the pens reach the engine through the provider, never through the central code.
+// imports only the editing place's wait, so the pens reach the engine through the provider, never through the central code.
+import { SILENT_MS, wait } from './editingPlace.js';
+
 const LOCK_PREFIX = 'sprinkles-pen:';
+// Held for its life by every window that keeps Rename behind the editing place (17.1), so that an older one shows.
+const NEW_WINDOW = 'sprinkles-new-window';
 // A tab's life lock (261220-pyf): held for as long as the tab lives, so another tab can learn that it has gone.
 const TAB_PREFIX = 'sprinkles-tab:';
 
@@ -31,12 +35,12 @@ const locksNow = () => globalThis.navigator?.locks ?? null;
 // asked for only after every let-go request here has settled (devicePenVersionIds).
 const myLocks = new Set();
 
-// Asks for the key's shared lock and holds it until `release` is called. A refused request is no pen the other tabs
+// Asks for the shared lock `name` and holds it until `release` is called. A refused request is no pen the other tabs
 // can see; this tab's set still holds the key, and the kept draft guards it from its first keystroke written.
-function holdLock(key) {
+function holdLock(name) {
   const locks = locksNow();
   if (!locks || typeof locks.request !== 'function') return () => {};
-  const mine = { released: false, settled: Promise.resolve() };
+  const mine = { name, granted: false, released: false, settled: Promise.resolve() };
   let letGo = () => {};
   const held = new Promise((resolve) => {
     letGo = resolve;
@@ -44,15 +48,25 @@ function holdLock(key) {
   const forget = () => {
     myLocks.delete(mine);
   };
-  try {
-    mine.settled = Promise.resolve(locks.request(LOCK_PREFIX + key, { mode: 'shared' }, () => held)).then(
-      forget,
-      forget,
-    );
-    myLocks.add(mine);
-  } catch {
-    // The request was refused at once: this tab holds no lock to wait for.
-  }
+  const ask = () => {
+    mine.granted = false;
+    try {
+      mine.settled = Promise.resolve(
+        locks.request(name, { mode: 'shared' }, () => {
+          mine.granted = true;
+          return held;
+        }),
+      ).then(forget, () => {
+        forget();
+        // Taken from an open pen: WebKit does it to a page in its back/forward cache, and tells it when it is back.
+        if (mine.granted && !mine.released) ask();
+      });
+      myLocks.add(mine);
+    } catch {
+      // The request was refused at once: this tab holds no lock to wait for.
+    }
+  };
+  ask();
   return () => {
     mine.released = true;
     letGo();
@@ -70,7 +84,7 @@ export function registerOpenPen(key) {
     open.set(key, entry);
   }
   tellListeners();
-  if (entry.count === 1) entry.release = holdLock(key);
+  if (entry.count === 1) entry.release = holdLock(LOCK_PREFIX + key);
   let done = false;
   return function unregisterOpenPen() {
     if (done) return;
@@ -108,6 +122,22 @@ export async function devicePenVersionIds() {
   return ids;
 }
 
+export const markNewWindow = () => holdLock(NEW_WINDOW);
+
+// Whether a window on a build from before 17.1 has the record open (D-19). One on this build that lost the place keeps
+// its Rename and its pen lock, and is no such window. A list that fails or does not come says no; so does a window whose
+// own mark was not granted, since it would take its own Rename for an older window's.
+export async function olderWindowHas(key) {
+  if (![...myLocks].some((mine) => mine.name === NEW_WINDOW && mine.granted)) return false;
+  try {
+    const { held } = await Promise.race([locksNow().query(), wait(SILENT_MS, { held: [] })]);
+    const known = held.filter((lock) => lock.name === NEW_WINDOW).map((lock) => lock.clientId);
+    return held.some((lock) => lock.name === LOCK_PREFIX + key && !known.includes(lock.clientId));
+  } catch {
+    return false;
+  }
+}
+
 // The one pen of a version (261223-rsk): an exclusive lock on the version's one draft, asked for before the kept draft is
 // read and held until the pen has closed and its last write or delete has landed. The pens' own locks above are shared
 // and only tell the sync engine what to hold back; this one is what keeps two tabs from opening one draft.
@@ -116,7 +146,8 @@ const DRAFT_PREFIX = 'sprinkles-draft:';
 const claims = new Map();
 
 // Resolves to the call that lets go of the claim, or to null when another tab has it. A claim this tab is letting go of
-// is waited for, so no tab is refused because of itself. With no Web Locks nobody is asked and the answer is a claim.
+// is waited for, so no tab is refused because of itself. With no Web Locks nobody is asked and the answer is a claim; so
+// it is when the browser has not answered in a second (17.1), or the maker could open nothing.
 export async function claimDraft(versionId) {
   const locks = locksNow();
   if (!locks || typeof locks.request !== 'function') return () => {};
@@ -124,19 +155,27 @@ export async function claimDraft(versionId) {
   const held = new Promise((resolve) => {
     letGo = resolve;
   });
+  let ended;
   const granted = await new Promise((answer) => {
-    const ended = Promise.resolve(claims.get(versionId))
-      .then(() =>
-        locks.request(DRAFT_PREFIX + versionId, { ifAvailable: true }, (lock) => {
+    const asked = Promise.resolve(claims.get(versionId))
+      .then(() => {
+        wait(SILENT_MS).then(() => answer(true));
+        return locks.request(DRAFT_PREFIX + versionId, { ifAvailable: true }, (lock) => {
           answer(lock !== null);
           return lock === null ? undefined : held;
-        }),
-      )
+        });
+      })
       // A request the browser would not take says nothing about another tab.
       .catch(() => answer(true));
+    ended = Promise.race([asked, held.then(() => wait(SILENT_MS))]);
     claims.set(versionId, ended);
   });
-  return granted ? letGo : null;
+  if (!granted) return null;
+  // Answers once the lock has ended, so that another window can be let in after it (17.1).
+  return () => {
+    letGo();
+    return ended;
+  };
 }
 
 // This tab's name for its life lock, made on the first call: a random string from Math.random and the clock, because

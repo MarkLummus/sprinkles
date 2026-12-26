@@ -10,6 +10,9 @@
 // or a pen opened, on records older than the store's, the Rename form's words, and Edit refused in place (they fail on a
 // build of 40ca770e). WALK is the random walk of two windows.
 //
+// Since 17.1 one window of a browser can change things: a press beside another window's open form is answered by the
+// notice with buttons (TR_Window, TR_Controls), not by "open in another tab".
+//
 // PROBE_PLAIN is a second scratch build, made without SPRINKLES_CENTRAL (the LAN preview's), served as plain files: there
 // a page is never told of another window's save. Without it the plain step fails.
 //
@@ -37,13 +40,12 @@ const HERE = path.dirname(new URL(import.meta.url).pathname);
 const BOARDS = path.join(HERE, '../../canvas-generators');
 const boardText = ['OD_Draft', 'OD_Other'].map((key) => readFileSync(path.join(BOARDS, `boards/${key}.dc.html`), 'utf8')).join('\n').replace(/&#39;|&apos;/g, "'");
 const MEASURED = JSON.parse(readFileSync(path.join(BOARDS, 'onedraft-measure.json'), 'utf8'));
+const askText = ['TR_Window', 'TR_Controls'].map((key) => readFileSync(path.join(BOARDS, `boards/${key}.dc.html`), 'utf8')).join('\n');
+const ASKED = JSON.parse(readFileSync(path.join(BOARDS, 'threerules-measure.json'), 'utf8'));
 
 const KEPT = 'Draft kept. Cancel discards it.';
-const elsewhere = (act) => `This version is open in another tab. Save or cancel it there before ${act}.`;
 const other = (kind, act) => `${kind} draft kept. Save or cancel it before ${act}.`;
-const HERE_WORDS = elsewhere('opening the draft here');
-// Mark's words for Edit refused with no edit kept (decide-words-edit-open-in-another-tab, 2026-12-23); no board has them.
-const NO_EDIT_WORDS = elsewhere('opening Edit');
+const USED = 'Sprinkles is being used in another window. What is typed there is kept.';
 
 const COCO = '/notebook/coconut/coconut-v2';
 const X = `${COCO}/batch/coconut-v2-batch-01`;
@@ -59,7 +61,15 @@ const EDIT_NAME = 'textarea[aria-label="Version name"]';
 
 const button = (page, name) => page.getByRole('button', { name, exact: true }).first();
 const has = async (page, name) => (await page.getByRole('button', { name, exact: true }).count()) > 0;
-const penIsOpen = (page) => has(page, 'Cancel');
+// The notice with buttons has a Cancel of its own, which is no pen's.
+const cancelButton = (page) => page.getByRole('button', { name: 'Cancel', exact: true }).and(page.locator(':not(.sc-ask *)'));
+const penIsOpen = async (page) => (await cancelButton(page).count()) > 0;
+const askWords = (page) => page.evaluate(() => document.querySelector('.sc-ask__words')?.textContent ?? null);
+const askActs = (page) => page.evaluate(() => [...document.querySelectorAll('.sc-ask button')].map((one) => one.textContent).join(', '));
+const askIs = (page) => poll(() => askWords(page), (text) => text === USED, 2500, 25);
+const inAsk = (page) => page.evaluate(() => Boolean(document.activeElement?.closest('.sc-ask')));
+const putAway = async (page) => { await page.locator('.sc-ask button').filter({ hasText: /^(Cancel|Close)$/ }).first().click(); await sleep(300); };
+const useItHere = (page) => page.getByRole('button', { name: 'Use it here', exact: true }).click();
 const pathOf = (page) => page.evaluate(() => location.pathname);
 const draftOf = async (page, versionId) => ((await readDb(page, ['drafts'])).stores.drafts ?? []).find((row) => row.versionId === versionId) ?? null;
 const wordsIn = (row) => (row ? (row.payload.reason || row.payload.atTheMachine || row.payload.tastingNote || row.payload.note || row.payload.versionName || JSON.stringify(row.payload)) : null);
@@ -77,7 +87,7 @@ const go = async (page, base, to) => {
   await sleep(350);
 };
 const away = async (page) => { await page.goto('about:blank'); await sleep(150); };
-const cancel = async (page) => { if (await penIsOpen(page)) { await button(page, 'Cancel').click(); await sleep(350); } };
+const cancel = async (page) => { if (await penIsOpen(page)) { await cancelButton(page).first().click(); await sleep(350); } };
 
 // Rows put straight into the device's own database: a second batch of Coconut version 2, and a first version with no
 // batch, so that Edit is offered.
@@ -261,12 +271,16 @@ async function heldElsewhere(ctx) {
         await button(w1, opener.button).focus();
         await w1.keyboard.press('Enter');
       } else await opener.press(w1);
-      const said = await noticeIs(w1, elsewhere(opener.act));
+      const said = await askIs(w1);
       await sleep(300);
       const what = `${kind} open${typed ? ' with words' : ', untouched,'} in window 2, ${name} pressed:`;
       check(!(await penIsOpen(w1)), tag(`HOLD ${what} no pen opens`));
-      check(said.ok, tag(`HOLD ${what} the notice says "${elsewhere(opener.act)}"`), JSON.stringify(said.value));
-      if (opener.button) check((await focusOf(w1)) === opener.button && (await pathOf(w1)) === before && (await has(w1, opener.button)), tag(`HOLD ${what} focus stays on the button and its label is as it was`), await focusOf(w1));
+      check(said.ok, tag(`HOLD ${what} the notice says "${USED}"`), JSON.stringify(said.value));
+      if (opener.button) {
+        const within = await inAsk(w1);
+        await putAway(w1);
+        check(within && (await focusOf(w1)) === opener.button && (await pathOf(w1)) === before && (await has(w1, opener.button)), tag(`HOLD ${what} focus is in the notice, and after its Cancel on the button, whose label and page are as they were`), JSON.stringify([within, await focusOf(w1), await pathOf(w1)]));
+      }
       check(JSON.stringify(await draftOf(w1, 'coconut-v2')) === JSON.stringify(row), tag(`KEEP ${what} the stored draft is as window 2 left it`));
       await cancel(w1);
       if (row && (await draftOf(w1, 'coconut-v2')) === null) break; // an unchanged build has destroyed it: the other buttons have nothing to meet
@@ -274,8 +288,9 @@ async function heldElsewhere(ctx) {
     await go(w1, base, BASE2);
     check(await has(w1, 'Record batch'), tag(`KEEP ${kind} open in window 2: another version's page is free`));
     await button(w1, 'Record batch').click();
-    check((await poll(() => penIsOpen(w1), Boolean, 3000, 20)).ok, tag(`KEEP ${kind} open in window 2: another version's pen opens`));
-    await cancel(w1);
+    const held = await askIs(w1);
+    await sleep(300);
+    check(held.ok && !(await penIsOpen(w1)), tag(`HOLD ${kind} open in window 2: the same press on another version gives the notice and opens nothing`), JSON.stringify(held.value));
     await w1.goto('about:blank');
     await cancel(w2);
     await sleep(200);
@@ -308,9 +323,9 @@ async function windowTwoEnds(ctx) {
   const back = await poll(() => fieldValue(ctx.w2, WHY), (value) => value === 'reloaded words', 6000, 50);
   check(back.ok && (await readNotice(ctx.w2)) === KEPT, tag(`KEEP window 2 reloads: its pen comes back with "${KEPT}"`), JSON.stringify([back.value, await readNotice(ctx.w2)]));
   await button(w1, 'Next version').click();
-  const said = await noticeIs(w1, elsewhere('opening Next version'));
+  const said = await askIs(w1);
   check(said.ok && !(await penIsOpen(w1)), tag('HOLD window 2 has reloaded: the next press here gives the notice'), JSON.stringify(said.value));
-  await cancel(w1); await cancel(ctx.w2);
+  await putAway(w1); await cancel(ctx.w2);
   if ((await draftOf(w1, 'standard-base-v2')) !== null) await clearDraft(w1, 'standard-base-v2');
   // a Save in window 2: the page reads again, and the press opens an empty pen on what was saved
   await openW2();
@@ -337,15 +352,16 @@ async function arrivals(ctx) {
     const row = await draftOf(w2, 'coconut-v2');
     await w1.goto(`${base}/`, { waitUntil: 'load' });
     await w1.getByRole('link', { name: 'Go to draft', exact: true }).first().click();
-    let said = await noticeIs(w1, HERE_WORDS);
+    let said = await askIs(w1);
     await sleep(400);
-    check(said.ok && !(await penIsOpen(w1)), tag(`HOLD Go to draft with the ${kind} pen open in window 2: the page opens for reading and says "${HERE_WORDS}"`), JSON.stringify(said.value));
+    check(said.ok && !(await penIsOpen(w1)), tag(`HOLD Go to draft with the ${kind} pen open in window 2: the page opens for reading and says "${USED}"`), JSON.stringify(said.value));
     await w1.goto('about:blank');
     await go(w1, base, COCO);
-    said = await noticeIs(w1, HERE_WORDS);
+    said = await askIs(w1);
     check(said.ok && !(await penIsOpen(w1)) && (await pathOf(w1)) === COCO, tag(`HOLD the address opened with the ${kind} pen open in window 2: the same, and the address stays`), JSON.stringify([said.value, await pathOf(w1)]));
-    await renameRecipe(w1, `Coconut ${serial}`);
+    // Rename is held here (17.1), so window 2 makes it.
     await away(w1);
+    await renameRecipe(w2, `Coconut ${serial}`);
     check(JSON.stringify(await draftOf(w2, 'coconut-v2')) === JSON.stringify(row), tag(`HOLD the ${kind} draft row is as window 2 wrote it after all that`));
     check((await fieldValue(w2, PENS[kind].field)) === words, tag(`KEEP window 2 still shows its words`), JSON.stringify(await fieldValue(w2, PENS[kind].field)));
     await w2.reload({ waitUntil: 'load' });
@@ -430,7 +446,6 @@ async function sameMoment(ctx) {
   await w1.setViewportSize(WIDE); await w2.setViewportSize(WIDE);
   await go(w1, base, X); await go(w2, base, X);
   const buttons = ['Next version', 'Record another', 'Correct'];
-  const words = { 'Next version': 'opening Next version', 'Record another': 'recording a batch', Correct: 'correcting a batch' };
   let both = 0; let none = 0; let unsaid = 0; const wins = [0, 0];
   const ROUNDS = 30;
   for (let i = 0; i < ROUNDS; i += 1) {
@@ -448,8 +463,9 @@ async function sameMoment(ctx) {
     if (open[0] !== open[1]) {
       const [winner, loser] = open[0] ? [0, 1] : [1, 0];
       wins[winner] += 1;
-      if ((await readNotice([w1, w2][loser])) !== elsewhere(words[names[loser]])) unsaid += 1;
+      if ((await askWords([w1, w2][loser])) !== USED) unsaid += 1;
     }
+    for (const page of [w1, w2]) if ((await askWords(page)) !== null) await putAway(page);
     await cancel(w1); await cancel(w2);
   }
   check(both === 0 && none === 0, tag(`HOLD pressed in both windows at the same moment, ${ROUNDS} rounds: one pen opens each time`), JSON.stringify({ both, none, wins }));
@@ -458,7 +474,7 @@ async function sameMoment(ctx) {
 
 // ---- a kept Edit ------------------------------------------------------------------------------------------------------------------
 // Edit pressed on the version's page and refused: focus on the button, the page where it was, no history entry.
-async function inPlace({ tag, w1 }, name, words, what) {
+async function inPlace({ tag, w1 }, name, what) {
   await w1.setViewportSize({ width: 1366, height: 420 });
   await button(w1, name).focus();
   await w1.evaluate(() => { window.scrollTo(0, 120); document.querySelector('.notebook').__probe = 'page'; });
@@ -466,11 +482,13 @@ async function inPlace({ tag, w1 }, name, words, what) {
   const look = () => w1.evaluate(() => ({ y: Math.round(scrollY), entries: history.length, page: document.querySelector('.notebook')?.__probe === 'page' }));
   const before = await look();
   await w1.keyboard.press('Enter');
-  await noticeIs(w1, words);
+  const said = (await askIs(w1)).value;
   await sleep(600);
+  await putAway(w1);
   const after = await look();
   check((await focusOf(w1)) === name && JSON.stringify(after) === JSON.stringify(before) && before.y > 0, tag(`STALE ${what}, ${name} pressed here: it is refused in place (focus, scroll, history, the same page)`), JSON.stringify([await focusOf(w1), before, after]));
   await w1.setViewportSize(WIDE);
+  return said;
 }
 async function edit(ctx) {
   const { tag, w1, w2, base } = ctx;
@@ -502,27 +520,25 @@ async function edit(ctx) {
     const row = await draftOf(w1, 'editable-v1');
     await notTold(w1, 'editable-v1', row, () => go(w1, base, EDITABLE));
     await button(w1, 'Next version').click();
-    const said = await noticeIs(w1, elsewhere('opening Next version'));
+    const said = await askIs(w1);
     check(said.ok && !(await penIsOpen(w1)), tag(`HOLD an Edit open in window 2${typed ? ' with words' : ', untouched'}: Next version gives the notice and opens nothing`), JSON.stringify(said.value));
-    await cancel(w1);
+    await putAway(w1);
     // Edit itself, by its address: no second editor on one draft.
     await w1.goto(base + EDIT_PATH, { waitUntil: 'load' });
     await sleep(900);
-    const seen = { path: await pathOf(w1), editor: await has(w1, 'Cancel'), notice: await readNotice(w1) };
+    const seen = { path: await pathOf(w1), editor: await penIsOpen(w1), notice: await askWords(w1) };
     check(seen.path === EDITABLE && !seen.editor, tag(`HOLD an Edit open in window 2${typed ? ' with words' : ', untouched'}: the Edit page opened here goes to the version's page, for reading`), JSON.stringify(seen));
-    // An edit is kept only when window 2 typed: the sentence says which of the two there is.
-    const said2 = typed ? HERE_WORDS : NO_EDIT_WORDS;
-    check(seen.notice === said2, tag(`HOLD an Edit open in window 2${typed ? ' with words' : ', untouched'}: that page says "${said2}"`), JSON.stringify(seen.notice));
+    check(seen.notice === USED, tag(`HOLD an Edit open in window 2${typed ? ' with words' : ', untouched'}: that page says "${USED}"`), JSON.stringify(seen.notice));
     check(JSON.stringify(await draftOf(w1, 'editable-v1')) === JSON.stringify(row), tag(`${typed ? 'HOLD' : 'KEEP'} an Edit open in window 2${typed ? ' with words' : ', untouched'}: the stored edit is as window 2 left it`));
     await away(w1);
     await cancel(w2);
     if ((await draftOf(w2, 'editable-v1')) !== null) await clearDraft(w2, 'editable-v1');
   }
-  // An edit kept and open in window 2, Resume editing pressed here: the board's sentence stays.
+  // An edit kept and open in window 2, Resume editing pressed here: the notice.
   await openPenIn(w2, base, 'edit'); await typeIn(w2, 'edit', 'window 2 edits again');
   await go(w1, base, EDITABLE);
-  await inPlace(ctx, 'Resume editing', HERE_WORDS, 'an edit kept and open in window 2');
-  check((await pathOf(w1)) === EDITABLE && !(await penIsOpen(w1)) && (await readNotice(w1)) === HERE_WORDS, tag(`HOLD an edit kept and open in window 2, Resume editing pressed here: no editor, and "${HERE_WORDS}"`), JSON.stringify([await pathOf(w1), await readNotice(w1)]));
+  const resumed = await inPlace(ctx, 'Resume editing', 'an edit kept and open in window 2');
+  check((await pathOf(w1)) === EDITABLE && !(await penIsOpen(w1)) && resumed === USED, tag(`HOLD an edit kept and open in window 2, Resume editing pressed here: no editor, and "${USED}"`), JSON.stringify([await pathOf(w1), resumed]));
   await away(w1);
   await cancel(w2);
   if ((await draftOf(w2, 'editable-v1')) !== null) await clearDraft(w2, 'editable-v1');
@@ -533,10 +549,10 @@ async function edit(ctx) {
     if (typed) await typeIn(w2, 'planE', 'window 2 next version');
     const row = await draftOf(w1, 'editable-v1');
     await notTold(w1, 'editable-v1', row, () => go(w1, base, EDITABLE));
-    await inPlace(ctx, 'Edit', NO_EDIT_WORDS, `a pen open in window 2${typed ? ' with words' : ', untouched'}`);
+    const refused = await inPlace(ctx, 'Edit', `a pen open in window 2${typed ? ' with words' : ', untouched'}`);
     const what = `a pen open in window 2${typed ? ' with words' : ', untouched'}, Edit pressed here:`;
-    check((await pathOf(w1)) === EDITABLE && !(await penIsOpen(w1)), tag(`HOLD ${what} no editor opens`), JSON.stringify([await pathOf(w1), await readNotice(w1)]));
-    check((await readNotice(w1)) === NO_EDIT_WORDS, tag(`HOLD ${what} the page says "${NO_EDIT_WORDS}"`), JSON.stringify(await readNotice(w1)));
+    check((await pathOf(w1)) === EDITABLE && !(await penIsOpen(w1)), tag(`HOLD ${what} no editor opens`), JSON.stringify([await pathOf(w1), refused]));
+    check(refused === USED, tag(`HOLD ${what} the page says "${USED}"`), JSON.stringify(refused));
     check(JSON.stringify(await draftOf(w1, 'editable-v1')) === JSON.stringify(row), tag(`${typed ? 'HOLD' : 'KEEP'} ${what} the stored draft is as window 2 left it`));
     await away(w1);
     await cancel(w2);
@@ -584,8 +600,8 @@ async function phone(ctx) {
   await w1.setViewportSize(NARROW); await go(w1, base, Y); await sleep(300);
   check((await draftLine(w1)) !== null && (await readNotice(w1)) === '', tag('KEEP at 393 the page opened with the plan open in window 2 holds it shut and says nothing'), JSON.stringify([await draftLine(w1), await readNotice(w1)]));
   await w1.setViewportSize(WIDE);
-  const said = await noticeIs(w1, HERE_WORDS);
-  check(said.ok && !(await penIsOpen(w1)) && (await has(w1, 'Next version')), tag(`HOLD widening it opens nothing and says "${HERE_WORDS}"`), JSON.stringify(said.value));
+  const said = await askIs(w1);
+  check(said.ok && (await askActs(w1)) === 'Close, Use it here' && !(await penIsOpen(w1)) && (await has(w1, 'Next version')), tag(`HOLD widening it opens nothing and says "${USED}", Close first`), JSON.stringify([said.value, await askActs(w1)]));
   await away(w1);
   await cancel(w2);
   if ((await draftOf(w2, 'coconut-v2')) !== null) await clearDraft(w2, 'coconut-v2');
@@ -663,9 +679,11 @@ async function noLocks(ctx) {
 }
 
 // ---- the notice against the drawing -----------------------------------------------------------------------------------------------------------
-const measure = (page) => page.evaluate(() => {
+const measure = (page, ask = false) => page.evaluate((asking) => {
   const r1 = (n) => Math.round(n * 10) / 10;
-  const n = document.querySelector('.page-status');
+  const n = document.querySelector(asking ? '.sc-ask' : '.page-status');
+  if (!n) return {};
+  const told = asking ? n.querySelector('.sc-ask__words') : n;
   const b = n.getBoundingClientRect();
   const s = getComputedStyle(n);
   const tabs = document.querySelector('.shell__tabs');
@@ -673,15 +691,18 @@ const measure = (page) => page.evaluate(() => {
   const shownTabs = tabs && tabs.getBoundingClientRect().height ? `${r1(tabs.getBoundingClientRect().top - b.bottom)}px` : null;
   return {
     element: `${n.tagName} ${n.className} ${n.getAttribute('role')} ${n.getAttribute('aria-live')}`,
-    words: n.textContent,
+    words: told.textContent,
     notice: `${r1(b.width)} by ${r1(b.height)}`,
-    lines: Math.round((b.height - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom) - 2) / parseFloat(s.lineHeight)),
+    lines: asking ? Math.round(told.getBoundingClientRect().height / parseFloat(getComputedStyle(told).lineHeight)) : Math.round((b.height - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom) - 2) / parseFloat(s.lineHeight)),
+    b0: asking ? wide(n.querySelectorAll('button')[0]) : null,
+    b1: asking ? wide(n.querySelectorAll('button')[1]) : null,
+    said: document.querySelector('.page-status')?.textContent ?? '',
     foot: `${r1(innerHeight - b.bottom)}px`,
     footTabs: shownTabs,
     centred: Math.abs(b.left - (innerWidth - b.right)) < 3 ? 'yes' : 'no',
     openers: [...document.querySelectorAll('button')].filter((e) => /^(Next version|Record batch|Record another|Record tasting|Correct)$/.test(e.textContent.trim()) && e.getBoundingClientRect().width > 0).map((e) => `${e.textContent.trim()} ${wide(e)}`).join(', '),
   };
-});
+}, ask);
 async function board(ctx) {
   const { tag, engine, base, browser } = ctx;
   const want = MEASURED[engine === 'chrome' ? 'chromium' : 'webkit'];
@@ -704,22 +725,43 @@ async function board(ctx) {
     check(differ.length === 0, tag(`BOARD ${key}, ${what}: ${fields.join(', ')} as drawn`), JSON.stringify(Object.fromEntries(differ.map((field) => [field, [seen[field], drawn[field]]]))));
     check(seen.element === 'P page-status status polite', tag(`KEEP ${key}, ${what}: it is the page's own notice`), seen.element);
   };
+  // The notice with buttons, beside TR's drawings of it: wb1, and wn1 on the phone. Its openers are OD's, as before.
+  const asked = ASKED[engine === 'chrome' ? 'chromium' : 'webkit'];
+  const widthOf = (size) => Number(size.split(' by ')[0]);
+  // A page that only arrives has Close where a press has Cancel (wd1 draws that Word), and is that much narrower.
+  const narrower = Math.round((widthOf(asked.wb1.notice) - widthOf(asked.wb1.b0) + widthOf(asked.wd1.b0)) * 10) / 10;
+  const drawnAsk = {
+    pressed: { ...asked.wb1, centred: 'yes', openers: want.ob1.openers },
+    arrived: { ...asked.wb1, centred: 'yes', b0: asked.wd1.b0, notice: `${narrower} by ${asked.wb1.notice.split(' by ')[1]}` },
+    phone: { ...asked.wn1, centred: 'yes' },
+  };
+  const beside = async (what, key, drawn, acts, fields) => {
+    const said = await askIs(w1);
+    const seen = await measure(w1, true);
+    await shot(key);
+    check(said.ok && askText.includes(USED) && drawn.words === USED, tag(`BOARD ${key}, ${what}: the words are the drawing's`), JSON.stringify([seen.words, drawn.words]));
+    const differ = fields.filter((field) => String(seen[field]) !== String(drawn[field]));
+    check(differ.length === 0, tag(`BOARD ${key}, ${what}: ${fields.join(', ')} as drawn`), JSON.stringify(Object.fromEntries(differ.map((field) => [field, [seen[field], drawn[field]]]))));
+    check(seen.element === 'DIV sc-ask group null' && seen.said === '' && (await askActs(w1)) === acts, tag(`KEEP ${key}, ${what}: it is the library's notice with ${acts}, and no other sentence`), JSON.stringify([seen.element, seen.said, await askActs(w1)]));
+  };
+  const PRESSED = 'Cancel, Use it here';
+  const figures = ['notice', 'lines', 'foot', 'b0', 'b1'];
   const rest = {};
   await go(w1, base, COCO); rest.coco = (await measure(w1)).openers;
   // part 2: pressed with the pen open in the other tab
   await go(w2, base, COCO); await button(w2, 'Next version').click(); await w2.locator(WHY).waitFor();
   await button(w1, 'Next version').click();
-  await against('Next version', 'ob1', elsewhere('opening Next version'), ['notice', 'lines', 'foot', 'centred', 'openers']);
-  check((await measure(w1)).openers === rest.coco, tag('BOARD ob1: the buttons under the notice are as they were before the press'), (await measure(w1)).openers);
-  await cancel(w1);
+  await beside('Next version', 'ob1', drawnAsk.pressed, PRESSED, ['notice', 'lines', 'foot', 'centred', 'openers', 'b0', 'b1']);
+  check((await measure(w1, true)).openers === rest.coco, tag('BOARD ob1: the buttons under the notice are as they were before the press'), (await measure(w1, true)).openers);
+  await putAway(w1);
   await button(w1, 'Correct').click();
-  await against('Correct', 'ob4', elsewhere('correcting a batch'), ['notice', 'lines', 'foot', 'centred']);
-  await cancel(w1); await cancel(w2);
+  await beside('Correct', 'ob4', drawnAsk.pressed, PRESSED, [...figures, 'centred']);
+  await putAway(w1); await cancel(w2);
   // the page itself
   await button(w2, 'Next version').click(); await w2.locator(WHY).fill('Less sucrose, to try a softer scoop.'); await sleep(500);
   await go(w1, base, COCO);
-  await against('the page opened', 'ob6', HERE_WORDS, ['notice', 'lines', 'foot', 'centred']);
-  await cancel(w1); await cancel(w2);
+  await beside('the page opened', 'ob6', drawnAsk.arrived, 'Close, Use it here', [...figures, 'centred']);
+  await putAway(w1); await cancel(w2);
   // part 1: kept, no pen open
   await go(w1, base, COCO);
   await go(w2, base, COCO); await button(w2, 'Next version').click(); await w2.locator(WHY).fill('Less sucrose, to try a softer scoop.'); await sleep(500); await away(w2);
@@ -736,14 +778,14 @@ async function board(ctx) {
   // Standard Base, Record batch
   await go(w1, base, BASE2); await go(w2, base, BASE2); await button(w2, 'Record batch').click(); await w2.locator(MACHINE).waitFor();
   await button(w1, 'Record batch').click();
-  await against('Record batch', 'ob2', elsewhere('recording a batch'), ['notice', 'lines', 'foot', 'centred']);
-  await cancel(w1); await cancel(w2);
+  await beside('Record batch', 'ob2', drawnAsk.pressed, PRESSED, [...figures, 'centred']);
+  await putAway(w1); await cancel(w2);
   // part 4: 393
   await w1.setViewportSize(NARROW); await w2.setViewportSize(NARROW);
   await go(w1, base, COCO); await go(w2, base, COCO); await button(w2, 'Record tasting').click(); await w2.locator(NOTE).waitFor();
   await button(w1, 'Record tasting').click();
-  await against('Record tasting at 393', 'on1', elsewhere('recording a tasting'), ['notice', 'lines', 'footTabs', 'centred']);
-  await cancel(w1);
+  await beside('Record tasting at 393', 'on1', drawnAsk.phone, PRESSED, ['notice', 'lines', 'footTabs', 'centred', 'b0', 'b1']);
+  await putAway(w1);
   await w2.locator(NOTE).fill('Coconut first, then a clean finish.'); await sleep(500); await away(w2);
   await button(w1, 'Record tasting').click();
   await against('a tasting kept, at 393', 'on2', KEPT, ['notice', 'lines', 'footTabs', 'centred']);
@@ -783,11 +825,18 @@ const rows = ({ w1 }) => putRaw(w1);
 const RENAME = 'textarea[aria-label="Recipe name"]';
 const openRename = async (page, words) => { await button(page, 'Rename').click(); await page.locator(RENAME).waitFor(); await page.locator(RENAME).fill(words); };
 // The pen's own Cancel: with the Rename form open there are two.
-const penCancel = (page) => page.locator('button:not(.notebook-recipe__form button)', { hasText: /^Cancel$/ }).first();
+const penCancel = (page) => page.locator('button:not(.notebook-recipe__form button, .sc-ask button)', { hasText: /^Cancel$/ }).first();
 const PEN_FIELDS = [WHY, MACHINE, NOTE];
 const penShown = (page) => page.evaluate((fields) => { for (const f of fields) { const e = document.querySelector(f); if (e) return { f, v: e.value }; } return null; }, PEN_FIELDS);
-const saveNewBatch = async (page, words) => {
-  await button(page, 'Record another').click();
+// With Rename open in window 1, window 2's first press of each part meets the notice (17.1), so it takes the place.
+const pressThere = async (page, name, renaming) => {
+  await button(page, name).click();
+  if (!renaming) return;
+  await askIs(page);
+  await useItHere(page);
+};
+const saveNewBatch = async (page, words, renaming) => {
+  await pressThere(page, 'Record another', renaming);
   await page.locator(MACHINE).first().fill(words);
   await page.locator('input[type="date"]').first().fill('2026-12-22');
   const from = await pathOf(page);
@@ -810,7 +859,7 @@ async function stale(ctx, where, renamings) {
 
     // a Correct kept on a batch this page has never read
     await go(w1, base, COCO); if (renaming) await openRename(w1, typedName);
-    await go(w2, base, COCO); await saveNewBatch(w2, 'a new batch'); await sleep(300);
+    await go(w2, base, COCO); await saveNewBatch(w2, 'a new batch', renaming); await sleep(300);
     const batchPath = await pathOf(w2);
     await button(w2, 'Correct').click(); await w2.locator(MACHINE).first().fill('corrected in window 2'); await sleep(500); await away(w2);
     await button(w1, 'Next version').click();
@@ -822,7 +871,7 @@ async function stale(ctx, where, renamings) {
 
     // a Next version kept on a version whose rows window 2 has changed (an Edit that takes a row away)
     await go(w1, base, EDITABLE); if (renaming) await openRename(w1, typedName);
-    await go(w2, base, EDITABLE); await button(w2, 'Edit').click(); await w2.locator(EDIT_NAME).first().waitFor();
+    await go(w2, base, EDITABLE); await pressThere(w2, 'Edit', renaming); await w2.locator(EDIT_NAME).first().waitFor();
     await w2.getByRole('button', { name: /^remove /i }).last().click(); await sleep(150);
     await button(w2, 'Save').click(); await poll(() => pathOf(w2), (path_) => path_ === EDITABLE, 8000, 50);
     await button(w2, 'Next version').click(); await w2.locator(WHY).fill('typed over fewer rows'); await sleep(500); await away(w2);
@@ -835,7 +884,7 @@ async function stale(ctx, where, renamings) {
     // nothing kept: the pen has window 2's figure (bug-pen-opens-on-old-figures-while-rename-open)
     const grams = String(200 + (serial += 1));
     await go(w1, base, BASE2); if (renaming) await openRename(w1, typedName);
-    await go(w2, base, BASE2); await button(w2, 'Next version').click();
+    await go(w2, base, BASE2); await pressThere(w2, 'Next version', renaming);
     await w2.getByLabel('Sucrose, grams', { exact: true }).fill(grams); await w2.getByLabel('Version name', { exact: true }).fill('v2');
     await button(w2, 'Save over this version').click(); await button(w2, 'Next version').waitFor(); await sleep(200);
     await button(w1, 'Next version').click(); await w1.locator(WHY).waitFor();
@@ -880,6 +929,15 @@ async function randomWalk(ctx, where, seed, steps) {
   const wins = [await fresh(), await fresh()];
   for (const page of wins) await go(page, base, pick([COCO, X, Y]));
   const inApp = async (page) => (await pathOf(page)).startsWith(COCO);
+  // A Rename pressed beside the other window's form is refused (17.1): it ends when the notice stands.
+  const openRename = async (page, words) => {
+    await button(page, 'Rename').click();
+    await poll(async () => [await fieldValue(page, RENAME), await askWords(page)], ([value, ask]) => value !== null || ask === USED, 6000, 50);
+    await sleep(200);
+    if ((await fieldValue(page, RENAME)) === null && (await askWords(page)) === USED) { await putAway(page); return false; }
+    await page.locator(RENAME).waitFor(); await page.locator(RENAME).fill(words);
+    return true;
+  };
   let live = null; let refused = 0; let back = 0; let renamed = 0; let saved = 0; const problems = []; const log = [];
   for (let i = 0; i < steps && problems.length < 3; i += 1) {
     const k = Math.floor(random() * 2); let page = wins[k];
@@ -899,7 +957,7 @@ async function randomWalk(ctx, where, seed, steps) {
         const date = page.locator('input[type="date"]').first();
         if (pen.f !== WHY && (await date.count())) { if ((await date.inputValue()) === '') await date.fill('2026-12-22'); await page.getByRole('button', { name: 'Save batch', exact: true }).last().click(); const done = await poll(() => penShown(page), (value) => value === null, 4000, 50); if (done.ok) { live = null; saved += 1; } }
       } else if (op === 'rename') {
-        if (form === null) { await openRename(page, `name ${seed} ${i}`); renamed += 1; } else await page.locator('.notebook-recipe__form').getByRole('button', { name: 'Cancel', exact: true }).click();
+        if (form === null) { if (await openRename(page, `name ${seed} ${i}`)) renamed += 1; else refused += 1; } else await page.locator('.notebook-recipe__form').getByRole('button', { name: 'Cancel', exact: true }).click();
       } else if (op === 'reload') await page.reload({ waitUntil: 'load' });
       else if (op === 'home') await page.locator('.shell__brand a').first().click();
       else if (op === 'goto') await go(page, base, pick([COCO, X, Y]));
@@ -909,7 +967,7 @@ async function randomWalk(ctx, where, seed, steps) {
     await sleep(450);
     const pens = []; const notices = [];
     for (const win of wins) { pens.push((await inApp(win)) ? await penShown(win) : null); notices.push(await readNotice(win)); }
-    if (notices.some((words) => /another tab/.test(words))) refused += 1;
+    if (notices.some((words) => /another tab/.test(words)) || (await Promise.all(wins.map(askWords))).includes(USED)) refused += 1;
     if (notices.some((words) => /raft kept/.test(words))) back += 1;
     const row = await draftOf(wins[0], 'coconut-v2'); const rowText = row ? JSON.stringify(row.payload) : '';
     const held = await claimsHeld(wins[0]);

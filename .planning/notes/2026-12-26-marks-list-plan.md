@@ -2,7 +2,7 @@
 date: "2026-12-26"
 by: Claude
 for: Mark's List, the answer to the external review of 2026-12-26
-status: approved by Mark on 2026-12-26 (Fix only queues; the ideas and the v2.1 row go to Later; stage 1). Stage 1 is done: the rules, and the 37 row changes, read back on 2026-12-26. Stages 2 to 4 are not started and need his word
+status: approved by Mark on 2026-12-26 (Fix only queues; the ideas and the v2.1 row go to Later; stage 1). Stage 1 is done: the rules, and the 37 row changes, read back on 2026-12-26. Stage 2 is done, 2026-12-26 (what was built is under Stages). Stages 3 and 4 are not started and need his word
 ---
 
 # Mark's List: what to change, and in what order
@@ -124,6 +124,10 @@ Each stands alone and can be stopped after.
    query and separates errors from maybes: owner against answer, missing or circular `blockedBy`, stale claims, `done`
    against `work`, rows no view shows, missing todo files. Fixtures of old and new rows.
    *Done when:* each gap has a test that was red, and the script is quiet on the cleaned List.
+   *Built 2026-12-26:* the row check has 65 tests, the health script (`.claude/skills/marks-list/scripts/health.mjs`) 20.
+   The sixth gap went the other way: the check refuses `updatedAt` on an existing row, since only the page writes
+   it. `scheduled` is no longer a status. "Rows no view shows" is a check of kind, status and owner, since the page
+   shows every row by them; stage 3 changes the views and has to look at this again.
 3. **The page's views.** Needs an answer, Ready to check, Waiting on another check, With Claude (counts), Later, Done.
    Cards closed but for the first. An answer moves the owner in the same write. Release line from `gate`. Done rows
    read only when opened. *Done when:* the first screen shows everything that needs him, at 1366 and 1024.

@@ -73,6 +73,60 @@ test('changing a row: the version, the closing fields, the clock', () => {
   assert.match(call([{ op: 'delete', path: 'items/bug-x', ifVersion: 3 }]).join(), /never deleted/);
 });
 
+// The seven gaps of the external review, 2026-12-26. Its sixth asked for updatedAt on closing; the rule is the reverse.
+const off = { __delete__: true };
+const patch = (id, data, ifVersion = 3) => call([{ op: 'update', path: `items/${id}`, ifVersion, data }]).join('\n');
+const gaps = [
+  ['1. a bug answered Fix that stays with Mark', () => patch('bug-x', { answer: 'fix', reply: 'Queued.' }), /goes to Claude/],
+  ['2. a Claude row with needs', () => patch('bug-x', { owner: 'claude', needs: 'answer' }), /has no needs/],
+  ['2. a row given to Claude with its needs left on', () => patch('bug-x', { owner: 'claude' }), /has no needs/],
+  ['3. an empty title', () => patch('bug-x', { title: '  ' }), /title can't be empty/],
+  ['3. a title taken off', () => patch('bug-x', { title: off }), /title can't be empty/],
+  ['3. a where taken off', () => patch('bug-x', { where: null }), /where needs a label/],
+  ['4. a check that loses its steps', () => patch('check-x', { detail: 'Tap Import.' }), /one per line/],
+  ['4. a check that loses its detail', () => patch('check-x', { detail: off }), /one per line/],
+  ['5. a version of null', () => patch('bug-x', { reply: 'x' }, null), /ifVersion must be/],
+  ['5. a version of null on a text edit', () => problems('mcp__claude-artifacts__db_str_replace', { slug: SLUG, path: 'items/bug-x', field: 'detail', ifVersion: null }).join(), /ifVersion/],
+  ['6. updatedAt on closing', () => patch('bug-x', { status: 'done', resolvedAt: time, reply: 'Fixed.', updatedAt: time }), /only the page writes updatedAt/],
+  ['7. the 30th of February', () => patch('bug-x', { repliedAt: '2026-02-30T10:00:00.000Z' }), /no such date/],
+  ['7. month 13', () => patch('bug-x', { repliedAt: '2026-13-01T10:00:00.000Z' }), /no such date/],
+];
+for (const [name, found, expected] of gaps) test(`refused, gap ${name}`, () => assert.match(found(), expected));
+
+const fields = [
+  ['work of another word', () => patch('todo-x', { work: 'started' }), /work must be one of/],
+  ['work on a row given to Mark', () => patch('todo-x', { owner: 'mark', needs: 'answer', work: 'queued' }), /Claude acts on/],
+  ['closed with its work still queued', () => patch('bug-x', { status: 'done', resolvedAt: time, reply: 'x', work: 'queued' }), /built or live/],
+  ['a new row that is built', () => add('todo-x', { ...good['todo-x'], work: 'built' }).join(), /queued or working/],
+  ['a new row of Mark\'s with work', () => add('look-x', { ...good['look-x'], work: 'queued' }).join(), /Claude acts on/],
+  ['blockedBy as a text', () => patch('check-x', { blockedBy: 'check-y' }), /list of row ids/],
+  ['blockedBy with a title in it', () => patch('check-x', { blockedBy: ['Update waits'] }), /list of row ids/],
+  ['a row blocked by itself', () => patch('check-x', { blockedBy: ['check-x'] }), /itself/],
+  ['one blocker twice', () => patch('check-x', { blockedBy: ['check-y', 'check-y'] }), /twice/],
+  ['another gate', () => patch('check-x', { gate: 'release' }), /gate must be/],
+  ['another result', () => patch('check-x', { result: 'ok' }), /result must be/],
+  ['a result on a bug', () => patch('bug-x', { result: 'passed' }), /only a check/],
+  ['a check closed that could not be done', () => patch('check-x', { status: 'done', resolvedAt: time, reply: 'x', result: 'cant' }), /stays open/],
+  ['Schedule, which the page no longer has', () => patch('bug-x', { status: 'scheduled' }), /status must be/],
+];
+for (const [name, found, expected] of fields) test(`refused: ${name}`, () => assert.match(found(), expected));
+
+test('the moves of "Who acts next" go through', () => {
+  for (const [id, data] of [
+    ['bug-x', { answer: 'fix', owner: 'claude', needs: off, work: 'queued', reply: 'Queued.', repliedAt: time, inProgress: false }],
+    ['bug-x', { work: 'working', inProgress: true, handledAt: time }],
+    ['bug-x', { status: 'done', resolvedAt: time, work: 'built', reply: 'Built in abc1234.' }],
+    ['bug-x', { work: 'live' }],
+    ['bug-x', { answer: 'defer', status: 'parked' }],
+    ['bug-x', { answer: 'fix', status: 'parked' }],
+    ['check-x', { blockedBy: ['check-y', '7qvpxt0vpojqm3qia8zm'], gate: 'before' }],
+    ['check-x', { status: 'done', resolvedAt: time, reply: 'Passed.', result: 'passed' }],
+    ['check-x', { result: 'cant' }],
+    ['check-x', { blockedBy: off, gate: off, result: off }],
+  ]) assert.equal(patch(id, data), '', JSON.stringify(data));
+  assert.deepEqual(add('todo-x', { ...good['todo-x'], work: 'queued', blockedBy: ['check-y'] }), []);
+});
+
 test('one bad write in a call of two refuses the call', () => {
   const found = call([{ op: 'set', path: 'items/look-x', data: good['look-x'] }, { op: 'set', path: 'items/look-y', data: {} }]);
   assert.ok(found.length > 0 && found.every((one) => one.startsWith('look-y:')));

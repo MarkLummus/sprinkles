@@ -18,6 +18,7 @@ allowed-tools:
   - "Bash(git mv:*)"
   - "Bash(git status:*)"
   - "Bash(git log:*)"
+  - "Bash(node .claude/skills/marks-list/scripts/health.mjs:*)"
 ---
 
 <objective>
@@ -120,6 +121,13 @@ on Mark that is ready now, in order; what is blocked, and by what; how many rows
 working. `status release`: the rows with `gate: "before"` that are not done, or whose `result` is not
 `passed`; then those with `gate: "after"`; then what is built and not live. An incomplete, "Can't test" or
 postponed check is never a pass.
+
+## The health check, at the end of every form
+
+Save the whole List to a file and run the health script (`rows.md`, the hook and the script). Silence or exit 0:
+say nothing of it. Exit 1: name each error in the report. Correct one yourself only when this run made it or
+the table "Who acts next" leaves one way to do it, and never in `status`, which writes nothing. Exit 2: the
+List was not read whole; say that it was not checked.
 
 ## The report, for every form
 

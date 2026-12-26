@@ -42,6 +42,7 @@ const DRAFT_LOCK = 'sprinkles-draft:';
 const USED = 'Sprinkles is being used in another window. What is typed there is kept.';
 const LOST_DRAFT = 'Sprinkles is now being used in another window. Your draft is kept.';
 const LOST_EMPTY = 'Sprinkles is now being used in another window.';
+const LOST_WORDS = 'Sprinkles is now being used in another window. What you typed is still here.';
 const T0 = '2026-12-25T08:00:00.000Z';
 // No seeded version can be edited: a recipe of one first version, copied from a seeded one.
 const SOURCE = ['underbelly-light-base', 'underbelly-light-base-v2'];
@@ -105,7 +106,7 @@ const button = (text) => byText(container, text);
 const notice = () => container.querySelector('.sc-ask');
 const words = () => notice()?.querySelector('.sc-ask__words').textContent ?? null;
 const acts = () => [...(notice()?.querySelectorAll('button') ?? [])].map((one) => one.textContent);
-const status = () => container.querySelector('p.page-status')?.textContent ?? null;
+const status = () => container.querySelector('p.page-status')?.textContent || null;
 const field = (label) => container.querySelector(`textarea[aria-label="${label}"]`);
 const location = () => router.state.location.pathname;
 const heldLocks = async () => (await nodeLocks.query()).held;
@@ -186,11 +187,13 @@ const EDITORS = [
 ];
 
 // A second window: the module again, on its own channel.
-function otherWindow() {
+function otherWindow({ drop = () => false } = {}) {
   const place = createEditingPlace({ locks: () => nodeLocks });
   const channel = new BroadcastChannel(PLACE);
+  const end = { onmessage: null, postMessage: (data) => drop(data) || channel.postMessage(data), close: () => channel.close() };
+  channel.onmessage = (event) => end.onmessage?.(event);
   const lost = [];
-  closers.push(place.connect({ channel, flush: async () => true, onLost: (left) => lost.push(...left) }));
+  closers.push(place.connect({ channel: end, flush: async () => true, onLost: (left) => lost.push(...left) }));
   const own = (release) => {
     if (release) closers.push(release);
     return release;
@@ -629,6 +632,302 @@ describe('the place of an editor', () => {
     await firstVersion();
     await mount(EDITED_PATH);
     await until(() => button('Edit'));
+    const claim = gate(DRAFT_LOCK);
+    await click(button('Edit'));
+    // The page has the place and waits for the claim.
+    await until(() => claim.reached);
+    const other = otherWindow();
+    const got = [];
+    let pressed = 0;
+    let over = false;
+    const pressing = (async () => {
+      while (!over) {
+        // eslint-disable-next-line no-await-in-loop
+        const release = await other.place.takePlace({});
+        pressed += 1;
+        if (release) {
+          got.push([location(), editorDrawn()]); process.stdout.write(`T got ${location()} drawn=${editorDrawn()} ${performance.now()}\n`);
+          release();
+        }
+        // eslint-disable-next-line no-await-in-loop
+        await new Promise((resolve) => setTimeout(resolve, 1));
+      }
+    })();
+    await pause(20);
+    process.stdout.write(`T open ${performance.now()}\n`);
+    claim.open();
+    await until(editorDrawn);
+    await pause(150);
+    over = true;
+    await act(() => pressing);
+    expect(pressed).toBeGreaterThan(10);
+    expect([got, location(), notice(), await placeHeld()]).toEqual([[], editPath('first', EDITED_VERSION), null, 1]);
+  });
+
+  it.each([
+    ['the page’s claim', 0],
+    ['the editor’s claim', 1],
+  ])('Edit on the version’s page, asked for during %s: no editor, the shorter line, and Use it here opens it', async (_name, skip) => {
+    await firstVersion();
+    await mount(EDITED_PATH);
+    await until(() => button('Edit'));
+    const claim = gate(DRAFT_LOCK, { skip });
+    await click(button('Edit'));
+    await until(() => claim.reached);
+    const other = await takenOver();
+    await pause(50);
+    claim.open();
+    await other.answered();
+    await until(() => notice());
+    await pause(300);
+    expect([location(), words(), editorDrawn(), await draftLocks(), other.release === null]).toEqual([EDITED_PATH, LOST_EMPTY, false, 0, false]);
+    await act(async () => other.release());
+    await click(button('Use it here'));
+    await until(editorDrawn);
+    expect([location(), await placeHeld()]).toEqual([editPath('first', EDITED_VERSION), 1]);
+  });
+});
+
+const nameForm = () => container.querySelector('form[aria-label="New recipe"]');
+const draftRowName = () => container.querySelector('li.nb__draft .nb__name')?.textContent ?? null;
+
+async function openNotebook() {
+  await mount(NOTEBOOK_PLACE_PATH);
+  await until(() => container.querySelector('.nb__count'));
+}
+
+async function openName(text) {
+  await click(button('New recipe'));
+  await until(() => nameForm());
+  if (text !== undefined) await type(field('Name'), text);
+}
+
+// Each control of the Notebook that would open a form (TR_Controls part 1).
+const CONTROLS = [
+  { label: 'New recipe', ready: async () => {}, opened: () => nameForm() !== null, path: NOTEBOOK_PLACE_PATH },
+  { label: 'Resume', ready: () => keptCreation(), opened: editorDrawn, path: NEW_RECIPE_PATH },
+  {
+    label: 'Resume editing',
+    ready: async () => {
+      await firstVersion();
+      await keptEdit('words kept');
+    },
+    opened: editorDrawn,
+    path: editPath('first', EDITED_VERSION),
+  },
+];
+
+describe.each(CONTROLS)('$label on the Notebook', (control) => {
+  it('while another window has a form: nothing opens, the notice, and Use it here opens it', async () => {
+    await control.ready();
+    const other = await formElsewhere();
+    await openNotebook();
+    await click(button(control.label));
+    await until(() => notice());
+    await pause(100);
+    expect([words(), acts(), control.opened(), location()]).toEqual([USED, ['Cancel', 'Use it here'], false, NOTEBOOK_PLACE_PATH]);
+    await click(button('Use it here'));
+    await until(control.opened);
+    await pause(100);
+    expect([location(), notice(), other.lost.length, await placeHeld()]).toEqual([control.path, null, 1, 1]);
+  });
+
+  it('with nothing in the way: it opens with no notice and holds the place', async () => {
+    await control.ready();
+    await openNotebook();
+    await click(button(control.label));
+    await until(control.opened);
+    await pause(100);
+    expect([location(), notice(), await placeHeld()]).toEqual([control.path, null, 1]);
+  });
+});
+
+describe('the name form and the place', () => {
+  it('New recipe opens in the task of the press, with focus on Name', async () => {
+    await openNotebook();
+    let seen;
+    await act(async () => {
+      button('New recipe').click();
+      seen = [nameForm() !== null, document.activeElement === field('Name')];
+    });
+    expect(seen).toEqual([true, true]);
+  });
+
+  it('holds it while drawn, and no longer: Cancel', async () => {
+    await openNotebook();
+    await openName('Basil');
+    await until(async () => (await placeHeld()) === 1);
+    await click(button('Cancel'));
+    await until(async () => (await placeHeld()) === 0);
+    expect(document.activeElement).toBe(button('New recipe'));
+  });
+
+  it('holds nothing below 724', async () => {
+    await openNotebook();
+    await openName('Basil');
+    await until(async () => (await placeHeld()) === 1);
+    width = 390;
+    // A new mount of the place reads the width at once.
+    await go('/elsewhere');
+    await go(NOTEBOOK_PLACE_PATH);
+    await until(() => container.querySelector('.nb__count'));
+    await pause(50);
+    expect([await placeHeld(), nameForm()]).toEqual([0, null]);
+  });
+
+  it('a kept draft’s row in its place holds nothing', async () => {
+    await keptCreation({ name: 'Theirs' });
+    await openNotebook();
+    await pause(50);
+    expect([draftRowName(), button('New recipe'), await placeHeld()]).toEqual(['Theirs', null, 0]);
+  });
+
+  it('lost with a name: it stays with the name, Start then asks, and Use it here starts the recipe', async () => {
+    await openNotebook();
+    await openName('Basil');
+    await until(async () => (await placeHeld()) === 1);
+    const other = await takenOver();
+    await other.answered();
+    await until(() => notice());
+    expect([words(), acts(), field('Name').value, await allDrafts()]).toEqual([LOST_WORDS, ['Close', 'Use it here'], 'Basil', []]);
+    await click(button('Start'));
+    await until(() => words() === USED);
+    await pause(100);
+    expect([acts(), location(), await allDrafts()]).toEqual([['Cancel', 'Use it here'], NOTEBOOK_PLACE_PATH, []]);
+    await click(button('Use it here'));
+    await until(editorDrawn);
+    expect([location(), field('Recipe name').value, notice(), await placeHeld()]).toEqual([NEW_RECIPE_PATH, 'Basil', null, 1]);
+  });
+
+  it('a name typed on while the notice of Start stands is the one that starts', async () => {
+    await openNotebook();
+    await openName('Basil');
+    await until(async () => (await placeHeld()) === 1);
+    const other = await takenOver();
+    await other.answered();
+    await until(() => notice());
+    await click(button('Start'));
+    await until(() => words() === USED);
+    await type(field('Name'), 'Basil and lime');
+    await click(button('Use it here'));
+    await until(editorDrawn);
+    expect(field('Recipe name').value).toBe('Basil and lime');
+  });
+
+  it.each([
+    ['closed', false],
+    ['closed and opened again', true],
+  ])('the form %s while the notice of Start stands: Use it here starts nothing', async (_name, again) => {
+    await openNotebook();
+    await openName('Basil');
+    await until(async () => (await placeHeld()) === 1);
+    const other = await takenOver();
+    await other.answered();
+    await until(() => notice());
+    await click(button('Start'));
+    await until(() => words() === USED);
+    await click(byText(nameForm(), 'Cancel'));
+    if (again) {
+      await act(async () => other.release());
+      // Pressed while the notice stands: the form opens with no name.
+      await click(button('New recipe'));
+      await until(() => nameForm());
+      await type(field('Name'), 'Lime');
+    }
+    if (notice()) await click(byText(notice(), 'Use it here'));
+    await pause(300);
+    expect([location(), await allDrafts()]).toEqual([NOTEBOOK_PLACE_PATH, []]);
+  });
+
+  it('when the other window has started one, Start and Use it here show its row instead', async () => {
+    await openNotebook();
+    await openName('Basil');
+    await until(async () => (await placeHeld()) === 1);
+    const other = await takenOver();
+    await other.answered();
+    await until(() => notice());
+    await keptCreation({ name: 'Theirs' });
+    await click(button('Start'));
+    await until(() => words() === USED);
+    await click(button('Use it here'));
+    await until(() => draftRowName() === 'Theirs');
+    await pause(100);
+    expect([location(), nameForm(), (await allDrafts()).length, await placeHeld()]).toEqual([NOTEBOOK_PLACE_PATH, null, 1, 0]);
+  });
+
+  it('Use it here on the lost notice takes the place back for the form, with focus on Name', async () => {
+    await openNotebook();
+    await openName('Basil');
+    await until(async () => (await placeHeld()) === 1);
+    const other = await takenOver();
+    await other.answered();
+    await until(() => notice());
+    await click(button('Use it here'));
+    await until(() => !notice());
+    await pause(100);
+    expect([field('Name').value, document.activeElement, await placeHeld(), other.lost.length]).toEqual(['Basil', field('Name'), 1, 1]);
+  });
+
+  it('lost with no name: it closes with the shorter line, and Use it here opens it again', async () => {
+    await openNotebook();
+    await openName();
+    await until(async () => (await placeHeld()) === 1);
+    const other = await takenOver();
+    await other.answered();
+    await until(() => notice());
+    expect([words(), nameForm()]).toEqual([LOST_EMPTY, null]);
+    await click(button('Use it here'));
+    await until(() => nameForm());
+    await pause(100);
+    expect([document.activeElement, await placeHeld()]).toEqual([field('Name'), 1]);
+  });
+
+  it('Cancel asks nobody', async () => {
+    await openNotebook();
+    await openName('Basil');
+    await until(async () => (await placeHeld()) === 1);
+    const other = await takenOver();
+    await other.answered();
+    await until(() => notice());
+    await click(byText(nameForm(), 'Cancel'));
+    await pause(100);
+    expect([nameForm(), words(), other.lost.length]).toEqual([null, LOST_WORDS, 0]);
+  });
+
+  it('where nothing said the place was held: the form closes again with the notice, and Cancel gives focus to New recipe', async () => {
+    await openNotebook();
+    const other = otherWindow({ drop: (data) => data.type === 'held' });
+    await other.takes(form());
+    await click(button('New recipe'));
+    await until(() => notice());
+    expect([words(), acts(), nameForm()]).toEqual([USED, ['Cancel', 'Use it here'], null]);
+    await click(byText(notice(), 'Cancel'));
+    expect([notice(), document.activeElement]).toEqual([null, button('New recipe')]);
+  });
+
+  it('Start under way when another window asks: it ends first', async () => {
+    await openNotebook();
+    await openName('Basil');
+    const write = gate('saveDraft');
+    await click(button('Start'));
+    await until(() => write.reached);
+    const other = await takenOver();
+    await pause(200);
+    expect(other.release).toBeUndefined();
+    write.open();
+    await other.answered();
+    await until(() => notice());
+    await pause(300);
+    expect([other.release === null, editorDrawn(), words(), (await allDrafts()).map((one) => one.payload.name)]).toEqual([false, false, LOST_EMPTY, ['Basil']]);
+  });
+
+  it('Start holds the place until the editor has it, with another window pressing all the while', async () => {
+    await openNotebook();
+    await openName('Basil');
+    await until(async () => (await placeHeld()) === 1);
+    const write = gate('saveDraft');
+    await click(button('Start'));
+    await until(() => write.reached);
     const other = otherWindow();
     const got = [];
     let over = false;
@@ -637,7 +936,6 @@ describe('the place of an editor', () => {
         // eslint-disable-next-line no-await-in-loop
         const release = await other.place.takePlace({});
         if (release) {
-          // Let in before the press or after the editor has gone would be right; between the two it is not.
           got.push(location());
           release();
         }
@@ -645,15 +943,12 @@ describe('the place of an editor', () => {
         await new Promise((resolve) => setTimeout(resolve, 1));
       }
     })();
-    await pause(30);
-    got.length = 0;
-    await click(button('Edit'));
-    await until(() => editorDrawn() || notice());
+    await pause(20);
+    write.open();
+    await until(editorDrawn);
     await pause(150);
     over = true;
     await act(() => pressing);
-    // The other window either had the place before this press reached it, and the notice says so, or it never got it.
-    if (notice()) expect([words(), editorDrawn()]).toEqual([USED, false]);
-    else expect([editorDrawn(), location(), await placeHeld()]).toEqual([true, editPath('first', EDITED_VERSION), 1]);
+    expect([got, location(), await placeHeld()]).toEqual([[], NEW_RECIPE_PATH, 1]);
   });
 });

@@ -806,8 +806,18 @@ async function reloaded(engine, context) {
     await until(async () => (await valueOf(one, 'Why')) === 'typed before reloading');
     await sleep(200);
     check((await valueOf(one, 'Why')) === 'typed before reloading' && (await noticeOf(one)) === null, `${engine} silent, reloaded: the window's own lock holds nothing up: the form is back with the words, no notice`, [await valueOf(one, 'Why'), await noticeOf(one)]);
-    // Loaded again somewhere else: the form is gone with the page it was on.
+    // Loaded again somewhere else: the form is gone with the page it was on. WebKit takes the lock of a page that goes
+    // and still runs its script, which must ask for nothing: the next page would hold it, with no form to let it go.
     await openAt(one, server.base, '/notebook', '.nb__count');
+    await sleep(700);
+    const left = await one.evaluate(async () => (await navigator.locks.query()).held.filter((lock) => lock.name === 'sprinkles-edit').length);
+    check(left === 0, `${engine} silent, loaded again elsewhere: the page that went leaves no place held`, left);
+    await button(one, 'New recipe').click();
+    const name = one.locator('form[aria-label="New recipe"]');
+    await until(async () => (await name.count()) === 1 || (await noticeOf(one)) !== null, 3000);
+    await sleep(200);
+    check((await name.count()) === 1 && (await noticeOf(one)) === null, `${engine} silent, and a press in that same window opens, with no notice`, [await name.count(), await noticeOf(one)]);
+    if (await name.count()) await name.getByRole('button', { name: 'Cancel', exact: true }).click();
     await plainPress(engine, 'the holder loaded again elsewhere', two, 'typed before reloading');
   } finally {
     await server.close();
@@ -1103,10 +1113,12 @@ async function run(engine, type, options, scenes) {
 const started = Date.now();
 try {
   for (const [engine] of ENGINES) entries[engine] = await startEntry(`17.1-${engine}-${process.pid}`, CENTRAL, await freePort());
+  // Alone and first: WebKit runs the script of a page that goes on a quiet machine, and often not on a busy one.
+  for (const [engine, type, options] of ENGINES) await run(engine, type, options, [reloaded]).catch((error) => check(false, `${engine} the probe threw`, String(error?.message ?? error).slice(0, 500)));
   await Promise.all(ENGINES.flatMap(([engine, type, options]) => {
     const chrome = engine === 'chrome';
     const groups = [
-      [options, [swap, forms, editors, importing, reads, closed, reloaded, ...(chrome ? [crashed] : []), unanswered, ...(OLD ? [old] : [])]],
+      [options, [swap, forms, editors, importing, reads, closed, ...(chrome ? [crashed] : []), unanswered, ...(OLD ? [old] : [])]],
       // Windows that are hung get a browser of their own.
       [options, [hung, ...(chrome ? [frozen] : []), ...PRESSING]],
       // Playwright turns Chrome's back/forward cache off unless its flag is left out.

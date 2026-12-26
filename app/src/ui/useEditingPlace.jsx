@@ -136,12 +136,16 @@ export function useEditingPlace({ pathname, say }) {
     };
     document.addEventListener('click', clicked, true);
     document.addEventListener('visibilitychange', seen);
+    window.addEventListener('pagehide', editingPlace.leaving);
+    window.addEventListener('pageshow', editingPlace.back);
     const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('sprinkles-edit') : null;
     const disconnect = editingPlace.connect({ channel, flush: flushAllKeptDrafts, onLost: lost });
     return () => {
       disconnect();
       document.removeEventListener('click', clicked, true);
       document.removeEventListener('visibilitychange', seen);
+      window.removeEventListener('pagehide', editingPlace.leaving);
+      window.removeEventListener('pageshow', editingPlace.back);
     };
   }, []);
 

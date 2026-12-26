@@ -33,6 +33,9 @@ export function createEditingPlace({ locks = () => globalThis.navigator?.locks ?
   let taking = null;
   // True from the moment the lock was taken away until the forms are put away: nothing may be written.
   let gone = false;
+  // While the page is going away, or kept in the back/forward cache: settles when it is back (leaving, back).
+  let away = null;
+  let comeBack = () => {};
   // A hint, never an answer: whether another window seems to hold the place.
   let elsewhere = false;
   const forms = new Set();
@@ -244,6 +247,9 @@ export function createEditingPlace({ locks = () => globalThis.navigator?.locks ?
   async function lost(refused = false) {
     lock = null;
     gone = true;
+    // WebKit takes the lock of a page that is going and still runs its script. What it asked for now would be held for
+    // the page that comes after, which has no form to let it go by. One kept in the back/forward cache asks when back.
+    if (away) await away;
     if (!refused) {
       taking = request({ ifAvailable: true }, SILENT_MS).finally(() => {
         taking = null;
@@ -312,6 +318,17 @@ export function createEditingPlace({ locks = () => globalThis.navigator?.locks ?
     else if (data.type === 'ack' || data.type === 'no') asked.get(data.id)?.(data.type);
   }
 
+  // The Shell's, on pagehide and pageshow.
+  function leaving() {
+    away ??= new Promise((resolve) => {
+      comeBack = resolve;
+    });
+  }
+  function back() {
+    away = null;
+    comeBack();
+  }
+
   // Whether another window holds the place, asked of the lock list: for the hint, and to take a notice away.
   async function look() {
     try {
@@ -326,6 +343,8 @@ export function createEditingPlace({ locks = () => globalThis.navigator?.locks ?
     takePlace,
     takeOver,
     look,
+    leaving,
+    back,
     seemsElsewhere: () => elsewhere,
     placeGone: () => gone,
     subscribe(listener) {

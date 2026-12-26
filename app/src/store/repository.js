@@ -7,6 +7,7 @@ import { draftsKeptAtFirstCopy } from '../domain/firstCopyDrafts.js';
 import { countWaiting } from '../domain/waiting.js';
 import { decidePulled } from '../domain/mergeApply.js';
 import { mergeBatch } from '../domain/merge.js';
+import { withNewestWords } from '../domain/creationSave.js';
 import { sortedVersions, versionsForRecipe } from '../domain/lineage.js';
 import { planImport, recordProblems } from './transfer.js';
 
@@ -845,20 +846,21 @@ export function createRepository() {
     // With `{ expected }`, the recipe the form read, the save is checked against what is stored, in one readwrite
     // transaction over recipes and syncMeta (F1, D-09). With no expected, with none stored, or with the stored recipe
     // equal to expected, the recipe is put as it always was. When the stored recipe differs the save still goes
-    // through (D-10), whole, never mixed field by field with the stored one (a recipe is one part): it writes nothing
-    // when the form's recipe equals expected or equals the stored one, and otherwise puts the form's recipe. When the
-    // stored recipe equalled its syncMeta base and the row holds no sent mark, the row's base becomes expected and its
-    // rev one below (never below 0), its seq and any held incoming left: the store decides a recipe by its baseRev
-    // alone, so the next send is a clash at the store, the Rename stands and the other device's recipe is kept as a
-    // copy. With no held incoming, the recipe the row's base holds (the one being written over) is held at the row's
-    // old rev and seq, so a Rename taken back before any send lets applyHeld bring the other device's recipe in. The
-    // rule also fires when the stored recipe differs from its base, but only when the base came from a pull (the row's
-    // `pulled` mark, written where a pull applies a recipe) and the form did not read that base: the stored recipe is
-    // then this device's own unsent save, made from another tab over the pulled recipe, and the form was filled before
-    // the pull, so without the rule the Rename would reach the store as an ordinary change and erase the other device's
-    // recipe with no copy. A base that is this device's own (its own send, or its first copy) never fires it, or two
-    // saves of this device would clash with each other (plan 17-19's known gap). A row with a sent mark, or a form that
-    // read the row's base, leaves the row alone.
+    // through (D-10) and writes only what the maker changed in the form (17.1, D-18): a field he left as expected had it
+    // keeps what is stored, and nothing is written when that is the stored recipe. A field changed on both sides is a
+    // clash: the form's stands. When the stored recipe equalled its syncMeta base and the row holds no sent mark, the
+    // row's base then becomes expected and its rev one below (never below 0), its seq and any held incoming left: the
+    // store decides a recipe by its baseRev alone, so the next send is a clash at the store, the Rename stands and the
+    // other device's recipe is kept as a copy. With no held incoming, the recipe the row's base holds (the one being
+    // written over) is held at the row's old rev and seq, so a Rename taken back before any send lets applyHeld bring the
+    // other device's recipe in when that had changed one field; had it changed both, this device's old name stands with
+    // the other's description, and the copy is kept. The rule also fires when the stored recipe differs from its base,
+    // but only when the base came from a pull (the row's `pulled` mark, written where a pull applies a recipe) and the
+    // form did not read that base: the stored recipe is then this device's own unsent save, made from another tab over
+    // the pulled recipe, and the form was filled before the pull, so without the rule the Rename would reach the store
+    // as an ordinary change and erase the other device's recipe with no copy. A base that is this device's own (its own
+    // send, or its first copy) never fires it, or two saves of this device would clash with each other (plan 17-19's
+    // known gap). A row with a sent mark, or a form that read the row's base, leaves the row alone.
     async saveRecipe(recipe, { expected } = {}) {
       const db = await dbPromise;
       if (!expected) {
@@ -873,12 +875,14 @@ export function createRepository() {
           queued.push(tx.objectStore('recipes').put(recipe));
           return recipe.id;
         }
-        if (sameRecord(recipe, expected) || sameRecord(recipe, stored)) return recipe.id;
-        queued.push(tx.objectStore('recipes').put(recipe));
-        if (hasBase(row) && !row.sent && (sameRecord(stored, row.base) || (row.pulled === true && !sameRecord(expected, row.base)))) {
-          const next = { ...withoutField(row, 'pulled'), base: expected, rev: Math.max(0, row.rev - 1) };
-          if (!row.incoming) next.incoming = { rev: row.rev, seq: row.seq, body: row.base };
-          queued.push(tx.objectStore('syncMeta').put(next));
+        const next = withNewestWords(recipe, expected, stored);
+        if (sameRecord(next, stored)) return recipe.id;
+        queued.push(tx.objectStore('recipes').put(next));
+        const over = ['name', 'description'].some((field) => stored[field] !== expected[field] && stored[field] !== next[field]);
+        if (over && hasBase(row) && !row.sent && (sameRecord(stored, row.base) || (row.pulled === true && !sameRecord(expected, row.base)))) {
+          const clash = { ...withoutField(row, 'pulled'), base: expected, rev: Math.max(0, row.rev - 1) };
+          if (!row.incoming) clash.incoming = { rev: row.rev, seq: row.seq, body: row.base };
+          queued.push(tx.objectStore('syncMeta').put(clash));
         }
         return recipe.id;
       });

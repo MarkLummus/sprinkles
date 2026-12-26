@@ -32,11 +32,12 @@ export function recipeNameTaken(recipes, name) {
 
 /**
  * renamedRecipe(recipe, { name, description }) -> a new recipe record with
- * the name trimmed and the description passed through as typed — never
+ * the name trimmed (one the maker left alone stays as it is, so that the
+ * store can tell) and the description passed through as typed — never
  * mutates its `recipe` argument. Copies only id, name and description
  * (T-03.5-15): a rename can never smuggle a version, Why, or Sheet field
  * into the recipe store.
  */
 export function renamedRecipe(recipe, { name, description }) {
-  return { id: recipe.id, name: name.trim(), description };
+  return { id: recipe.id, name: name === recipe.name ? name : name.trim(), description };
 }

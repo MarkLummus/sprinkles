@@ -131,6 +131,15 @@ Each stands alone and can be stopped after.
 3. **The page's views.** Needs an answer, Ready to check, Waiting on another check, With Claude (counts), Later, Done.
    Cards closed but for the first. An answer moves the owner in the same write. Release line from `gate`. Done rows
    read only when opened. *Done when:* the first screen shows everything that needs him, at 1366 and 1024.
+   **First step, simpler cards** (asked for by Mark, 2026-12-26). Every open card shows a button for each of the 33 phases
+   ever used, done rows' too: 160 to 201 px of a card that is 470 to 1330 px tall (WebKit, 1366 and 1024). Instead:
+   - the phase stands once, as a word in the card's top line, as it does now;
+   - a Phase button beside Park opens the field and its choices, and they close again once one is picked;
+   - the choices are the phases of unfinished rows (13 today); any other is typed;
+   - the id, the place and the source go into one quiet line at the foot of the card. The top line keeps the kind,
+     the severity, the phase and the age.
+   *Done when:* a closed Phase button adds no height, and a phase can still be set, changed and cleared by touch and
+   by keyboard.
 4. **Guided checks on the iPad.** "Start iPad checks" shows one ready check at a time, in `blockedBy` order, with
    Passed, Failed, Can't test, Later. Failed keeps his words, and the next `/marks-list` files the bug.
    *Done when:* he has done a real set of checks with it.

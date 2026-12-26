@@ -412,6 +412,17 @@ textarea {
   z-index: var(--app-z-notice);
 }
 
+/* While the notice with buttons stands (17.1, AskNotice), a page's plain notice is said and not drawn, as
+   .visually-hidden does, so the live region keeps it. */
+[data-asks] .page-status {
+  position: absolute;
+  width: var(--app-size-visually-hidden);
+  height: var(--app-size-visually-hidden);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* The real "no recipe found" state (route-recipe-version.md § 4): a link
    back to the list, so a mistyped or since-removed version id is no
    longer a dead end. */

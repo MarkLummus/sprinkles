@@ -10,6 +10,8 @@ import { useOtherWindow } from './useOtherWindow.js';
 import { importPanelWords } from './countWords.js';
 import { draftWordsWaiting, flushAllKeptDrafts } from './useKeptDraft.js';
 import { PageNotice, PageNoticeContext, usePageNotice } from './PageNotice.jsx';
+import { PlaceContext } from './placeContext.js';
+import { useEditingPlace } from './useEditingPlace.jsx';
 import { BarButton } from './library/BarButton.jsx';
 import { BarList } from './library/BarList.jsx';
 import { BarStatusItem } from './library/BarStatusItem.jsx';
@@ -225,6 +227,8 @@ export function Shell() {
   const pageNoticeRef = useRef(null);
   const [routeOwnsNotice, setRouteOwnsNotice] = useState(false);
   const [shellNotice, announceShellNotice] = usePageNotice();
+  // Phase 17.1: the notice about another window, and what the pages ask the editing place with.
+  const place = useEditingPlace({ pathname, say: refuseImport });
 
   const belowRail = useBelowRail();
   const below724 = useBelow724();
@@ -352,6 +356,7 @@ export function Shell() {
     ['first', firstCopy.spoken ?? ''],
     ['status', statusSpoken],
     ['offer', showUpdate && !busy && !refused ? 'Update ready.' : ''],
+    ['place', place.spoken],
   ].filter(([, text]) => text !== '');
   const [placesOpen, setPlacesOpen] = useState(false);
   const open = flyout && placesOpen;
@@ -626,14 +631,15 @@ export function Shell() {
 
   return (
     <div className="shell">
-      {/* The shell's one polite region, with one owner (this component) and up to three lines in a fixed
+      {/* The shell's one polite region, with one owner (this component) and up to four lines in a fixed
           order, each its own child span, present only while its state holds:
             1. the first-copy line (Phase 16), FirstCopyProvider's spoken line, derived from the run's state on
                every address, the policy page included: "Getting your copy.", "Ready. Sprinkles now works
                without a connection.", ...;
             2. the status line (plans 16-11 and 17-10): spokenLine's answer for the item's words, once per
                change, "Update needed." when behind, "3 changes waiting.", "Offline · 3 waiting.", ...;
-            3. the offer line, "Update ready." (D-14, sketch 020), derived as Phase 15 derived it.
+            3. the offer line, "Update ready." (D-14, sketch 020), derived as Phase 15 derived it;
+            4. the words of a window that lost the editing place (17.1), while their notice stands.
           Nothing is cleared by a timer: a line stands while its state holds, and a new line is a new span
           added to a region that already holds the others, so only it is announced. role status implies
           aria-atomic true, which would read every standing line again each time one arrived, so it is set
@@ -826,7 +832,9 @@ export function Shell() {
           </nav>
         )}
         {open && <div className="shell__scrim" aria-hidden="true" onClick={closePlaces} />}
-        <main className="shell__main" inert={open}>
+        <main className="shell__main" inert={open} data-asks={place.notice ? '' : undefined}>
+          {/* The one notice with buttons (17.1). While it stands a plain one is heard and not drawn (app.css). */}
+          {place.notice && <div className="page-status-anchor">{place.notice}</div>}
           {/* The one Update (review K53): every page presses through the bar's own pressUpdate. */}
           <ShellUpdateContext value={{ shown: showUpdate, offered, busy, refused, press: pressUpdate }}>
             {catalogStale ? (
@@ -847,7 +855,9 @@ export function Shell() {
                 ) : (
                   <ShellImportContext value={chooseImportFile}>
                     <PageNoticeContext value={registerPageNotice}>
-                      <Outlet context={storeRevision} />
+                      <PlaceContext value={place.value}>
+                        <Outlet context={storeRevision} />
+                      </PlaceContext>
                     </PageNoticeContext>
                   </ShellImportContext>
                 )}

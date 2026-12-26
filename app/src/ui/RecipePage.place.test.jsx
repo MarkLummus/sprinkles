@@ -636,6 +636,40 @@ describe('arriving (D-13)', () => {
     expect([batchField().value, notice(), other.lost.length, await placeHeld()]).toEqual(['corrected words', null, 1, 1]);
   });
 
+  // Window 1 has the Edit page open, and so the version's claim; a batch has been recorded on the version since.
+  async function editOutgrown() {
+    const { versionId, path } = await firstVersion();
+    await keep('edit', 'edited name', versionId);
+    await repo.saveBatch({ ...(await repo.getBatch(BATCH)), id: 'first-v1-batch-01', versionId });
+    let letGo;
+    const held = new Promise((resolve) => {
+      letGo = resolve;
+    });
+    nodeLocks.request(DRAFT_LOCK + versionId, () => held);
+    closers.push(() => letGo());
+    return { path, versionId };
+  }
+
+  it('on a kept draft that no longer fits, while another window has that form open: the block, and nothing said (D-17)', async () => {
+    const { path, versionId } = await editOutgrown();
+    const row = await draftOf(versionId);
+    await formElsewhere();
+    await mount(path);
+    await until(() => container.querySelector('.notebook-kept-draft'));
+    await pause(200);
+    expect([notice(), status()]).toEqual([null, '']);
+    await click(byText(container.querySelector('.notebook-kept-draft'), 'Discard'));
+    await until(() => notice());
+    expect([words(), await draftOf(versionId)]).toEqual([USED, row]);
+  });
+
+  it('the same beside a window on the build from before the place: today’s sentence', async () => {
+    const { path } = await editOutgrown();
+    await mount(path);
+    await until(() => status() === openElsewhereStatus({ act: 'draft' }));
+    expect([container.querySelector('.notebook-kept-draft') !== null, notice()]).toEqual([true, null]);
+  });
+
   it('a re-read whose own opening is refused says nothing, and the block stays', async () => {
     const record = await keptRecord('plan', 'old words');
     const broken = structuredClone(record);

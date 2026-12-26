@@ -643,12 +643,15 @@ export function CreationPage({ record, justStarted = false, mode = 'create', cle
   // says so, so a failed Cancel loses nothing. There is no dialog and no Undo
   // (D-03). It holds the save
   // lock while the delete is out, so a Save pressed then does nothing, and a
-  // failed delete releases it so Save and Cancel work again.
+  // failed delete releases it so Save and Cancel work again. The delete takes this
+  // window's own record only (17.1), so with another window's words still kept it
+  // deletes nothing, and the Notebook is told of no discard.
   async function handleCancel() {
     if (savingRef.current) return;
     savingRef.current = true;
+    let deleted;
     try {
-      await writer.discardDraft({ final: true });
+      deleted = await writer.discardDraft({ final: true });
     } catch {
       savingRef.current = false;
       announce(PAGE_LOAD_ERROR);
@@ -659,7 +662,10 @@ export function CreationPage({ record, justStarted = false, mode = 'create', cle
       navigate(notebookPath(stored.recipe.id, stored.version.id), { replace: true });
       return;
     }
-    navigate(NOTEBOOK_PLACE_PATH, { replace: true, state: { discarded: true } });
+    // Nothing deleted is also the answer when no draft was left; a store that cannot be read says neither.
+    const discarded =
+      deleted || (await repository.getDraft(record.versionId).then((kept) => kept === undefined, () => false));
+    navigate(NOTEBOOK_PLACE_PATH, { replace: true, state: discarded ? { discarded: true } : null });
   }
 
   const refusals = saveAttempts > 0 ? creationSaveBlock(createDraft, { libraryById }) : [];

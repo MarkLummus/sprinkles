@@ -57,6 +57,7 @@ import { EntryList, EntryRow } from './library/EntryRow.jsx';
 import { TextLink } from './library/TextLink.jsx';
 import { PageNotice, usePageNotice } from './PageNotice.jsx';
 import { useDeviceState } from './deviceStateContext.js';
+import { usePlace } from './placeContext.js';
 import { ShellImportContext, useImportHolds, useOnline, useShellUpdate } from './shellUpdate.js';
 import { useBelow724 } from './useBelowDesktop.js';
 import { entryWords, heldWords, pageBlock, resultLine, unsentRowWords } from '../domain/syncState.js';
@@ -132,6 +133,10 @@ export function ThisDevicePage() {
   const [ended, setEnded] = useState(0);
   const pressingRef = useRef(false);
   const [entries, setEntries] = useState([]);
+  // The list as it is now, for a Clear that runs after its press.
+  const entriesRef = useRef(entries);
+  entriesRef.current = entries;
+  const place = usePlace();
   const rowFocusRef = useRef({});
   const nextFocusRef = useRef(null);
   const syncShown = !behind && known && Boolean(sync);
@@ -293,13 +298,23 @@ export function ThisDevicePage() {
     (heading ?? leadRef.current ?? titleRef.current)?.focus();
   }, [rowKeys]);
 
-  // Clear puts an entry away and deletes nothing; the entry leaves the list at once.
+  // Clear puts an entry away and deletes nothing; the entry leaves the list at once. It changes the list on every
+  // device, so it takes the editing place (17.1, D-08), and finds its row when it runs, not when it was pressed.
   function clear(entry) {
-    const at = entries.findIndex((candidate) => rowId(candidate) === rowId(entry));
-    const after = entries[at + 1] ?? entries[at - 1];
-    nextFocusRef.current = after ? rowId(after) : 'lead';
-    setEntries(entries.filter((candidate) => rowId(candidate) !== rowId(entry)));
-    repository.clearEntry(entry).catch(loadEntries);
+    const id = rowId(entry);
+    const pressedAt = entries.findIndex((candidate) => rowId(candidate) === id);
+    return place.run(async () => {
+      const list = entriesRef.current;
+      const found = list.findIndex((candidate) => rowId(candidate) === id);
+      const rest = list.filter((candidate) => rowId(candidate) !== id);
+      const at = found < 0 ? pressedAt : found;
+      const after = rest[at] ?? rest[at - 1];
+      nextFocusRef.current = after ? rowId(after) : 'lead';
+      entriesRef.current = rest;
+      setEntries(rest);
+      // Gone already: cleared in the other window, or by a sync.
+      if (found >= 0) await repository.clearEntry(list[found]).catch(loadEntries);
+    });
   }
 
   // Send now and Check now are one press, run('send-now'), whatever the button reads. Sign in again is its own:

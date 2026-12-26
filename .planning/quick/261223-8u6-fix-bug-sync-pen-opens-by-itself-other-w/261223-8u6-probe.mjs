@@ -30,8 +30,12 @@ const WHY = 'textarea[aria-label="Why"]';
 const OFFSETS = [0, 40, 80, 120, 160];
 
 const draftOf = async (page, versionId) => ((await readDb(page, ['drafts'])).stores.drafts ?? []).find((row) => row.versionId === versionId) ?? null;
-const cancelButton = (page) => page.getByRole('button', { name: 'Cancel', exact: true }).first();
-const penIsOpen = async (page) => (await page.getByRole('button', { name: 'Cancel', exact: true }).count()) > 0;
+// A pen's Cancel: the notice about another window (17.1) has a Cancel of its own.
+const cancels = (page) => page.getByRole('button', { name: 'Cancel', exact: true }).and(page.locator(':not(.sc-ask *)'));
+const cancelButton = (page) => cancels(page).first();
+const penIsOpen = async (page) => (await cancels(page).count()) > 0;
+// What a window says: the page's sentence, and the notice with buttons about another window.
+const said = async (page) => [await readNotice(page), await page.evaluate(() => document.querySelector('.sc-ask__words')?.textContent ?? '')].filter(Boolean).join(' | ');
 const pathOf = (page) => page.evaluate(() => location.pathname);
 const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
 
@@ -280,7 +284,7 @@ async function info(ctx) {
   const opened = await poll(() => penIsOpen(w1), Boolean, 3000, 20);
   await field.press('End'); await w2.keyboard.type(' newer', { delay: 5 });
   await sleep(1200);
-  console.log(`INFO ${tag(`R1 opened afresh beside an open pen: pen opened ${opened.ok}, notice ${JSON.stringify(await readNotice(w1))}, window 2 shows ${JSON.stringify(await field.inputValue())}, store ${JSON.stringify(await words(w1))}`)}`);
+  console.log(`INFO ${tag(`R1 opened afresh beside an open pen: pen opened ${opened.ok}, notice ${JSON.stringify(await said(w1))}, window 2 shows ${JSON.stringify(await field.inputValue())}, store ${JSON.stringify(await words(w1))}`)}`);
   if (await penIsOpen(w1)) await cancelButton(w1).click();
   await sleep(600);
   console.log(`INFO ${tag(`R1 after Cancel in window 1: store ${JSON.stringify(await words(w1))}`)}`);
@@ -292,7 +296,9 @@ async function info(ctx) {
   await w1.getByRole('button', { name: 'Next version', exact: true }).click();
   await sleep(500);
   // 261223-rsk: the press opens no pen while window 2 has one, so there is nothing to type in or cancel here.
-  console.log(`INFO ${tag(`R2 Next version pressed in window 1: pen opened ${await penIsOpen(w1)}, notice ${JSON.stringify(await readNotice(w1))}, store ${JSON.stringify(await words(w1))}`)}`);
+  console.log(`INFO ${tag(`R2 Next version pressed in window 1: pen opened ${await penIsOpen(w1)}, notice ${JSON.stringify(await said(w1))}, store ${JSON.stringify(await words(w1))}`)}`);
+  // The notice is put away by its own Cancel.
+  if (await w1.locator('.sc-ask').count()) await w1.locator('.sc-ask button').first().click();
   await closeAnyPen(w1);
   await closeAnyPen(w2);
 }

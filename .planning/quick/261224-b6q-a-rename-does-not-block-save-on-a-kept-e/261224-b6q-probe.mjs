@@ -110,7 +110,8 @@ async function run(engine, type, options, base) {
     await goPage(other, base);
     if (now.draft) { await edit(page, 'Resume editing'); await button(page, 'Cancel').click(); await page.waitForSelector('.notebook-recipe__name'); }
     await edit(page, 'Edit', 'Typed beside it');
-    await rename(other, 'Renamed there');
+    // Rename is held in that window now (17.1): the new name is written straight to the store.
+    await db(other, 'put', [['recipes', { ...fresh[0][1], name: 'Renamed there' }]]);
     await save(page, base);
     now = await db(page, 'read');
     check(same(saved(now), ['Renamed there', 'First words.', 'Renamed there', 'Typed beside it']), `${engine} LOSS a rename in a second window: Save saves the edit and keeps the rename`, [saved(now), await refusal(page)]);

@@ -215,8 +215,9 @@ async function ways(ctx) {
     let words;
     if (name.startsWith('a press')) {
       await go(w1, base, X);
-      if (name.includes('Rename')) { await button(w1, 'Rename').click(); await w1.getByLabel('Recipe name', { exact: true }).fill('Typed in Rename'); }
       words = await keepCorrect(w2, base, ['churn']);
+      // Window 2 keeps its draft first: beside an open Rename its Correct is held (17.1).
+      if (name.includes('Rename')) { await button(w1, 'Rename').click(); await w1.getByLabel('Recipe name', { exact: true }).fill('Typed in Rename'); }
     } else if (name.startsWith('a reload')) {
       await go(w1, base, X);
       await button(w1, 'Correct').click();

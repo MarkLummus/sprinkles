@@ -20,6 +20,8 @@ import { seedIfEmpty } from '../store/seed.js';
 import { loadCatalog } from '../store/catalog.js';
 import { RecipePageForRoute, RECIPE_SAVED_STATUS } from '../router.jsx';
 import { CreationRoute } from './CreationRoute.jsx';
+import { NotebookPlace } from './NotebookPlace.jsx';
+import { DRAFT_DISCARDED_STATUS } from './draftNotice.js';
 import { RECIPE_CREATE_ERROR } from './CreationPage.jsx';
 import { CatalogProvider } from './CatalogContext.jsx';
 import { blankCreateDraft, buildDraftRecord, draftMatchesCreate } from '../domain/draft.js';
@@ -86,7 +88,7 @@ async function openTab(path, catalog) {
             <Where />
             <Routes>
               <Route element={<Outlet context={0} />}>
-                <Route path="/notebook" element={<p>Notebook</p>} />
+                <Route path="/notebook" element={<NotebookPlace />} />
                 <Route path="/notebook/new" element={<CreationRoute />} />
                 <Route path="/notebook/:recipeId/:versionId" element={<RecipePageForRoute />} />
               </Route>
@@ -251,6 +253,61 @@ describe('a creation saved in another tab (WR-01)', () => {
     expect(statusOf(tab)).toBe(RECIPE_SAVED_STATUS);
     await settle(() => actsOf(tab).includes('Edit'));
     expect(actsOf(tab)).toContain('Edit');
+    expect(unhandled).toEqual([]);
+  });
+});
+
+// 17.1-03: a Cancel names the record its own window left, so beside another window's draft it deletes nothing. It then
+// claims no discard.
+describe('Cancel beside another window on the same new recipe', () => {
+  async function cancelIn(tab) {
+    await click(buttonByText(tab, 'Cancel'));
+    await settle(() => tab.location.pathname === '/notebook' && buttonByText(tab, 'Cancel') === null);
+    // Long enough for the Notebook to read its list and to say its line.
+    await settle(() => false, 30);
+    expect(tab.location.pathname).toBe('/notebook');
+  }
+
+  it('words typed in the other window stay, its Resume row shows, and no discard is claimed', async () => {
+    const tabA = await openEditor(catalog);
+    const tabB = await openEditor(catalog);
+    await type(field(tabB, 'Recipe description'), TYPED_IN_B);
+    await settle(() => false, 50);
+
+    await cancelIn(tabA);
+
+    expect((await repository.getDraft(VERSION_ID)).payload.description).toBe(TYPED_IN_B);
+    expect(tabA.container.querySelector('li.nb__draft')).not.toBeNull();
+    expect(statusOf(tabA)).toBe('');
+    expect(unhandled).toEqual([]);
+  });
+
+  it('with no draft left, after the other window has cancelled it, says what it always said', async () => {
+    const tabA = await openEditor(catalog);
+    const tabB = await openEditor(catalog);
+    // Past both windows' first writes, so that they have left the same record.
+    await settle(() => false, 50);
+    await cancelIn(tabB);
+    expect(await repository.getDraft(VERSION_ID)).toBeUndefined();
+
+    await cancelIn(tabA);
+
+    expect(statusOf(tabA)).toBe(DRAFT_DISCARDED_STATUS);
+    expect(unhandled).toEqual([]);
+  });
+
+  it('when nothing was deleted and the store cannot be read, it has still ended and claims no discard', async () => {
+    const tabA = await openEditor(catalog);
+    const tabB = await openEditor(catalog);
+    await type(field(tabB, 'Recipe description'), TYPED_IN_B);
+    await settle(() => false, 50);
+    const read = vi.spyOn(repository, 'getDraft').mockRejectedValue(new Error('store gone'));
+
+    await cancelIn(tabA);
+
+    read.mockRestore();
+    expect(statusOf(tabA)).toBe('');
+    expect((await repository.getDraft(VERSION_ID)).payload.description).toBe(TYPED_IN_B);
     expect(unhandled).toEqual([]);
   });
 });

@@ -2,7 +2,8 @@
 // BroadcastChannel between two pages, focus by keyboard and mouse, the notice beside the board, and a window still on an
 // older build. The rules are in the Vitest files.
 //
-// Scene `swap`: Next version from the press to the swap and back. Scene `old`, run only with PROBE_OLD (a build from
+// Scene `swap`: Next version from the press to the swap and back. Scene `forms` (plan 05): a Rename saved from the
+// window that lost the place, and Record tasting on the phone's width. Scene `old`, run only with PROBE_OLD (a build from
 // before the form took the place; the release list never runs it): the two builds on one origin.
 //
 // Usage, each path absolute, a scratch build and never app/dist:
@@ -26,6 +27,7 @@ const MEASURES = JSON.parse(readFileSync(new URL('../../canvas-generators/threer
 
 const USED = 'Sprinkles is being used in another window. What is typed there is kept.';
 const LOST_DRAFT = 'Sprinkles is now being used in another window. Your draft is kept.';
+const LOST_WORDS = 'Sprinkles is now being used in another window. What you typed is still here.';
 const KEPT = 'Draft kept. Cancel discards it.';
 const elsewhere = (act) => `This version is open in another tab. Save or cancel it there before ${act}.`;
 const V2 = '/notebook/coconut/coconut-v2';
@@ -280,8 +282,107 @@ async function old(engine, context) {
   }
 }
 
+const rowOf = (page, store, id) => page.evaluate(([name, key]) => new Promise((resolve, reject) => {
+  const open = indexedDB.open('sprinkles');
+  open.onerror = () => reject(open.error);
+  open.onsuccess = () => {
+    const base = open.result;
+    const tx = base.transaction(name, 'readonly');
+    const request = tx.objectStore(name).get(key);
+    tx.oncomplete = () => { base.close(); resolve(request.result ?? null); };
+    tx.onerror = () => reject(tx.error);
+  };
+}), [store, id]);
+// The batch as it stood before it was tasted, so that the band offers Record tasting.
+const untaste = (page, id) => page.evaluate((key) => new Promise((resolve, reject) => {
+  const open = indexedDB.open('sprinkles');
+  open.onerror = () => reject(open.error);
+  open.onsuccess = () => {
+    const base = open.result;
+    const tx = base.transaction('batches', 'readwrite');
+    const request = tx.objectStore('batches').get(key);
+    request.onsuccess = () => {
+      const { tasting, ...batch } = request.result;
+      tx.objectStore('batches').put(batch);
+    };
+    tx.oncomplete = () => { base.close(); resolve(); };
+    tx.onerror = () => reject(tx.error);
+  };
+}), id);
+
+async function forms(engine, context) {
+  const server = await serve(DIST);
+  const board = MEASURES[engine === 'webkit' ? 'webkit' : 'chromium'];
+  try {
+    const one = await context.newPage();
+    const two = await context.newPage();
+    await go(one, server.base, V2);
+    await go(two, server.base, V2);
+    const band = (page) => page.locator('.notebook-recipe__form');
+    const press = (page, name) => band(page).getByRole('button', { name, exact: true }).click();
+    const name = (await rowOf(one, 'recipes', 'coconut')).name;
+
+    await button(one, 'Rename').click();
+    await field(one, 'Recipe description').fill('words of window one');
+    await button(two, 'Rename').click();
+    await until(async () => (await noticeOf(two)) === USED);
+    check((await noticeOf(two)) === USED && (await band(two).count()) === 0, `${engine} Rename beside an open Rename: no form, the notice`, [await noticeOf(two), await band(two).count()]);
+    await button(two, 'Use it here').click();
+    await until(async () => (await band(two).count()) === 1 && (await noticeOf(one)) === LOST_WORDS);
+    check((await valueOf(one, 'Recipe description')) === 'words of window one' && (await noticeOf(one)) === LOST_WORDS && (await valueOf(two, 'Recipe name')) === name, `${engine} the window that lost it keeps its Rename and its words: "${LOST_WORDS}"`, [await valueOf(one, 'Recipe description'), await noticeOf(one)]);
+    const lost = await measure(one);
+    check(beside(lost, board.kb1), `${engine} that notice is the board's ${board.kb1.notice}`, lost);
+
+    const before = await rowOf(one, 'recipes', 'coconut');
+    await press(one, 'Save');
+    await until(async () => (await noticeOf(one)) === USED);
+    await sleep(300);
+    check((await noticeOf(one)) === USED && (await band(one).count()) === 1 && same(await rowOf(one, 'recipes', 'coconut'), before), `${engine} its Save is held: the notice, nothing saved`, [await noticeOf(one), await rowOf(one, 'recipes', 'coconut')]);
+    await field(two, 'Recipe name').fill('Named in window two');
+    await press(two, 'Save');
+    await until(async () => (await band(two).count()) === 0);
+    check((await focusOn(two)) === 'Rename', `${engine} after a Save in one window focus is on Rename`, await focusOn(two));
+    await until(async () => (await noticeOf(one)) === null);
+    await press(one, 'Save');
+    await until(async () => (await band(one).count()) === 0);
+    const after = await rowOf(one, 'recipes', 'coconut');
+    check(after.name === 'Named in window two' && after.description === 'words of window one', `${engine} window 1's Save then leaves both in the recipes row`, after);
+    check((await one.locator('.notebook-recipe__name').textContent()) === 'Named in window two', `${engine} and its band shows the other window's name`, await one.locator('.notebook-recipe__name').textContent());
+
+    // The phone's one job, by touch.
+    await untaste(one, 'coconut-v2-batch-01');
+    await one.setViewportSize({ width: 393, height: 852 });
+    await two.setViewportSize({ width: 393, height: 852 });
+    await go(one, server.base, V2);
+    await go(two, server.base, V2);
+    const tastingWords = (page) => page.locator('.notebook-log textarea').first();
+    await button(one, 'Record tasting').tap();
+    await tastingWords(one).fill('tasted in window one');
+    await until(async () => JSON.stringify(await draftRow(one)).includes('tasted in window one'));
+    await button(two, 'Record tasting').tap();
+    await until(async () => (await noticeOf(two)) === USED);
+    const phone = async (page) => {
+      const seen = await measure(page);
+      const gap = await page.evaluate(() => Math.round(document.querySelector('nav.shell__tabs').getBoundingClientRect().top - document.querySelector('.sc-ask').getBoundingClientRect().bottom));
+      return seen && { ...seen, footTabs: `${gap}px` };
+    };
+    // The board's phone frame is measured with its 1px border, so its foot is one more.
+    const close = (a, b) => Math.abs(parseFloat(a) - parseFloat(b)) <= 1;
+    const onPhone = (seen, drawn) => Boolean(seen) && beside(seen, { ...drawn, foot: seen.foot }) && close(seen.foot, drawn.foot) && close(seen.footTabs, drawn.footTabs);
+    const asked = await phone(two);
+    check(onPhone(asked, board.wn1), `${engine} at 393 the notice after a tap is the board's ${board.wn1.notice}, ${board.wn1.footTabs} above the tab row`, asked);
+    await button(two, 'Use it here').tap();
+    await until(async () => (await tastingWords(two).count()) === 1 && (await noticeOf(one)) === LOST_DRAFT);
+    check((await tastingWords(two).inputValue()) === 'tasted in window one', `${engine} at 393 Use it here opens the tasting with the words typed in the other window`, await tastingWords(two).inputValue());
+    const left = await phone(one);
+    check(onPhone(left, board.wn3), `${engine} at 393 the notice in the window that lost it is the board's ${board.wn3.notice}`, left);
+  } finally {
+    await server.close();
+  }
+}
+
 const DESK = { viewport: { width: 1366, height: 1024 }, hasTouch: true, serviceWorkers: 'block' };
-const SCENES = OLD ? [swap, old] : [swap];
+const SCENES = OLD ? [swap, forms, old] : [swap, forms];
 
 async function run(engine, type, options) {
   const browser = await type.launch(options);

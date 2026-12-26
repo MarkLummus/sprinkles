@@ -123,9 +123,11 @@ export function RecipePageForRoute() {
 
   // Another window's kept draft reads the page again too (17.1-02). Its Save already does, above, at once and only for
   // its own recipe.
+  // So does a form put away for another window (17.1).
   const [draftRevision, setDraftRevision] = useState(0);
+  const readAgain = useCallback(() => setDraftRevision((current) => current + 1), []);
   useOtherWindow(repository, ({ drafts }) => {
-    if (drafts) setDraftRevision((current) => current + 1);
+    if (drafts) readAgain();
   });
   const pageRevision = syncRevision + draftRevision;
 
@@ -167,6 +169,7 @@ export function RecipePageForRoute() {
         onPageStatus={announcePageStatus}
         onPenOpenChange={onPenOpenChange}
         onRenamingChange={setRenaming}
+        onReadAgain={readAgain}
         carriedRenameRef={carriedRenameRef}
       />
     </>

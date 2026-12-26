@@ -256,7 +256,7 @@ const JOBS = [
       ['function discardDraft(', 1],
     ],
     shellLacks: ['function flushPendingDraft(', 'function discardDraft('],
-    allow: ['react', '../store/repository.js', '../domain/', './notebookPaths.js', './draftNotice.js', './openPens.js', './editingPlace.js'],
+    allow: ['react', '../store/repository.js', '../domain/', './notebookPaths.js', './draftNotice.js', './openPens.js', './editingPlace.js', './placeContext.js'],
   },
   {
     name: 'useKeptDraft',
@@ -267,7 +267,8 @@ const JOBS = [
     markers: [
       // The opening's reads, and the look that picks a refused Edit's sentence.
       // 261224-ov8 moved this pin: a Discard that deleted nothing reads again, to tell a gone draft from a replaced one.
-      ['repository.getDraft(versionId)', 4],
+      // 17.1-04 moved this pin: an opening refused the editing place reads the kept draft, for the block and the notice.
+      ['repository.getDraft(versionId)', 5],
       ['repository.saveDraft(record)', 1],
       ['repository.deleteDraft(versionId, ', 2],
       // 261223-rsk moved these pins: one opening for the page and every button, under the version's one claim.
@@ -308,7 +309,7 @@ const JOBS = [
       'onRestoreCreate',
       'claimDraft',
     ],
-    allow: ['react', '../store/repository.js', '../domain/', './notebookPaths.js', './draftNotice.js', './openPens.js', './editingPlace.js'],
+    allow: ['react', '../store/repository.js', '../domain/', './notebookPaths.js', './draftNotice.js', './openPens.js', './editingPlace.js', './placeContext.js'],
   },
   {
     name: 'useBatchRecording',

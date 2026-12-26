@@ -452,9 +452,14 @@ export function useBatchRecording({
         return;
       }
       // The page shows the batch as stored: a part another device changed shows at once.
-      savingRef.current = Promise.resolve().then(() => repository.saveBatch(record, { expected: amendedFrom })).then(
+      const saving = Promise.resolve().then(() => repository.saveBatch(record, { expected: amendedFrom })).then(
         () => repository.getBatch(record.id).then((stored) => stored ?? record, () => record),
       ).then((stored) => {
+        // Put away since (17.1): the draft, the form and the focus are not this Save's any more.
+        if (savingRef.current !== saving) {
+          setBatches((prev) => prev.map((batch) => (batch.id === record.id ? stored : batch)));
+          return;
+        }
         discardDraft();
         amendFromRef.current = null;
         setBatches((prev) => prev.map((batch) => (batch.id === record.id ? stored : batch)));
@@ -467,10 +472,12 @@ export function useBatchRecording({
         focusBatchAttemptRef.current += 1;
         setFocusBatchAttempt(focusBatchAttemptRef.current);
       }).catch(() => {
+        if (savingRef.current !== saving) return;
         batchSaveLockRef.current = false;
         setBatchSaveAction(null);
         announce(BATCH_SAVE_ERROR);
       });
+      savingRef.current = saving;
       return;
     }
 
@@ -484,7 +491,11 @@ export function useBatchRecording({
       return;
     }
 
-    savingRef.current = Promise.resolve().then(() => repository.saveBatch(record)).then(() => {
+    const saving = Promise.resolve().then(() => repository.saveBatch(record)).then(() => {
+      if (savingRef.current !== saving) {
+        setBatches((prev) => (prev.some((batch) => batch.id === record.id) ? prev : [...prev, record]));
+        return;
+      }
       discardDraft();
       setBatches((prev) => [...prev, record]);
       setMode('reading');
@@ -495,10 +506,12 @@ export function useBatchRecording({
       onPageStatus(batchSavedStatus(record));
       navigate(notebookPath(version.recipeId, version.id, record.id), { state: { focusBatch: true } });
     }).catch(() => {
+      if (savingRef.current !== saving) return;
       batchSaveLockRef.current = false;
       setBatchSaveAction(null);
       announce(BATCH_SAVE_ERROR);
     });
+    savingRef.current = saving;
   }
 
   // The deliberate, in-app abandonment path (A-1): returns to reading,
@@ -510,6 +523,11 @@ export function useBatchRecording({
   // mode returns to reading.
   function handleCancelRecording() {
     discardDraft();
+    closeRecording();
+  }
+
+  // Closes the pen and leaves the draft as it is.
+  function closeRecording() {
     batchSaveLockRef.current = false;
     setBatchSaveAction(null);
     setFocusBatchAttempt(null);
@@ -586,6 +604,7 @@ export function useBatchRecording({
     handleRemoveTasting,
     handleUndoRemove,
     handleSaveBatch,
+    closeRecording,
     handleCancelRecording,
   };
 }

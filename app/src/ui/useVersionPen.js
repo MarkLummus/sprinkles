@@ -39,8 +39,11 @@ export const VERSION_HAS_BATCH_STATUS = 'This version has a batch now. Save as n
 // RecipePage.test.jsx can still find which channel each status constant goes
 // through by the name of the function it is passed to. savingRef holds the
 // newest save until it has ended, its draft's delete asked for: the version's
-// claim is not let go before (useKeptDraft).
-export function useVersionPen({ version, versions, batches, setMode, setVersion, setVersions, announce, onPageStatus, discardDraft, savingRef, navigate }) {
+// claim is not let go before (useKeptDraft). A form put away for another window
+// (17.1) takes savingRef with it: a Save that ends after that only puts what it
+// stored in the page's list, and `readAgain` has the page read what it may not
+// lay under a form opened since.
+export function useVersionPen({ version, versions, batches, setMode, setVersion, setVersions, announce, onPageStatus, discardDraft, savingRef, readAgain = () => {}, navigate }) {
   // The plan's own pen draft, its blocked-save message and the field that
   // message names (usePenDraft owns all three).
   const versionPen = usePenDraft();
@@ -77,6 +80,11 @@ export function useVersionPen({ version, versions, batches, setMode, setVersion,
   // handleCancelRecording exactly.
   function handleCancelDeveloping() {
     discardDraft();
+    closeDeveloping();
+  }
+
+  // Closes the pen and leaves the draft as it is.
+  function closeDeveloping() {
     setMode('reading');
     versionPen.close();
     setVersionSaveAction(null);
@@ -220,7 +228,12 @@ export function useVersionPen({ version, versions, batches, setMode, setVersion,
       announce(VERSION_SAVE_ERROR);
       return;
     }
-    savingRef.current = Promise.resolve().then(() => repository.createVersion(child)).then(() => {
+    const saving = Promise.resolve().then(() => repository.createVersion(child)).then(() => {
+      // Put away since (17.1): the draft, the form and the address are not this Save's any more.
+      if (savingRef.current !== saving) {
+        setVersions((prev) => (prev.some((existing) => existing.id === child.id) ? prev : [...prev, child]));
+        return;
+      }
       // The parent's draft: this page's own version id, deleted before the
       // navigation that unmounts the page.
       discardDraft();
@@ -233,10 +246,12 @@ export function useVersionPen({ version, versions, batches, setMode, setVersion,
       // route. Land on the saved identity before offering another fork.
       navigate(notebookPath(child.recipeId, child.id), { state: { focusVersion: true } });
     }).catch(() => {
+      if (savingRef.current !== saving) return;
       versionSaveLockRef.current = false;
       setVersionSaveAction(null);
       announce(VERSION_SAVE_ERROR);
     });
+    savingRef.current = saving;
   }
 
   // Available only on a version with zero batches (D-01). The control's
@@ -262,7 +277,12 @@ export function useVersionPen({ version, versions, batches, setMode, setVersion,
       announce(VERSION_SAVE_ERROR);
       return;
     }
-    savingRef.current = Promise.resolve().then(() => repository.saveVersion(updated, { expected: typedOnRef.current ?? version })).then(() => {
+    const saving = Promise.resolve().then(() => repository.saveVersion(updated, { expected: typedOnRef.current ?? version })).then(() => {
+      if (savingRef.current !== saving) {
+        setVersions((prev) => prev.map((existing) => (existing.id === updated.id ? updated : existing)));
+        readAgain();
+        return;
+      }
       discardDraft();
       setVersion(updated);
       setVersions((prev) => prev.map((existing) => (existing.id === updated.id ? updated : existing)));
@@ -273,6 +293,7 @@ export function useVersionPen({ version, versions, batches, setMode, setVersion,
       setVersionSaveAction(null);
       onPageStatus(VERSION_SAVED_STATUS);
     }).catch((error) => {
+      if (savingRef.current !== saving) return;
       versionSaveLockRef.current = false;
       setVersionSaveAction(null);
       // The store refuses a version another tab changed, or that gained a batch, since
@@ -284,6 +305,7 @@ export function useVersionPen({ version, versions, batches, setMode, setVersion,
         announce(VERSION_SAVE_ERROR);
       }
     });
+    savingRef.current = saving;
   }
 
   // The pen-side half of a kept draft's restore, handed to useKeptDraft as
@@ -306,6 +328,7 @@ export function useVersionPen({ version, versions, batches, setMode, setVersion,
     penOpenedAtRef,
     restorePlan,
     handleStartDeveloping,
+    closeDeveloping,
     handleCancelDeveloping,
     handleChangePenField,
     handleChangePenGrams,

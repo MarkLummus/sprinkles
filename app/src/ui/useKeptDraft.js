@@ -10,6 +10,7 @@ import { editPath, notebookPath } from './notebookPaths.js';
 import { DRAFT_DISCARDED_STATUS, DRAFT_GONE_STATUS, DRAFT_KEPT_STATUS, DRAFT_NOT_DISCARDED_STATUS, keptDraftStatus, misfitStatus, openElsewhereStatus } from './draftNotice.js';
 import { claimDraft } from './openPens.js';
 import { editingPlace } from './editingPlace.js';
+import { GRANTED } from './placeContext.js';
 
 // The page notice a restored draft announces (D-15; sketch 010 decide-p4-draft-kept-words
 // C, screen-draft-kept-words.html). Sent with no options, so the router's
@@ -367,6 +368,15 @@ export function draftWordsWaiting() {
 // older than the store's. Another tab holding the claim is said in words and
 // nothing is touched. The claim is let go once no pen came of it, or once the pen
 // has closed and its last save, write or delete has landed, and with the page.
+//
+// Before the claim an opening takes the editing place (17.1, `place` from
+// usePlace): one window of a browser has a form open. Refused, nothing opens and
+// the Shell's notice says why. The place is given back after the claim, always.
+// When another window takes it, `putAway` closes what is open here without
+// deleting its draft (`onPutAway` closes the page's form), or drops the opening
+// that is out, which then asks for nothing more and opens nothing.
+// `arrivedState` is the route state the page mounted with: moved to with a
+// button's ask, it takes the place before its records are read.
 export function useKeptDraft({
   writer,
   versionId,
@@ -404,6 +414,9 @@ export function useKeptDraft({
   readNow = async () => () => true,
   onPageStatus,
   navigate,
+  place = GRANTED,
+  onPutAway = () => null,
+  arrivedState = null,
 }) {
   const { draftStoredRef, pendingDraftRef, draftTimerRef, endedRef, inflightRef, generationRef, keepWaiting, flushInTime, storedRef, deleteOwn } = writer;
   // Whose draft this page keeps: the pens' ('pen'), or the creation's own kind.
@@ -467,29 +480,66 @@ export function useKeptDraft({
   const lastTypedRef = useRef(null);
   const landedRef = useRef(false);
 
-  // The opening that is out: the button it answers (the last one pressed, null for the page itself) and whether one
-  // is out at all; the claim this page holds, and whether the page has gone.
+  // The opening that is out, an object of its own (null with none), and the button it answers: the last one pressed,
+  // null for the page itself. `lastAskRef` keeps that answer after the opening has ended, for Use it here.
   const askRef = useRef(null);
-  const openingRef = useRef(false);
+  const openingRef = useRef(null);
+  const lastAskRef = useRef(null);
+  // What this page has asked for, each the promise of its answer: the version's claim and the editing place. And the
+  // letting go that is under way.
   const claimRef = useRef(null);
+  const placeRef = useRef(null);
+  const lettingRef = useRef(null);
   const goneRef = useRef(false);
 
+  // Lets go of the claim, also one still being asked for, waits for the claim's own end, and then gives back the place:
+  // a window let in sooner would be refused by the claim. Answers the promise of both, the same one while it runs, or
+  // null with nothing to let go.
   function letGo() {
-    const claim = claimRef.current;
+    const claiming = claimRef.current;
+    const placing = placeRef.current;
+    if (!claiming && !placing) return lettingRef.current;
     claimRef.current = null;
+    placeRef.current = null;
     // A save still out ends first, and with it the delete of the draft it ends.
-    if (claim) Promise.resolve(savingRef.current).then(flushAllKeptDrafts).then(() => inflightRef.current).then(claim, claim);
+    const saving = savingRef.current;
+    const done = Promise.resolve(claiming)
+      .then((claim) => claim && Promise.resolve(saving).then(flushAllKeptDrafts).then(() => inflightRef.current).then(claim, claim))
+      .then(() => placing)
+      .then((release) => release?.());
+    lettingRef.current = done;
+    done.then(() => {
+      if (lettingRef.current === done) lettingRef.current = null;
+    });
+    return done;
   }
 
+  // Answers the opening's promise: it ends when the form that comes of it, here or on the page it moves to, has the
+  // place, or when nothing comes of it.
   function openDraft(ask = null) {
     if (ask) {
       askRef.current = ask;
+      lastAskRef.current = ask;
       setQuietOpen(false);
     }
-    if (openingRef.current) return;
-    openingRef.current = true;
-    findDraft().catch(failed);
+    if (openingRef.current) return openingRef.current.ended;
+    const opening = {};
+    openingRef.current = opening;
+    lastAskRef.current = ask;
+    opening.ended = findDraft(opening).catch(() => failed(opening));
+    return opening.ended;
   }
+
+  // Use it here, for what was refused or put away. A press made since is the one answered, and a form opened since
+  // stands.
+  function openAgain(ask) {
+    if (openingRef.current) return openingRef.current.ended;
+    return isPenOpen() ? undefined : openDraft(ask);
+  }
+
+  // Whether the opening has been dropped, or its page has gone. What it asked for is in claimRef and placeRef, so
+  // whoever ended it has given that back.
+  const over = (opening) => openingRef.current !== opening || goneRef.current;
 
   // A record of another family on this key is someone else's: an edit's that fits on the recipe page, a pen's on the
   // edit page. A kind that names no family is garbage, and nobody's.
@@ -522,14 +572,44 @@ export function useKeptDraft({
     return true;
   }
 
-  async function findDraft() {
+  // Whether a form may come of this opening: something was pressed, or the kept draft would open here by itself. No
+  // form opens for one that no longer fits, or belongs on its batch's address.
+  function opensForm(record) {
+    if (askRef.current !== null) return true;
+    if (!record || familyOf(record) === null || isForeign(record) || !fitsPage(record)) return false;
+    return !isElsewhere(record, recordsRef.current.batches);
+  }
+
+  // The place, before a form opens. True when this window has it and the opening goes on. Refused: a kept draft that no
+  // longer fits is shown, and the notice stands when something was pressed, or when the page would have opened a draft
+  // by itself and no re-read started this. `instead`: what Use it here asks for when nothing was pressed.
+  async function holdPlace(opening, record, instead = null) {
+    placeRef.current ??= place.take(form);
+    const release = await placeRef.current;
+    if (over(opening)) return false;
+    if (release) return true;
+    placeRef.current = null;
+    const kept = record ?? (await repository.getDraft(versionId).catch(() => null));
+    if (over(opening)) return false;
+    const ask = askRef.current;
+    const mine = Boolean(kept) && familyOf(kept) !== null && !isForeign(kept);
+    const fits = mine && fitsPage(kept);
+    if (mine && !fits && !isElsewhere(kept, recordsRef.current.batches)) setMisfit(kept);
+    if (ask !== null || (fits && !rereadRef.current)) place.refused(() => openAgain(ask ?? instead), { pressed: ask !== null });
+    settled();
+    return false;
+  }
+
+  async function findDraft(opening) {
     // One turn, so that a route intent asking in the page's first effects is the one answered.
     await undefined;
+    if (over(opening)) return;
     const read = () => repository.getDraft(versionId);
     const createDraftAtRead = createDraftRef.current;
     let record;
     let land;
     if (creating || askRef.current === null) record = await read();
+    if (over(opening)) return;
     if (creating) land = await readNow();
     else {
       // A page that only arrives claims nothing until there is a draft to open or to show, so it refuses nobody.
@@ -541,31 +621,48 @@ export function useKeptDraft({
         }
         if (holdShut(record)) return;
       }
-      claimRef.current = await claimDraft(versionId);
-      if (claimRef.current === null) {
+      if (opensForm(record) && !(await holdPlace(opening, record))) return;
+      // Looked again in the same task as the request: a page can go between an answer and the next line.
+      if (over(opening)) return;
+      claimRef.current = claimDraft(versionId);
+      const claim = await claimRef.current;
+      if (over(opening)) return;
+      if (claim === null) {
+        // A draft of another address was not asked a place for. Another window may hold both, with that form open:
+        // then the notice says so, and the sentence below is for a window on an older build alone.
+        const elsewhere = askRef.current === null && !rereadRef.current && !placeRef.current && record && isElsewhere(record, recordsRef.current.batches);
+        if (elsewhere && !(await holdPlace(opening, record, PAGE_ASK))) return;
+        if (over(opening)) return;
         const ask = askRef.current ?? PAGE_ASK;
         const act = ask.act === 'edit' ? await refusedEditAct(versionId) : ask.act;
+        if (over(opening)) return;
         // An opening a re-read started was pressed for by nobody, and says nothing (17.1-02).
         const unasked = askRef.current === null && rereadRef.current;
-        if (!goneRef.current && !unasked) onPageStatus(openElsewhereStatus({ act }));
+        if (!unasked) onPageStatus(openElsewhereStatus({ act }));
         // One that no longer fits is read here all the same; Discard asks for the version again. A read that fails
         // draws no block and adds nothing to the sentence already said: the next read of the page draws it.
         const kept = record ?? (await read().catch(() => null));
-        if (kept && familyOf(kept) !== null && !goneRef.current && !isForeign(kept) && !fitsPage(kept) && !isElsewhere(kept, recordsRef.current.batches)) setMisfit(kept);
+        if (over(opening)) return;
+        if (kept && familyOf(kept) !== null && !isForeign(kept) && !fitsPage(kept) && !isElsewhere(kept, recordsRef.current.batches)) setMisfit(kept);
         settled();
         return;
       }
-      if (!goneRef.current) [record, land] = await Promise.all([read(), readNow()]);
+      [record, land] = await Promise.all([read(), readNow()]);
     }
-    if (goneRef.current) {
-      letGo();
+    if (over(opening)) return;
+    if (!land()) {
+      settled();
       return;
     }
-    if (land()) landDraft(record, createDraftAtRead);
-    else settled();
+    // The records just read may give a form where the page's own gave none.
+    if (!creating && !placeRef.current && opensForm(record)) {
+      if (!(await holdPlace(opening, record)) || over(opening)) return;
+    }
+    await landDraft(record, createDraftAtRead);
   }
 
-  function failed() {
+  function failed(opening) {
+    if (openingRef.current !== opening) return;
     // The store could not be read: a press opens nothing and says so, and so does the page itself over a draft it found.
     if ((askRef.current || claimRef.current) && !goneRef.current) onUnread();
     settled();
@@ -574,7 +671,7 @@ export function useKeptDraft({
   // The end of every opening but the move to a draft's own batch. `open` is the pressed pen's own opener, given only
   // when nothing is kept.
   function settled(open) {
-    openingRef.current = false;
+    openingRef.current = null;
     askRef.current = null;
     rereadRef.current = false;
     setPlanRestoring(false);
@@ -615,7 +712,13 @@ export function useKeptDraft({
     // to and fro.
     if (isForeign(record)) {
       setMisfit(null);
-      if (ask && (ask.act !== 'edit' || ask.open)) navigate(editPath(recipeId, versionId), { state });
+      if (ask && (ask.act !== 'edit' || ask.open)) {
+        // The place is kept until the editor is drawn (flushSync), so that it can take it first.
+        const opening = openingRef.current;
+        return Promise.resolve(navigate(editPath(recipeId, versionId), { state, flushSync: true })).then(() => {
+          if (openingRef.current === opening) settled();
+        });
+      }
       settled();
       return;
     }
@@ -648,8 +751,7 @@ export function useKeptDraft({
     // stays off on this instance (draftRestoreDone is not set), so it cannot
     // delete the draft the next instance, keyed by that batch, reads.
     if (!creating && isElsewhere(record, recordsRef.current.batches)) {
-      navigate(notebookPath(recipeId, versionId, record.amendingBatchId), { replace: true, state: reread && quiet ? { quiet: true } : state });
-      return;
+      return navigate(notebookPath(recipeId, versionId, record.amendingBatchId), { replace: true, state: reread && quiet ? { quiet: true } : state, flushSync: true });
     }
     if (!fits) {
       setMisfit(record);
@@ -682,7 +784,11 @@ export function useKeptDraft({
   // The page's own opening, once the version and its batches are read.
   useEffect(() => {
     if (draftRestoreStartedRef.current) return;
-    if (!creating && (!version || version.recipeId !== recipeId || loadFailed)) return;
+    if (!creating && (!version || version.recipeId !== recipeId || loadFailed)) {
+      // A page that will not open gives back the place it took for a move.
+      if (version !== undefined || loadFailed) letGo();
+      return;
+    }
     draftRestoreStartedRef.current = true;
     openDraft();
   }, [version, loadFailed, creating, restoreRound]);
@@ -692,11 +798,56 @@ export function useKeptDraft({
   useEffect(() => (penOpen ? letGo : undefined), [penOpen]);
   useEffect(() => {
     goneRef.current = false;
+    if (arrivedState?.asked) placeRef.current = place.take(form);
     return () => {
       goneRef.current = true;
       letGo();
     };
   }, []);
+
+  // What the editing place asks of this page's form (17.1). One object for the page's life, reading the newest render.
+  const latestRef = useRef(null);
+  const [form] = useState(() => ({
+    saving: () => latestRef.current.savingRef.current,
+    untouched: () => latestRef.current.untouched(),
+    putAway: () => latestRef.current.putAway(),
+  }));
+
+  // Whether the store holds what the open form was left with and stands on: the draft, the version, and for a Correct
+  // or a tasting its batch. An opening that is out answers no, so that a place once lost never opens its form.
+  async function untouched() {
+    if (goneRef.current) return true;
+    if (openingRef.current) return false;
+    if (!isPenOpen()) return true;
+    if (!(await writer.untouched())) return false;
+    const { version: shown, batches: listed } = recordsRef.current;
+    if (!sameRecord(await repository.getVersion(versionId), shown)) return false;
+    if (!amendingBatchId) return true;
+    return sameRecord(await repository.getBatch(amendingBatchId), listed.find((batch) => batch.id === amendingBatchId));
+  }
+
+  // Another window has the place. Closes the form with its draft kept, or drops the opening, and answers what was left;
+  // with neither, only what is still being let go.
+  function putAway() {
+    if (goneRef.current || (!openingRef.current && !isPenOpen())) {
+      const done = letGo();
+      return done ? { done } : null;
+    }
+    if (openingRef.current) {
+      const ask = lastAskRef.current;
+      settled();
+      return { kind: 'empty', again: () => openAgain(ask), done: lettingRef.current };
+    }
+    const words = writer.putAwayDraft();
+    // letGo takes the Save that is out, so the claim waits for it; that Save then finds the page is no longer its own.
+    const done = letGo();
+    savingRef.current = null;
+    const closed = onPutAway();
+    // A form the page opened by itself was asked for by nobody: the closed one says what opens it.
+    const ask = lastAskRef.current ?? closed;
+    return { kind: words ? 'draft' : 'empty', again: () => openAgain(ask), done };
+  }
+  latestRef.current = { savingRef, untouched, putAway };
 
   // The window widened to 724 or more with a plan record held: read it again
   // through the one restore effect above, which restores it as a fresh load at

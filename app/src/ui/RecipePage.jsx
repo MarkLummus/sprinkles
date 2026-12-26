@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { repository } from '../store/repository.js';
 import { versionsForRecipe } from '../domain/lineage.js';
@@ -22,6 +23,7 @@ import { useAnnouncer } from './useAnnouncer.js';
 import { useRecipeData } from './useRecipeData.js';
 import { sheetView } from './sheetView.js';
 import { useCatalog } from './CatalogContext.jsx';
+import { usePlace } from './placeContext.js';
 import { editPath } from './notebookPaths.js';
 import { KeptDraft, misfitLead } from './KeptDraft.jsx';
 
@@ -72,7 +74,7 @@ function PageLoadFailed() {
 // The brief's book spread, in semantic regions, each wearing its
 // plain-language name. The margin's derived-advisories block (FORM2-02)
 // renders nothing visible when the version has none — no placeholder text.
-export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}, onRenamingChange = () => {}, revision = 0, carriedRenameRef = { current: null } }) {
+export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}, onRenamingChange = () => {}, onReadAgain = () => {}, revision = 0, carriedRenameRef = { current: null } }) {
   const { recipeId, versionId, batchId } = useParams();
   const navigate = useNavigate();
   // The catalog (the core scales and problems the tables hold) is read here,
@@ -152,7 +154,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
   }, []);
   const navigateWithForm = (...to) => {
     carriedRenameRef.current = renameFormRef.current;
-    navigate(...to);
+    return navigate(...to);
   };
   // The newest save of either pen, for useKeptDraft: a page left while it is out keeps the version's claim until it ends.
   const savingRef = useRef(null);
@@ -216,6 +218,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
     handleRemoveTasting,
     handleUndoRemove,
     handleSaveBatch,
+    closeRecording,
     handleCancelRecording,
   } = useBatchRecording({ version, catalog, batches, batchId, setBatches, setMode, announce, setFormStatus, setTastingStatus, setRecordStatus, onPageStatus, discardDraft, savingRef, navigate: navigateWithForm });
   const {
@@ -226,6 +229,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
     penOpenedAtRef,
     restorePlan,
     handleStartDeveloping: startDeveloping,
+    closeDeveloping,
     handleCancelDeveloping,
     handleChangePenField,
     handleChangePenGrams,
@@ -241,7 +245,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
     handleRemovePenNote,
     handleSaveAsNewVersion,
     handleSaveOverVersion,
-  } = useVersionPen({ version, versions, batches, setMode, setVersion, setVersions, announce, onPageStatus, discardDraft, savingRef, navigate: navigateWithForm });
+  } = useVersionPen({ version, versions, batches, setMode, setVersion, setVersions, announce, onPageStatus, discardDraft, savingRef, readAgain: onReadAgain, navigate: navigateWithForm });
 
   // D-20: the tab title leads with the recipe name while the page is mounted
   // (a plain string, never markup, T-04-27); the print route sets its own.
@@ -274,6 +278,9 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
   // every hook: the kept-draft restore below needs it, and so do the band, the
   // sheet and the log further down.
   const below724 = useBelow724();
+
+  // The editing place (17.1): one window of a browser has a form open.
+  const place = usePlace();
 
   // Kept drafts (04-09, D-14 to D-17): the restore, persist and pagehide
   // effects live in useKeptDraft, called after the version pen so it can take
@@ -322,6 +329,29 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
     readNow,
     onPageStatus,
     navigate: navigateWithForm,
+    place,
+    // Read once, at the mount: a press on another address may have moved the maker here (a draft's own batch).
+    arrivedState: location.state,
+    // Another window takes the place: the form that is open closes, its draft left as it is, and the page reads what is
+    // stored. Answers what opens that form again.
+    onPutAway() {
+      const again =
+        openRef.current.mode === 'developing'
+          ? { act: 'next', open: () => openersRef.current.developing() }
+          : amendingBatchId
+            ? {
+                act: amendOpener === 'record-a-tasting' ? 'tasting' : 'correct',
+                batchId: amendingBatchId,
+                open: () => openersRef.current.amending(amendingBatchId, { opener: amendOpener }),
+              }
+            : { act: 'batch', open: () => openersRef.current.recording({ opener: recordOpener }) };
+      flushSync(() => {
+        if (openRef.current.mode === 'developing') closeDeveloping();
+        else closeRecording();
+      });
+      onReadAgain();
+      return again;
+    },
   });
   const planHeld = planGuard;
   // STRUCT-04 (plan 11-12): whether this version can be edited, is being

@@ -178,7 +178,8 @@ async function formElsewhere(options) {
   const other = otherWindow(options);
   other.release = await other.takes(form());
   expect(other.release).not.toBeNull();
-  await until(() => editingPlace.seemsElsewhere());
+  // A page not yet drawn listens to nobody: it looks when it mounts.
+  if (container) await until(() => editingPlace.seemsElsewhere());
   return other;
 }
 
@@ -207,6 +208,15 @@ async function theft({ versionId = VERSION, keepPlace = true } = {}) {
   });
   closers.push(letGo);
   return letGo;
+}
+
+// No seeded version can be edited: a recipe of one first version, copied from a seeded one.
+async function firstVersion() {
+  const source = await repo.getVersion(FREE_VERSION);
+  const recipe = await repo.getRecipe(FREE_RECIPE);
+  const version = { ...source, id: 'first-v1', recipeId: 'first', parentVersionId: null, parentVersionLabel: null, citedBatchId: null, sheetCode: 'TEST-0001' };
+  await repo.createRecipeWithVersion({ recipe: { ...recipe, id: 'first' }, version });
+  return { versionId: 'first-v1', path: notebookPath('first', 'first-v1') };
 }
 
 // Stands for the Edit page as plan 06 builds it: it takes the place as it is drawn.
@@ -293,6 +303,7 @@ afterEach(async () => {
   if (root) await act(async () => root.unmount());
   root = null;
   container?.remove();
+  container = null;
   for (const close of closers.splice(0).reverse()) await close();
   await vi.waitFor(async () => expect([await placeHeld(), await draftLocks()]).toEqual([0, 0]), 4000);
   delete navigator.locks;
@@ -436,7 +447,7 @@ describe('the window that loses the place', () => {
     await keep('plan', 'from before');
     await mount();
     await until(() => nextForm());
-    await type(field('Version name'), (await repo.getVersion(VERSION)).versionLabel ?? '');
+    await type(field('Version name'), penDraftFromVersion(await repo.getVersion(VERSION)).versionLabel);
     await until(async () => (await draftOf()) === null);
     const other = await takenOver();
     await other.answered();
@@ -701,7 +712,7 @@ describe('a Save that ends after its form was put away, with the form open again
   }
 
   async function standsStill(save, path, read) {
-    await written('typed since');
+    await written('typed since', path === FREE_PATH ? FREE_VERSION : VERSION);
     const before = [await draftOf(path === FREE_PATH ? FREE_VERSION : VERSION), read(), status()];
     save.open();
     await pause(400);
@@ -760,7 +771,7 @@ describe('a Save that ends after its form was put away, with the form open again
   });
 
   it('a Correct', async () => {
-    await mount();
+    await mount(BATCH_PATH);
     await click(button('Correct'));
     await until(() => batchField());
     await type(batchField(), 'first correction');
@@ -771,7 +782,7 @@ describe('a Save that ends after its form was put away, with the form open again
     await putAwayAndReopen({ reopen: () => button('Correct') });
     await until(() => batchField());
     await type(batchField(), 'typed since');
-    await standsStill(save, PATH, () => batchField()?.value);
+    await standsStill(save, BATCH_PATH, () => batchField()?.value);
     expect((await repo.getBatch(BATCH)).churn.atTheMachine).toBe('first correction');
   });
 });
@@ -846,9 +857,10 @@ describe('Use it here on a button whose kept draft leads elsewhere', () => {
   });
 
   it('to the Edit page', async () => {
-    await mount(FREE_PATH);
-    await keep('edit', 'renamed in the editor', FREE_VERSION);
-    await neverBetween(FREE_VERSION, `${FREE_PATH}/edit`, () => container.querySelector('[data-edit]'));
+    const { versionId, path } = await firstVersion();
+    await mount(path);
+    await keep('edit', 'renamed in the editor', versionId);
+    await neverBetween(versionId, `${path}/edit`, () => container.querySelector('[data-edit]'));
   });
 });
 

@@ -9,7 +9,7 @@
 //  - press(open): opens at once when nothing seems to hold the place, else through run.
 import { createContext, useContext } from 'react';
 
-const GRANTED = {
+export const GRANTED = {
   take: () => Promise.resolve(() => {}),
   refused: () => {},
   run: async (act) => {

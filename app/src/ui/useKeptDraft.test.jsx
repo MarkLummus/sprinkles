@@ -228,7 +228,7 @@ describe('useKeptDraft restores once under React.StrictMode (D-10)', () => {
     expect(navigate).toHaveBeenCalledTimes(1);
     expect(navigate).toHaveBeenCalledWith(
       notebookPath(oliveOilVersion.recipeId, oliveOilVersion.id, augustSecondBatch.id),
-      { replace: true },
+      { replace: true, flushSync: true },
     );
     expect(restorePlanSpy).not.toHaveBeenCalled();
     expect(onRestoreRecord).not.toHaveBeenCalled();

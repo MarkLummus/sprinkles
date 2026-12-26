@@ -2,7 +2,7 @@
 date: "2026-12-26"
 by: Claude
 for: Mark's List, the answer to the external review of 2026-12-26
-status: approved by Mark on 2026-12-26 (Fix only queues; the ideas and the v2.1 row go to Later; stage 1). The rules of stage 1 are written; the row changes wait for his word; stages 2 to 4 are not started
+status: approved by Mark on 2026-12-26 (Fix only queues; the ideas and the v2.1 row go to Later; stage 1). Stage 1 is done: the rules, and the 37 row changes, read back on 2026-12-26. Stages 2 to 4 are not started and need his word
 ---
 
 # Mark's List: what to change, and in what order

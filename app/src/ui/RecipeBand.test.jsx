@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+//
 // RecipeBand (D-12, 03.5-04 Task 1): the band's recipe column — the
 // recipe record's name and description, and Rename edited inline, Cancel
 // first then Save, saving only the recipe record through the seam. No
@@ -7,9 +9,14 @@
 // convention this file's own read_first names (VersionRow's
 // versionLineBlockedAttempt/versionLineError precedent, applied here to
 // state RecipeBand owns itself rather than state a parent threads down).
-import { describe, expect, it } from 'vitest';
+//
+// The last block draws the band in a DOM, under an editing place that refuses (17.1).
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { RecipeBand } from './RecipeBand.jsx';
+import { GRANTED, PlaceContext } from './placeContext.js';
 import { RECIPE_NAME_REQUIRED } from '../domain/recipe.js';
 
 function makeRecipe(overrides = {}) {
@@ -85,5 +92,31 @@ describe('RecipeBand — every button carries an explicit tabindex (quick task 2
     for (const tag of tags) {
       expect(tag).toContain('tabindex="0"');
     }
+  });
+});
+
+// A pen's own move makes a new page, and the form goes along. Refused there, it must stay: nobody pressed Rename.
+describe('RecipeBand — a Rename carried from another address and refused the editing place', () => {
+  it.each([
+    ['with words', { name: 'Typed there', description: 'd' }],
+    ['with nothing changed', { name: 'a', description: 'd' }],
+  ])('%s: it stays open, and the notice offers the place without taking focus', async (_name, fields) => {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+    const refused = vi.fn();
+    const place = { ...GRANTED, take: () => Promise.resolve(null), refused };
+    const container = document.createElement('div');
+    const root = createRoot(container);
+    const recipe = makeRecipe({ name: 'a', description: 'd' });
+    await act(async () =>
+      root.render(
+        <PlaceContext.Provider value={place}>
+          <RecipeBand recipe={recipe} onSave={() => Promise.resolve()} carried={{ fields, filledFrom: recipe }} />
+        </PlaceContext.Provider>,
+      ),
+    );
+    expect(container.querySelector('textarea[aria-label="Recipe name"]').value).toBe(fields.name);
+    expect(refused).toHaveBeenCalledTimes(1);
+    expect(refused.mock.calls[0][1]).toEqual({ pressed: false });
+    await act(async () => root.unmount());
   });
 });

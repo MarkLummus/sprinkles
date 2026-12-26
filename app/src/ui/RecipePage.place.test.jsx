@@ -28,7 +28,8 @@ import { CatalogProvider } from './CatalogContext.jsx';
 import { createEditingPlace, editingPlace } from './editingPlace.js';
 import { usePlace } from './placeContext.js';
 import { DRAFT_KEPT_STATUS } from './useKeptDraft.js';
-import { openElsewhereStatus } from './draftNotice.js';
+import { DRAFT_DISCARDED_STATUS, DRAFT_NOT_DISCARDED_STATUS, openElsewhereStatus } from './draftNotice.js';
+import { openPenVersionIds } from './openPens.js';
 import { buildDraftRecord } from '../domain/draft.js';
 import { penDraftFromVersion } from '../domain/penDraft.js';
 import { amendDraftFromBatch, blankRecordDraft } from '../domain/recordDraft.js';
@@ -42,6 +43,8 @@ const DRAFT_LOCK = 'sprinkles-draft:';
 const USED = 'Sprinkles is being used in another window. What is typed there is kept.';
 const LOST_DRAFT = 'Sprinkles is now being used in another window. Your draft is kept.';
 const LOST_EMPTY = 'Sprinkles is now being used in another window.';
+const LOST_WORDS = 'Sprinkles is now being used in another window. What you typed is still here.';
+const RENAME_ELSEWHERE = 'This recipe is open in another tab. Save or cancel it there before renaming it.';
 
 const RECIPE = 'coconut';
 const VERSION = 'coconut-v2';
@@ -64,6 +67,8 @@ let closers = [];
 let gates = [];
 let originalMatchMedia;
 let width = 1280;
+// Lock entries of a window this one cannot be: Node's locks give every taker in a test the same client.
+let foreign = [];
 
 // One lock request or store call held: `reached` once the page has asked, `open()` lets it through.
 function gate(name, { fail = false } = {}) {
@@ -270,6 +275,7 @@ async function openNext(text) {
 beforeEach(async () => {
   globalThis.indexedDB = new IDBFactory();
   width = 1280;
+  foreign = [];
   gates = [];
   Element.prototype.scrollIntoView = vi.fn();
   originalMatchMedia = window.matchMedia;
@@ -280,7 +286,10 @@ beforeEach(async () => {
     return { matches, media: query, addEventListener() {}, removeEventListener() {} };
   };
   Object.defineProperty(navigator, 'locks', {
-    value: { request: (name, ...rest) => through(name, () => nodeLocks.request(name, ...rest)), query: () => nodeLocks.query() },
+    value: { request: (name, ...rest) => through(name, () => nodeLocks.request(name, ...rest)), query: () => through('query', async () => {
+      const { held, pending } = await nodeLocks.query();
+      return { held: [...held, ...foreign], pending };
+    }) },
     configurable: true,
   });
   const real = createRepository();
@@ -903,5 +912,469 @@ describe('one window', () => {
     expect([await placeHeld(), await draftLocks(), notice()]).toEqual([1, 1, null]);
     await click(byText(nextForm(), 'Cancel'));
     await until(async () => (await placeHeld()) === 0 && (await draftLocks()) === 0);
+  });
+});
+
+const nameField = () => field('Recipe name');
+const wordsField = () => field('Recipe description');
+const bandName = () => container.querySelector('.notebook-recipe__name')?.textContent ?? null;
+const storedRecipe = () => repo.getRecipe(RECIPE);
+const renameButton = () => button('Rename');
+const renameCancel = () => byText(container.querySelector('.notebook-recipe__form'), 'Cancel');
+const misfitBlock = () => container.querySelector('.notebook-kept-draft');
+const heading = () => container.querySelector('.notebook-version__identity');
+
+async function openRename({ name, description } = {}) {
+  await click(renameButton());
+  await until(() => nameField());
+  await until(async () => (await placeHeld()) === 1);
+  if (name !== undefined) await type(nameField(), name);
+  if (description !== undefined) await type(wordsField(), description);
+}
+
+// What the other window saves of this recipe, in the fields given, built as its own Rename builds it.
+async function savedThere(change) {
+  const read = await storedRecipe();
+  await act(async () => tab1.saveRecipe({ ...read, ...change }, { expected: read }));
+}
+
+describe('Rename, which keeps no draft', () => {
+  it('free: the field is there in the task of the click, and the place is taken behind it', async () => {
+    await mount();
+    let atOnce = null;
+    act(() => {
+      renameButton().click();
+      atOnce = nameField();
+    });
+    expect(atOnce).not.toBeNull();
+    await until(async () => (await placeHeld()) === 1);
+    expect([notice(), status()]).toEqual([null, '']);
+  });
+
+  it('while another window has a form: nothing opens, and Use it here opens it', async () => {
+    await mount();
+    const other = await formElsewhere();
+    await click(renameButton());
+    await until(() => notice());
+    expect([words(), acts(), nameField()]).toEqual([USED, ['Cancel', 'Use it here'], null]);
+    await click(button('Use it here'));
+    await until(() => nameField());
+    await pause(100);
+    expect([notice(), other.lost.length, await placeHeld()]).toEqual([null, 1, 1]);
+  });
+
+  it('where nothing said the place was held: the form closes again with the notice, and Cancel gives focus to Rename', async () => {
+    await mount();
+    const other = otherWindow({ drop: () => true });
+    await other.takes(form());
+    await click(renameButton());
+    await until(() => notice() && !nameField());
+    expect([words(), acts()]).toEqual([USED, ['Cancel', 'Use it here']]);
+    await click(byText(notice(), 'Cancel'));
+    expect([notice(), document.activeElement]).toEqual([null, renameButton()]);
+  });
+
+  it('where the hint is stale: it opens with no notice', async () => {
+    await mount();
+    const other = otherWindow({ drop: (message) => message.type === 'free' });
+    const release = await other.takes(form());
+    await until(() => editingPlace.seemsElsewhere());
+    await act(async () => release());
+    await pause(50);
+    await click(renameButton());
+    await until(() => nameField());
+    await pause(100);
+    expect([notice(), await placeHeld()]).toEqual([null, 1]);
+  });
+
+  it('fault 7: window 2 saves a name, then window 1 saves its description, and both stand', async () => {
+    await mount();
+    await openRename({ description: 'words of window one' });
+    const other = await takenOver();
+    await other.answered();
+    await until(() => notice());
+    expect([words(), acts(), wordsField().value]).toEqual([LOST_WORDS, ['Close', 'Use it here'], 'words of window one']);
+    await savedThere({ name: 'Name from window two' });
+    await act(async () => other.release());
+    await click(byText(container, 'Save'));
+    await until(() => !nameField());
+    const stored = await storedRecipe();
+    expect([stored.name, stored.description]).toEqual(['Name from window two', 'words of window one']);
+    expect(bandName()).toBe('Name from window two');
+    expect(container.querySelector('.notebook-recipe__description').textContent).toBe('words of window one');
+  });
+
+  it('both changed the name: window 1’s, saved last, stands', async () => {
+    await mount();
+    await openRename({ name: 'Name from window one' });
+    const other = await takenOver();
+    await other.answered();
+    await savedThere({ name: 'Name from window two' });
+    await act(async () => other.release());
+    await click(button('Save'));
+    await until(() => !nameField());
+    expect((await storedRecipe()).name).toBe('Name from window one');
+  });
+
+  it('lost with a changed name: it stays with its words, holds nothing, and still holds a change from another device back', async () => {
+    await mount();
+    await openRename({ name: 'Typed here' });
+    const other = await takenOver();
+    await other.answered();
+    await until(() => notice());
+    await pause(100);
+    expect([words(), nameField().value]).toEqual([LOST_WORDS, 'Typed here']);
+    expect(openPenVersionIds().has(`recipes:${RECIPE}`)).toBe(true);
+    await click(button('Use it here'));
+    await until(() => !notice());
+    await pause(100);
+    expect([nameField().value, other.lost.length, await placeHeld(), document.activeElement]).toEqual(['Typed here', 1, 1, nameField()]);
+    expect(await other.takes()).toBeNull();
+  });
+
+  it('lost with nothing changed: it closes with the shorter line, and Use it here opens it', async () => {
+    await mount();
+    await openRename();
+    await act(async () => nameField().focus());
+    const other = await takenOver();
+    await other.answered();
+    await until(() => !nameField());
+    expect([words(), document.activeElement]).toEqual([LOST_EMPTY, renameButton()]);
+    await click(button('Use it here'));
+    await until(() => nameField());
+  });
+
+  it('Save while the other window has a form saves nothing; Use it here saves what is typed by then', async () => {
+    await mount();
+    await openRename({ description: 'first words' });
+    const other = await takenOver();
+    await other.answered();
+    const saves = vi.spyOn(repo, 'saveRecipe');
+    await click(button('Save'));
+    await until(() => words() === USED);
+    expect([acts(), saves.mock.calls.length]).toEqual([['Cancel', 'Use it here'], 0]);
+    await type(wordsField(), 'typed behind the notice');
+    await click(button('Use it here'));
+    await until(() => !nameField());
+    await pause(100);
+    expect([(await storedRecipe()).description, saves.mock.calls.length]).toEqual(['typed behind the notice', 1]);
+    expect([document.activeElement, await placeHeld()]).toEqual([renameButton(), 0]);
+  });
+
+  it('after the form’s Cancel, Use it here saves nothing, also over a form opened again', async () => {
+    await mount();
+    await openRename({ description: 'first words' });
+    const other = await takenOver();
+    await other.answered();
+    const before = await storedRecipe();
+    const saves = vi.spyOn(repo, 'saveRecipe');
+    await click(button('Save'));
+    await until(() => words() === USED);
+    await click(renameCancel());
+    expect(nameField()).toBeNull();
+    await click(button('Use it here'));
+    await until(() => !notice());
+    await pause(200);
+    expect([saves.mock.calls.length, await storedRecipe(), nameField()]).toEqual([0, before, null]);
+  });
+
+  it('Save once the other window has finished saves; pressed twice it saves once', async () => {
+    await mount();
+    await openRename({ description: 'first words' });
+    const other = await takenOver();
+    await other.answered();
+    await act(async () => other.release());
+    const saves = vi.spyOn(repo, 'saveRecipe');
+    const save = button('Save');
+    await act(async () => {
+      save.click();
+      save.click();
+    });
+    await until(() => !nameField());
+    await pause(100);
+    expect([saves.mock.calls.length, (await storedRecipe()).description]).toEqual([1, 'first words']);
+  });
+
+  it('a window that asks during a Save waits for it, and is told nothing of words', async () => {
+    await mount();
+    await openRename({ description: 'saved on the way' });
+    const save = gate('saveRecipe');
+    await click(button('Save'));
+    await until(() => save.reached);
+    const other = await takenOver();
+    await pause(150);
+    expect(other.release).toBeUndefined();
+    save.open();
+    await other.answered();
+    await pause(100);
+    expect([nameField(), notice(), (await storedRecipe()).description]).toEqual([null, null, 'saved on the way']);
+  });
+
+  it('Cancel after the loss closes it and asks nobody', async () => {
+    await mount();
+    await openRename({ name: 'Typed here' });
+    const other = await takenOver();
+    await other.answered();
+    await click(renameCancel());
+    await pause(100);
+    expect([nameField(), bandName(), other.lost.length]).toEqual([null, (await storedRecipe()).name, 0]);
+    expect(await other.takes()).not.toBeNull();
+  });
+
+  it('beside an open pen: one place, kept when one of the two closes', async () => {
+    await mount();
+    await openNext();
+    await openRename();
+    expect(await placeHeld()).toBe(1);
+    await click(byText(nextForm(), 'Cancel'));
+    await pause(100);
+    expect([nameField() !== null, await placeHeld()]).toEqual([true, 1]);
+    await click(renameCancel());
+    await until(async () => (await placeHeld()) === 0);
+  });
+
+  it('beside an open pen, both lost: the pen closes with its draft kept, the Rename stays', async () => {
+    await mount();
+    await openNext('softer');
+    await openRename({ name: 'Typed here' });
+    const other = await takenOver();
+    await other.answered();
+    await until(() => !nextForm());
+    expect([words(), nameField().value, (await draftOf()).payload.versionLabel]).toEqual([LOST_WORDS, 'Typed here', 'softer']);
+  });
+
+  it('carried to a batch’s address by a pen’s own move, it keeps its words', async () => {
+    await mount();
+    await keep('amend', 'corrected words');
+    await openRename({ name: 'Typed here' });
+    await click(button('Correct'));
+    await until(() => location() === BATCH_PATH && batchField() && nameField());
+    await pause(150);
+    expect([nameField().value, batchField().value, notice(), await placeHeld()]).toEqual(['Typed here', 'corrected words', null, 1]);
+  });
+});
+
+describe('Rename beside a window on an older build (D-19)', () => {
+  const penOf = (clientId, id = RECIPE) => ({ name: `sprinkles-pen:recipes:${id}`, clientId, mode: 'shared' });
+
+  it('closes again with the sentence, and focus is on Rename', async () => {
+    await mount();
+    foreign = [penOf('older')];
+    await click(renameButton());
+    await until(() => status() === RENAME_ELSEWHERE);
+    expect([nameField(), notice(), document.activeElement, await placeHeld()]).toEqual([null, null, renameButton(), 0]);
+  });
+
+  it('a form with words in it by then stays, with the sentence', async () => {
+    await mount();
+    foreign = [penOf('older')];
+    const list = gate('query');
+    await click(renameButton());
+    await until(() => list.reached);
+    await type(nameField(), 'Typed before the answer');
+    list.open();
+    await until(() => status() === RENAME_ELSEWHERE);
+    expect(nameField().value).toBe('Typed before the answer');
+  });
+
+  it.each([
+    ['a window on this build that lost the place', () => [penOf('newer'), { name: 'sprinkles-new-window', clientId: 'newer', mode: 'shared' }]],
+    ['an older window on another recipe', () => [penOf('older', 'another')]],
+  ])('%s: Rename stays open and nothing is said', async (_name, held) => {
+    await mount();
+    foreign = held();
+    await openRename();
+    await pause(150);
+    expect([nameField() !== null, status()]).toEqual([true, '']);
+  });
+
+  it('a list that fails: Rename stays open and nothing is said', async () => {
+    await mount();
+    foreign = [penOf('older')];
+    const list = gate('query', { fail: true });
+    await click(renameButton());
+    await until(() => list.reached);
+    list.open();
+    await pause(150);
+    expect([nameField() !== null, status()]).toEqual([true, '']);
+  });
+});
+
+// A draft the page cannot open any more: the block and its Discard.
+async function misfitRecord(text) {
+  const record = await keptRecord('plan', text);
+  delete record.payload.rows['row-03'];
+  return record;
+}
+const discard = () => byText(misfitBlock(), 'Discard');
+
+async function mountMisfit(text = 'old words') {
+  await repo.saveDraft(await misfitRecord(text));
+  await mount();
+  await until(() => discard());
+}
+
+describe('Discard on a kept draft', () => {
+  it('free: it discards as before and gives the place back at once', async () => {
+    await mountMisfit();
+    await click(discard());
+    await until(() => status() === DRAFT_DISCARDED_STATUS);
+    await pause(50);
+    expect([await draftOf(), misfitBlock(), document.activeElement, await placeHeld(), notice()]).toEqual([null, null, heading(), 0, null]);
+  });
+
+  it('while another window has a form: nothing is deleted; Use it here discards, with focus on the version’s heading', async () => {
+    await mountMisfit();
+    const other = await formElsewhere();
+    await click(discard());
+    await until(() => notice());
+    expect([words(), acts(), (await draftOf()) !== null]).toEqual([USED, ['Cancel', 'Use it here'], true]);
+    await click(button('Use it here'));
+    await until(() => status() === DRAFT_DISCARDED_STATUS);
+    await pause(100);
+    expect([await draftOf(), notice(), document.activeElement, other.lost.length, await placeHeld()]).toEqual([null, null, heading(), 1, 0]);
+  });
+
+  it('another draft has come into the block meanwhile: Use it here deletes nothing, and focus is on Discard', async () => {
+    await mountMisfit();
+    await formElsewhere();
+    await click(discard());
+    await until(() => notice());
+    const theirs = await misfitRecord('their newer words');
+    await act(async () => tab1.saveDraft(theirs));
+    await until(() => container.textContent.includes('their newer words'));
+    await click(button('Use it here'));
+    await until(() => !notice());
+    await pause(200);
+    expect([await draftOf(), status(), document.activeElement]).toEqual([theirs, '', discard()]);
+  });
+
+  it('a delete that fails after Use it here leaves focus on Discard', async () => {
+    await mountMisfit();
+    await formElsewhere();
+    await click(discard());
+    await until(() => notice());
+    const del = gate('deleteDraft', { fail: true });
+    await click(button('Use it here'));
+    await until(() => del.reached);
+    del.open();
+    await until(() => status() === DRAFT_NOT_DISCARDED_STATUS);
+    await pause(100);
+    expect([(await draftOf()) !== null, document.activeElement]).toEqual([true, discard()]);
+  });
+
+  it('a change under the block says nothing while another window has a form on this version (261224-gjd, finding 2)', async () => {
+    await mountMisfit();
+    const other = await formElsewhere();
+    let letGo;
+    const held = new Promise((resolve) => {
+      letGo = resolve;
+    });
+    nodeLocks.request(DRAFT_LOCK + VERSION, () => held);
+    closers.push(() => letGo());
+    for (const text of ['typed there', 'typed there, and more']) {
+      const record = await keptRecord('plan', text);
+      // eslint-disable-next-line no-await-in-loop
+      await act(async () => tab1.saveDraft(record));
+      // eslint-disable-next-line no-await-in-loop
+      await pause(300);
+    }
+    expect([status(), notice(), misfitBlock() !== null, other.lost.length]).toEqual(['', null, true, 0]);
+  });
+});
+
+const BATCH_2 = 'coconut-v2-batch-02';
+const BATCH_2_PATH = notebookPath(RECIPE, VERSION, BATCH_2);
+async function secondBatch() {
+  const first = await repo.getBatch(BATCH);
+  await repo.saveBatch({ ...first, id: BATCH_2, churn: { ...first.churn, churnDate: '2026-12-01' } });
+}
+async function untaste() {
+  const { tasting, ...batch } = await repo.getBatch(BATCH);
+  await repo.saveBatch(batch);
+}
+
+// Every other opener of the page (TR_Controls, part 1): nothing at first, then what it opens today.
+describe('each opener while another window has a form open', () => {
+  async function held(path, press, arrived, { said, prepare } = {}) {
+    if (prepare) await prepare();
+    const other = await formElsewhere();
+    await mount(path);
+    if (press) {
+      await until(() => press());
+      await click(press());
+    }
+    // The press's own notice, not the one the page's arrival put up.
+    await until(() => (press ? acts()[0] === 'Cancel' : notice()));
+    expect([words(), arrived(), container.querySelector('[data-edit]')]).toEqual([USED, null, null]);
+    await click(button('Use it here'));
+    await until(() => arrived());
+    await pause(100);
+    expect([notice(), other.lost.length, await placeHeld()]).toEqual([null, 1, 1]);
+    if (said !== undefined) expect(status()).toBe(said);
+  }
+
+  it('Record batch', async () => {
+    await held(FREE_PATH, () => button('Record batch'), () => batchField());
+  });
+
+  it('Record another', async () => {
+    await held(PATH, () => button('Record another'), () => batchField());
+  });
+
+  it('Record another with a Next version draft kept opens that, in the words of today', async () => {
+    await held(PATH, () => button('Record another'), () => nextForm(), {
+      prepare: () => keep('plan', 'softer'),
+      said: 'Next version draft kept. Save or cancel it before recording a batch.',
+    });
+  });
+
+  // The band draws a record act below 724 only; from 724 up Record tasting arrives by route state (below).
+  it('Record tasting, below 724', async () => {
+    width = 390;
+    await held(PATH, () => button('Record tasting'), () => container.querySelector('.notebook-log textarea'), { prepare: untaste });
+  });
+
+  it('Correct', async () => {
+    await held(PATH, () => button('Correct'), () => batchField());
+  });
+
+  it('Edit', async () => {
+    const { path } = await firstVersion();
+    await held(path, () => button('Edit'), () => container.querySelector('[data-edit]'));
+  });
+
+  it('Resume editing', async () => {
+    const { versionId, path } = await firstVersion();
+    await held(path, () => button('Resume editing'), () => container.querySelector('[data-edit]'), {
+      prepare: () => keep('edit', 'renamed in the editor', versionId),
+    });
+  });
+
+  it.each([
+    ['Home’s Next version', { pathname: PATH, state: { startNextVersion: true } }, () => nextForm(), undefined],
+    ['the band’s Record tasting', { pathname: BATCH_PATH, state: { startTasting: true } }, () => container.querySelector('.notebook-log textarea'), untaste],
+    ['a press sent here', { pathname: PATH, state: { asked: { act: 'batch' } } }, () => batchField(), () => keep('record', 'churned before')],
+  ])('arriving by %s', async (_name, to, arrived, prepare) => {
+    await held(to, null, arrived, { prepare });
+  });
+
+  it('a form lost on one batch’s address, a Correct draft of another: Use it here ends on the draft’s own address', async () => {
+    await secondBatch();
+    await mount(BATCH_PATH);
+    await click(button('Correct'));
+    await until(() => batchField());
+    const other = await takenOver();
+    await other.answered();
+    await until(() => !batchField());
+    const batch = await repo.getBatch(BATCH_2);
+    const amendBaseline = amendDraftFromBatch(batch, 'correct');
+    await repo.saveDraft(
+      buildDraftRecord({ versionId: VERSION, kind: 'amend', payload: { ...amendBaseline, atTheMachine: 'on the second batch' }, amendingBatchId: BATCH_2, amendBaseline, amendOpener: 'correct', now: T0 }),
+    );
+    await act(async () => other.release());
+    await click(button('Use it here'));
+    await until(() => location() === BATCH_2_PATH && batchField());
+    expect(batchField().value).toBe('on the second batch');
   });
 });

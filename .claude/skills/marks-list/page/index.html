@@ -1,0 +1,621 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Mark's List</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one narrow working column; summary and filters on top, open items grouped by kind, done items folded away at the bottom. */
+:root {
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --ink: #1a2130;
+  --muted: #5a6477;
+  --line: #d9dee7;
+  --accent: #1a2130;
+  --on-accent: #ffffff;
+  --decide: #a2460a;
+  --decide-bg: #fbeee3;
+  --check: #0b6a73;
+  --check-bg: #e1f2f3;
+  --look: #5546b0;
+  --look-bg: #ece9fa;
+  --bug: #a3262a;
+  --bug-bg: #fbe4e4;
+  --todo: #3b5b92;
+  --todo-bg: #e4ebf7;
+  --note: #6b5a1c;
+  --note-bg: #f4eed3;
+  --done: #2b7a4b;
+  --focus: #2f6fdb;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12161f;
+    --surface: #1a202c;
+    --ink: #e8ecf3;
+    --muted: #9aa5ba;
+    --line: #2b3446;
+    --accent: #e8ecf3;
+    --on-accent: #12161f;
+    --decide: #f0a068;
+    --decide-bg: #3a2616;
+    --check: #5cc7d0;
+    --check-bg: #12353a;
+    --look: #b2a6f5;
+    --look-bg: #29244f;
+    --bug: #f08a8a;
+    --bug-bg: #3b1a1a;
+    --todo: #8fb0ee;
+    --todo-bg: #1b2a45;
+    --note: #d9c375;
+    --note-bg: #3a3317;
+    --done: #6fcb92;
+    --focus: #7aa7f5;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12161f;
+  --surface: #1a202c;
+  --ink: #e8ecf3;
+  --muted: #9aa5ba;
+  --line: #2b3446;
+  --accent: #e8ecf3;
+  --on-accent: #12161f;
+  --decide: #f0a068;
+  --decide-bg: #3a2616;
+  --check: #5cc7d0;
+  --check-bg: #12353a;
+  --look: #b2a6f5;
+  --look-bg: #29244f;
+  --bug: #f08a8a;
+  --bug-bg: #3b1a1a;
+  --todo: #8fb0ee;
+  --todo-bg: #1b2a45;
+  --note: #d9c375;
+  --note-bg: #3a3317;
+  --done: #6fcb92;
+  --focus: #7aa7f5;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 400 15px/1.5 var(--font-body); padding-inline: 16px; padding-block: 28px 64px; }
+.wrap { max-width: 760px; margin-inline: auto; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+h1 { font-size: 26px; line-height: 1.15; font-weight: 600; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); margin: 4px 0 0; }
+button, select, input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.summary { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: baseline; font-variant-numeric: tabular-nums; }
+.summary .big { font-size: 15px; font-weight: 600; }
+.summary span.k { color: var(--muted); }
+.summary b { font-weight: 600; color: var(--ink); }
+
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pill { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 13px; cursor: pointer; font-size: 14px; }
+.pill[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.controls select { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 5px 8px; font-size: 14px; max-width: 100%; }
+.controls input[type="search"] { flex: 1 1 200px; min-width: 0; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 5px 10px; font-size: 14px; }
+.controls .spacer { flex: 1 1 auto; }
+.link-btn { border: 0; background: none; padding: 5px 4px; color: var(--muted); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.link-btn[disabled] { opacity: .45; cursor: default; text-decoration: none; }
+
+.group { display: flex; flex-direction: column; gap: 10px; }
+.group h2 { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; color: var(--muted); margin: 8px 0 0; font-family: var(--font-mono); font-weight: 500; }
+
+.item { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.item.done { opacity: .78; }
+.item.collapsed { padding-block: 10px; }
+.item h3.head { margin: 0; }
+.head-btn { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 4px; align-items: center; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+.head-l1 { grid-column: 1; display: flex; gap: 8px; align-items: center; min-width: 0; }
+.head-l1 .tag { flex: none; }
+.head-l1 .meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.head-l2 { grid-column: 1; display: flex; gap: 10px; align-items: baseline; min-width: 0; }
+.head-l1 .when { flex: none; margin-left: auto; width: auto; white-space: nowrap; }
+.head-l2 .title { min-width: 0; font-size: 16px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.item.collapsed .head-l2 .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+.chev { grid-column: 2; grid-row: 1 / span 2; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: translateY(-2px) rotate(45deg); }
+.head-btn[aria-expanded="true"] .chev { transform: translateY(2px) rotate(-135deg); }
+.item .body { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; min-width: 0; }
+.item .top { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
+.tag { font: 500 11px/1 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; padding: 4px 7px; border-radius: 4px; }
+.tag.decide { color: var(--decide); background: var(--decide-bg); }
+.tag.check { color: var(--check); background: var(--check-bg); }
+.tag.look { color: var(--look); background: var(--look-bg); }
+.tag.bug { color: var(--bug); background: var(--bug-bg); }
+.tag.todo { color: var(--todo); background: var(--todo-bg); }
+.tag.note { color: var(--note); background: var(--note-bg); }
+.meta { font: 500 12px/1.3 var(--font-mono); color: var(--muted); }
+.item h3 { margin: 0; font-size: 16px; line-height: 1.35; font-weight: 600; text-wrap: balance; overflow-wrap: anywhere; }
+/* Detail text is for reading and copying: selectable on every pointer, one step per line when the row numbers them. */
+.item p.detail { margin: 0; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; max-width: 68ch; }
+.item p.detail, .item ol.steps { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+.item p.detail strong.lead, .item ol.steps strong.lead { font-weight: 600; }
+.item ol.steps { margin: 0; padding-left: 1.8em; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
+.item ol.steps li { overflow-wrap: anywhere; padding-left: 2px; }
+.item ol.steps li::marker { font: 500 13px var(--font-mono); color: var(--muted); }
+.links { display: flex; flex-wrap: wrap; gap: 8px; }
+.links .open { display: inline-block; border: 1px solid var(--focus); color: var(--focus); border-radius: 8px; padding: 6px 12px; font-weight: 500; text-decoration: none; overflow-wrap: anywhere; }
+.links .open:hover { background: var(--bg); }
+.where { font: 500 12.5px/1.4 var(--font-mono); color: var(--muted); overflow-wrap: anywhere; }
+.where a { color: var(--focus); }
+
+.options { display: flex; flex-direction: column; gap: 6px; }
+.opt { display: flex; gap: 10px; align-items: flex-start; text-align: left; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 8px 10px; cursor: pointer; min-width: 0; }
+.opt .dot { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--muted); margin-top: 3px; }
+.opt[aria-pressed="true"] { border-color: var(--accent); }
+.opt[aria-pressed="true"] .dot { border-color: var(--accent); background: radial-gradient(var(--accent) 0 45%, transparent 50%); }
+.opt .lbl { overflow-wrap: anywhere; }
+.opt .rec { font: 500 11px/1 var(--font-mono); color: var(--done); margin-left: 6px; white-space: nowrap; }
+
+.phase-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.phase-row label { font: 500 12px/1 var(--font-mono); color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+.phase-row input { width: 15em; max-width: 100%; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 6px 10px; }
+.note { width: 100%; min-height: 44px; resize: vertical; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 8px 10px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 6px 14px; cursor: pointer; }
+.btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 500; }
+.btn[disabled] { opacity: .45; cursor: default; }
+.resolved { color: var(--done); font-weight: 500; }
+.when { color: var(--muted); font: 500 12px/1 var(--font-mono); margin-left: auto; }
+
+details.folded > summary { cursor: pointer; color: var(--muted); padding: 6px 0; font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+details.folded .group { margin-top: 10px; }
+
+.add { display: flex; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--line); padding-top: 18px; }
+.add input[type="text"] { flex: 1 1 260px; min-width: 0; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 7px 10px; }
+.add select { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 7px 8px; }
+
+.empty { border: 1px dashed var(--line); border-radius: 10px; padding: 28px 20px; text-align: center; color: var(--muted); }
+.empty strong { display: block; color: var(--ink); font-size: 16px; margin-bottom: 4px; }
+.banner { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 12px 14px; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) { .pill, .opt, .btn { transition: background-color .12s, border-color .12s; } }
+@media (max-width: 480px) { .when { margin-left: 0; width: 100%; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Mark's List</h1>
+    <p class="sub">What waits on you, split by what it takes: something to do yourself, or just an answer. Work queued for Claude sits last. Your answers go back to the sessions.</p>
+  </header>
+  <div id="banner" class="banner" role="alert" hidden></div>
+  <div class="summary" id="summary" aria-live="polite"></div>
+  <div class="controls" id="controls">
+    <label for="q" style="position:absolute;left:-9999px">Search the list</label>
+    <input type="search" id="q" placeholder="Search the list" autocomplete="off" tabindex="0">
+    <button class="pill" data-kind="all" aria-pressed="true" id="f-all" tabindex="0">All</button>
+    <button class="pill" data-kind="decide" aria-pressed="false" tabindex="0">Decide</button>
+    <button class="pill" data-kind="check" aria-pressed="false" tabindex="0">Check</button>
+    <button class="pill" data-kind="look" aria-pressed="false" tabindex="0">Look</button>
+    <button class="pill" data-kind="bug" aria-pressed="false" tabindex="0">Bug</button>
+    <button class="pill" data-kind="todo" aria-pressed="false" tabindex="0">Todo</button>
+    <button class="pill" data-kind="note" aria-pressed="false" tabindex="0">Note</button>
+    <label class="sr" for="phase" style="position:absolute;left:-9999px">Phase</label>
+    <select id="phase"><option value="">Every phase</option></select>
+    <span class="spacer"></span>
+    <button class="link-btn" type="button" id="exp-groups" tabindex="0">Open groups</button>
+    <button class="link-btn" type="button" id="col-groups" tabindex="0">Close groups</button>
+    <button class="link-btn" type="button" id="exp-all" tabindex="0">Expand all</button>
+    <button class="link-btn" type="button" id="col-all" tabindex="0">Collapse all</button>
+  </div>
+  <main id="list"></main>
+  <form class="add" id="add" autocomplete="off">
+    <label for="new-kind" style="position:absolute;left:-9999px">Kind</label>
+    <select id="new-kind"><option value="todo">Todo</option><option value="note">Note</option></select>
+    <label for="new-title" style="position:absolute;left:-9999px">New item</label>
+    <input type="text" id="new-title" placeholder="Add a todo or a note">
+    <button class="btn primary" type="submit" id="new-go">Add</button>
+  </form>
+</div>
+
+<script>
+(function () {
+  var KINDS = ["decide", "check", "look", "bug", "todo", "note"];
+  var KIND_LABEL = { decide: "Decide", check: "Check", look: "Look", bug: "Bug", todo: "Todo", note: "Note" };
+  // Lanes: owner "mark" splits by needs ("hands" = you do something outside this page, "answer" = you only reply here); owner "claude" is queued work.
+  // Rows written before these fields existed fall back to the kind and who added them.
+  var LANES = [
+    { id: "hands", title: "You do something", short: "to do" },
+    { id: "answer", title: "You answer", short: "to answer" },
+    { id: "claude", title: "Queued for Claude", short: "queued" }
+  ];
+  function lane(it) {
+    var owner = it.owner || ((it.addedBy === "mark" || it.kind === "decide" || it.kind === "check" || it.kind === "look" || it.kind === "bug") ? "mark" : "claude");
+    if (owner === "claude") return "claude";
+    var needs = it.needs || (it.kind === "decide" || it.kind === "bug" ? "answer" : "hands");
+    return needs === "answer" ? "answer" : "hands";
+  }
+  var items = [];
+  // fold: which groups are open, by id (hands, answer, claude, parked, done). Every render rebuilds the list, so each
+  // fold writes its state here, and to this browser, when it is toggled.
+  var state = { kind: "all", phase: "", q: "", loaded: false, exp: {}, fold: {} };
+  try { state.fold = JSON.parse(localStorage.getItem("marks-list-folds") || "{}") || {}; } catch (e) { state.fold = {}; }
+  // Which cards are open is a per-viewer convenience, kept in this browser only. Until a card is toggled,
+  // rows waiting on Mark start open and queued or done rows start collapsed.
+  try { state.exp = JSON.parse(localStorage.getItem("marks-list-open") || "{}") || {}; } catch (e) { state.exp = {}; }
+  function saveExp() { try { localStorage.setItem("marks-list-open", JSON.stringify(state.exp)); } catch (e) {} }
+  function isExpanded(it) {
+    if (Object.prototype.hasOwnProperty.call(state.exp, it.id)) return !!state.exp[it.id];
+    return it.status !== "done" && lane(it) !== "claude";
+  }
+  var col = null;
+  var dirty = false;
+
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function now() { return new Date().toISOString(); }
+  function ago(iso) {
+    if (!iso) return "";
+    var d = new Date(iso); if (isNaN(d)) return "";
+    var days = Math.floor((Date.now() - d.getTime()) / 86400000);
+    if (days <= 0) return "today"; if (days === 1) return "yesterday";
+    if (days < 30) return days + " days ago";
+    return d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  }
+  function safeUrl(u) { return /^https?:\/\//i.test(u || "") ? u : ""; }
+  function showBanner(text) { var b = $("banner"); b.hidden = false; b.textContent = text; }
+  // updatedAt is what the marks-list skill compares with handledAt to decide a row is new. Only a change Mark
+  // means as an instruction moves it: an answer, a note, Done or Schedule. A phase edit, Park, Unpark,
+  // Unschedule or Reopen leaves it alone, so none of them makes a handled row look new again.
+  function write(id, patch) {
+    if (!col) return Promise.resolve();
+    // touched: true marks a row Mark changed since the skill last handled it; the skill queries for it and clears it when it claims the row.
+    // A note row is Mark's own reminder: the skill never reacts to it, so it never carries the flag.
+    var row = items.filter(function (i) { return i.id === id; })[0];
+    if (patch.answer !== undefined || patch.note !== undefined || patch.status === "done" || patch.status === "scheduled") {
+      patch.updatedAt = now();
+      if (!row || row.kind !== "note") patch.touched = true;
+    }
+    return col.doc(id).update(patch).catch(function () {
+      showBanner("That change did not save. Reload the page and try again.");
+    });
+  }
+
+  function visible(it) {
+    if (state.kind !== "all" && it.kind !== state.kind) return false;
+    if (state.phase && it.phase !== state.phase) return false;
+    var terms = state.q.toLowerCase().replace(/[`"'‘’“”]/g, " ").split(/\s+/).filter(Boolean);
+    if (terms.length) {
+      var hay = [it.id, it.kind, it.status, it.phase, it.source, it.addedBy, it.severity, it.title, it.detail, it.cause, it.note, it.reply, it.where && it.where.label]
+        .concat((it.options || []).map(function (o) { return o.label + " " + (o.detail || ""); }))
+        .concat((it.links || []).map(function (l) { return (l && l.label || "") + " " + (l && l.url || ""); }))
+        .filter(Boolean).join(" ").toLowerCase();
+      for (var i = 0; i < terms.length; i++) if (hay.indexOf(terms[i]) < 0) return false;
+    }
+    return true;
+  }
+
+  // A "Lead:" at the start of a line reads in weight; the rest is plain text.
+  function appendLead(node, text) {
+    var m = /^([A-Z][A-Za-z ]{2,22}):(.*)$/.exec(text);
+    if (m) { node.appendChild(el("strong", "lead", m[1] + ":")); node.appendChild(document.createTextNode(m[2])); }
+    else node.appendChild(document.createTextNode(text));
+  }
+  // Detail is written one line per thought. A run of lines that start "1. ", "2. " ... becomes a numbered list,
+  // so a check's steps read as steps; the other lines stay a paragraph, line breaks kept.
+  function renderDetail(detail, out) {
+    var lines = detail.split("\n"), i = 0;
+    while (i < lines.length) {
+      var step = /^(\d+)\.\s+(.*)$/.exec(lines[i]);
+      if (step) {
+        var ol = el("ol", "steps"); ol.start = parseInt(step[1], 10) || 1;
+        while (i < lines.length && (step = /^(\d+)\.\s+(.*)$/.exec(lines[i]))) {
+          var li = el("li");
+          // "Expect:" inside a step reads in weight too, wherever it sits.
+          var parts = step[2].split(/(\bExpect:)/);
+          parts.forEach(function (p) { if (p === "Expect:") li.appendChild(el("strong", "lead", p)); else if (p) li.appendChild(document.createTextNode(p)); });
+          ol.appendChild(li); i++;
+        }
+        out.appendChild(ol);
+      } else {
+        var dp = el("p", "detail"), first = true;
+        while (i < lines.length && !/^\d+\.\s+/.test(lines[i])) {
+          if (!first) dp.appendChild(document.createTextNode("\n"));
+          appendLead(dp, lines[i]); first = false; i++;
+        }
+        out.appendChild(dp);
+      }
+    }
+  }
+  // The clipboard takes the detail as written, so a long check can be read or reformatted elsewhere.
+  function copyText(text, btn) {
+    var label = btn.textContent;
+    var ok = function () { btn.textContent = "Copied"; setTimeout(function () { btn.textContent = label; }, 1500); };
+    var fail = function () { showBanner("Could not copy. Select the text and copy it by hand."); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fail);
+    else fail();
+  }
+
+  function renderItem(it) {
+    var open = it.status !== "done";
+    var expanded = isExpanded(it);
+    var card = el("article", "item" + (open ? "" : " done") + (expanded ? "" : " collapsed"));
+    var head = el("h3", "head");
+    var btn = el("button", "head-btn"); btn.type = "button"; btn.tabIndex = 0;
+    btn.setAttribute("aria-expanded", expanded ? "true" : "false");
+    var l1 = el("span", "head-l1");
+    l1.appendChild(el("span", "tag " + it.kind, KIND_LABEL[it.kind] || it.kind));
+    var by = [it.addedBy, it.severity, it.phase, it.source].filter(Boolean).join(" · ");
+    if (by) l1.appendChild(el("span", "meta", by));
+    if (it.status === "parked") l1.appendChild(el("span", "meta", "parked"));
+    if (it.status === "scheduled") l1.appendChild(el("span", "meta", "scheduled"));
+    l1.appendChild(el("span", "when", ago(it.createdAt)));
+    var l2 = el("span", "head-l2");
+    l2.appendChild(el("span", "title", it.title));
+    btn.appendChild(l1); btn.appendChild(l2);
+    var chev = el("span", "chev"); chev.setAttribute("aria-hidden", "true"); btn.appendChild(chev);
+    btn.addEventListener("click", function () { state.exp[it.id] = !expanded; saveExp(); state.focusHead = it.id; render(); });
+    if (state.focusHead === it.id) { state.focusHead = null; setTimeout(function () { btn.focus(); }, 0); }
+    head.appendChild(btn);
+    card.appendChild(head);
+    var out = el("div", "body");
+    out.appendChild(el("div", "where", "id: " + it.id));
+    if (it.detail) renderDetail(it.detail, out);
+    if (it.cause) {
+      var cp = el("p", "detail");
+      cp.appendChild(el("strong", "lead", "Suspected cause (unverified):"));
+      cp.appendChild(document.createTextNode(" " + it.cause));
+      out.appendChild(cp);
+    }
+    if (it.reply) {
+      var rp = el("p", "detail");
+      rp.appendChild(el("strong", "lead", "Reply:"));
+      rp.appendChild(document.createTextNode(" " + it.reply));
+      out.appendChild(rp);
+    }
+    var ls = (it.links || []).filter(function (l) { return safeUrl(l && l.url); });
+    if (ls.length) {
+      var lr = el("div", "links");
+      ls.forEach(function (l) {
+        var a = el("a", "open", (l.label || "Open view") + " ↗");
+        a.href = l.url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.tabIndex = 0;
+        lr.appendChild(a);
+      });
+      out.appendChild(lr);
+    }
+    if (it.where) {
+      var w = el("div", "where");
+      var url = safeUrl(it.where.url);
+      if (url) { var a = el("a", null, it.where.label || url); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; w.appendChild(a); }
+      else w.textContent = it.where.label || "";
+      out.appendChild(w);
+    }
+    if ((it.kind === "decide" || it.kind === "bug") && it.options && it.options.length) {
+      var opts = el("div", "options");
+      var choices = it.options.concat([{ id: "other", label: "Other (say what in the note)" }]);
+      choices.forEach(function (o) {
+        var b = el("button", "opt"); b.type = "button"; b.tabIndex = 0;
+        // An option without an id must never read as chosen: undefined === undefined marked every such option at once.
+        b.setAttribute("aria-pressed", o.id && it.answer === o.id ? "true" : "false");
+        b.appendChild(el("span", "dot"));
+        var l = el("span", "lbl", o.label);
+        if (o.recommended) l.appendChild(el("span", "rec", "recommended"));
+        b.appendChild(l);
+        b.addEventListener("click", function () {
+          if (o.id === "other") state.focusId = it.id;
+          write(it.id, { answer: o.id });
+        });
+        opts.appendChild(b);
+      });
+      out.appendChild(opts);
+    }
+    var pr = el("div", "phase-row");
+    var pl = el("label", null, "Phase"); pl.htmlFor = "phase-" + it.id;
+    var pi = el("input"); pi.type = "text"; pi.id = "phase-" + it.id;
+    pi.placeholder = "none, or type a new phase"; pi.value = it.phase || "";
+    pi.addEventListener("change", function () {
+      var v = pi.value.trim();
+      if (v !== (it.phase || "")) write(it.id, { phase: v });
+    });
+    pr.appendChild(pl); pr.appendChild(pi);
+    // Existing phases are buttons, not a datalist: the browser's suggestion popup took focus mid-word.
+    var known = {}; items.forEach(function (i) { if (i.phase && i.phase !== it.phase) known[i.phase] = 1; });
+    Object.keys(known).sort().forEach(function (p) {
+      var chip = el("button", "pill", p); chip.type = "button"; chip.tabIndex = 0;
+      chip.setAttribute("aria-label", "Set phase to " + p);
+      chip.addEventListener("click", function () { write(it.id, { phase: p }); });
+      pr.appendChild(chip);
+    });
+    out.appendChild(pr);
+    var ta = el("textarea", "note"); ta.id = "note-" + it.id; ta.rows = 2;
+    ta.placeholder = it.kind === "decide" || it.kind === "bug" ? "Your answer or reasoning" : "Result or note";
+    ta.setAttribute("aria-label", (it.kind === "decide" || it.kind === "bug" ? "Your answer or reasoning" : "Result or note") + " for: " + it.title);
+    ta.value = it.note || "";
+    if (state.focusId === it.id) { state.focusId = null; setTimeout(function () { ta.focus(); }, 0); }
+    ta.addEventListener("input", function () { dirty = true; });
+    // Leaving the note never rebuilds the list itself: that would replace the button under the pointer
+    // before its click lands. A snapshot held back while the note had focus is applied by the list's focusout handler.
+    ta.addEventListener("blur", function () {
+      dirty = false;
+      if (ta.value !== (it.note || "")) write(it.id, { note: ta.value });
+    });
+    out.appendChild(ta);
+    var act = el("div", "actions");
+    if (open) {
+      // A bug row has no Done: picking an option is the triage and the skill acts on it (fix, defer or not a bug).
+      if (it.kind !== "bug") {
+        var done = el("button", "btn primary", it.kind === "decide" ? "Decided" : "Done"); done.type = "button"; done.tabIndex = 0;
+        if (it.kind === "decide" && it.options && it.options.length && !it.answer) done.disabled = true;
+        done.addEventListener("click", function () { write(it.id, { status: "done", resolvedAt: now() }); });
+        act.appendChild(done);
+      }
+      if (it.kind !== "note") {
+        var park = el("button", "btn", it.status === "parked" ? "Unpark" : "Park"); park.type = "button"; park.tabIndex = 0;
+        park.addEventListener("click", function () { write(it.id, { status: it.status === "parked" ? "open" : "parked" }); });
+        act.appendChild(park);
+      }
+    } else {
+      var msg = it.answer === "other" ? "Other" : it.answer && it.options ? (it.options.filter(function (o) { return o.id === it.answer; })[0] || {}).label : "";
+      act.appendChild(el("span", "resolved", "Done " + ago(it.resolvedAt) + (msg ? ": " + msg : "")));
+      var re = el("button", "btn", "Reopen"); re.type = "button"; re.tabIndex = 0;
+      re.addEventListener("click", function () { write(it.id, { status: "open", resolvedAt: null }); });
+      act.appendChild(re);
+    }
+    // Any row with a detail can be copied as plain text; a check's steps are the case that needs it.
+    if (it.detail) {
+      var cb = el("button", "btn", it.kind === "check" ? "Copy steps" : "Copy detail"); cb.type = "button"; cb.tabIndex = 0;
+      cb.addEventListener("click", function () { copyText(it.detail, cb); });
+      act.appendChild(cb);
+    }
+    out.appendChild(act);
+    if (expanded) card.appendChild(out);
+    return card;
+  }
+
+  // Every group is a fold: the three lanes (the two for Mark and the one queued for Claude), Parked and Done.
+  // Which are open is kept in this browser (see state.fold). A search forces every fold open without changing that.
+  var FOLD_IDS = ["hands", "answer", "claude", "parked", "done"];
+  var FOLD_DEFAULT = { hands: true, answer: true, claude: true, parked: false, done: false };
+  function foldOpen(id) { return Object.prototype.hasOwnProperty.call(state.fold, id) ? !!state.fold[id] : FOLD_DEFAULT[id]; }
+  function saveFold() { try { localStorage.setItem("marks-list-folds", JSON.stringify(state.fold)); } catch (e) {} }
+  function makeFold(id, title, list) {
+    var d = el("details", "folded"); d.setAttribute("data-fold", id);
+    d.appendChild(el("summary", null, title + " · " + list.length));
+    var g = el("div", "group"); list.forEach(function (it) { g.appendChild(renderItem(it)); }); d.appendChild(g);
+    d.open = foldOpen(id) || !!state.q.trim();
+    // An old fold can still fire a queued toggle after a render replaced it: only the fold on the page may save.
+    d.addEventListener("toggle", function () { if (!d.isConnected || state.q.trim()) return; state.fold[id] = d.open; saveFold(); });
+    return d;
+  }
+
+  function render() {
+    var all = items.filter(function (i) { return i.status !== "done" && i.status !== "parked"; });
+    var parkedAll = items.filter(function (i) { return i.status === "parked"; });
+    var s = $("summary"); s.textContent = "";
+    var big = el("span", "big", all.length + " open"); s.appendChild(big);
+    LANES.forEach(function (ln) {
+      var n = all.filter(function (i) { return lane(i) === ln.id; }).length;
+      var sp = el("span", "k"); sp.appendChild(el("b", null, String(n))); sp.appendChild(document.createTextNode(" " + ln.short)); s.appendChild(sp);
+    });
+    if (parkedAll.length) { var pk = el("span", "k"); pk.appendChild(el("b", null, String(parkedAll.length))); pk.appendChild(document.createTextNode(" parked")); s.appendChild(pk); }
+    var phases = {}; items.forEach(function (i) { if (i.phase) phases[i.phase] = 1; });
+    var sel = $("phase"), cur = state.phase;
+    sel.textContent = ""; var o0 = el("option", null, "Every phase"); o0.value = ""; sel.appendChild(o0);
+    Object.keys(phases).sort().forEach(function (p) { var o = el("option", null, p); o.value = p; sel.appendChild(o); });
+    sel.value = phases[cur] ? cur : ""; state.phase = sel.value;
+    var list = $("list");
+    // A search forces every group open, so opening or closing groups does nothing while one is active.
+    $("exp-groups").disabled = $("col-groups").disabled = !!state.q.trim();
+    list.textContent = "";
+    if (!state.loaded) return;
+    if (!items.length) {
+      var e = el("div", "empty"); e.appendChild(el("strong", null, "Nothing waiting on you"));
+      e.appendChild(document.createTextNode("When a session leaves you a decision, a check or a board to look at, it lands here. You can also add a todo or a note below."));
+      list.appendChild(e); return;
+    }
+    var shown = items.filter(visible);
+    var openShown = shown.filter(function (i) { return i.status !== "done" && i.status !== "parked"; });
+    var parkedShown = shown.filter(function (i) { return i.status === "parked"; });
+    var doneShown = shown.filter(function (i) { return i.status === "done"; });
+    var rank = function (i) { return i.status === "scheduled" ? 1 : 0; };
+    openShown.sort(function (a, b) { return rank(a) - rank(b) || String(b.createdAt).localeCompare(String(a.createdAt)); });
+    parkedShown.sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); });
+    LANES.forEach(function (ln) {
+      var l = openShown.filter(function (i) { return lane(i) === ln.id; });
+      if (l.length) list.appendChild(makeFold(ln.id, ln.title, l));
+    });
+    if (!openShown.length) { var e2 = el("div", "empty"); e2.appendChild(el("strong", null, "All clear here")); e2.appendChild(document.createTextNode(state.q.trim() ? "Nothing open matches this search." : "Nothing open for this filter.")); list.appendChild(e2); }
+    if (parkedShown.length) list.appendChild(makeFold("parked", "Parked", parkedShown));
+    if (doneShown.length) {
+      doneShown.sort(function (a, b) { return String(b.resolvedAt).localeCompare(String(a.resolvedAt)); });
+      list.appendChild(makeFold("done", "Done", doneShown));
+    }
+  }
+
+  // A snapshot rebuilds every card. While a field inside the list has focus (a note, a phase), hold it back so typing,
+  // focus and the caret survive; the list's focusout handler below applies it once focus has moved on.
+  var held = false, heldTimer = null;
+  function fieldInList() {
+    var a = document.activeElement;
+    return !!(a && (a.tagName === "TEXTAREA" || a.tagName === "INPUT") && $("list").contains(a));
+  }
+  // A press on a control in the list also holds the snapshot: leaving a note saves it on pointer-down, and the snapshot
+  // that comes back would replace the Done button before the pointer is released, so the first click was lost.
+  // A live text selection holds it too: a rebuild would take the selected text away mid-copy.
+  var pressing = false, pressTimer = null;
+  function selectingInList() {
+    var s = window.getSelection && window.getSelection();
+    return !!(s && !s.isCollapsed && s.anchorNode && $("list").contains(s.anchorNode));
+  }
+  function safeRender() {
+    if (fieldInList() || pressing || selectingInList()) { held = true; return; }
+    held = false;
+    render();
+  }
+  $("list").addEventListener("pointerdown", function () { pressing = true; clearTimeout(pressTimer); });
+  function endPress() {
+    if (!pressing) return;
+    clearTimeout(pressTimer);
+    // Let the click land first, then apply the held snapshot unless a note or phase field has focus.
+    pressTimer = setTimeout(function () {
+      pressing = false;
+      if (held && !fieldInList() && !selectingInList()) { held = false; render(); }
+    }, 300);
+  }
+  document.addEventListener("pointerup", endPress);
+  document.addEventListener("pointercancel", endPress);
+  document.addEventListener("selectionchange", function () {
+    // Once the selection is gone, a held snapshot can land.
+    if (held && !pressing && !fieldInList() && !selectingInList()) { held = false; render(); }
+  });
+  $("list").addEventListener("focusout", function () {
+    if (!held) return;
+    clearTimeout(heldTimer);
+    // Wait out the click that caused the focus change, then catch up unless focus landed in another field.
+    // Not while focus sits on anything in the list (a field, or the button Tab just reached): that would replace it.
+    heldTimer = setTimeout(function () { if (held && !$("list").contains(document.activeElement) && !selectingInList()) { held = false; render(); } }, 400);
+  });
+
+  document.querySelectorAll(".pill").forEach(function (b) {
+    b.addEventListener("click", function () {
+      state.kind = b.getAttribute("data-kind");
+      document.querySelectorAll(".pill").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      render();
+    });
+  });
+  $("phase").addEventListener("change", function () { state.phase = this.value; render(); });
+  $("q").addEventListener("input", function () { state.q = this.value; render(); });
+  function setAll(v) { items.filter(visible).forEach(function (i) { state.exp[i.id] = v; }); saveExp(); render(); }
+  $("exp-all").addEventListener("click", function () { setAll(true); });
+  $("col-all").addEventListener("click", function () { setAll(false); });
+  function setFolds(v) { if (state.q.trim()) return; FOLD_IDS.forEach(function (id) { state.fold[id] = v; }); saveFold(); render(); }
+  $("exp-groups").addEventListener("click", function () { setFolds(true); });
+  $("col-groups").addEventListener("click", function () { setFolds(false); });
+  var adding = false;
+  $("add").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var t = $("new-title").value.trim(); if (!t || !col || adding) return;
+    adding = true; $("new-go").disabled = true;
+    var ref = col.doc();
+    ref.set({ kind: $("new-kind").value, title: t, status: "open", addedBy: "mark", owner: "mark", needs: "hands", touched: true, createdAt: now(), updatedAt: now() })
+      .then(function () { if ($("new-title").value.trim() === t) $("new-title").value = ""; })
+      .catch(function () { showBanner("That item did not save. Reload the page and try again."); })
+      .then(function () { adding = false; $("new-go").disabled = false; });
+  });
+
+  render();
+  function noDb() {
+    showBanner("This list needs the shared database, which is not available in this view. Sign in to claude.ai and open the page again.");
+    $("add").hidden = true; state.loaded = true; render();
+  }
+  var dbReady;
+  try { dbReady = window.claude && window.claude.use ? Promise.resolve(window.claude.use("db")) : Promise.resolve(null); }
+  catch (e) { dbReady = Promise.resolve(null); }
+  dbReady.catch(function () { return null; }).then(function (db) {
+    if (!db) { noDb(); return; }
+    col = db.collection("items");
+    col.onSnapshot(function (snap) {
+      items = snap.docs.map(function (d) { var x = Object.assign({}, d.data()); x.id = d.id; return x; });
+      state.loaded = true; safeRender();
+    }, function () {
+      showBanner("Lost the connection to the list. Reload the page to reconnect."); state.loaded = true; safeRender();
+    });
+  });
+})();
+</script>
+
+</body></html>

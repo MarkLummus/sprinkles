@@ -135,8 +135,8 @@ Each stands alone and can be stopped after.
    Passed, Failed, Can't test, Later. Failed keeps his words, and the next `/marks-list` files the bug.
    *Done when:* he has done a real set of checks with it.
 
-Before stage 3 the page's source goes into the repository, so that there is a version to go back to. It is not there
-today.
+The page's source is in the repository since 2026-12-26, before stage 3, so that there is a version to go back to:
+`.claude/skills/marks-list/page/index.html`, version 1793146106-0ead.
 
 ## The rows stage 1 would change
 

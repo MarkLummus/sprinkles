@@ -8,7 +8,7 @@ status: planning
 stopped_at: "Phase 17.1: plans 01 to 03 built on main (d6c041ae), not pushed or deployed; plan 04 is next. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md"
 last_updated: "2026-12-25T22:29:37.502Z"
 last_activity: 2026-12-25
-last_activity_desc: Phase 17 complete, transitioned to Phase 18
+last_activity_desc: Phase 17.1 plan 03 built
 state_head: 87dbb34406a7068576454b824f09f44fd1d77dc9
 progress:
   total_phases: 8

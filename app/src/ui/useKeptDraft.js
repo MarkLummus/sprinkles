@@ -632,12 +632,14 @@ export function useKeptDraft({
         // then the notice says so, and the sentence below is for a window on an older build alone.
         const elsewhere = askRef.current === null && !rereadRef.current && !placeRef.current && record && isElsewhere(record, recordsRef.current.batches);
         if (elsewhere && !(await holdPlace(opening, record, PAGE_ASK))) return;
+        if (askRef.current === null) await editingPlace.look();
         if (over(opening)) return;
         const ask = askRef.current ?? PAGE_ASK;
         const act = ask.act === 'edit' ? await refusedEditAct(versionId) : ask.act;
         if (over(opening)) return;
-        // An opening a re-read started was pressed for by nobody, and says nothing (17.1-02).
-        const unasked = askRef.current === null && rereadRef.current;
+        // An opening a re-read started was pressed for by nobody, and says nothing (17.1-02). Nor does an arrival while a
+        // window on this build has the place: the sentence is for a window on an older build (D-17).
+        const unasked = askRef.current === null && (rereadRef.current || editingPlace.seemsElsewhere());
         if (!unasked) onPageStatus(openElsewhereStatus({ act }));
         // One that no longer fits is read here all the same; Discard asks for the version again. A read that fails
         // draws no block and adds nothing to the sentence already said: the next read of the page draws it.

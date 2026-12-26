@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { editingPlace } from './editingPlace.js';
 import { flushAllKeptDrafts } from './useKeptDraft.js';
+import { markNewWindow } from './openPens.js';
 import { AskNotice } from './library/AskNotice.jsx';
 import { Button } from './library/Button.jsx';
 
@@ -121,6 +122,9 @@ export function useEditingPlace({ pathname, say }) {
   }
 
   const [value] = useState(() => ({ take: (form) => editingPlace.takePlace(form), refused, run, press }));
+
+  // So that a Rename open in a window on an older build can be told from one of ours (openPens.js, D-19).
+  useEffect(() => markNewWindow(), []);
 
   useEffect(() => {
     const clicked = (event) => {

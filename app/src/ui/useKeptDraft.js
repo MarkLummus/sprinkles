@@ -985,11 +985,11 @@ export function useKeptDraft({
     }
   }
 
-  // Discard: the record on the page and no other. It waits for the version's claim, so it deletes only while its own block
-  // still stands and nothing has opened meanwhile.
-  async function discardMisfit() {
+  // Discard: the record on the page and no other, and only while it is the one pressed on (17.1). It waits for the
+  // version's claim, so it deletes only while its own block still stands and nothing has opened meanwhile.
+  async function discardMisfit(pressed) {
     const shown = misfitRef.current;
-    if (shown === null || openingRef.current || discardingRef.current) return;
+    if (shown === null || !sameRecord(shown, pressed) || openingRef.current || discardingRef.current) return;
     discardingRef.current = true;
     let again = false;
     let landed = null;

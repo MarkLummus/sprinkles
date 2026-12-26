@@ -7,7 +7,8 @@
 //    been drawn anew.
 //  - run(act): takes the place for as long as the act lasts; refused, the notice.
 //  - press(open): opens at once when nothing seems to hold the place, else through run.
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 export const GRANTED = {
   take: () => Promise.resolve(() => {}),
@@ -20,3 +21,34 @@ export const GRANTED = {
 
 export const PlaceContext = createContext(GRANTED);
 export const usePlace = () => useContext(PlaceContext);
+
+// The place for a form that keeps no draft: taken while `open`, given back when the form closes or goes. `form`'s
+// handlers are read as they are when asked: editingPlace.takePlace's, and `refused()` for a place another window has.
+// Answers `retake()`, which asks again for a form that stayed open without the place; for a press, not an effect.
+export function usePlaceWhile(open, form) {
+  const place = usePlace();
+  const formRef = useRef(form);
+  formRef.current = form;
+  const [round, setRound] = useState(0);
+  useEffect(() => {
+    if (!open) return undefined;
+    let release = null;
+    let over = false;
+    place
+      .take({
+        saving: () => formRef.current.saving?.(),
+        untouched: () => formRef.current.untouched?.() ?? true,
+        putAway: () => formRef.current.putAway?.() ?? null,
+      })
+      .then((got) => {
+        if (over) got?.();
+        else if (got) release = got;
+        else formRef.current.refused?.();
+      });
+    return () => {
+      over = true;
+      release?.();
+    };
+  }, [open, round]);
+  return () => flushSync(() => setRound((current) => current + 1));
+}

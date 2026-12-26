@@ -1,9 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { FieldFeedback } from './FieldFeedback.jsx';
 import { recipeNameMessage, renamedRecipe, RECIPE_SAVE_ERROR } from '../domain/recipe.js';
 import { Button } from './Button.jsx';
 import { holdReturn, stripNewlines } from './oneLineField.js';
 import { renameUpdateBlockedStatus, useHoldUpdate } from './shellUpdate.js';
+import { sameRecord } from '../domain/canonical.js';
+import { RENAME_ELSEWHERE_STATUS } from './draftNotice.js';
+import { olderWindowHas, penKey } from './openPens.js';
+import { usePlace, usePlaceWhile } from './placeContext.js';
 
 // RecipeBand (03.5-04 Task 1, D-12): the band's recipe column — the recipe
 // record's own name and description, and Rename edited inline, Cancel
@@ -20,7 +25,21 @@ import { renameUpdateBlockedStatus, useHoldUpdate } from './shellUpdate.js';
 // formRef holds the open form as it stands, or null. When a pen moves the maker
 // to another address of the recipe, the page there gets it back as `carried` and
 // opens the form as it was, so what was typed is not lost.
-export function RecipeBand({ recipe, onSave, onRenamingChange = () => {}, formRef = { current: null }, carried = null, initiallyRenaming = false, initialError = null }) {
+//
+// The open form holds the editing place (17.1). It keeps no draft, so a window that loses the place keeps the form and
+// its words, and only its Save is held; `readStored` answers the recipe as the store has it now. What answers later
+// (a lock, a Save, a press that waited behind the notice) reads refs, never the values of the render that asked.
+export function RecipeBand({
+  recipe,
+  onSave,
+  readStored = async () => recipe,
+  onPageStatus = () => {},
+  onRenamingChange = () => {},
+  formRef = { current: null },
+  carried = null,
+  initiallyRenaming = false,
+  initialError = null,
+}) {
   const [renaming, setRenaming] = useState(initiallyRenaming || carried !== null);
   const [fields, setFields] = useState(carried?.fields ?? { name: recipe.name, description: recipe.description });
   const [error, setError] = useState(initialError);
@@ -32,6 +51,24 @@ export function RecipeBand({ recipe, onSave, onRenamingChange = () => {}, formRe
   // on this one and handed over as the recipe the form read, for the store to check against (plan 17-09, F1).
   const filledFromRef = useRef(carried?.filledFrom ?? recipe);
   formRef.current = renaming ? { fields, filledFrom: filledFromRef.current } : null;
+  const place = usePlace();
+  const recipeRef = useRef(recipe);
+  recipeRef.current = recipe;
+  const fieldsRef = useRef(fields);
+  fieldsRef.current = fields;
+  // Which opening of the form stands, 0 when it is closed; and whether it came from another address.
+  const openRef = useRef(renaming ? 1 : 0);
+  const openingsRef = useRef(1);
+  const carriedRef = useRef(carried !== null);
+  const formNodeRef = useRef(null);
+  // The Save under way, and a Save pressed that has not got through yet.
+  const savingRef = useRef(null);
+  const pressedRef = useRef(false);
+
+  const isChanged = () => {
+    const from = filledFromRef.current;
+    return fieldsRef.current.name !== from.name || fieldsRef.current.description !== from.description;
+  };
 
   // Tells the page while the Rename form is open, so a change pulled from another device waits for it (plan 17-12,
   // K64). The cleanup says it is closed when the form closes or the band goes.
@@ -54,19 +91,101 @@ export function RecipeBand({ recipe, onSave, onRenamingChange = () => {}, formRe
     if (error) nameFieldRef.current?.focus();
   }, [error]);
 
-  function handleOpen() {
-    filledFromRef.current = recipe;
-    setFields({ name: recipe.name, description: recipe.description });
-    setError(null);
-    setStatus('');
-    setRenaming(true);
-  }
-
-  function handleCancel() {
+  function close() {
+    openRef.current = 0;
     setRenaming(false);
     setError(null);
     setStatus('');
+  }
+
+  // A form opened since stands: opening over it would empty it.
+  function open() {
+    if (openRef.current) return;
+    openingsRef.current += 1;
+    const mine = openingsRef.current;
+    openRef.current = mine;
+    carriedRef.current = false;
+    const read = recipeRef.current;
+    filledFromRef.current = read;
+    setFields({ name: read.name, description: read.description });
+    setError(null);
+    setStatus('');
+    setRenaming(true);
+    olderWindowHas(penKey('recipes', read.id)).then((older) => {
+      if (!older || openRef.current !== mine) return;
+      onPageStatus(RENAME_ELSEWHERE_STATUS);
+      if (isChanged()) return;
+      flushSync(close);
+      renameButtonRef.current?.focus();
+    });
+  }
+
+  const handleOpen = () => place.press(open);
+
+  function handleCancel() {
+    close();
     renameButtonRef.current?.focus();
+  }
+
+  const retake = usePlaceWhile(renaming, {
+    saving: () => savingRef.current,
+    untouched: async () => sameRecord(await readStored(), filledFromRef.current),
+    // Another window has the place.
+    putAway() {
+      if (!openRef.current) return null;
+      const done = Promise.resolve();
+      if (isChanged()) {
+        const again = () => {
+          retake();
+          nameFieldRef.current?.focus();
+        };
+        return { kind: 'typed', again, done };
+      }
+      const inside = formNodeRef.current?.contains(document.activeElement);
+      flushSync(close);
+      if (inside) renameButtonRef.current?.focus();
+      return { kind: 'empty', again: handleOpen, done };
+    },
+    // Another window had it all along.
+    refused() {
+      if (isChanged() || carriedRef.current) {
+        place.refused(() => retake(), { pressed: false });
+        return;
+      }
+      flushSync(close);
+      place.refused(handleOpen, { pressed: true, back: () => renameButtonRef.current });
+    },
+  });
+
+  // Runs with the place held. It reads the form as it is now, and does nothing for one that has closed since.
+  function save(mine) {
+    if (openRef.current !== mine || savingRef.current) return savingRef.current;
+    const typed = fieldsRef.current;
+    const message = recipeNameMessage(typed.name);
+    if (message) {
+      setError(message);
+      return null;
+    }
+    setError(null);
+    setStatus('');
+    setSaving(true);
+    const filledFrom = filledFromRef.current;
+    savingRef.current = Promise.resolve(onSave(renamedRecipe(filledFrom, typed), filledFrom)).then(
+      () => {
+        savingRef.current = null;
+        setSaving(false);
+        if (openRef.current !== mine) return;
+        // Closed at once, so that the place is given back before anyone who waits for this Save goes on.
+        flushSync(close);
+        renameButtonRef.current?.focus();
+      },
+      () => {
+        savingRef.current = null;
+        setSaving(false);
+        setStatus(RECIPE_SAVE_ERROR);
+      },
+    );
+    return savingRef.current;
   }
 
   function handleSave() {
@@ -75,26 +194,19 @@ export function RecipeBand({ recipe, onSave, onRenamingChange = () => {}, formRe
       setError(message);
       return;
     }
-    setError(null);
-    setStatus('');
-    setSaving(true);
-    const filledFrom = filledFromRef.current;
-    Promise.resolve(onSave(renamedRecipe(filledFrom, fields), filledFrom))
-      .then(() => {
-        setSaving(false);
-        setRenaming(false);
-        renameButtonRef.current?.focus();
-      })
-      .catch(() => {
-        setSaving(false);
-        setStatus(RECIPE_SAVE_ERROR);
-      });
+    if (pressedRef.current) return;
+    pressedRef.current = true;
+    const mine = openRef.current;
+    const through = () => {
+      pressedRef.current = false;
+    };
+    place.run(() => save(mine)).then(through, through);
   }
 
   return (
     <section className="notebook-recipe" aria-label="Recipe">
       {renaming ? (
-        <div className="notebook-recipe__form">
+        <div ref={formNodeRef} className="notebook-recipe__form">
           <label className="notebook-field">
             <span className="notebook-caption">Recipe name</span>
             <textarea

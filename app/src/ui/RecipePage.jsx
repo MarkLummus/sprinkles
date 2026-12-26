@@ -573,11 +573,31 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
       .then((stored) => setRecipe(stored ?? next));
   }
 
+  // Discard takes the editing place for the length of its delete, and names the record the maker pressed it on: after a
+  // wait behind the notice another may stand in the block. Use it here leaves the focus nowhere, so where nothing was
+  // discarded it goes back to the button.
+  function handleDiscard() {
+    const pressed = misfit;
+    place.run(async () => {
+      await discardMisfit(pressed);
+      const focused = document.activeElement;
+      if (!focused || focused === document.body || focused.closest('.sc-ask')) rootRef.current?.querySelector('.notebook-kept-draft button')?.focus();
+    });
+  }
+
   return (
     <div className="notebook" ref={rootRef}>
       <header className="notebook-band">
         <div className="notebook-band__grid">
-          <RecipeBand recipe={recipe} onSave={handleSaveRecipe} onRenamingChange={handleRenamingChange} formRef={renameFormRef} carried={carriedRename} />
+          <RecipeBand
+            recipe={recipe}
+            onSave={handleSaveRecipe}
+            readStored={() => repository.getRecipe(recipe.id)}
+            onPageStatus={onPageStatus}
+            onRenamingChange={handleRenamingChange}
+            formRef={renameFormRef}
+            carried={carriedRename}
+          />
 
           <VersionRow
             version={version}
@@ -642,7 +662,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
       <p className="visually-hidden" role="status">{openPen === null && misfit ? misfitLead(misfit) : ''}</p>
       {openPen === null && misfit && (
         <div className="notebook-kept-draft">
-          <KeptDraft record={misfit} version={version} batches={batches} catalog={catalog} library={library} onDiscard={discardMisfit} />
+          <KeptDraft record={misfit} version={version} batches={batches} catalog={catalog} library={library} onDiscard={handleDiscard} />
         </div>
       )}
 

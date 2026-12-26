@@ -495,6 +495,18 @@ describe('one window', () => {
     expect(notice()).toBeNull();
   });
 
+  it('asks for no place while the page is going away, and again once it is back', async () => {
+    await click(button('Open'));
+    await vi.waitFor(async () => expect(await held()).toBe(1));
+    await act(async () => void window.dispatchEvent(new Event('pagehide')));
+    await act(async () => void (await nodeLocks.request(PLACE, { steal: true }, () => {})));
+    await pause(30);
+    expect(await held()).toBe(0);
+    await act(async () => void window.dispatchEvent(new Event('pageshow')));
+    await vi.waitFor(async () => expect(await held()).toBe(1));
+    expect(form()).not.toBeNull();
+  });
+
   it('looks who holds the place when the page becomes visible', async () => {
     const look = vi.spyOn(editingPlace, 'look');
     await act(async () => void document.dispatchEvent(new Event('visibilitychange')));

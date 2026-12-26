@@ -369,6 +369,31 @@ describe('the lock taken away', () => {
     expect(await heldNow()).toBe(0);
   });
 
+  // WebKit takes the lock of a page that is going, and the page's script still runs. What it asks for then is held for
+  // the page that comes after, which has no form to let it go by.
+  it('from a page that is going away asks for nothing', async () => {
+    let asked = 0;
+    const locks = { query: () => nodeLocks.query(), request: (...of) => { asked += 1; return nodeLocks.request(...of); } };
+    const a = browser({ locks: () => locks }).open('a');
+    await a.form('takePlace', { untouched: async () => true });
+    a.place.leaving();
+    await away();
+    await tick(20);
+    expect([asked, await heldNow()]).toEqual([1, 0]);
+  });
+
+  it('from a page kept in the back/forward cache waits until the page is back, and then the form goes on', async () => {
+    const a = browser().open('a');
+    const pen = await a.form('takePlace', { untouched: async () => true });
+    a.place.leaving();
+    await away();
+    await tick(20);
+    expect([await heldNow(), a.place.placeGone()]).toEqual([0, true]);
+    a.place.back();
+    await tick(20);
+    expect([await heldNow(), pen.closed, a.lost, a.place.placeGone()]).toEqual([1, 0, [], false]);
+  });
+
   it('and free again with another draft in the store: the form closes, unsaid', async () => {
     const a = browser().open('a');
     const pen = await a.form('takePlace', { untouched: async () => false });

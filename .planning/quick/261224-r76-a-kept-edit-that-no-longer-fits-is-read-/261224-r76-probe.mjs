@@ -210,10 +210,16 @@ async function open(engine, context, base) {
   const line = await a.locator('.notebook-ceremony p.field-error').first().textContent({ timeout: 500 }).catch(() => null);
   check(line === 'This version has a batch now and can no longer be edited.' && (await valueOf(textarea(a, 'Recipe description'))) === 'Typed words.', `${engine} KEEP an open editor: Save is refused in today's words and the words stay`, line);
   await b.reload({ waitUntil: 'load' });
-  const elsewhere = 'This version is open in another tab. Save or cancel it there before opening the draft here.';
-  await until(async () => (await notice(b)) === elsewhere, 3000);
-  check((await notice(b)) === elsewhere && (await draftOf(b)) !== null, `${engine} LOSS window 2 meanwhile says that it is open elsewhere`, await notice(b));
+  const words = () => b.evaluate(() => document.querySelector('.sc-ask__words')?.textContent ?? null);
   check(same((await shown(b))?.entries, ENTRIES), `${engine} LOSS window 2 shows the block while the editor is still open`, await blockWords(b));
+  check((await notice(b)) === '' && (await words()) === null && (await draftOf(b)) !== null, `${engine} LOSS and says no sentence: it only arrived`, [await notice(b), await words()]);
+  // Its Discard is held while the editor is open in window 1 (17.1).
+  const stored = await draftOf(b);
+  const used = 'Sprinkles is being used in another window. What is typed there is kept.';
+  await press(b, 'Discard');
+  await until(async () => (await words()) === used, 3000);
+  await sleep(300);
+  check((await words()) === used && same(await draftOf(b), stored) && (await has(block(b))), `${engine} LOSS window 2's Discard meanwhile gives the notice and deletes nothing`, [await words(), await draftOf(b)]);
   await fill(textarea(a, 'Recipe description'), 'Typed last.');
   // Straight after the last word, inside the draft's 250 ms, by a link of the bar.
   await a.locator('a[href="/"]:visible').first().click({ timeout: 2000 }).catch(() => {});

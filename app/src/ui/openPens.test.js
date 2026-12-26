@@ -420,13 +420,19 @@ describe('the one pen of a version (261223-rsk)', () => {
   });
 
   // 17.1: another window is let in after it, so the end of the lock can be waited for.
-  it('its release answers a promise that ends when another tab can have it', async () => {
-    const claimInTab2 = await secondTab();
+  it('its release answers a promise that ends when the lock has ended, so another window can be let in after it', async () => {
+    let end;
+    const over = new Promise((resolve) => (end = resolve));
+    // A lock manager that lets go only when the test says so.
+    vi.stubGlobal('navigator', { locks: { request: (name, _options, act) => Promise.resolve(act({ name })).then(() => over) } });
     const letGo = await claimDraft('v1');
-    await letGo();
-    const theirs = await claimInTab2('v1');
-    expect(theirs).toBeTypeOf('function');
-    await theirs();
+    let ended = false;
+    const released = letGo().then(() => (ended = true));
+    await turn();
+    expect(ended).toBe(false);
+    end();
+    await released;
+    expect(ended).toBe(true);
   });
 
   it('is no pen of the sync engine: its lock is not in the list of open pens', async () => {

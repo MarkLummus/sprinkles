@@ -284,16 +284,20 @@ describe('untouched: the store is as this writer left it', () => {
     expect(await page.writer.untouched()).toBe(true);
   });
 
-  it('waits for the write that is out', async () => {
+  it('waits for the write that is out, which the store may hold already', async () => {
     const page = await written();
     await page.type('Lemons');
-    const gate = gateSaves();
+    const answer = deferred();
+    const real = repository.saveDraft.bind(repository);
+    vi.spyOn(repository, 'saveDraft').mockImplementation((record) => real(record).then((kept) => answer.promise.then(() => kept)));
     await act(async () => {
       flushAllKeptDrafts();
     });
+    await pause(30);
+    expect(await storedName(page.versionId)).toBe('Lemons');
     const asked = page.writer.untouched();
     await pause(30);
-    await act(async () => gate.open());
+    await act(async () => answer.resolve());
     expect(await asked).toBe(true);
   });
 

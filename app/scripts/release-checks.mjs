@@ -67,7 +67,16 @@ export const RELEASE = {
       args: [],
       engines: null,
       env: { PROBE_DIST: 'plain' },
-      last: 'PROBE PASS 52 checks',
+      last: 'PROBE PASS 54 checks',
+    },
+    // Both engines in its own run, on both builds.
+    {
+      name: '17.1-one-window',
+      script: `${PHASES}/17.1-one-editing-window-per-browser/17.1-probe.mjs`,
+      args: [],
+      engines: null,
+      env: withPlain,
+      last: 'PROBE PASS 200 checks',
     },
     {
       name: '261225-041',
@@ -101,6 +110,8 @@ export const RELEASE = {
     `${PHASES}/16-the-central-store-and-each-device-s-first-copy/16-api-fake.mjs`,
     `${BOARDS}/boards/OD_Draft.dc.html`,
     `${BOARDS}/boards/OD_Other.dc.html`,
+    `${BOARDS}/boards/TR_Window.dc.html`,
+    `${BOARDS}/boards/TR_Controls.dc.html`,
     `${BOARDS}/onedraft-measure.json`,
     `${BOARDS}/threerules-measure.json`,
   ],

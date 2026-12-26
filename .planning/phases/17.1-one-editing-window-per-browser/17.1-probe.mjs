@@ -3,7 +3,8 @@
 // older build. The rules are in the Vitest files.
 //
 // Scene `swap`: Next version from the press to the swap and back. Scene `forms` (plan 05): a Rename saved from the
-// window that lost the place, and Record tasting on the phone's width. Scene `old`, run only with PROBE_OLD (a build from
+// window that lost the place, and Record tasting on the phone's width. Scene `editors` (plan 06): New recipe and Edit,
+// by the Notebook and by their addresses, a swap each way, and the name form. Scene `old`, run only with PROBE_OLD (a build from
 // before the form took the place; the release list never runs it): the two builds on one origin.
 //
 // Usage, each path absolute, a scratch build and never app/dist:
@@ -381,8 +382,181 @@ async function forms(engine, context) {
   }
 }
 
+// A page that is not a recipe page: drawn once `selector` is there.
+const openAt = async (page, base, at, selector) => {
+  await page.goto(base + at, { waitUntil: 'load' });
+  await page.waitForSelector(selector, { timeout: 15000 });
+};
+const allDrafts = (page) => page.evaluate(() => new Promise((resolve, reject) => {
+  const open = indexedDB.open('sprinkles');
+  open.onerror = () => reject(open.error);
+  open.onsuccess = () => {
+    const base = open.result;
+    const tx = base.transaction('drafts', 'readonly');
+    const request = tx.objectStore('drafts').getAll();
+    tx.oncomplete = () => { base.close(); resolve(request.result); };
+    tx.onerror = () => reject(tx.error);
+  };
+}));
+// A recipe of one first version with no batch, so that Edit is offered: a copy of a seeded one.
+const firstVersion = (page) => page.evaluate(() => new Promise((resolve, reject) => {
+  const open = indexedDB.open('sprinkles');
+  open.onerror = () => reject(open.error);
+  open.onsuccess = () => {
+    const base = open.result;
+    const tx = base.transaction(['recipes', 'versions'], 'readwrite');
+    const recipe = tx.objectStore('recipes').get('underbelly-light-base');
+    const version = tx.objectStore('versions').get('underbelly-light-base-v2');
+    version.onsuccess = () => {
+      tx.objectStore('recipes').put({ ...recipe.result, id: 'probe', name: 'Probe recipe' });
+      tx.objectStore('versions').put({ ...version.result, id: 'probe-v1', recipeId: 'probe', parentVersionId: null, parentVersionLabel: null, citedBatchId: null, sheetCode: 'PRBE-0001' });
+    };
+    tx.oncomplete = () => { base.close(); resolve(); };
+    tx.onerror = () => reject(tx.error);
+  };
+}));
+
+async function editors(engine, context) {
+  const server = await serve(DIST);
+  const board = MEASURES[engine === 'webkit' ? 'webkit' : 'chromium'];
+  try {
+    const one = await context.newPage();
+    const two = await context.newPage();
+    const NOTEBOOK = '/notebook';
+    const NEW = '/notebook/new';
+    const PAGE = '/notebook/probe/probe-v1';
+    const EDIT = `${PAGE}/edit`;
+    const at = (page) => new URL(page.url()).pathname;
+    const nameForm = (page) => page.locator('form[aria-label="New recipe"] textarea[aria-label="Name"]');
+    const editor = async (page) => (await field(page, 'Recipe name').count()) === 1 && (await field(page, 'Version name').count()) === 1;
+    const draft = async (page) => (await allDrafts(page))[0] ?? null;
+    const state = async (page) => [at(page), await editor(page), await noticeOf(page), await actsOf(page)];
+    await openAt(one, server.base, NOTEBOOK, '.nb__count');
+    await openAt(two, server.base, NOTEBOOK, '.nb__count');
+
+    // The name form.
+    const focused = await one.evaluate(() => {
+      [...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'New recipe').click();
+      return document.activeElement?.getAttribute('aria-label') ?? null;
+    });
+    check(focused === 'Name', `${engine} New recipe opens in the task of the press, with focus on Name`, focused);
+    await nameForm(one).fill('Basil');
+    await button(two, 'New recipe').click();
+    await until(async () => (await noticeOf(two)) === USED);
+    check((await noticeOf(two)) === USED && (await nameForm(two).count()) === 0 && at(two) === NOTEBOOK && same(await actsOf(two), ['Cancel', 'Use it here']), `${engine} New recipe beside an open name form: no form, the address stays, the notice`, await state(two));
+    const asked = await measure(two);
+    check(beside(asked, board.ka1), `${engine} that notice is the board's ${board.ka1.notice}`, asked);
+    await button(two, 'Use it here').click();
+    await until(async () => (await nameForm(two).count()) === 1 && (await noticeOf(one)) === LOST_WORDS);
+    check((await nameForm(one).inputValue()) === 'Basil' && (await noticeOf(one)) === LOST_WORDS && (await nameForm(two).inputValue()) === '', `${engine} the name form that lost it keeps its name: "${LOST_WORDS}"`, [await noticeOf(one), await nameForm(two).count()]);
+    const lost = await measure(one);
+    check(beside(lost, board.kb2), `${engine} that notice is the board's ${board.kb2.notice}`, lost);
+    await button(one, 'Start').click();
+    await until(async () => (await noticeOf(one)) === USED);
+    await sleep(300);
+    check((await noticeOf(one)) === USED && at(one) === NOTEBOOK && (await draft(one)) === null, `${engine} its Start is held: the notice, nothing stored`, [await noticeOf(one), await draft(one)]);
+    await two.locator('form[aria-label="New recipe"]').getByRole('button', { name: 'Cancel', exact: true }).click();
+    await until(async () => (await noticeOf(one)) === null);
+    await button(one, 'Start').click();
+    await until(() => editor(one));
+    await sleep(300);
+    const started = [at(one), await valueOf(one, 'Recipe name'), await one.evaluate(() => history.state?.usr ?? null), await status(one)];
+    check(same(started, [NEW, 'Basil', null, '']), `${engine} Start once the other has finished: the editor, the route state cleared, no "${KEPT}"`, started);
+
+    // The New recipe editor, by the Notebook.
+    // The plain build has no channel between windows' stores, so the other window reads the kept row at a load.
+    await openAt(two, server.base, NOTEBOOK, 'li.nb__draft .nb__name');
+    await button(two, 'Resume').click();
+    await until(async () => (await noticeOf(two)) === USED);
+    check((await noticeOf(two)) === USED && at(two) === NOTEBOOK && !(await editor(two)), `${engine} Resume beside the open editor: the notice, the address stays`, await state(two));
+    await field(one, 'Recipe description').fill('Typed in one.');
+    await field(one, 'Recipe description').focus();
+    await one.keyboard.press('End');
+    await one.keyboard.type(' Last key.');
+    await button(two, 'Use it here').click();
+    await until(async () => (await editor(two)) && (await noticeOf(one)) === LOST_DRAFT);
+    const row = await draft(two);
+    check(at(two) === NEW && (await valueOf(two, 'Recipe description')) === 'Typed in one. Last key.' && row?.payload.description === 'Typed in one. Last key.', `${engine} Use it here opens the editor with every word`, [at(two), await valueOf(two, 'Recipe description'), row?.payload.description]);
+    check(at(one) === NOTEBOOK && !(await editor(one)) && same(await actsOf(one), ['Close', 'Use it here']), `${engine} the window that lost it is on the Notebook: "${LOST_DRAFT}"`, await state(one));
+    await button(one, 'Use it here').click();
+    await until(async () => (await editor(one)) && (await noticeOf(two)) === LOST_DRAFT);
+    await sleep(400);
+    check((await valueOf(one, 'Recipe description')) === 'Typed in one. Last key.' && at(two) === NOTEBOOK && same(await draft(one), row), `${engine} and back: the words are there and the draft row is equal`, [await valueOf(one, 'Recipe description'), at(two), await draft(one)]);
+
+    // By the address.
+    await openAt(two, server.base, NEW, '.nb__count');
+    await until(async () => (await noticeOf(two)) === USED);
+    check(at(two) === NOTEBOOK && (await noticeOf(two)) === USED && same(await actsOf(two), ['Close', 'Use it here']) && (await editor(one)) && same(await draft(one), row), `${engine} the New recipe address beside the editor: the Notebook with the notice, the editor and its draft stand`, await state(two));
+    await button(two, 'Use it here').click();
+    await until(async () => (await editor(two)) && (await noticeOf(one)) === LOST_DRAFT);
+    check(at(two) === NEW && (await valueOf(two, 'Recipe description')) === 'Typed in one. Last key.' && at(one) === NOTEBOOK, `${engine} its Use it here opens the editor`, await state(two));
+    await button(two, 'Cancel').click();
+    await until(async () => (await draft(two)) === null);
+    await until(async () => (await noticeOf(one)) === null);
+
+    // The address opened right after a Start, then that window's Cancel: nothing may bring the draft back (plan 03).
+    await openAt(one, server.base, NOTEBOOK, '.nb__count');
+    await button(one, 'New recipe').click();
+    await nameForm(one).fill('Quick');
+    await button(one, 'Start').click();
+    await until(() => editor(one));
+    await openAt(two, server.base, NEW, '.nb__count');
+    await until(async () => (await noticeOf(two)) === USED);
+    await button(two, 'Use it here').click();
+    await until(() => editor(two));
+    await button(two, 'Cancel').click();
+    await until(async () => (await draft(two)) === null);
+    await sleep(600);
+    check((await draft(two)) === null && !(await editor(one)), `${engine} the address right after a Start, then Cancel there: no draft is left`, [await draft(two), await state(one)]);
+
+    // Edit: by the recipe page's button, then by its address.
+    await firstVersion(one);
+    await go(one, server.base, PAGE);
+    await button(one, 'Edit').click();
+    await until(() => editor(one));
+    check(at(one) === EDIT && (await noticeOf(one)) === null, `${engine} Edit opens the editor`, await state(one));
+    await two.goto(server.base + EDIT, { waitUntil: 'load' });
+    await until(async () => (await noticeOf(two)) === USED);
+    check(at(two) === PAGE && !(await editor(two)) && same(await actsOf(two), ['Close', 'Use it here']) && (await editor(one)), `${engine} the Edit address beside the editor: the recipe page with the notice`, await state(two));
+    await button(two, 'Use it here').click();
+    await until(async () => (await editor(two)) && (await noticeOf(one)) !== null);
+    check(at(two) === EDIT && at(one) === PAGE && (await noticeOf(one)) === 'Sprinkles is now being used in another window.', `${engine} Use it here opens it; the untouched editor closes to its page with the shorter line`, [await state(one), await state(two)]);
+    await field(two, 'Recipe name').evaluate((element) => {
+      element.focus();
+      element.setSelectionRange(element.value.length, element.value.length);
+    });
+    await two.keyboard.type(', edited');
+    await button(one, 'Use it here').click();
+    await until(async () => (await editor(one)) && (await noticeOf(two)) === LOST_DRAFT);
+    check((await valueOf(one, 'Recipe name')) === 'Probe recipe, edited' && at(two) === PAGE && (await draft(one))?.payload.name === 'Probe recipe, edited', `${engine} and back, with words typed up to the press`, [await valueOf(one, 'Recipe name'), await state(two)]);
+    await button(one, 'Cancel').click();
+    await until(async () => (await draft(one)) === null);
+
+    // Edit pressed in the same moment as Next version in the other window: the move never leaves room for both.
+    const wrong = [];
+    for (let i = 0; i < 6; i += 1) {
+      await go(one, server.base, PAGE);
+      await go(two, server.base, V2);
+      const presses = [() => clickNow(one, 'Edit'), () => clickNow(two, 'Next version')];
+      if (i % 2) presses.reverse();
+      const clicked = await Promise.all(presses.map((press) => press()));
+      const count = async () => Number(await editor(one)) + Number(await hasForm(two));
+      await until(async () => (await count()) === 1, 4000);
+      await sleep(250);
+      const seen = [await editor(one), await hasForm(two)];
+      if (!clicked.every(Boolean) || Number(seen[0]) + Number(seen[1]) !== 1) wrong.push({ i, clicked, seen, notices: [await noticeOf(one), await noticeOf(two)] });
+      if (seen[0]) await button(one, 'Cancel').click();
+      if (seen[1]) await nextForm(two).getByRole('button', { name: 'Cancel', exact: true }).click();
+      await until(async () => (await count()) === 0);
+    }
+    check(wrong.length === 0, `${engine} Edit in the same moment as Next version in the other window, 6 times: one form each time`, wrong);
+  } finally {
+    await server.close();
+  }
+}
+
 const DESK = { viewport: { width: 1366, height: 1024 }, hasTouch: true, serviceWorkers: 'block' };
-const SCENES = OLD ? [swap, forms, old] : [swap, forms];
+const SCENES = OLD ? [swap, forms, editors, old] : [swap, forms, editors];
 
 async function run(engine, type, options) {
   const browser = await type.launch(options);

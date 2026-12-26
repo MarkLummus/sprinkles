@@ -14,7 +14,7 @@ For a fresh session. Read `COMPARISON.md` beside this file first; the evidence a
    - Plan 03 onward: a held control pressed again while the notice stands does not move the focus to its words again unless the caller remounts it (17.1-01-SUMMARY.md).
    - Plan 03 left (17.1-03-SUMMARY.md): `press` calls flushSync, so it is for presses, never an effect; a notice that goes by itself while its words have the focus leaves the focus on the page body; nothing of the notice has been seen in a real browser before plan 04's probe.
    - Bishop's review of plan 03, 2026-12-25 (on `d6c041ae`, plain builds, WebKit and Chrome): nothing to stop a release of 01 to 03.
-     - **To fix in plan 03's job, before a release, and not while the release check runs:** the same new recipe open in two windows, words typed in B, Cancel in A: A says "Draft discarded." while B's draft stands (`handleCancel` in CreationPage.jsx ignores the `false` of `deleteOwn`). B's words are safe. A Cancel with nothing ever stored also answers false, and must say what it says today.
+     - Fixed in `a83afd1d`: a Cancel on a new recipe that deleted nothing no longer says "Draft discarded." while a draft is kept (17.1-03-SUMMARY.md).
      - Accepted: a Cancel pressed as the 250 ms write is out, with the page reloaded within about 6 ms, can leave the draft (Chrome 20 of 24; before, 1 of 24). No words are lost.
      - For plan 04: two presses while Use it here is busy both run; try two controls that each open a form. After Close in the window that lost the place, focus falls to the page body, since the field it had is gone.
      - For plans 05 and 07: after Use it here on an act that opens nothing (Discard, a Rename's Save, Clear), the act must place the focus itself.

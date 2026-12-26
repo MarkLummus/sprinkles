@@ -775,6 +775,24 @@ describe('the name form and the place', () => {
     expect([await placeHeld(), nameForm()]).toEqual([0, null]);
   });
 
+  it('the row another window’s New recipe made shows with no reload, and its Resume asks', async () => {
+    const theirs = createRepository();
+    const link = new MessageChannel();
+    theirs.connectOtherTabs(link.port1);
+    repo.connectOtherTabs(link.port2);
+    closers.push(() => {
+      link.port1.close();
+      link.port2.close();
+    });
+    await openNotebook();
+    await formElsewhere();
+    await theirs.saveDraft(buildDraftRecord({ versionId: NEW_VERSION, kind: 'create', payload: blankCreateDraft({ recipeId: 'new', versionId: NEW_VERSION, name: 'Theirs' }), now: T0 }));
+    await until(() => draftRowName() === 'Theirs');
+    await click(button('Resume'));
+    await until(() => notice());
+    expect([words(), location()]).toEqual([USED, NOTEBOOK_PLACE_PATH]);
+  });
+
   it('a kept draft’s row in its place holds nothing', async () => {
     await keptCreation({ name: 'Theirs' });
     await openNotebook();

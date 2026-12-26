@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Button } from './Button.jsx';
 import { FieldFeedback } from './FieldFeedback.jsx';
@@ -37,7 +37,8 @@ import {
   UNPLACED_STEP,
 } from '../domain/creationSteps.js';
 import { displayNumbers } from '../domain/stepNumbers.js';
-import { applyEditToVersion, buildCreation, creationSaveBlock, draftFromVersion, lineSaveMessages, withNewestWords } from '../domain/creationSave.js';
+import { applyEditToVersion, buildCreation, creationSaveBlock, draftFromVersion, lineSaveMessages, sameCreateDraft, withNewestWords } from '../domain/creationSave.js';
+import { blankCreateDraft } from '../domain/draft.js';
 import {
   addNote,
   addRow,
@@ -188,7 +189,8 @@ function editRefusalLine(reason) {
 // `baseWords` is the recipe name and description a kept edit began from, null
 // when none is kept: a field that still says them shows cleanPayload's; `base` is the base keys this page's edit records carry, from
 // the edit route (WR-02); `asked` is the button that met this kept edit, or null.
-export function CreationPage({ record, justStarted = false, mode = 'create', cleanPayload = null, stored = null, baseWords = null, base = null, asked = null }) {
+// `placeForm` is what the editing place asks of this opening (17.1, CreationRoute.jsx's editorForm).
+export function CreationPage({ record, justStarted = false, mode = 'create', cleanPayload = null, stored = null, baseWords = null, base = null, asked = null, placeForm = null }) {
   // Hooks first, in this order, above any early return.
   const navigate = useNavigate();
   const [notice, announce] = usePageNotice();
@@ -219,6 +221,10 @@ export function CreationPage({ record, justStarted = false, mode = 'create', cle
   // and keeps it until the page leaves, but it does not set `saving`, so the
   // screen shows no busy state; a failed delete gives it back.
   const savingRef = useRef(false);
+  // The Save or Cancel that is out, and whether the editor was put away for another window (17.1): put away, neither
+  // acts on the page it has left.
+  const outRef = useRef(null);
+  const putAwayRef = useRef(false);
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   // Edit mode: why the version can no longer be edited, as the Save-over
@@ -422,7 +428,40 @@ export function CreationPage({ record, justStarted = false, mode = 'create', cle
   // Nothing is drawn until the kept-draft hook's own restore read has settled,
   // so nothing can be typed into a read still out and no keystroke is lost to a
   // page left before it resolves. The read is one IndexedDB get.
-  if (!draftRestoreDone || (library === null && !libraryFailed)) return <PageNotice message={notice} />;
+  const drawn = draftRestoreDone && (library !== null || libraryFailed);
+
+  // Another window has the place (17.1). The editor goes where its Cancel leads with its draft as the store has it, and
+  // nothing typed from here on is taken. Answers what was left; null, or the claim's end alone, when the page is leaving
+  // by a Save or a Cancel that has ended.
+  function putAway() {
+    const out = outRef.current;
+    if (savingRef.current && out === null) {
+      const done = placeForm.end();
+      return done ? { done } : null;
+    }
+    // With a Save or a Cancel still out (the place taken with no question) nobody knows yet how it ends.
+    const untyped = !drawn || out !== null || sameCreateDraft(createDraft, cleanPayload ?? opened(blankCreateDraft({ recipeId: record.payload.recipeId, versionId: record.versionId, name: record.payload.name })));
+    savingRef.current = true;
+    putAwayRef.current = true;
+    writer.putAwayDraft();
+    return { kind: untyped ? 'empty' : 'draft', at: placeForm.at, again: placeForm.again, done: placeForm.leave(out) };
+  }
+
+  // Set before a key can reach the page, from the newest render.
+  useLayoutEffect(() => {
+    if (placeForm) placeForm.page = { saving: () => outRef.current, untouched: writer.untouched, putAway };
+  });
+
+  // Runs a Save or a Cancel and holds its promise while it is out. Each takes the lock itself, before its first wait.
+  function start(act) {
+    if (savingRef.current) return;
+    const out = act().finally(() => {
+      if (outRef.current === out) outRef.current = null;
+    });
+    outRef.current = out;
+  }
+
+  if (!drawn) return <PageNotice message={notice} />;
 
   // A functional update: two edits in one React batch both land, and the
   // payload is never rebuilt during render (useKeptDraft's identity rule).
@@ -647,16 +686,17 @@ export function CreationPage({ record, justStarted = false, mode = 'create', cle
   // window's own record only (17.1), so with another window's words still kept it
   // deletes nothing, and the Notebook is told of no discard.
   async function handleCancel() {
-    if (savingRef.current) return;
     savingRef.current = true;
     let deleted;
     try {
       deleted = await writer.discardDraft({ final: true });
     } catch {
+      if (putAwayRef.current) return;
       savingRef.current = false;
       announce(PAGE_LOAD_ERROR);
       return;
     }
+    if (putAwayRef.current) return;
     // An edit ends on the version's own page, with no state (D-01).
     if (editing) {
       navigate(notebookPath(stored.recipe.id, stored.version.id), { replace: true });
@@ -665,6 +705,7 @@ export function CreationPage({ record, justStarted = false, mode = 'create', cle
     // Nothing deleted is also the answer when no draft was left; a store that cannot be read says neither.
     const discarded =
       deleted || (await repository.getDraft(record.versionId).then((kept) => kept === undefined, () => false));
+    if (putAwayRef.current) return;
     navigate(NOTEBOOK_PLACE_PATH, { replace: true, state: discarded ? { discarded: true } : null });
   }
 
@@ -721,7 +762,6 @@ export function CreationPage({ record, justStarted = false, mode = 'create', cle
   // the page goes to the recipe, with no landing word because this press wrote
   // nothing. The stored version decides this, not the error's text (WR-01).
   async function handleSave() {
-    if (savingRef.current) return;
     setSaveFailed(false);
     // Any refusal that stands writes nothing: the messages show, and focus goes
     // to the first refused field in page order (D-11).
@@ -784,11 +824,13 @@ export function CreationPage({ record, justStarted = false, mode = 'create', cle
         navigate(notebookPath(recipe.id, version.id), { replace: true, state: { focusVersion: true, saved: 'created' } });
       }
     } catch {
+      if (putAwayRef.current) return;
       const savedElsewhere = editing
         ? undefined
         : await Promise.resolve()
             .then(() => repository.getVersion(record.versionId))
             .catch(() => undefined);
+      if (putAwayRef.current) return;
       if (savedElsewhere) {
         await writer.discardDraft({ final: true }).catch(() => {});
         if (mountedRef.current) {
@@ -868,10 +910,10 @@ export function CreationPage({ record, justStarted = false, mode = 'create', cle
                 <FieldFeedback error={versionRefusal} errorId="creation-version-error" required />
               </label>
               <div className="notebook-ceremony__actions">
-                <Button className="notebook-action--outline" disabled={saving} onClick={handleCancel}>
+                <Button className="notebook-action--outline" disabled={saving} onClick={() => start(handleCancel)}>
                   Cancel
                 </Button>
-                <Button ref={saveButtonRef} className="notebook-action" disabled={saving} onClick={handleSave}>
+                <Button ref={saveButtonRef} className="notebook-action" disabled={saving} onClick={() => start(handleSave)}>
                   {saving ? 'Saving…' : 'Save'}
                 </Button>
               </div>

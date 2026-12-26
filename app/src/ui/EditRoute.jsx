@@ -3,9 +3,11 @@ import { useLocation, useNavigate, useParams } from 'react-router';
 import { repository } from '../store/repository.js';
 import { firstVersionRefusal, keptEditBase } from '../domain/firstVersion.js';
 import { editBase, editSeed } from '../domain/creationSave.js';
-import { notebookPath } from './notebookPaths.js';
+import { editPath, notebookPath } from './notebookPaths.js';
 import { useCatalog } from './CatalogContext.jsx';
 import { CreationPage } from './CreationPage.jsx';
+import { editorForm } from './CreationRoute.jsx';
+import { usePlace } from './placeContext.js';
 import { RecipeNotFound } from './RecipePage.jsx';
 import { claimDraft, penKey, registerOpenPen } from './openPens.js';
 import { flushAllKeptDrafts, refusedEditAct } from './useKeptDraft.js';
@@ -36,6 +38,9 @@ import { useSyncNotice } from './useSyncNotice.js';
 // So the editor never opens refused; a version that moves under an open editor
 // is refused at Save, inside the transaction.
 //
+// First it takes the editing place (17.1): one window of a browser has a form open. Refused, it claims nothing; an
+// address that would open an editor goes to the version's page with the Shell's notice, and Use it here comes back.
+//
 // Before it reads it claims the version's one pen (openPens.js), as every pen of
 // the version does, and holds it for as long as it is mounted. With the pen open
 // in another tab the address is replaced with the page, which says so: a look at
@@ -45,6 +50,7 @@ export function EditRoute() {
   const navigate = useNavigate();
   const location = useLocation();
   const { catalog } = useCatalog();
+  const place = usePlace();
   const [found, setFound] = useState(null);
 
   // The edit is a pen for as long as the route is mounted: a change pulled from another device for this version or its
@@ -84,67 +90,92 @@ export function EditRoute() {
   useSyncNotice({ recipeId, penOpen: true, announce: say });
 
   useEffect(() => {
-    let cancelled = false;
-    let claim = null;
+    let claiming = null;
     // The button that met the kept edit on the version's page: used once, then dropped from the entry's state.
     const asked = location.state?.asked ?? null;
+    const at = notebookPath(recipeId, versionId);
     setFound(null);
-    claimDraft(versionId)
-      .then(async (claimed) => {
-        claim = claimed;
-        if (cancelled) claim?.();
-        if (cancelled || claim) return;
-        const act = await refusedEditAct(versionId);
-        if (cancelled) return;
-        cancelled = true;
-        navigate(notebookPath(recipeId, versionId), { replace: true, state: { asked: { act } } });
-      })
-      .then(() =>
-        cancelled ? [] : Promise.all([
-          repository.getVersion(versionId),
-          repository.getRecipe(recipeId),
-          repository.listVersions(),
-          repository.getAllBatches(),
-          repository.getDraft(versionId),
-        ]),
-      )
-      .then(([version, recipe, versions, batches, draft]) => {
-        if (cancelled) return;
-        const { styles } = catalog;
-        if (!version || version.recipeId !== recipeId || !recipe) {
-          setFound({ notFound: true });
+    const form = editorForm({
+      navigate,
+      at,
+      here: editPath(recipeId, versionId),
+      close: () => setFound(null),
+      // The claim is let go after the last write, also one still being asked for, and after a Save that is out.
+      unclaim: (saving) => claiming && claiming.then((claim) => claim && Promise.resolve(saving).then(flushAllKeptDrafts).then(claim, claim)),
+    });
+    const placing = place.take(form);
+    // The claim first, then the place: a window let in sooner would be refused by the claim.
+    const give = () => placing.then((release) => release?.());
+    const away = (state) => {
+      form.end();
+      navigate(at, { replace: true, state });
+    };
+
+    async function open() {
+      const release = await placing;
+      if (form.over) return;
+      if (release) {
+        claiming = claimDraft(versionId);
+        const claim = await claiming;
+        if (form.over) return;
+        if (!claim) {
+          const act = await refusedEditAct(versionId);
+          if (!form.over) away({ asked: { act } });
           return;
         }
-        // The recipe's words the kept edit began from; null with none kept, or with one that cannot be opened here.
-        const baseWords = draft ? keptEditBase(draft, { version, recipe, versions, batches, styles }) : null;
-        if (draft ? baseWords === null : firstVersionRefusal({ version, versions, batches }) !== null) {
-          navigate(notebookPath(recipeId, versionId), { replace: true });
-          return;
-        }
-        const seed = editSeed(version, recipe, styles);
-        if (asked) navigate({ pathname: location.pathname }, { replace: true, state: null });
-        setFound({
-          asked,
-          version,
-          recipe,
-          seed,
-          keptEdit: draft ?? null,
-          baseWords,
-          base: editBase(seed, version),
-        });
-      })
-      .catch(() => {
-        if (!cancelled) navigate(notebookPath(recipeId, versionId), { replace: true });
+      }
+      const [version, recipe, versions, batches, draft] = await Promise.all([
+        repository.getVersion(versionId),
+        repository.getRecipe(recipeId),
+        repository.listVersions(),
+        repository.getAllBatches(),
+        repository.getDraft(versionId),
+      ]);
+      if (form.over) return;
+      const { styles } = catalog;
+      if (!version || version.recipeId !== recipeId || !recipe) {
+        // No editor here: the claim and the place go back at once.
+        Promise.resolve(form.end()).then(give);
+        setFound({ notFound: true });
+        return;
+      }
+      // The recipe's words the kept edit began from; null with none kept, or with one that cannot be opened here.
+      const baseWords = draft ? keptEditBase(draft, { version, recipe, versions, batches, styles }) : null;
+      if (draft ? baseWords === null : firstVersionRefusal({ version, versions, batches }) !== null) {
+        away();
+        return;
+      }
+      // Offered only here: an address that opens no editor offers nothing.
+      if (!release) {
+        place.refused(form.again, { pressed: false, at });
+        away();
+        return;
+      }
+      const seed = editSeed(version, recipe, styles);
+      if (asked) navigate({ pathname: location.pathname }, { replace: true, state: null });
+      setFound({
+        asked,
+        version,
+        recipe,
+        seed,
+        keptEdit: draft ?? null,
+        baseWords,
+        base: editBase(seed, version),
+        form,
       });
+    }
+    open().catch(() => {
+      if (!form.over) away();
+    });
     return () => {
-      cancelled = true;
-      if (claim) flushAllKeptDrafts().then(claim, claim);
+      // Flushed in the cleanup itself where there is no claim to wait for, while the editor's writer is still listed.
+      (form.end() ?? flushAllKeptDrafts()).then(give, give);
     };
   }, [recipeId, versionId]);
 
   if (found === null) return null;
   if (found.notFound) return <RecipeNotFound />;
-  const { asked, version, recipe, seed, keptEdit, baseWords, base } = found;
+  const { asked, version, recipe, seed, keptEdit, baseWords, base, form } = found;
   return (
     <PageNoticeContext value={registerNotice}>
       <CreationPage
@@ -157,6 +188,7 @@ export function EditRoute() {
         base={base}
         justStarted={false}
         asked={asked}
+        placeForm={form}
       />
     </PageNoticeContext>
   );

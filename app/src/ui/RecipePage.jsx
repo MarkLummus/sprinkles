@@ -383,7 +383,8 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
   const openersRef = useRef(null);
   openersRef.current = {
     editing() {
-      if (editState !== null) navigate(editPath(recipeId, versionId));
+      // Drawn at once, so that the editor has the place before this page lets go of it (17.1).
+      if (editState !== null) navigate(editPath(recipeId, versionId), { flushSync: true });
     },
     developing: startDeveloping,
     recording: startRecording,

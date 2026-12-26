@@ -15,7 +15,7 @@ import { createRoot } from 'react-dom/client';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { MemoryRouter, useNavigate } from 'react-router';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 
 // The page and the provider read the repository through its module; the test points that at the one repository
 // over its own database.
@@ -45,7 +45,11 @@ import { seedRecipeGroups } from '../data/seed-recipes.js';
 import { createClient } from '../central/client.js';
 import { runFirstCopy } from '../central/firstCopy.js';
 import { fakeCentral } from '../../tests/fake-central.js';
+import { locks as nodeLocks } from 'node:worker_threads';
 import { ThisDevicePage } from './ThisDevicePage.jsx';
+import { Shell } from './Shell.jsx';
+import { createEditingPlace, editingPlace } from './editingPlace.js';
+import { CatalogFixture } from './catalog.fixtures.jsx';
 import { DeviceStateContext } from './deviceStateContext.js';
 import { DeviceStateProvider } from './DeviceState.jsx';
 import { ShellImportContext, ShellUpdateContext } from './shellUpdate.js';
@@ -1864,5 +1868,219 @@ describe('Drafts in this browser on This device (261225-041)', () => {
         else window.matchMedia = originalMatchMedia;
       }
     });
+  });
+});
+
+// ---- Phase 17.1 (D-08): Clear behind the editing place; the sync presses stay free --------------------------------------
+// The page inside the real Shell. The other window is a second instance of the editing place, over Node's real Web Locks
+// and a real BroadcastChannel.
+describe('This device beside another window (17.1, D-08)', () => {
+  const USED = 'Sprinkles is being used in another window. What is typed there is kept.';
+  const PLACE = 'sprinkles-edit';
+  let closers = [];
+  let originalMatchMedia;
+
+  beforeEach(() => {
+    Object.defineProperty(navigator, 'locks', { value: nodeLocks, configurable: true });
+    originalMatchMedia = window.matchMedia;
+    window.matchMedia = (media) => ({ media, matches: !media.includes('max-width'), addEventListener() {}, removeEventListener() {} });
+  });
+  afterEach(async () => {
+    await act(async () => current.root.unmount());
+    current.container.remove();
+    current = null;
+    for (const close of closers.splice(0).reverse()) close();
+    await vi.waitFor(async () => expect(await placeHeld()).toBe(0));
+    window.matchMedia = originalMatchMedia;
+    delete navigator.locks;
+  });
+
+  const placeHeld = async () => (await nodeLocks.query()).held.filter((lock) => lock.name === PLACE).length;
+  const ask = (container) => container.querySelector('.sc-ask');
+  const askWords = (container) => ask(container)?.querySelector('.sc-ask__words').textContent ?? null;
+  const askActs = (container) => [...(ask(container)?.querySelectorAll('button') ?? [])].map((one) => one.textContent);
+  const answer = (container, words) => act(async () => [...ask(container).querySelectorAll('button')].find((one) => one.textContent === words).click());
+  const press = (element) => act(async () => element.click());
+
+  async function mountInShell({ repository, transport, navigate, held = false }) {
+    box.repo = repository;
+    if (held) expect(await repository.takeSyncLease(OTHER_TAB, Date.now(), 60000)).toBe(true);
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    current = { container, root };
+    const client = createClient({ transport, timeoutMs: 1000 });
+    await act(async () => {
+      root.render(
+        <CatalogFixture>
+          <DeviceStateProvider repository={repository} client={client} navigate={navigate}>
+            <MemoryRouter initialEntries={['/this-device']}>
+              <Routes>
+                <Route element={<Shell />}>
+                  <Route path="/this-device" element={<ThisDevicePage />} />
+                </Route>
+              </Routes>
+            </MemoryRouter>
+          </DeviceStateProvider>
+        </CatalogFixture>,
+      );
+    });
+    await settled(() => !editingPlace.seemsElsewhere());
+    return container;
+  }
+
+  // The other window with a form open, and this one aware of it. `takes()` is one more press there.
+  async function formElsewhere() {
+    const place = createEditingPlace({ locks: () => nodeLocks });
+    const channel = new BroadcastChannel(PLACE);
+    closers.push(place.connect({ channel, flush: async () => true, onLost: () => {} }));
+    const takes = async () => {
+      const release = await place.takePlace({ putAway: () => ({ kind: 'draft', done: Promise.resolve() }) });
+      if (release) closers.push(release);
+      return release;
+    };
+    const release = await takes();
+    expect(release).not.toBeNull();
+    await settled(() => editingPlace.seemsElsewhere());
+    return { takes, release };
+  }
+
+  async function listed(kinds) {
+    const central = fakeCentral();
+    const repository = await joinedDevice(central);
+    await makeEntries(repository, kinds);
+    const { transport } = controlled(central);
+    const container = await mountInShell({ repository, transport, held: true });
+    await settled(() => rows(container).length === kinds.length);
+    return { repository, container, clear: vi.spyOn(repository, 'clearEntry') };
+  }
+
+  it('Clear while another window has a form: the row stays, nothing is cleared, and Cancel gives focus back to Clear', async () => {
+    const { repository, container, clear } = await listed(['clash', 'late']);
+    await formElsewhere();
+    const before = rows(container).map(whatOf);
+    const pressed = clearOf(rows(container)[0]);
+    await press(pressed);
+    await settled(() => ask(container) !== null);
+    expect([askWords(container), askActs(container)]).toEqual([USED, ['Cancel', 'Use it here']]);
+    expect([rows(container).map(whatOf), clear.mock.calls.length, (await repository.lookAtEntries()).length]).toEqual([before, 0, 2]);
+    await answer(container, 'Cancel');
+    expect([ask(container), document.activeElement]).toEqual([null, pressed]);
+  });
+
+  it('Use it here clears the row, with focus where Clear puts it; the other window’s press works once it has gone', async () => {
+    const { repository, container, clear } = await listed(['clash', 'late', 'unsent']);
+    const other = await formElsewhere();
+    const [first, second] = rows(container).map(whatOf);
+    await press(clearOf(rows(container)[0]));
+    await settled(() => ask(container) !== null);
+    await answer(container, 'Use it here');
+    await settled(() => rows(container).length === 2);
+    await settled(() => document.activeElement === linkOf(rows(container)[0]));
+    expect([whatOf(rows(container)[0]), rows(container).map(whatOf).includes(first), ask(container)]).toEqual([second, false, null]);
+    await settled(() => !editingPlace.seemsElsewhere() && clear.mock.calls.length === 1);
+    await vi.waitFor(async () => expect(await placeHeld()).toBe(0));
+    expect((await repository.lookAtEntries()).length).toBe(2);
+    expect(await other.takes()).not.toBeNull();
+  });
+
+  it('Use it here on the last row: focus goes to the State block’s Lead', async () => {
+    const { container } = await listed(['setAside']);
+    await formElsewhere();
+    await press(clearOf(rows(container)[0]));
+    await settled(() => ask(container) !== null);
+    await answer(container, 'Use it here');
+    await settled(() => container.querySelector('.sc-entries') === null);
+    await settled(() => document.activeElement === lead(container));
+    expect(document.activeElement).toBe(lead(container));
+  });
+
+  it('the list read again between the press and Use it here: the pressed row is cleared, and no other', async () => {
+    const { repository, container } = await listed(['clash', 'late']);
+    await formElsewhere();
+    const [, pressed] = rows(container).map(whatOf);
+    await press(clearOf(rows(container)[1]));
+    await settled(() => ask(container) !== null);
+    // A newer entry arrives above, so the pressed row is no longer where it was.
+    await act(async () => makeEntries(repository, ['unsent']));
+    await settled(() => rows(container).length === 3);
+    const others = rows(container).map(whatOf).filter((what) => what !== pressed);
+    await answer(container, 'Use it here');
+    await settled(() => rows(container).length === 2);
+    await vi.waitFor(async () => expect((await repository.lookAtEntries()).length).toBe(2));
+    expect(rows(container).map(whatOf)).toEqual(others);
+  });
+
+  it('the pressed row gone by then: nothing else is cleared, and focus is on the row in its place', async () => {
+    const { repository, container, clear } = await listed(['clash', 'late', 'unsent']);
+    await formElsewhere();
+    const entry = (await repository.lookAtEntries())[0];
+    await press(clearOf(rows(container)[0]));
+    await settled(() => ask(container) !== null);
+    // Cleared in the other window, which has the place.
+    await act(async () => repository.clearEntry(entry));
+    await settled(() => rows(container).length === 2);
+    const left = rows(container).map(whatOf);
+    await answer(container, 'Use it here');
+    await settled(() => document.activeElement === linkOf(rows(container)[0]));
+    expect([rows(container).map(whatOf), clear.mock.calls.length, (await repository.lookAtEntries()).length]).toEqual([left, 1, 2]);
+  });
+
+  it('one window: Clear holds the place while the row is written, and no longer', async () => {
+    const { repository, container, clear } = await listed(['clash', 'late']);
+    clear.mockRestore();
+    const write = repository.clearEntry;
+    let during = null;
+    vi.spyOn(repository, 'clearEntry').mockImplementation(async (entry) => {
+      during = await placeHeld();
+      return write.call(repository, entry);
+    });
+    await press(clearOf(rows(container)[0]));
+    await settled(() => rows(container).length === 1 && during !== null);
+    await vi.waitFor(async () => expect(await placeHeld()).toBe(0));
+    expect([during, ask(container)]).toEqual([1, null]);
+  });
+
+  async function synced() {
+    const central = fakeCentral();
+    const repository = await joinedDevice(central);
+    const { control, transport } = controlled(central);
+    const navigate = vi.fn();
+    const container = await mountInShell({ repository, transport, navigate });
+    await settled(() => lead(container));
+    await openRunEnded(repository);
+    return { repository, control, container, navigate };
+  }
+
+  it('Send now works with another window’s form open, and shows no notice', async () => {
+    const { container } = await synced();
+    await formElsewhere();
+    expect(stateButton(container).textContent).toBe('Send now');
+    await press(stateButton(container));
+    await settled(() => resultText(container) !== null);
+    expect([resultText(container).startsWith('Nothing to send.'), ask(container)]).toEqual([true, null]);
+  });
+
+  it('Check now works with another window’s form open, and shows no notice', async () => {
+    const { control, container } = await synced();
+    control.failPull = true;
+    await act(async () => void window.dispatchEvent(new Event('online')));
+    await settled(() => stateButton(container).textContent === 'Check now');
+    await formElsewhere();
+    control.failPull = false;
+    await press(stateButton(container));
+    await settled(() => lead(container).textContent === 'Up to date');
+    expect(ask(container)).toBeNull();
+  });
+
+  it('Sign in again works with another window’s form open, and shows no notice', async () => {
+    const { control, container, navigate } = await synced();
+    control.redirect = true;
+    await act(async () => void window.dispatchEvent(new Event('online')));
+    await settled(() => stateButton(container).textContent === 'Sign in again');
+    await formElsewhere();
+    await press(stateButton(container));
+    await settled(() => navigate.mock.calls.length === 1);
+    expect(ask(container)).toBeNull();
   });
 });

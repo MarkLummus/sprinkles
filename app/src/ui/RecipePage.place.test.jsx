@@ -23,6 +23,7 @@ import { createRepository } from '../store/repository.js';
 import { seedIfEmpty } from '../store/seed.js';
 import { loadCatalog } from '../store/catalog.js';
 import { RecipePageForRoute } from '../router.jsx';
+import { RecipeList } from './RecipeList.jsx';
 import { Shell } from './Shell.jsx';
 import { CatalogProvider } from './CatalogContext.jsx';
 import { createEditingPlace, editingPlace } from './editingPlace.js';
@@ -244,6 +245,8 @@ async function mount(path = PATH, { strict = false, ready = true } = {}) {
           { path: '/notebook/:recipeId/:versionId/batch/:batchId', Component: RecipePageForRoute },
           { path: '/notebook/:recipeId/:versionId/edit', Component: EditStandIn },
           { path: '/elsewhere', element: <p>Elsewhere</p> },
+          { path: '/', Component: RecipeList },
+          { path: '/notebook/:recipeId/:versionId/print', element: <p data-print="">print page</p> },
         ],
       },
     ],
@@ -1376,5 +1379,51 @@ describe('each opener while another window has a form open', () => {
     await click(button('Use it here'));
     await until(() => location() === BATCH_2_PATH && batchField());
     expect(batchField().value).toBe('on the second batch');
+  });
+});
+
+// TR_Controls part 1, "Allowed": what changes nothing asks nobody.
+describe('reading beside another window’s form', () => {
+  const link = (words) => [...container.querySelectorAll('a')].find((one) => one.textContent.trim().startsWith(words)) ?? null;
+  const main = () => container.querySelector('main');
+
+  it('the recipe page: Show changes, History and the folds, Print sheet and the links work, with no notice', async () => {
+    await mount();
+    const other = await formElsewhere();
+    await click(button('Show changes'));
+    expect(button('Hide changes')).not.toBeNull();
+    // The folds, History's among them.
+    const folds = [...main().querySelectorAll('button[aria-expanded]')];
+    expect(folds.map((fold) => fold.getAttribute('aria-controls'))).toContain('fold-history');
+    for (const fold of folds) {
+      const before = fold.getAttribute('aria-expanded');
+      // eslint-disable-next-line no-await-in-loop
+      await click(fold);
+      expect([fold.getAttribute('aria-expanded') === before, notice()]).toEqual([false, null]);
+    }
+    const print = [...main().querySelectorAll('a')].find((one) => one.getAttribute('href').endsWith('/print'));
+    await click(print);
+    await until(() => container.querySelector('[data-print]'));
+    expect([notice(), other.lost.length]).toEqual([null, 0]);
+    await go(PATH);
+    await until(() => container.querySelector('.notebook-recipe__name'));
+    const version = [...main().querySelectorAll('a')].find((one) => one.getAttribute('href') === notebookPath(RECIPE, 'coconut-v1'));
+    await click(version);
+    await pause(100);
+    expect([location(), notice(), other.lost.length]).toEqual([notebookPath(RECIPE, 'coconut-v1'), null, 0]);
+  });
+
+  it('Home: its ways in are links, and the notice waits for the page that would open a form', async () => {
+    await keep('plan', 'kept words', FREE_VERSION);
+    await mount('/', { ready: false });
+    await until(() => link('Go to draft'));
+    const other = await formElsewhere();
+    expect(main().querySelectorAll('button').length).toBe(0);
+    const offered = ['Record batch', 'Record tasting', 'Next version', 'Keep developing', 'Adapt', 'Go to draft'].filter((words) => link(words));
+    expect(offered).toEqual(['Record batch', 'Record tasting', 'Next version', 'Keep developing', 'Adapt', 'Go to draft']);
+    expect(notice()).toBeNull();
+    await click(link('Next version'));
+    await until(() => notice());
+    expect([words(), nextForm(), other.lost.length]).toEqual([USED, null, 0]);
   });
 });

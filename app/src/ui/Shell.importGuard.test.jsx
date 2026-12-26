@@ -26,6 +26,9 @@ const store = vi.hoisted(() => ({
   kept: [],
   unsent: 0,
 }));
+// Update, offered only where a case says so.
+const build = vi.hoisted(() => ({ offered: false, take: async () => 'taken' }));
+vi.mock('./useNewBuild.js', () => ({ useNewBuild: () => ({ offered: build.offered, busy: false, refused: false, take: build.take }) }));
 
 vi.mock('../store/repository.js', async () => {
   const { oliveOilRecipe, oliveOilVersion } = await import('../data/olive-oil.js');
@@ -63,10 +66,10 @@ vi.mock('../store/repository.js', async () => {
 // factory vi.fn, so mount() clears it.
 vi.mock('../store/transfer.js', async (importOriginal) => {
   const actual = await importOriginal();
-  return { ...actual, importStore: vi.fn(async () => ({ ok: true, errors: [], added: { recipes: 1 }, here: {} })) };
+  return { ...actual, exportStore: vi.fn(async () => ({})), importStore: vi.fn(async () => ({ ok: true, errors: [], added: { recipes: 1 }, here: {} })) };
 });
 
-import { importStore } from '../store/transfer.js';
+import { exportStore, importStore } from '../store/transfer.js';
 import { repository } from '../store/repository.js';
 import { Shell, IMPORT_BLOCKED_STATUS } from './Shell.jsx';
 import { RecipePageForRoute } from '../router.jsx';
@@ -75,6 +78,9 @@ import { augustSecondBatch } from '../data/batch-2026-08-02.js';
 import { CatalogFixture } from './catalog.fixtures.jsx';
 import { ThisDevicePage } from './ThisDevicePage.jsx';
 import { createEditingPlace, editingPlace } from './editingPlace.js';
+import { DeviceStateContext } from './deviceStateContext.js';
+import { FirstCopyContext } from './firstCopyContext.js';
+import { FirstCopyPanel } from './FirstCopyPanel.jsx';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -175,6 +181,7 @@ afterEach(async () => {
   store.unsent = 0;
   landed = null;
   width = 1280;
+  build.offered = false;
 });
 
 function buttonByText(text, scope) {
@@ -670,5 +677,87 @@ describe('Import and the editing place (17.1, D-08)', () => {
     await answer('Use it here');
     await eventually(() => landed !== null);
     expect(landed).toEqual(LIST);
+  });
+
+  // ---- TR_Controls part 1, "Allowed", the bar and Getting your copy ----
+
+  async function mountShell({ sync, firstCopy } = {}) {
+    installMatchMedia();
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    current = { container, root };
+    let at = null;
+    function Where() {
+      at = useLocation().pathname;
+      return <p>Page</p>;
+    }
+    const shell = (
+      <MemoryRouter initialEntries={[VERSION_PATH]}>
+        <Routes>
+          <Route element={<Shell />}>
+            <Route path="*" element={<Where />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    );
+    const device = { behind: false, waiting: 0, known: true, sync };
+    await act(async () => {
+      root.render(
+        <CatalogFixture>
+          {firstCopy ? <FirstCopyContext value={firstCopy}>{shell}</FirstCopyContext> : <DeviceStateContext value={device}>{shell}</DeviceStateContext>}
+        </CatalogFixture>,
+      );
+    });
+    await wait();
+    return () => at;
+  }
+
+  it('the bar’s other controls are free beside another window’s form: Export, Update, Search, Sprinkles, the places and the sync state', async () => {
+    build.offered = true;
+    build.take = vi.fn(async () => 'taken');
+    const sync = { signedOut: false, failed: false, lookAt: 0, offline: false, sending: false, running: false, held: [], applied: { revision: 0 }, lastResult: null };
+    const at = await mountShell({ sync });
+    const other = await formElsewhere();
+    const head = () => current.container.querySelector('.shell__tools');
+    const link = (words) => [...current.container.querySelectorAll('a')].find((one) => one.textContent.trim() === words);
+    const quiet = () => expect([ask(), other.lost.length]).toEqual([null, 0]);
+
+    URL.createObjectURL = vi.fn(() => 'blob:export');
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    exportStore.mockClear();
+    await click(buttonByText('Export', head()));
+    await eventually(() => URL.createObjectURL.mock.calls.length === 1);
+    quiet();
+    await click(buttonByText('Update', head()));
+    await eventually(() => build.take.mock.calls.length === 1);
+    quiet();
+
+    for (const [words, path] of [['Search', '/search'], ['Sprinkles', '/'], ['Notebook', '/notebook'], ['Recipe book', '/recipe-book'], ['Idea log', '/idea-log'], ['Ingredients', '/ingredients'], ['Kitchen', '/kitchen'], ['Home', '/']]) {
+      // eslint-disable-next-line no-await-in-loop
+      await click(link(words));
+      expect([words, at()]).toEqual([words, path]);
+      quiet();
+    }
+    await click(head().querySelector('a[href="/this-device"]'));
+    expect(at()).toBe('/this-device');
+    quiet();
+    delete URL.createObjectURL;
+    delete URL.revokeObjectURL;
+  });
+
+  it.each([
+    ['Try again', 'stopped', 'retry'],
+    ['Start', 'ready', 'reload'],
+  ])('Getting your copy is free: %s beside another window’s form', async (words, end, called) => {
+    const firstCopy = {
+      central: true, joined: false, openedAt: '/', panelAddress: null, spoken: '', run: { phase: 'ended', received: null, total: null, end: { end } },
+      start: vi.fn(), retry: vi.fn(), setPanelAddress: vi.fn(), markJoined: vi.fn(), reload: vi.fn(), Panel: FirstCopyPanel, SigninOff: null,
+    };
+    await mountShell({ firstCopy });
+    await formElsewhere();
+    await click(buttonByText(words, current.container.querySelector('main')));
+    expect([firstCopy[called].mock.calls.length, ask()]).toEqual([1, null]);
   });
 });

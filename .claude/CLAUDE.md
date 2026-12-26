@@ -1,4 +1,4 @@
-<!-- GSD:project-start source:PROJECT.md -->
+<!-- Kept by hand. It has no GSD section markers, so generate-claude-md leaves it as it is (never pass --force). -->
 
 ## Project
 
@@ -24,18 +24,11 @@ Product truth lives in `product-requirements/` (read `README.md` first). This fi
 - **Impeccable and GSD in sync**: Impeccable evaluates and decides (`shape`, `critique`, `audit`, `document`, `init` write `.impeccable/`, `DESIGN.md`, `PRODUCT.md`); every edit under `app/` goes through a GSD command. Impeccable's refine, enhance and fix commands describe work for `/gsd-quick`, `/gsd-quick-batch` or a phase plan and never edit `app/` directly. The loop is critique → brief revision → GSD plan/execute → re-critique; a critique snapshot self-closes when its target file changes. The GSD ui-review step (`verify:post`, autonomous) dispatches `gsd-ui-review`, which is shadowed by a project skill (`.claude/skills/gsd-ui-review/`) that runs the Impeccable audit instead of the generic 6-pillar audit.
 - **Sketch findings for sprinkles** (design decisions, CSS patterns, visual direction) → `Skill("sketch-findings-sprinkles")`
 
-<!-- GSD:project-end -->
-
-<!-- GSD:stack-start source:STACK.md -->
-
 ## Technology Stack
 
 React 19.2.8 + Vite 8.2.2 (JSX), bundled with `@vitejs/plugin-react` 6.1.1; react-router 8.3.1 for routing; `idb` 8.0.3 over IndexedDB for persistence; Vitest 5.0.0 for tests. Ratified in Phase 1 on real code — no longer provisional. TypeScript is not adopted.
 
 The workspace lives in `app/`. Commands: `npm --prefix app run dev`, `npm --prefix app run build`, `npm --prefix app test`.
-<!-- GSD:stack-end -->
-
-<!-- GSD:conventions-start source:CONVENTIONS.md -->
 
 ## Conventions
 
@@ -49,43 +42,13 @@ The workspace lives in `app/`. Commands: `npm --prefix app run dev`, `npm --pref
 - Every link (`a`, `Link`, `NavLink`) under `app/src` carries a literal `tabIndex={0}`, and every button, checkbox, radio and menu (`select`) renders through `app/src/ui/Button.jsx, Checkbox.jsx, Radio.jsx or Select.jsx`, or on a page new in v2.1 through `app/src/ui/library/Button.jsx`, which carry it (D-19; iPad WebKit skips untagged ones; iPadOS 27 also drops the hardware Tab from a native select, so `Select.jsx` parks focus beside the menu on the iPad); all enforced by `app/src/ui/tabindex-scan.test.js`, why in `.planning/notes/2026-10-01-engineering-notes.md`.
 - A page new in v2.1 takes every control and heading from `app/src/ui/library/` (one CSS file per component, classes prefixed `sc-`, the Sheet or App look a prop on the element, no caller `className` or `style`); existing destinations keep their own controls (COMP-01, COMP-04). `tabindex-scan.test.js` fails a file new since phase 13 that uses a raw control or heading, react-router's `Link` or `NavLink`, or an old shared control, and any stylesheet outside the library that names an `sc-` class (COMP-03); `/components` shows every piece in its states.
 - The app reaches the central store only through `app/src/central/client.js` (same-origin `/api/` only); Worker tests run in workerd as `*.workers.test.js`; a change to a record's shape follows the update pattern in `.planning/notes/2026-12-13-update-pattern.md`.
-<!-- GSD:conventions-end -->
-
-<!-- GSD:architecture-start source:ARCHITECTURE.md -->
 
 ## Architecture
 
 `app/src/main.jsx` bootstraps the app, seeds the store on an empty database (`app/src/store/seed.js`), and mounts the router (`app/src/router.jsx`). Routed components (`app/src/ui/`) read through the repository seam (`app/src/store/repository.js`), the sole path to IndexedDB (`app/src/store/db.js`). Domain modules (`app/src/domain/`) compute balance figures from a version's rows and never touch the store or the DOM.
 
 A version record embeds its own ingredient rows' coefficients and basis — a `structuredClone` of the shared library entry, taken at authoring time — so a later edit to the shared library never moves an already-stored version's computed figures.
-<!-- GSD:architecture-end -->
 
-<!-- GSD:skills-start source:skills/ -->
+## GSD Workflow
 
-## Project Skills
-
-No project skills found. Add skills to any of: `.claude/skills/`, `.agents/skills/`, `.cursor/skills/`, `.github/skills/`, or `.codex/skills/` with a `SKILL.md` index file.
-<!-- GSD:skills-end -->
-
-<!-- GSD:workflow-start source:GSD defaults -->
-
-## GSD Workflow Enforcement
-
-Before using Edit, Write, or other file-changing tools, start work through a GSD command so planning artifacts and execution context stay in sync.
-
-Use these entry points:
-
-- `/gsd-quick` for small fixes, doc updates, and ad-hoc tasks
-- `/gsd-debug` for investigation and bug fixing
-- `/gsd-execute-phase` for planned phase work
-
-Do not make direct repo edits outside a GSD workflow unless the user explicitly asks to bypass it.
-<!-- GSD:workflow-end -->
-
-<!-- GSD:profile-start -->
-
-## Developer Profile
-
-> Profile not yet configured. Run `/gsd-profile-user` to generate your developer profile.
-> This section is managed by `generate-claude-profile` -- do not edit manually.
-<!-- GSD:profile-end -->
+Every edit under `app/` goes through a GSD command, chosen by "Which GSD command" in the root `CLAUDE.md`. Documents and planning files can be edited directly, except `DESIGN.md`, `PRODUCT.md` and `.impeccable/`, which Impeccable writes.

@@ -99,8 +99,9 @@ Its text: `/Users/mark/Documents/projects/sprinkles-reviews/CLAUDE-md-workflow-r
 1. The cause of the repeated checks in the long queue of 2026-12-23: found on 2026-12-24, from the session records. No repeat found a fault that the first run had missed. Two causes, both still in force, and neither is in `CLAUDE.md`: the orchestrator's prompts had the planner build and prove each change and the executor prove it all again (about 2 hours of browser runs and 50 minutes of mutation runs), and `.claude/agents/bishop.md:18` tells Bishop to rerun the tests and probes himself, against the risk table. Bishop's serious findings all came from probes he wrote himself. Accepted by Mark on 2026-12-24 and written down: one proof per change (`CLAUDE.md`, Process by risk), and Bishop reads the saved output and tries only what has not been tried (`.claude/agents/bishop.md`).
 2. One job-check command: tests and both builds.
 3. A check that refuses a badly formed Mark's List row. First confirm that a Claude Code hook can block the write.
-4. The split and cut of the List section in `CLAUDE.md`.
-5. A shorter `CLAUDE.md` (1,602 words at the review, 1,884 now). With it:
+   Not built. Until it works, nothing may say that it exists.
+4. Done 2026-12-26: the List's details are in `.claude/skills/marks-list/references/rows.md`; `CLAUDE.md` keeps the short rules.
+5. Done 2026-12-26, with Mark's adjustments: the shorter `CLAUDE.md`, one GSD rule in the three files, and `.claude/CLAUDE.md` without GSD markers, so the generator leaves it alone. The stale lines under it are not all corrected. What it asked for:
    - one rule on Fast, Quick and what GSD covers, the same in `CLAUDE.md`, `.claude/CLAUDE.md` and `.claude/output-styles/sarge.md`;
    - the stale lines corrected at their sources, so that GSD does not bring them back: `.planning/PROJECT.md:134` (mapping waits for real code), "No project skills found" in `.claude/CLAUDE.md` (there are six), and `.planning/codebase/CONVENTIONS.md:6` (`db.js` imports `idb`, not the repository). Try the generator on a scratch copy first.
 6. Shorter replies: done 2026-12-24, in `.claude/output-styles/sarge.md`. If replies stay long, the next step is a warning, never a block.

@@ -38,7 +38,7 @@ defects to triage. Nothing is fixed in this pass.
 </files>
 
 <process>
-1. Read `INVENTORY.md` and the latest audit note. Read Mark's List open rows (CLAUDE.md's rule)
+1. Read `INVENTORY.md` and the latest audit note. Read Mark's List open rows (`.claude/skills/marks-list/references/rows.md`)
    so a known bug is not filed twice.
 2. Inventory. For each file in scope, find every cluster of state that encodes a lifecycle. For
    each cluster write one entry: its states; the variables that hold them; the combinations it can
@@ -71,7 +71,7 @@ defects to triage. Nothing is fixed in this pass.
 7. Before filing anything `major` or `blocker`, read the cited lines yourself and say in the row
    whether you agree with the cause.
 8. Output.
-   - Confirmed defects become `bug-` rows on Mark's List in one batch, by CLAUDE.md's bug rule:
+   - Confirmed defects become `bug-` rows on Mark's List in one batch, by the bug rule in `.claude/skills/marks-list/references/rows.md`:
      severity, `detail` with numbered steps to repeat it, `cause` worded as unverified unless you
      read it, options `fix`, `defer`, `not-a-bug`, with `recommended` on `fix` only when the cause
      is clear. Say where each was reproduced. Do not file what is already on the list or on record.

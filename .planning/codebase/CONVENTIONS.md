@@ -1,6 +1,6 @@
 # Conventions
 
-Source for the `Conventions` block in `.claude/CLAUDE.md` (the GSD generator reads the bullets below and nothing else, so prose and headings here do not reach CLAUDE.md). Keep each bullet to one line and enforce what can be enforced by a test. Rationale lives in `.planning/notes/2026-10-01-engineering-notes.md`.
+The same rules as the `Conventions` section of `.claude/CLAUDE.md`, for GSD's planners. That file is kept by hand since 2026-12-26, so change both together. Keep each bullet to one line and enforce what can be enforced by a test. Rationale lives in `.planning/notes/2026-10-01-engineering-notes.md`.
 
 - Domain math lives in framework-free modules under `app/src/domain/` — no framework, DOM, or store import; the domain test suite runs under Vitest's `node` environment to keep that provable.
 - Every store access goes through the repository seam (`app/src/store/repository.js`); no other module under `app/src` imports `idb`.

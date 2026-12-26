@@ -23,6 +23,9 @@ so the next run skips it. Bugs Mark reports are rows here, and he triages them.
 </objective>
 
 <process>
+Read `references/rows.md` beside this file first: the fields, the kinds and the safeguards for every row
+you write.
+
 1. Load `ArtifactData` with ToolSearch if it is deferred. Read `items` with two `query` calls.
    Never `list` the whole collection in this skill: old Done rows are history, not work. (a) The
    rows still open, `query.where: [["status", "ne", "done"]]`: every open, scheduled and parked
@@ -74,12 +77,11 @@ so the next run skips it. Bugs Mark reports are rows here, and he triages them.
      `source` names (that sketch's `README.md` under `.planning/sketches/`) with the Edit tool. A
      design record outside `app/` (a sketch README decision log, DESIGN.md) is edited only when
      the edit is exactly what Mark answered; otherwise propose the edit and leave the file alone.
-   - Anything that changes `app/`, CLAUDE.md, this skill or the planning files: when the spec is
-     decided (Mark's answer is recorded and nothing is left open), run it yourself, one run at a
-     time, and report its commits. Choose the command by CLAUDE.md's "Which GSD command" rule:
-     `/gsd-fast` for settled copy, token and doc edits and known one-line fixes, `/gsd-quick` for
-     behaviour changes and layout bugs whose cause needs measuring, `/gsd-quick-batch` for several
-     related fixes. When the spec is not decided, add a decide row (step 5), never a "Run:" row.
+   - Anything that changes `app/`: when the spec is decided (Mark's answer is recorded and nothing
+     is left open), run it yourself, one run at a time, and report its commits. Choose the command
+     by CLAUDE.md's "Which GSD command" rule. A decided change to CLAUDE.md, this skill or the
+     planning files is edited directly and committed. When the spec is not decided, add a decide
+     row (step 5), never a "Run:" row.
    - A device check that passed: write its reply (step 5). A check Mark already pressed Done on
      is closed by him, so write only the claim (`handledAt` and `touched: false`) and the `reply`
      on it; an open check stays open, with the reply only. A `check` with status `done` passed
@@ -134,9 +136,9 @@ so the next run skips it. Bugs Mark reports are rows here, and he triages them.
    timestamp you write (`createdAt`, `handledAt`, `repliedAt`, `resolvedAt`) from the clock with
    `date -u +%Y-%m-%dT%H:%M:%S.000Z` just before the write; never type one. If the version
    check fails, re-read the row and write the reply again; never start its work a second time.
-   Every row you add gets `kind` and an id prefix by CLAUDE.md's "Kinds and names" rule (by what
+   Every row you add gets `kind` and an id prefix by the "Kinds" rule in `references/rows.md` (by what
    Mark does; a device or paper check is kind `check`, never `look` or `todo`), and `owner`, as
-   CLAUDE.md says: `owner: "mark"` with `needs: "answer"` for a decide row or anything Mark only
+   that file says: `owner: "mark"` with `needs: "answer"` for a decide row or anything Mark only
    replies to on the page; `owner: "mark"` with `needs: "hands"` for a check he does outside the
    page (a look is `answer` unless he must do something outside the page), and for a "Run:" row.
    A `bug` row is `kind: "bug"` with a `bug-` id, `owner: "mark"`, `needs: "answer"`,
@@ -161,7 +163,7 @@ so the next run skips it. Bugs Mark reports are rows here, and he triages them.
    answer and the rule that Sid adds a look row to Mark's List when the board is ready, queued
    behind a running Sid, never two at once on the README or canvas. A closed row's reply is a
    note, not a plan. Every `check` row you add is `owner: "mark"` with `needs: "hands"`, and its
-   `detail` follows CLAUDE.md's check rule: one numbered step per line, "Expect:" for a result,
+   `detail` follows the check rule in `references/rows.md`: one numbered step per line, "Expect:" for a result,
    about ten steps at most, split beyond that. Do the same for every command Mark must run himself, the interactive ones (`/gsd-phase`,
    `/gsd-plan-phase`, `/gsd-debug`, `/impeccable ...`), and never for a `/gsd-fast`, `/gsd-quick`
    or `/gsd-quick-batch`, which you run: add a new open todo row titled "Run: " plus the

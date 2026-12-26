@@ -2,7 +2,7 @@
 date: "2026-12-26"
 by: Claude
 for: Mark's List, the answer to the external review of 2026-12-26
-status: approved by Mark on 2026-12-26 (Fix only queues; the ideas and the v2.1 row go to Later; stage 1). Stage 1 is done: the rules, and the 37 row changes, read back on 2026-12-26. Stage 2 is done, 2026-12-26 (what was built is under Stages). Stages 3 and 4 are not started and need his word
+status: approved by Mark on 2026-12-26 (Fix only queues; the ideas and the v2.1 row go to Later; stage 1). Stage 1 is done: the rules, and the 37 row changes, read back on 2026-12-26. Stage 2 is done, 2026-12-26 (what was built is under Stages). Of stage 3 the first step is done, simpler cards; the rest and stage 4 need his word
 ---
 
 # Mark's List: what to change, and in what order
@@ -140,12 +140,14 @@ Each stands alone and can be stopped after.
      the severity, the phase and the age.
    *Done when:* a closed Phase button adds no height, and a phase can still be set, changed and cleared by touch and
    by keyboard.
+   *Built 2026-12-26:* page version 1798302276-ed08. 23 checks in WebKit and Chrome at 1366, 1024 and 393 wide, on a copy
+   of the rows with a stand-in database. Not seen on the iPad. The rest of stage 3 is not started and needs his word.
 4. **Guided checks on the iPad.** "Start iPad checks" shows one ready check at a time, in `blockedBy` order, with
    Passed, Failed, Can't test, Later. Failed keeps his words, and the next `/marks-list` files the bug.
    *Done when:* he has done a real set of checks with it.
 
 The page's source is in the repository since 2026-12-26, before stage 3, so that there is a version to go back to:
-`.claude/skills/marks-list/page/index.html`, version 1793146106-0ead.
+`.claude/skills/marks-list/page/index.html`; commit 51be0939 is version 1793146106-0ead, the page before stage 3.
 
 ## The rows stage 1 would change
 

@@ -5,16 +5,16 @@ milestone_name: Central storage and hosting on Cloudflare
 current_phase: "17.1"
 current_phase_name: One editing window per browser
 status: planning
-stopped_at: "Phase 17.1: plans 01 to 03 are live (05d33a42); plan 04 is built and plan 05 is next, and main may not be released until plan 08 is done. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md"
-last_updated: "2026-12-25T22:29:37.502Z"
+stopped_at: "Phase 17.1: plans 01 to 03 are live (05d33a42); plans 04 and 05 are built and plan 06 is next, and main may not be released until plan 08 is done. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md"
+last_updated: "2026-12-26T02:31:02.000Z"
 last_activity: 2026-12-25
-last_activity_desc: Phase 17.1 plan 04 built
+last_activity_desc: Phase 17.1 plan 05 built
 state_head: 87dbb34406a7068576454b824f09f44fd1d77dc9
 progress:
   total_phases: 8
   completed_phases: 6
   total_plans: 86
-  completed_plans: 80
+  completed_plans: 81
   percent: 75
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-23)
 ## Current Position
 
 Phase: 17.1 — One editing window per browser
-Plan: 4 of 9
+Plan: 5 of 9
 Status: Executing
 Last activity: 2026-12-25 - Completed quick task 261225-041: Import only adds, and This device lists the kept drafts
 
@@ -422,8 +422,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-25T22:29:36.906Z
-Stopped at: Phase 17.1: plans 01 to 03 are live (05d33a42); plan 04 is built and plan 05 is next, and main may not be released until plan 08 is done. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
+Last session: 2026-12-26T02:31:02.000Z
+Stopped at: Phase 17.1: plans 01 to 03 are live (05d33a42); plans 04 and 05 are built and plan 06 is next, and main may not be released until plan 08 is done. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
 Resume file: None
 
 ## Operator Next Steps

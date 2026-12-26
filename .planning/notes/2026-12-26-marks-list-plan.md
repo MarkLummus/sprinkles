@@ -2,7 +2,7 @@
 date: "2026-12-26"
 by: Claude
 for: Mark's List, the answer to the external review of 2026-12-26
-status: proposed; nothing in it is built, no row and no page changed
+status: approved by Mark on 2026-12-26 (Fix only queues; the ideas and the v2.1 row go to Later; stage 1). The rules of stage 1 are written; the row changes wait for his word; stages 2 to 4 are not started
 ---
 
 # Mark's List: what to change, and in what order
@@ -142,11 +142,13 @@ today.
   bug-sync-cleared-row-drops-focus, bug-sync-lists-keep-old-name-other-window, bug-sync-offline-clear-not-tried-again,
   bug-sync-save-then-close-window-waits, bug-sync-save-waits-when-other-tab-run-ends-quiet,
   bug-sync-send-now-says-no-connection-after-sending, bug-sync-set-aside-version-has-no-name.
-- **`touched` cleared, still parked, answer kept:** the 11 touched rows.
+- **`touched` cleared, still parked, answer kept:** the 11 touched rows. Two of them, todos Mark added, have no file yet and
+  get one with `where`: `7qvpxt0vpojqm3qia8zm` (Add Print Options for Notebook) and `r6j1x369ub70bj7uwql1` (Publish a
+  recipe version from Notebook to Recipe Book).
 - **`blockedBy`:** check-import-only-adds-ipad on check-update-waits-for-rename-ipad. **`gate: before`:** the three
   iPad checks, by Mark's hold of 2026-12-26.
 - **`work: built`:** todo-one-editing-window; it closes when it is live.
-- **If Mark agrees, to Later:** todo-about-version-and-updated-times, todo-drafts-travel-between-devices,
+- **To Later (Mark agreed):** todo-about-version-and-updated-times, todo-drafts-travel-between-devices,
   todo-enter-feedback-in-the-app, todo-next-version-steps-and-order, todo-print-preview-while-editing,
   todo-round-amounts-by-scale, todo-scale-recipe-up, and run-new-milestone-balance-and-batch-size.
 - **To look at, not an error for certain:** bug-worker-cpu-over-10ms is parked with Fix, and its reply says close with

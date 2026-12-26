@@ -4,6 +4,9 @@ description: "Use when Mark wants Claude to review and react to his answers and 
 user-invocable: true
 allowed-tools:
   - ArtifactData
+  - mcp__claude-artifacts__db_query
+  - mcp__claude-artifacts__db_get
+  - mcp__claude-artifacts__db_write
   - ToolSearch
   - Read
   - Grep
@@ -26,7 +29,7 @@ so the next run skips it. Bugs Mark reports are rows here, and he triages them.
 Read `references/rows.md` beside this file first: the fields, the kinds and the safeguards for every row
 you write.
 
-1. Load `ArtifactData` with ToolSearch if it is deferred. Read `items` with two `query` calls.
+1. Load the List tool that `references/rows.md` names with ToolSearch if it is deferred. Read `items` with two `query` calls.
    Never `list` the whole collection in this skill: old Done rows are history, not work. (a) The
    rows still open, `query.where: [["status", "ne", "done"]]`: every open, scheduled and parked
    row, for the report (step 6) and for context. (b) The rows Mark has touched,
@@ -75,8 +78,9 @@ you write.
    follow-up:
    - A sketch decision: record it in the `## Decisions` entry of the sketch the row's `where` or
      `source` names (that sketch's `README.md` under `.planning/sketches/`) with the Edit tool. A
-     design record outside `app/` (a sketch README decision log, DESIGN.md) is edited only when
-     the edit is exactly what Mark answered; otherwise propose the edit and leave the file alone.
+     sketch README's decision log is edited only when the edit is exactly what Mark answered;
+     otherwise propose the edit and leave the file alone. A change to `DESIGN.md`, `PRODUCT.md` or
+     `.impeccable/` goes to `sid`: only Impeccable writes those files.
    - Anything that changes `app/`: when the spec is decided (Mark's answer is recorded and nothing
      is left open), run it yourself, one run at a time, and report its commits. Choose the command
      by CLAUDE.md's "Which GSD command" rule. A decided change to CLAUDE.md, this skill or the

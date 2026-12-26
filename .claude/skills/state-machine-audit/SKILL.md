@@ -11,6 +11,9 @@ allowed-tools:
   - Edit
   - Agent
   - ArtifactData
+  - mcp__claude-artifacts__db_query
+  - mcp__claude-artifacts__db_get
+  - mcp__claude-artifacts__db_write
   - ToolSearch
 ---
 

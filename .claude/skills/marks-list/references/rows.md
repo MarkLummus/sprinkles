@@ -4,8 +4,9 @@ The reference for anyone who reads, adds, changes or closes a row: the main sess
 `marks-list` skill. Reading it starts nothing. Reacting to Mark's answers is the skill's job, and only
 Mark starts the skill.
 
-The page is https://claude.ai/artifact/BUn1EoVgfbMQ5dApdtBsBC, collection `items`. Use `ArtifactData`, or
-the claude-artifacts server's `db_query`, `db_get` and `db_write`. Load the tool with ToolSearch if it is
+The page is https://claude.ai/artifact/BUn1EoVgfbMQ5dApdtBsBC, collection `items`. Use the
+claude-artifacts server's `db_query`, `db_get` and `db_write`; `ArtifactData` only where a session has no
+`db_` tools, since the row check does not see it. Load the tool with ToolSearch if it is
 deferred. If no such tool is there, say so: never report an empty list instead. The filters below are
 written for `ArtifactData`; `db_query` takes `where: [{"field": "status", "op": "ne", "value": "done"}]`,
 with `limit` and `cursor` beside it.
@@ -90,5 +91,5 @@ work, or whether the work has landed, and it does not see `ArtifactData`. After 
 
 ## Closing a row
 
-When a command or task finishes the work a row asked for, close it: `status: "done"`, `resolvedAt`,
-`updatedAt` and a one-line `reply`. Name it in the final message. Don't leave a finished "Run" row open.
+When a command or task finishes the work a row asked for, close it: `status: "done"`, `resolvedAt`
+and a one-line `reply`. Leave `updatedAt` alone: the page moves it when Mark changes something. Name it in the final message. Don't leave a finished "Run" row open.

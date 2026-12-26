@@ -16,7 +16,7 @@ Product truth lives in `product-requirements/` (read `README.md` first). This fi
 - **Tech stack (ratified)**: React with JSX, bundled by Vite, as recorded in `CLAUDE.md` — ratified in Phase 1 on real code. TypeScript is not adopted. Domain math lives in framework-free modules.
 - **Persistence (settled, D16)**: Each device keeps a full copy behind the repository seam, and one central copy per signed-in maker sits in a Cloudflare D1 database behind a Worker and the Cloudflare login.
 - **Ingredient data**: The seed dataset began as the old-sprinkles transcription (Phase 1); v2.0 seeds a larger reviewed library with provenance, and every seed dataset is rows in a store table. Batches snapshot coefficients regardless.
-- **Codebase mapping**: Deferred until real code lands in this repo; the JSX mockups are not a codebase.
+- **Codebase mapping**: No map exists beyond `.planning/codebase/CONVENTIONS.md`; whether to make one is Mark's choice.
 - **Privacy**: No external model calls or network import without a stated policy (TRUST-01, IMP-01).
 - **Design**: Impeccable owns design decisions and design QA; GSD phases consume approved surface briefs. Existing mockups and the old-sprinkles visual world are evidence until Mark confirms their authority (D13).
 - **Language**: Familiar words by default, technical depth available (D11); open labels stay open (D12).
@@ -33,7 +33,7 @@ The workspace lives in `app/`. Commands: `npm --prefix app run dev`, `npm --pref
 ## Conventions
 
 - Domain math lives in framework-free modules under `app/src/domain/` — no framework, DOM, or store import; the domain test suite runs under Vitest's `node` environment to keep that provable.
-- Every store access goes through the repository seam (`app/src/store/repository.js`); no other module under `app/src` imports `idb`.
+- Every store access goes through the repository seam (`app/src/store/repository.js`); only `app/src/store/db.js`, behind it, imports `idb`.
 - Every visual value (colour, face, size, spacing, rule weight) reads through a CSS custom property defined in `app/src/styles/tokens.css`; no component or stylesheet carries a literal.
 - Notes and prose render as text, never as markup — no `dangerouslySetInnerHTML` anywhere under `app/src`.
 - Agent-facing prose, git commit messages, and browser-test input values are English — pinned against language drift in agent runs.

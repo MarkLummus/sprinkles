@@ -3,7 +3,7 @@
 The same rules as the `Conventions` section of `.claude/CLAUDE.md`, for GSD's planners. That file is kept by hand since 2026-12-26, so change both together. Keep each bullet to one line and enforce what can be enforced by a test. Rationale lives in `.planning/notes/2026-10-01-engineering-notes.md`.
 
 - Domain math lives in framework-free modules under `app/src/domain/` — no framework, DOM, or store import; the domain test suite runs under Vitest's `node` environment to keep that provable.
-- Every store access goes through the repository seam (`app/src/store/repository.js`); no other module under `app/src` imports `idb`.
+- Every store access goes through the repository seam (`app/src/store/repository.js`); only `app/src/store/db.js`, behind it, imports `idb`.
 - Every visual value (colour, face, size, spacing, rule weight) reads through a CSS custom property defined in `app/src/styles/tokens.css`; no component or stylesheet carries a literal.
 - Notes and prose render as text, never as markup — no `dangerouslySetInnerHTML` anywhere under `app/src`.
 - Agent-facing prose, git commit messages, and browser-test input values are English — pinned against language drift in agent runs.

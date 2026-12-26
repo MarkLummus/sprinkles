@@ -4,8 +4,10 @@
 //
 // Scene `swap`: Next version from the press to the swap and back. Scene `forms` (plan 05): a Rename saved from the
 // window that lost the place, and Record tasting on the phone's width. Scene `editors` (plan 06): New recipe and Edit,
-// by the Notebook and by their addresses, a swap each way, and the name form. Scene `old`, run only with PROBE_OLD (a build from
-// before the form took the place; the release list never runs it): the two builds on one origin.
+// by the Notebook and by their addresses, a swap each way, and the name form. Scene `import` (plan 07): Import with one
+// window and beside another's form. Playwright's WebKit opens a chooser with no gesture and reports none for showPicker,
+// so there it proves the order of the calls and the words, not the chooser, and nothing about the iPad. Scene `old`, run only with PROBE_OLD (a build from before the form took the place; the release list
+// never runs it): the two builds on one origin.
 //
 // Usage, each path absolute, a scratch build and never app/dist:
 //   PROBE_DIST=<plain build> [PROBE_OLD=<older build>] node .planning/phases/17.1-one-editing-window-per-browser/17.1-probe.mjs
@@ -555,8 +557,85 @@ async function editors(engine, context) {
   }
 }
 
+// The scene `import` (a reserved word for a function's name).
+async function importing(engine, context) {
+  const server = await serve(DIST);
+  const board = MEASURES[engine === 'webkit' ? 'webkit' : 'chromium'];
+  // The choosers Playwright reports after a click and then a showPicker.
+  const shown = engine === 'webkit' ? 1 : 2;
+  try {
+    const one = await context.newPage();
+    const two = await context.newPage();
+    const choosers = [];
+    two.on('filechooser', (chooser) => choosers.push(chooser));
+    await go(one, server.base, V2);
+    await openAt(two, server.base, '/', '.shell__tools');
+    // Which of the hidden input's two calls opened the chooser.
+    await two.evaluate(() => {
+      const input = document.querySelector('input.shell__file-input');
+      window.opened = [];
+      for (const name of ['click', 'showPicker']) {
+        const real = input[name];
+        input[name] = function watched() {
+          window.opened.push(name);
+          return real.call(this);
+        };
+      }
+    });
+    const opened = () => two.evaluate(() => [...window.opened]);
+    const panel = () => two.evaluate(() => document.querySelector('.shell__import-errors-title')?.textContent ?? null);
+
+    await button(two, 'Import').click();
+    await until(async () => choosers.length === 1);
+    check(choosers.length === 1 && same(await opened(), ['click']) && (await noticeOf(two)) === null, `${engine} one window: Import opens the chooser by click, with no notice`, [choosers.length, await opened(), await noticeOf(two)]);
+
+    await button(one, 'Next version').click();
+    await until(() => hasForm(one));
+    await sleep(200);
+    await button(two, 'Import').click();
+    await until(async () => (await noticeOf(two)) === USED);
+    await sleep(300);
+    check((await noticeOf(two)) === USED && choosers.length === 1 && same(await actsOf(two), ['Cancel', 'Use it here']) && (await focusOn(two)) === 'the words', `${engine} Import beside another window's form: no chooser, the notice`, [await noticeOf(two), choosers.length, await focusOn(two)]);
+    const asked = await measure(two);
+    check(beside(asked, board.ka3), `${engine} that notice on Home is the board's ${board.ka3.notice}`, asked);
+    await button(two, 'Cancel').click();
+    check((await noticeOf(two)) === null && (await focusOn(two)) === 'Import', `${engine} Cancel: focus is on Import`, [await noticeOf(two), await focusOn(two)]);
+    await button(two, 'Import').click();
+    await until(async () => (await noticeOf(two)) === USED);
+    await button(two, 'Use it here').click();
+    await until(async () => (await opened()).length === 2 && (await noticeOf(one)) !== null);
+    await sleep(300);
+    check(choosers.length === shown && same(await opened(), ['click', 'showPicker']) && (await noticeOf(two)) === null && (await focusOn(two)) === 'Import' && !(await hasForm(one)), `${engine} Use it here: the chooser opens by showPicker, focus is on Import, the other form is closed`, [choosers.length, await opened(), await focusOn(two), await hasForm(one)]);
+
+    // The other window opens a form while that chooser is open.
+    await button(one, 'Next version').click();
+    await until(() => hasForm(one));
+    await two.locator('input.shell__file-input').setInputFiles({ name: 'sprinkles-store.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
+    await until(async () => (await noticeOf(two)) === USED);
+    await sleep(200);
+    check((await noticeOf(two)) === USED && (await panel()) === null && (await hasForm(one)), `${engine} a file chosen beside a form opened meanwhile: the notice, and the file is not read into the store`, [await noticeOf(two), await panel()]);
+    await button(two, 'Use it here').click();
+    await until(async () => (await panel()) !== null);
+    check((await panel()) === 'This file can’t be imported' && choosers.length === shown && (await focusOn(two)) === 'Import', `${engine} Use it here imports that file`, [await panel(), choosers.length, await focusOn(two)]);
+
+    // Words in the other window's form: the swap keeps them, and they are then in the way.
+    await button(one, 'Next version').click();
+    await field(one, 'Why').fill('typed before the Import');
+    await until(async () => (await draftRow(one))?.payload.reason === 'typed before the Import');
+    await button(two, 'Import').click();
+    await until(async () => (await noticeOf(two)) === USED);
+    await button(two, 'Use it here').click();
+    await until(async () => new URL(two.url()).pathname === '/this-device' && (await noticeOf(one)) === LOST_DRAFT);
+    await sleep(300);
+    const heading = () => two.evaluate(() => document.activeElement?.textContent ?? null);
+    check(new URL(two.url()).pathname === '/this-device' && (await heading()) === 'Before importing' && choosers.length === shown && same(await opened(), ['click', 'showPicker']) && (await draftRow(one))?.payload.reason === 'typed before the Import', `${engine} Use it here with words in the other form: "Before importing", no chooser, the draft kept`, [two.url(), await heading(), choosers.length]);
+  } finally {
+    await server.close();
+  }
+}
+
 const DESK = { viewport: { width: 1366, height: 1024 }, hasTouch: true, serviceWorkers: 'block' };
-const SCENES = OLD ? [swap, forms, editors, old] : [swap, forms, editors];
+const SCENES = OLD ? [swap, forms, editors, importing, old] : [swap, forms, editors, importing];
 
 async function run(engine, type, options) {
   const browser = await type.launch(options);

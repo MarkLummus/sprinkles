@@ -6,7 +6,15 @@ Mark starts the skill.
 
 The page is https://claude.ai/artifact/BUn1EoVgfbMQ5dApdtBsBC, collection `items`. Use `ArtifactData`, or
 the claude-artifacts server's `db_query`, `db_get` and `db_write`. Load the tool with ToolSearch if it is
-deferred. If no such tool is there, say so: never report an empty list instead.
+deferred. If no such tool is there, say so: never report an empty list instead. The filters below are
+written for `ArtifactData`; `db_query` takes `where: [{"field": "status", "op": "ne", "value": "done"}]`,
+with `limit` and `cursor` beside it.
+
+A hook (`.claude/hooks/check-list-row.mjs`, set in `.claude/settings.json`) refuses a badly formed write by
+`db_write`, `db_write_files` or `db_str_replace` and says what is wrong. It checks form: ids, kinds, lanes,
+options, steps, times, versions, closing fields. It can't tell whether a row is needed, whether its steps
+work, or whether the work has landed, and it does not see `ArtifactData`. After a change to it run
+`node --test .claude/hooks/check-list-row.test.mjs`.
 
 ## Safeguards
 

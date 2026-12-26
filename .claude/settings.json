@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "mcp__.*__db_(write|write_files|str_replace)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$(command -v node || echo /opt/homebrew/bin/node)\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-list-row.mjs\"",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -5,7 +5,7 @@ milestone_name: Central storage and hosting on Cloudflare
 current_phase: "17.1"
 current_phase_name: One editing window per browser
 status: planning
-stopped_at: "Phase 17.1: plans 01 to 03 built on main (d6c041ae), not pushed or deployed; plan 04 is next. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md"
+stopped_at: "Phase 17.1: plans 01 to 03 are live (05d33a42); plan 04 is next, and main may not be released from 04 until 08 is done. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md"
 last_updated: "2026-12-25T22:29:37.502Z"
 last_activity: 2026-12-25
 last_activity_desc: Phase 17.1 plan 03 built
@@ -423,7 +423,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-25T22:29:36.906Z
-Stopped at: Phase 17.1: plans 01 to 03 built on main (d6c041ae), not pushed or deployed; plan 04 is next. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
+Stopped at: Phase 17.1: plans 01 to 03 are live (05d33a42); plan 04 is next, and main may not be released from 04 until 08 is done. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
 Resume file: None
 
 ## Operator Next Steps

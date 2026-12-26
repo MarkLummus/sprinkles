@@ -1,15 +1,15 @@
 # What comes next, after the architecture reviews of 2026-12-24
 
-For a fresh session. Read `COMPARISON.md` beside this file first; the evidence and the fault numbers are there. `cd9df957` is live (deployed 2026-12-25).
+For a fresh session. Read `COMPARISON.md` beside this file first; the evidence and the fault numbers are there. `05d33a42` is live (deployed 2026-12-25).
 
 ## Resume here (written 2026-12-25)
 
-`cd9df957` is live and pushed: step 1, quick 261224-fkh, step 3 but for its third part (quicks 261224-gjd, 261224-ov8 and 261224-r76), and step 4 (quick 261225-041). The release check passed on it.
+`05d33a42` is live and pushed (release check passed on it): Phase 17.1 plans 01 to 03, on top of `cd9df957`, which held step 1, quick 261224-fkh, step 3 but for its third part (quicks 261224-gjd, 261224-ov8 and 261224-r76), and step 4 (quick 261225-041).
 
 1. **Every browser needs Update** after this deploy: a window on an older build can still delete a draft that no longer fits (before a3867ada any kind; before 644c19e4 an Edit, by its Cancel), and before cd9df957 its Import still replaces newer work.
 2. **The block on the iPad** waits on Mark: `check-kept-draft-block-ipad`. It needs a plain build with `261224-ov8-ipad-setup.html` copied in as `setup.html`, served on port 4174 with `vite preview --host --outDir`. Closed on the List: `bug-kept-draft-deleted-when-it-no-longer-fits` and `bug-kept-batch-deleted-after-import-elsewhere`.
 3. **Two windows:** findings 2 and 3 of `261224-gjd-VERIFICATION.md` and both findings of `261224-ov8-VERIFICATION.md` go with step 5.
-4. **Step 5 is being built:** Phase 17.1, nine plans, in `.planning/phases/17.1-one-editing-window-per-browser/`. Plans 01 to 03 are on main, not pushed or deployed (suite 8226 on `d6c041ae`; the release check has not passed on them yet). **Next: ask Mark whether 01 to 03 go live first, then plan 04,** one Sonnet executor a plan, in order. While main is ahead of origin, GSD's guard wants `gsd-tools query dispatch-isolation --raw --phase 17.1 --force-isolation none` just before each executor. From plan 04 until 08 is done main may not be released, and a hotfix needs a branch from the last released commit (`cd9df957`, or a deploy of 01 to 03).
+4. **Step 5 is being built:** Phase 17.1, nine plans, in `.planning/phases/17.1-one-editing-window-per-browser/`. Plans 01 to 03 are live. **Next: plan 04,** one Sonnet executor a plan, in order. While main is ahead of origin, GSD's guard wants `gsd-tools query dispatch-isolation --raw --phase 17.1 --force-isolation none` just before each executor. From plan 04 until 08 is done main may not be released, and a hotfix needs a branch from the last released commit (`05d33a42`).
    - **Answered by Mark, 2026-12-25:** the look of `17.1-02-name-form-with-row.png` is approved. The three small edits he said yes to after Fable's review of the final plans are made (2026-12-25): in plan 05 and the diff, `olderWindowHas` says no until this window's own mark is granted (two tests, red without it); plan 02's words on one Save; plan 09, the previous version goes back first if an iPad row fails.
    - Plan 03 onward: a held control pressed again while the notice stands does not move the focus to its words again unless the caller remounts it (17.1-01-SUMMARY.md).
    - Plan 03 left (17.1-03-SUMMARY.md): `press` calls flushSync, so it is for presses, never an effect; a notice that goes by itself while its words have the focus leaves the focus on the page body; nothing of the notice has been seen in a real browser before plan 04's probe.
@@ -18,6 +18,8 @@ For a fresh session. Read `COMPARISON.md` beside this file first; the evidence a
      - Accepted: a Cancel pressed as the 250 ms write is out, with the page reloaded within about 6 ms, can leave the draft (Chrome 20 of 24; before, 1 of 24). No words are lost.
      - For plan 04: two presses while Use it here is busy both run; try two controls that each open a form. After Close in the window that lost the place, focus falls to the page body, since the field it had is gone.
      - For plans 05 and 07: after Use it here on an act that opens nothing (Discard, a Rename's Save, Clear), the act must place the focus itself.
+   - The "old window" of the probes is now two builds: `05d33a42` (live; it has the place's code, takes it for nothing and carries no mark) and `cd9df957`. Scene `old` runs on both.
+   - Step 6: plan 02 may already have ended `bug-sync-lists-keep-old-name-other-window`; run its steps first.
    - Plan 09's prompt needs the steps of the four bug rows, read from Mark's List.
    - Ask Mark before every push and deploy.
 5. **The workflow review with Mark is half done:** see "The workflow review" below.

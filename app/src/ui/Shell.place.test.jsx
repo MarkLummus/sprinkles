@@ -6,6 +6,7 @@
 import 'fake-indexeddb/auto';
 import { locks as nodeLocks } from 'node:worker_threads';
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { act, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -70,11 +71,13 @@ function TestPage() {
   const openForm = () => {
     page.opened += 1;
     setOpen(true);
-    page.onOpen();
   };
   const press = () => {
     const answer = place.press(openForm);
     page.openedByReturn = page.opened;
+    // The moment the press has ended: now, or when the promise it answers has.
+    if (answer) answer.then(() => page.onPressed());
+    else page.onPressed();
     return answer;
   };
   Object.assign(page, { place, navigate, announce, press, redraw: () => setDrawn((n) => n + 1) });
@@ -168,7 +171,7 @@ function deferred() {
 }
 
 beforeEach(async () => {
-  page = { kind: 'draft', opened: 0, ran: 0, onOpen: () => {}, again: () => page.press(), act: () => void (page.ran += 1) };
+  page = { kind: 'draft', opened: 0, ran: 0, onPressed: () => {}, again: () => page.press(), act: () => void (page.ran += 1) };
   Object.defineProperty(navigator, 'locks', { value: nodeLocks, configurable: true });
   originalMatchMedia = window.matchMedia;
   window.matchMedia = (media) => ({ media, matches: !media.includes('max-width'), addEventListener() {}, removeEventListener() {} });
@@ -253,7 +256,7 @@ describe('a press while another window has a form open', () => {
     expect(plain.closest('[data-asks]')).toBe(container.querySelector('main'));
     await click(button('Cancel'));
     expect(container.querySelector('[data-asks]')).toBeNull();
-    const rule = readFileSync(new URL('../styles/app.css', import.meta.url), 'utf8').match(/\n\[data-asks\] \.page-status \{([^}]*)\}/);
+    const rule = readFileSync(resolve(import.meta.dirname, '../styles/app.css'), 'utf8').match(/\n\[data-asks\] \.page-status \{([^}]*)\}/);
     expect(rule[1]).toContain('clip-path: inset(50%)');
   });
 
@@ -461,12 +464,14 @@ describe('two windows press at the same moment', () => {
     let theirs;
     let waiting = 0;
     const stop = new AbortController();
-    page.onOpen = () => {
-      theirs = other.takes();
-      nodeLocks.request(PLACE, { signal: stop.signal }, () => void (waiting += 1)).catch(() => {});
-    };
+    // A microtask after: what was asked for in the press has reached the lock manager, as it has for a second window.
+    page.onPressed = () =>
+      queueMicrotask(() => {
+        theirs = other.takes();
+        nodeLocks.request(PLACE, { signal: stop.signal }, () => void (waiting += 1)).catch(() => {});
+      });
     await click(button('Open'));
-    await until(() => form());
+    await until(() => form() && theirs);
     await pause(100);
     expect([await theirs, waiting, await held()]).toEqual([null, 0, 1]);
     expect(notice()).toBeNull();

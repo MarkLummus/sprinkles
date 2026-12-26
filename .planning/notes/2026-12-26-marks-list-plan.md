@@ -2,7 +2,7 @@
 date: "2026-12-26"
 by: Claude
 for: Mark's List, the answer to the external review of 2026-12-26
-status: approved by Mark on 2026-12-26 (Fix only queues; the ideas and the v2.1 row go to Later; stage 1). Stage 1 is done: the rules, and the 37 row changes, read back on 2026-12-26. Stage 2 is done, 2026-12-26 (what was built is under Stages). Of stage 3 the first step is done, simpler cards; the rest and stage 4 need his word
+status: approved by Mark on 2026-12-26 (Fix only queues; the ideas and the v2.1 row go to Later; stage 1). Stage 1 is done: the rules, and the 37 row changes, read back on 2026-12-26. Stage 2 is done, 2026-12-26 (what was built is under Stages). Of stage 3 two steps are done, simpler cards and the order; the rest and stage 4 need his word
 ---
 
 # Mark's List: what to change, and in what order
@@ -141,7 +141,11 @@ Each stands alone and can be stopped after.
    *Done when:* a closed Phase button adds no height, and a phase can still be set, changed and cleared by touch and
    by keyboard.
    *Built 2026-12-26:* page version 1798302276-ed08. 23 checks in WebKit and Chrome at 1366, 1024 and 393 wide, on a copy
-   of the rows with a stand-in database. Not seen on the iPad. The rest of stage 3 is not started and needs his word.
+   of the rows with a stand-in database. Not seen on the iPad.
+   **Second step, the order** (Mark, 2026-12-26). A lane is in the order to work in: ready before waiting, `gate: before`
+   first in each part, then oldest first. A card says "Holds the release" and "After: ..." for what it waits for. No
+   priority field. *Built 2026-12-26*, 11 checks at the same three widths in both engines. The rest of stage 3 is not
+   started and needs his word.
 4. **Guided checks on the iPad.** "Start iPad checks" shows one ready check at a time, in `blockedBy` order, with
    Passed, Failed, Can't test, Later. Failed keeps his words, and the next `/marks-list` files the bug.
    *Done when:* he has done a real set of checks with it.

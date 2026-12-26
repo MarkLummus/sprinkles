@@ -82,7 +82,7 @@ write it on the row at once.
 | Work starts, by `/marks-list run` or his word in chat | claude / none | `work: "working"` |
 | Built and verified to its scope | claude / none | `done`, `resolvedAt`, `work: "built"`, the commit in `reply` |
 | Only a device can confirm it | mark / hands, on a `check-` row of its own | `gate`, `blockedBy` |
-| Deployed, and the outside check passed | unchanged | `work: "live"` on every `built` row the deploy carries |
+| Deployed, and the outside check passed | unchanged | `work: "live"` on every `built` row the deploy carries; `gate` off the rows with `after` |
 | Mark answers Defer, or parks a row | unchanged | `parked`, the answer kept |
 | Not a bug | unchanged | `done`, his reason in `reply` |
 | Unparked | unchanged | `open`; it starts nothing |
@@ -105,6 +105,10 @@ write it on the row at once.
   yet queued. It is the state of the work; `reply` only explains it, and `inProgress` is only one run's claim.
 - `blockedBy`: a list of row ids that must be finished first.
 - `gate`: `before` when a release waits for this row, `after` when the row waits for the release. Missing: neither.
+- **The order in a lane** comes from these fields; there is no priority field. Rows that can be done now come first,
+  then those that wait (an unfinished row in `blockedBy`, or `gate: "after"`), which say "After: ..."; in each part
+  `gate: "before"` leads, and then the oldest. So put a real order in `blockedBy`, never only in prose, and give Mark
+  his rows in chat in the page's order.
 - `result`, on a check: `passed`, `failed` or `cant`. Only `passed` is a pass.
 - `links` ([{label, url}]) for an HTML view. A canvas board is linked by its address,
   `https://claude.ai/artifact/JHwDoAYHDf9yQ1CcUZyATq#artboard-<id>`, a page by `#page-<id>`; the id is

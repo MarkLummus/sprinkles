@@ -1,16 +1,22 @@
 // Phase 17.1: one editing window per browser, in two real windows. What needs a real browser: real Web Locks and
-// BroadcastChannel between two pages, focus by keyboard and mouse, the notice beside the board, and a window still on an
-// older build. The rules are in the Vitest files.
+// BroadcastChannel between two pages, focus by keyboard and mouse, the notice beside the board, a window that is gone,
+// asleep or hung, and a window still on an older build. The rules are in the Vitest files.
 //
-// Scene `swap`: Next version from the press to the swap and back. Scene `forms` (plan 05): a Rename saved from the
-// window that lost the place, and Record tasting on the phone's width. Scene `editors` (plan 06): New recipe and Edit,
-// by the Notebook and by their addresses, a swap each way, and the name form. Scene `import` (plan 07): Import with one
-// window and beside another's form. Playwright's WebKit opens a chooser with no gesture and reports none for showPicker,
-// so there it proves the order of the calls and the words, not the chooser, and nothing about the iPad. Scene `old`, run only with PROBE_OLD (a build from before the form took the place; the release list
-// never runs it): the two builds on one origin.
+// Scene `swap`: Next version from the press to the swap and back, and where focus is after a Record batch and a Correct
+// are put away. Scene `forms` (plan 05): a Rename saved from the window that lost the place, and Record tasting on the
+// phone's width. Scene `editors` (plan 06): New recipe and Edit, by the Notebook and by their addresses, a swap each
+// way, and the name form. Scene `import` (plan 07): Import with one window and beside another's form. Playwright's
+// WebKit opens a chooser with no gesture and reports none for showPicker, so there it proves the order of the calls and
+// the words, not the chooser, and nothing about the iPad. Scene `silent`: the holder closed, reloaded, crashed (Chrome),
+// hung, frozen (Chrome) or away and back (Chrome), the pressing window hung, and locks that never answer. WebKit's own
+// back/forward cache is 17.1-bfcache.mjs. Scene `reads`, on the central build: an Import, a rename and a Clear across two
+// windows of one device, signed out too. Scene `old`, run only with PROBE_OLD (a build from before the form took the
+// place; the release list never runs it): the two builds on one origin.
 //
-// Usage, each path absolute, a scratch build and never app/dist:
-//   PROBE_DIST=<plain build> [PROBE_OLD=<older build>] node .planning/phases/17.1-one-editing-window-per-browser/17.1-probe.mjs
+// Usage, each path absolute, a scratch build and never app/dist. PROBE_DIST is made with SPRINKLES_CENTRAL=on and
+// served by the dev entry with a local D1 (the sync walk's); PROBE_PLAIN, without it, is what every other scene uses.
+//   PROBE_DIST=<central build> PROBE_PLAIN=<plain build> WRANGLER=app/node_modules/.bin/wrangler [PROBE_OLD=<older build>] \
+//     node .planning/phases/17.1-one-editing-window-per-browser/17.1-probe.mjs
 // Ends "PROBE PASS <n> checks" (exit 0) or "PROBE FAIL <m> lines, <n> passed" (exit 1). Playwright WebKit and the
 // installed Chrome on the Mac, at the same time; nothing here is device-verified.
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -18,13 +24,16 @@ import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, webkit } from '../../../app/node_modules/playwright-core/index.mjs';
+import { freePort, goThisDevice, openRecipe, renameRecipe, restartEntry, startEntry, stopEntry } from '../17-changes-travel-between-the-devices/17-sync-walk.mjs';
+import { joinDevice } from '../16-the-central-store-and-each-device-s-first-copy/16-api-fake.mjs';
 
 const APP_DIST = fileURLToPath(new URL('../../../app/dist', import.meta.url));
 const build = (value, name) => {
   if (!value || !path.isAbsolute(value) || path.resolve(value) === APP_DIST) throw new Error(`${name} must be an absolute path to a scratch build`);
   return value;
 };
-const DIST = build(process.env.PROBE_DIST, 'PROBE_DIST');
+const CENTRAL = build(process.env.PROBE_DIST, 'PROBE_DIST');
+const PLAIN = build(process.env.PROBE_PLAIN, 'PROBE_PLAIN');
 const OLD = process.env.PROBE_OLD ? build(process.env.PROBE_OLD, 'PROBE_OLD') : null;
 const MEASURES = JSON.parse(readFileSync(new URL('../../canvas-generators/threerules-measure.json', import.meta.url), 'utf8'));
 
@@ -33,6 +42,8 @@ const LOST_DRAFT = 'Sprinkles is now being used in another window. Your draft is
 const LOST_WORDS = 'Sprinkles is now being used in another window. What you typed is still here.';
 const KEPT = 'Draft kept. Cancel discards it.';
 const elsewhere = (act) => `This version is open in another tab. Save or cancel it there before ${act}.`;
+const RENAME_ELSEWHERE = 'This recipe is open in another tab. Save or cancel it there before renaming it.';
+const PROBLEM = 'Freezer burn probe';
 const V2 = '/notebook/coconut/coconut-v2';
 const V1 = '/notebook/coconut/coconut-v1';
 
@@ -148,7 +159,7 @@ function beside(seen, board) {
 }
 
 async function swap(engine, context) {
-  const server = await serve(DIST);
+  const server = await serve(PLAIN);
   const board = MEASURES[engine === 'webkit' ? 'webkit' : 'chromium'];
   try {
     const one = await context.newPage();
@@ -232,6 +243,30 @@ async function swap(engine, context) {
       await until(async () => (await count()) === 0);
     }
     check(wrong.length === 0, `${engine} Use it here in the same moment as a press in the other window, 20 times: one form each time (the other press lost the place ${told.lost}, was refused ${told.refused})`, wrong);
+
+    // Where focus is after a Record batch and a Correct are put away for another window.
+    for (const [kind, at, name] of [['record', V2, /^Record (batch|another)$/], ['amend', `${V2}/batch/coconut-v2-batch-01`, /^Correct$/]]) {
+      await go(one, server.base, at);
+      await go(two, server.base, V1);
+      const opener = one.getByRole('button', { name }).first();
+      const words = (await opener.textContent()).trim();
+      await opener.click();
+      await field(one, 'At the machine').fill(`typed in a ${kind}`);
+      await until(async () => (await draftRow(one))?.kind === kind);
+      await button(two, 'Next version').click();
+      await until(async () => (await noticeOf(two)) === USED);
+      await button(two, 'Use it here').click();
+      await until(async () => (await noticeOf(one)) === LOST_DRAFT && (await field(one, 'At the machine').count()) === 0);
+      await sleep(100);
+      check((await noticeOf(one)) === LOST_DRAFT && (await field(one, 'At the machine').count()) === 0 && (await focusOn(one)) === words, `${engine} ${words} put away for another window: focus is on ${words}`, [await noticeOf(one), await focusOn(one)]);
+      await nextForm(two).getByRole('button', { name: 'Cancel', exact: true }).click();
+      await until(async () => !(await hasForm(two)));
+      await button(one, 'Close').click();
+      await one.getByRole('button', { name }).first().click();
+      await until(async () => (await field(one, 'At the machine').count()) === 1);
+      await button(one, 'Cancel').click();
+      await until(async () => (await draftRow(one)) === null);
+    }
   } finally {
     await server.close();
   }
@@ -239,12 +274,12 @@ async function swap(engine, context) {
 
 // A window on an older build and one on this build, on one origin: the old one loads, then this build is served.
 async function old(engine, context) {
-  const server = await serve(OLD, DIST);
+  const server = await serve(OLD, PLAIN);
   const name = path.basename(OLD);
   try {
     const before = await context.newPage();
     await go(before, server.base, V2);
-    server.use(DIST);
+    server.use(PLAIN);
     await button(before, 'Next version').click();
     await field(before, 'Why').fill('typed in the old window');
     await until(async () => (await draftRow(before))?.payload.reason === 'typed in the old window');
@@ -280,6 +315,80 @@ async function old(engine, context) {
     check((await status(before)) === elsewhere('opening Next version') && !(await hasForm(before)), `${engine} ${name}: Next version in the old window says its own sentence`, [await status(before)]);
     await sleep(400);
     check((await valueOf(after, 'Why')) === 'typed in this build' && same(await draftRow(after), mine) && (await noticeOf(after)) === null, `${engine} ${name}: this window's form, words and draft stand`, [await valueOf(after, 'Why'), await noticeOf(after)]);
+    await nextForm(after).getByRole('button', { name: 'Cancel', exact: true }).click();
+    await until(async () => (await draftRow(after)) === null);
+
+    // The old window's form on a first version: the Edit address and Discard here.
+    const PAGE = '/notebook/probe/probe-v1';
+    const EDIT = `${PAGE}/edit`;
+    const description = (page) => valueOf(page, 'Recipe description');
+    const editor = async (page) => (await field(page, 'Recipe name').count()) === 1 && (await field(page, 'Version name').count()) === 1;
+    await firstVersion(after);
+    server.use(OLD);
+    const older = await context.newPage();
+    await go(older, server.base, PAGE);
+    server.use(PLAIN);
+    await button(older, 'Edit').click();
+    await field(older, 'Recipe description').fill('typed in the old editor');
+    await until(async () => (await draftRow(older, 'probe-v1'))?.payload.description === 'typed in the old editor');
+    const theirs = await draftRow(older, 'probe-v1');
+    await after.goto(server.base + EDIT, { waitUntil: 'load' });
+    // An edit is kept, so the sentence names the draft, not Edit.
+    await until(async () => (await status(after)) === elsewhere('opening the draft here'));
+    check((await status(after)) === elsewhere('opening the draft here') && new URL(after.url()).pathname === PAGE && !(await editor(after)) && (await noticeOf(after)) === null, `${engine} ${name}: the Edit address here says today's sentence on the version's page`, [await status(after), after.url(), await noticeOf(after)]);
+    // A batch recorded on the version meanwhile: the kept edit no longer fits, and Discard is offered.
+    await aBatchOn(after, 'probe-v1');
+    await go(after, server.base, PAGE);
+    await until(async () => (await after.getByRole('button', { name: 'Discard', exact: true }).count()) === 1);
+    await button(after, 'Discard').click();
+    await until(async () => (await status(after)) === elsewhere('discarding the draft here'));
+    await sleep(300);
+    check((await status(after)) === elsewhere('discarding the draft here') && (await noticeOf(after)) === null && same(await draftRow(after, 'probe-v1'), theirs) && (await description(older)) === 'typed in the old editor', `${engine} ${name}: Discard here says today's sentence, and the old window's words and draft stand`, [await status(after), await draftRow(after, 'probe-v1'), await description(older)]);
+    await noBatch(after, 'probe-batch');
+    await button(older, 'Cancel').click();
+    await until(async () => (await draftRow(older, 'probe-v1')) === null);
+
+    // This build's editor on that version, and Next version in the old window.
+    await after.goto(server.base + EDIT, { waitUntil: 'load' });
+    await until(() => editor(after));
+    await field(after, 'Recipe description').fill('typed in the new editor');
+    await until(async () => (await draftRow(after, 'probe-v1'))?.payload.description === 'typed in the new editor');
+    const ours = await draftRow(after, 'probe-v1');
+    await button(older, 'Next version').click();
+    await until(async () => (await status(older)) === elsewhere('opening Next version'));
+    check((await status(older)) === elsewhere('opening Next version') && !(await hasForm(older)), `${engine} ${name}: Next version in the old window says its own sentence beside this build's editor`, await status(older));
+    await sleep(400);
+    check((await editor(after)) && (await description(after)) === 'typed in the new editor' && same(await draftRow(after, 'probe-v1'), ours) && (await noticeOf(after)) === null, `${engine} ${name}: the editor, its words and its draft stand`, [await description(after), await noticeOf(after)]);
+    await button(after, 'Cancel').click();
+    await until(async () => (await draftRow(after, 'probe-v1')) === null);
+    await older.close();
+
+    // Rename (D-19): the old window has it open with words.
+    const band = (page) => page.locator('.notebook-recipe__form');
+    await go(after, server.base, V2);
+    await button(before, 'Rename').click();
+    await field(before, 'Recipe name').fill('typed in the old window');
+    await button(after, 'Rename').click();
+    await until(async () => (await status(after)) === RENAME_ELSEWHERE && (await band(after).count()) === 0);
+    check((await status(after)) === RENAME_ELSEWHERE && (await band(after).count()) === 0 && (await focusOn(after)) === 'Rename', `${engine} ${name}: Rename here closes again with its sentence, focus on Rename`, [await status(after), await band(after).count(), await focusOn(after)]);
+    check((await valueOf(before, 'Recipe name')) === 'typed in the old window', `${engine} ${name}: the old window keeps the words of its Rename`, await valueOf(before, 'Recipe name'));
+    await band(before).getByRole('button', { name: 'Cancel', exact: true }).click();
+    await until(async () => (await band(before).count()) === 0);
+    // A lost Rename in another window of this build refuses nobody.
+    const third = await context.newPage();
+    await go(third, server.base, V2);
+    await go(after, server.base, V2);
+    await button(after, 'Rename').click();
+    await field(after, 'Recipe name').fill('typed in this build');
+    await button(third, 'Rename').click();
+    await until(async () => (await noticeOf(third)) === USED);
+    await button(third, 'Use it here').click();
+    await until(async () => (await band(third).count()) === 1 && (await noticeOf(after)) === LOST_WORDS);
+    await band(third).getByRole('button', { name: 'Cancel', exact: true }).click();
+    await until(async () => (await band(third).count()) === 0);
+    await button(third, 'Rename').click();
+    await sleep(700);
+    check((await band(third).count()) === 1 && (await status(third)) !== RENAME_ELSEWHERE && (await noticeOf(third)) === null && (await band(after).count()) === 1, `${engine} ${name}: with only a lost Rename in another window of this build, Rename opens and stays`, [await band(third).count(), await status(third), await noticeOf(third), await band(after).count()]);
   } finally {
     await server.close();
   }
@@ -314,7 +423,7 @@ const untaste = (page, id) => page.evaluate((key) => new Promise((resolve, rejec
 }), id);
 
 async function forms(engine, context) {
-  const server = await serve(DIST);
+  const server = await serve(PLAIN);
   const board = MEASURES[engine === 'webkit' ? 'webkit' : 'chromium'];
   try {
     const one = await context.newPage();
@@ -418,8 +527,32 @@ const firstVersion = (page) => page.evaluate(() => new Promise((resolve, reject)
   };
 }));
 
+const aBatchOn = (page, versionId) => page.evaluate((id) => new Promise((resolve, reject) => {
+  const open = indexedDB.open('sprinkles');
+  open.onerror = () => reject(open.error);
+  open.onsuccess = () => {
+    const base = open.result;
+    const tx = base.transaction('batches', 'readwrite');
+    const request = tx.objectStore('batches').get('coconut-v2-batch-01');
+    request.onsuccess = () => tx.objectStore('batches').put({ ...request.result, id: 'probe-batch', versionId: id });
+    tx.oncomplete = () => { base.close(); resolve(); };
+    tx.onerror = () => reject(tx.error);
+  };
+}), versionId);
+const noBatch = (page, id) => page.evaluate((key) => new Promise((resolve, reject) => {
+  const open = indexedDB.open('sprinkles');
+  open.onerror = () => reject(open.error);
+  open.onsuccess = () => {
+    const base = open.result;
+    const tx = base.transaction('batches', 'readwrite');
+    tx.objectStore('batches').delete(key);
+    tx.oncomplete = () => { base.close(); resolve(); };
+    tx.onerror = () => reject(tx.error);
+  };
+}), id);
+
 async function editors(engine, context) {
-  const server = await serve(DIST);
+  const server = await serve(PLAIN);
   const board = MEASURES[engine === 'webkit' ? 'webkit' : 'chromium'];
   try {
     const one = await context.newPage();
@@ -559,7 +692,7 @@ async function editors(engine, context) {
 
 // The scene `import` (a reserved word for a function's name).
 async function importing(engine, context) {
-  const server = await serve(DIST);
+  const server = await serve(PLAIN);
   const board = MEASURES[engine === 'webkit' ? 'webkit' : 'chromium'];
   // The choosers Playwright reports after a click and then a showPicker.
   const shown = engine === 'webkit' ? 1 : 2;
@@ -634,19 +767,327 @@ async function importing(engine, context) {
   }
 }
 
-const DESK = { viewport: { width: 1366, height: 1024 }, hasTouch: true, serviceWorkers: 'block' };
-const SCENES = OLD ? [swap, forms, editors, importing, old] : [swap, forms, editors, importing];
+// Scene `silent`. Window 1 on the version with a Next version form whose words are in the store; window 2 was loaded
+// before it opened, so it has heard of the form.
+async function typedIn(context, server, words) {
+  const one = await context.newPage();
+  const two = await context.newPage();
+  await go(one, server.base, V2);
+  await go(two, server.base, V2);
+  await button(one, 'Next version').click();
+  await field(one, 'Why').fill(words);
+  await until(async () => (await draftRow(two))?.payload.reason === words);
+  return [one, two];
+}
+// Window 1 is gone: a plain press opens the form with its words, and nothing is asked.
+async function plainPress(engine, how, two, words) {
+  await button(two, 'Next version').click();
+  await until(async () => (await valueOf(two, 'Why')) === words);
+  await sleep(200);
+  check((await valueOf(two, 'Why')) === words && (await noticeOf(two)) === null, `${engine} silent, ${how}: a plain press opens with the words, no notice`, [await valueOf(two, 'Why'), await noticeOf(two)]);
+}
 
-async function run(engine, type, options) {
+async function closed(engine, context) {
+  const server = await serve(PLAIN);
+  try {
+    const [one, two] = await typedIn(context, server, 'typed before closing');
+    await one.close();
+    await plainPress(engine, 'the holder closed', two, 'typed before closing');
+  } finally {
+    await server.close();
+  }
+}
+
+async function reloaded(engine, context) {
+  const server = await serve(PLAIN);
+  try {
+    const [one, two] = await typedIn(context, server, 'typed before reloading');
+    await one.reload({ waitUntil: 'load' });
+    await until(async () => (await valueOf(one, 'Why')) === 'typed before reloading');
+    await sleep(200);
+    check((await valueOf(one, 'Why')) === 'typed before reloading' && (await noticeOf(one)) === null, `${engine} silent, reloaded: the window's own lock holds nothing up: the form is back with the words, no notice`, [await valueOf(one, 'Why'), await noticeOf(one)]);
+    // Loaded again somewhere else: the form is gone with the page it was on.
+    await openAt(one, server.base, '/notebook', '.nb__count');
+    await plainPress(engine, 'the holder loaded again elsewhere', two, 'typed before reloading');
+  } finally {
+    await server.close();
+  }
+}
+
+async function crashed(engine, context) {
+  const server = await serve(PLAIN);
+  try {
+    const [one, two] = await typedIn(context, server, 'typed before the crash');
+    const cdp = await context.newCDPSession(one);
+    const gone = one.waitForEvent('crash');
+    cdp.send('Page.crash').catch(() => {});
+    await gone;
+    await plainPress(engine, 'the holder crashed', two, 'typed before the crash');
+  } finally {
+    await server.close();
+  }
+}
+
+// The page's own task runs for `ms`, from a task after this call.
+const hang = (page, ms) => page.evaluate((time) => {
+  window.woke = false;
+  setTimeout(() => {
+    const end = Date.now() + time;
+    while (Date.now() < end);
+    window.woke = true;
+  }, 30);
+}, ms);
+
+// Window 1 does not answer: window 2 takes the place, and window 1 wakes to find it gone.
+async function takenFrom(engine, how, context, sleeps, wakes) {
+  const server = await serve(PLAIN);
+  try {
+    const before = 'typed before it slept';
+    const after = `${before} and typed in two.`;
+    const [one, two] = await typedIn(context, server, before);
+    await sleeps(one);
+    await button(two, 'Next version').click();
+    await until(async () => (await noticeOf(two)) === USED);
+    check((await noticeOf(two)) === USED && same(await actsOf(two), ['Cancel', 'Use it here']) && !(await hasForm(two)), `${engine} silent, ${how}: a press gets the notice with Use it here`, [await noticeOf(two), await hasForm(two)]);
+    const pressed = Date.now();
+    await button(two, 'Use it here').click();
+    await until(async () => (await valueOf(two, 'Why')) === before, 4000);
+    const took = Date.now() - pressed;
+    console.log(`INFO ${engine} silent, ${how}: Use it here opened the form in ${took} ms`);
+    check((await valueOf(two, 'Why')) === before && took < 2000, `${engine} silent, ${how}: Use it here opens the form with the words in under 2 s`, [await valueOf(two, 'Why'), took]);
+    // End moves no caret on the Mac.
+    await field(two, 'Why').evaluate((element) => {
+      element.focus();
+      element.setSelectionRange(element.value.length, element.value.length);
+    });
+    await two.keyboard.type(' and typed in two.');
+    await until(async () => (await draftRow(two))?.payload.reason === after);
+    const row = await draftRow(two);
+    await wakes(one);
+    await until(async () => !(await hasForm(one)) && (await noticeOf(one)) === LOST_DRAFT);
+    check(!(await hasForm(one)) && (await noticeOf(one)) === LOST_DRAFT, `${engine} silent, ${how}: window 1 wakes with its form closed and "${LOST_DRAFT}"`, [await hasForm(one), await noticeOf(one)]);
+    await sleep(700);
+    check(row?.payload.reason === after && same(await draftRow(two), row) && (await valueOf(two, 'Why')) === after, `${engine} silent, ${how}: the stored row is window 2's`, [row, await draftRow(two)]);
+  } finally {
+    await server.close();
+  }
+}
+
+async function hung(engine, context) {
+  await takenFrom(engine, 'the holder hung for 4 s', context, (one) => hang(one, 4000), (one) => until(() => one.evaluate(() => window.woke === true)));
+}
+
+async function frozen(engine, context) {
+  let cdp;
+  await takenFrom(engine, 'the holder frozen', context, async (one) => {
+    cdp = await context.newCDPSession(one);
+    await cdp.send('Page.enable');
+    await cdp.send('Page.setWebLifecycleState', { state: 'frozen' });
+  }, () => cdp.send('Page.setWebLifecycleState', { state: 'active' }));
+}
+
+// The window that presses hangs from the task after its press, longer than the second a silent lock manager is given.
+// The refusal that came meanwhile must still be heard first: never two forms.
+const pressing = (name, at, ready, formOf) => {
+  const scene = async (engine, context) => {
+    const server = await serve(PLAIN);
+    try {
+      const one = await context.newPage();
+      const two = await context.newPage();
+      await go(one, server.base, V2);
+      await openAt(two, server.base, at, ready);
+      const twice = [];
+      const stuck = [];
+      for (let i = 0; i < 10; i += 1) {
+        await button(one, 'Next version').click();
+        await field(one, 'Why').fill(`round ${i}`);
+        await sleep(100);
+        await two.evaluate((words) => {
+          window.woke = false;
+          [...document.querySelectorAll('button')].find((found) => found.textContent.trim() === words).click();
+          setTimeout(() => {
+            const end = Date.now() + 1500;
+            while (Date.now() < end);
+            window.woke = true;
+          }, 0);
+        }, name);
+        await until(() => two.evaluate(() => window.woke === true));
+        await until(async () => (await noticeOf(two)) === USED, 3000);
+        await sleep(300);
+        const seen = [await hasForm(one), await formOf(two).count(), await noticeOf(two)];
+        if (!(seen[0] && seen[1] === 0 && seen[2] === USED)) twice.push({ i, seen, one: await noticeOf(one) });
+        if (seen[2] === USED) await button(two, 'Use it here').click();
+        const opened = await until(async () => (await formOf(two).count()) === 1 && !(await hasForm(one)), 3000);
+        if (!opened) stuck.push({ i, one: await hasForm(one), two: await formOf(two).count(), notice: await noticeOf(two) });
+        if (await formOf(two).count()) await formOf(two).getByRole('button', { name: 'Cancel', exact: true }).click();
+        await until(async () => (await formOf(two).count()) === 0);
+        if (await noticeOf(one)) await one.locator('.sc-ask button').first().click();
+        if (await hasForm(one)) await nextForm(one).getByRole('button', { name: 'Cancel', exact: true }).click();
+      }
+      check(twice.length === 0, `${engine} silent, the window that presses ${name} hung for 1.5 s, 10 times: never two forms once it answers again, and the notice stands`, twice);
+      check(stuck.length === 0, `${engine} silent, its Use it here then opens ${name}, 10 times`, stuck);
+    } finally {
+      await server.close();
+    }
+  };
+  Object.defineProperty(scene, 'name', { value: `pressing ${name}` });
+  return scene;
+};
+const PRESSING = [
+  pressing('Next version', V2, '.notebook-recipe__name', nextForm),
+  pressing('Rename', V2, '.notebook-recipe__name', (page) => page.locator('.notebook-recipe__form')),
+  pressing('New recipe', '/notebook', '.nb__count', (page) => page.locator('form[aria-label="New recipe"]')),
+];
+
+// Locks that never answer: every form still opens, and again after its Cancel.
+async function unanswered(engine, context) {
+  await context.addInitScript(() => {
+    const never = () => new Promise(() => {});
+    Object.defineProperty(Navigator.prototype, 'locks', { configurable: true, get: () => ({ request: never, query: never }) });
+  });
+  const server = await serve(PLAIN);
+  try {
+    const page = await context.newPage();
+    await go(page, server.base, V2);
+    const answered = await page.evaluate(() => Promise.race([navigator.locks.query().then(() => true), new Promise((resolve) => setTimeout(() => resolve(false), 1500))]));
+    check(answered === false, `${engine} silent, locks that never answer are in place`, answered);
+    for (const [name, at, ready, form] of [
+      ['Next version', V2, '.notebook-recipe__name', 'form[aria-label="Next version"]'],
+      ['Rename', V2, '.notebook-recipe__name', '.notebook-recipe__form'],
+      ['New recipe', '/notebook', '.nb__count', 'form[aria-label="New recipe"]'],
+    ]) {
+      await openAt(page, server.base, at, ready);
+      for (const round of ['', ' again after Cancel']) {
+        const pressed = Date.now();
+        await button(page, name).click();
+        const came = await until(async () => (await page.locator(form).count()) === 1, 3000);
+        const took = Date.now() - pressed;
+        check(came && took <= 3000 && (await noticeOf(page)) === null, `${engine} silent, locks that never answer: ${name} opens within 3 s${round}`, [came, took, await noticeOf(page)]);
+        if (came) await page.locator(form).getByRole('button', { name: 'Cancel', exact: true }).click();
+        await until(async () => (await page.locator(form).count()) === 0);
+      }
+    }
+  } finally {
+    await server.close();
+  }
+}
+
+// Away to another site and Back, in a Chrome whose back/forward cache is on. It may load the page afresh or bring it
+// back from its cache, and each is checked for what it shows.
+async function away(engine, context) {
+  await context.addInitScript(() => addEventListener('pageshow', (event) => { window.persisted = event.persisted; }));
+  const server = await serve(PLAIN);
+  try {
+    const words = 'typed before leaving';
+    const [one, two] = await typedIn(context, server, words);
+    await openAt(one, server.base.replace('127.0.0.1', 'localhost'), '/privacy', 'h1');
+    await one.evaluate(() => history.back());
+    await until(async () => (await valueOf(one, 'Why')) === words, 10000);
+    await sleep(1000);
+    const cached = await one.evaluate(() => window.persisted);
+    const how = cached ? 'brought back from the cache' : 'loaded afresh';
+    console.log(`INFO ${engine} silent, away and Back: Chrome ${how}`);
+    check((await valueOf(one, 'Why')) === words, `${engine} silent, away and Back (${how}): the form with the words`, await valueOf(one, 'Why'));
+    check((await status(one)) === (cached ? '' : KEPT), `${engine} silent, away and Back (${how}): ${cached ? 'nothing is said' : `"${KEPT}"`}`, await status(one));
+    check((await noticeOf(one)) === null, `${engine} silent, away and Back: no notice with buttons`, await noticeOf(one));
+    await button(two, 'Next version').click();
+    await until(async () => (await noticeOf(two)) === USED);
+    check((await noticeOf(two)) === USED && !(await hasForm(two)), `${engine} silent, away and Back: a press in window 2 then gets the notice`, [await noticeOf(two), await hasForm(two)]);
+  } finally {
+    await server.close();
+  }
+}
+
+// Scene `reads`, on the central build: two windows of one device.
+async function reads(engine, context, entry) {
+  const one = await context.newPage();
+  await joinDevice(one, `${entry.base}/notebook`);
+  await one.waitForSelector('.shell', { timeout: 30000 });
+  const two = await context.newPage();
+  await openRecipe(one, entry.base, 'coconut', 'coconut-v2');
+  await openAt(two, entry.base, '/', '.shell__tools');
+
+  // What an Import can bring a new batch is a tasting problem: the four core scales are fixed.
+  const [download] = await Promise.all([two.waitForEvent('download'), button(two, 'Export').click()]);
+  const file = JSON.parse(readFileSync(await download.path(), 'utf8'));
+  file.problems.push({ id: 'probe-burn', name: PROBLEM, order: 9 });
+  await two.locator('input.shell__file-input').setInputFiles({ name: 'sprinkles-store.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
+  const imported = () => two.evaluate(() => document.querySelector('.shell__import-errors-title')?.textContent ?? null);
+  await until(async () => (await imported()) === 'File imported');
+  check((await imported()) === 'File imported', `${engine} reads: window 2 imports a tasting problem`, await imported());
+  await sleep(500);
+  await one.getByRole('button', { name: /^Record (batch|another)$/ }).first().click();
+  // The problems come with the tasting.
+  await button(one, 'Add tasting').click();
+  const problem = button(one, PROBLEM);
+  await until(async () => (await problem.count()) > 0);
+  check((await problem.count()) > 0, `${engine} reads: the batch form window 1 opens next has it`, await problem.count());
+  await button(one, 'Cancel').click();
+
+  const heard = async (page, name) => until(async () => (await page.locator('main').textContent()).includes(name));
+  await one.locator('a[href="/"]').first().click();
+  await one.waitForSelector('main');
+  await openRecipe(two, entry.base, 'coconut', 'coconut-v2');
+  await renameRecipe(two, 'Coconut in window two');
+  check(await heard(one, 'Coconut in window two'), `${engine} reads: Home in window 1 shows a rename made in window 2`, (await one.locator('main').textContent()).slice(0, 300));
+
+  // Clear beside another window's form: something set aside, put there as the sync leaves it.
+  await one.evaluate(() => new Promise((resolve, reject) => {
+    const open = indexedDB.open('sprinkles');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const base = open.result;
+      const tx = base.transaction('syncNotes', 'readwrite');
+      tx.objectStore('syncNotes').put({ key: 'setAside:recipes:probe-aside', kind: 'setAside', tbl: 'recipes', id: 'probe-aside', problems: [], incoming: { rev: 1, seq: 1, body: { id: 'probe-aside', name: 'Set aside probe' } }, cleared: false, createdAt: Date.now() });
+      tx.oncomplete = () => { base.close(); resolve(); };
+      tx.onerror = () => reject(tx.error);
+    };
+  }));
+  const note = () => rowOf(two, 'syncNotes', 'setAside:recipes:probe-aside');
+  await goThisDevice(two);
+  const clear = two.getByRole('button', { name: 'Clear', exact: true });
+  await until(async () => (await clear.count()) === 1);
+  await openRecipe(one, entry.base, 'coconut', 'coconut-v2');
+  await button(one, 'Next version').click();
+  await until(() => hasForm(one));
+  await sleep(200);
+  await clear.click();
+  await until(async () => (await noticeOf(two)) === USED);
+  await sleep(300);
+  check((await noticeOf(two)) === USED && (await clear.count()) === 1 && (await note())?.cleared === false, `${engine} reads: Clear beside another window's form clears nothing and gives the notice`, [await noticeOf(two), await clear.count(), await note()]);
+  await button(two, 'Use it here').click();
+  await until(async () => (await clear.count()) === 0 && (await noticeOf(one)) !== null);
+  await sleep(300);
+  check((await clear.count()) === 0 && (await note())?.cleared === true && !(await hasForm(one)) && (await focusOn(two)) !== 'body', `${engine} reads: its Use it here clears the row, closes the other form and leaves focus on the page`, [await clear.count(), await note(), await hasForm(one), await focusOn(two)]);
+
+  // Signed out. A page load would be answered by the sign-in address, so both windows move within the app.
+  await two.goBack();
+  await two.waitForSelector('.notebook-recipe__name');
+  await restartEntry(entry, { DEV_SIGNED_OUT: 1 });
+  await one.locator('a[href="/"]').first().click();
+  await renameRecipe(two, 'Coconut, signed out');
+  const bar = () => two.locator('.shell .sc-status').textContent();
+  await until(async () => (await bar()).includes('Sign in again'), 30000);
+  check((await bar()).includes('Sign in again'), `${engine} reads: the device is signed out`, await bar());
+  check(await heard(one, 'Coconut, signed out'), `${engine} reads: and Home in window 1 still shows a rename made in window 2`, (await one.locator('main').textContent()).slice(0, 300));
+}
+
+const DESK = { viewport: { width: 1366, height: 1024 }, hasTouch: true, serviceWorkers: 'block' };
+const ENGINES = [['webkit', webkit, {}], ['chrome', chromium, { channel: 'chrome' }]];
+// Only one start at a time: two wranglers started together can take one port, and applying the migrations blocks.
+const entries = {};
+
+// Each scene in a context of its own, at the same time.
+async function run(engine, type, options, scenes) {
   const browser = await type.launch(options);
   try {
-    await Promise.all(SCENES.map(async (scene) => {
+    await Promise.all(scenes.map(async (scene) => {
       const context = await browser.newContext(DESK);
       context.setDefaultTimeout(8000);
       const errors = [];
       context.on('weberror', (event) => errors.push(String(event.error())));
       try {
-        await scene(engine, context);
+        await scene(engine, context, entries[engine]);
       } catch (error) {
         check(false, `${engine} the probe threw in ${scene.name}`, String(error?.message ?? error).slice(0, 500));
       } finally {
@@ -659,7 +1100,25 @@ async function run(engine, type, options) {
   }
 }
 
-await Promise.all([['webkit', webkit, {}], ['chrome', chromium, { channel: 'chrome' }]].map(([engine, type, options]) =>
-  run(engine, type, options).catch((error) => check(false, `${engine} the probe threw`, String(error?.message ?? error).slice(0, 500)))));
+const started = Date.now();
+try {
+  for (const [engine] of ENGINES) entries[engine] = await startEntry(`17.1-${engine}-${process.pid}`, CENTRAL, await freePort());
+  await Promise.all(ENGINES.flatMap(([engine, type, options]) => {
+    const chrome = engine === 'chrome';
+    const groups = [
+      [options, [swap, forms, editors, importing, reads, closed, reloaded, ...(chrome ? [crashed] : []), unanswered, ...(OLD ? [old] : [])]],
+      // Windows that are hung get a browser of their own.
+      [options, [hung, ...(chrome ? [frozen] : []), ...PRESSING]],
+      // Playwright turns Chrome's back/forward cache off unless its flag is left out.
+      ...(chrome ? [[{ ...options, ignoreDefaultArgs: ['--disable-back-forward-cache'] }, [away]]] : []),
+    ];
+    return groups.map(([launch, scenes]) => run(engine, type, launch, scenes).catch((error) => check(false, `${engine} the probe threw`, String(error?.message ?? error).slice(0, 500))));
+  }));
+} catch (error) {
+  check(false, 'the probe threw', String(error?.message ?? error).slice(0, 500));
+} finally {
+  for (const entry of Object.values(entries)) await stopEntry(entry).catch((error) => check(false, 'an entry did not stop', String(error?.message ?? error)));
+}
+console.log(`INFO ${Math.round((Date.now() - started) / 1000)} s`);
 console.log(failed === 0 ? `PROBE PASS ${passed} checks` : `PROBE FAIL ${failed} lines, ${passed} passed`);
 process.exit(failed === 0 ? 0 : 1);

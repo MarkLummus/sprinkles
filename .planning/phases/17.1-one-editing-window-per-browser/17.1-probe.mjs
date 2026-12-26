@@ -1,0 +1,308 @@
+// Phase 17.1: one editing window per browser, in two real windows. What needs a real browser: real Web Locks and
+// BroadcastChannel between two pages, focus by keyboard and mouse, the notice beside the board, and a window still on an
+// older build. The rules are in the Vitest files.
+//
+// Scene `swap`: Next version from the press to the swap and back. Scene `old`, run only with PROBE_OLD (a build from
+// before the form took the place; the release list never runs it): the two builds on one origin.
+//
+// Usage, each path absolute, a scratch build and never app/dist:
+//   PROBE_DIST=<plain build> [PROBE_OLD=<older build>] node .planning/phases/17.1-one-editing-window-per-browser/17.1-probe.mjs
+// Ends "PROBE PASS <n> checks" (exit 0) or "PROBE FAIL <m> lines, <n> passed" (exit 1). Playwright WebKit and the
+// installed Chrome on the Mac, at the same time; nothing here is device-verified.
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { createServer } from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium, webkit } from '../../../app/node_modules/playwright-core/index.mjs';
+
+const APP_DIST = fileURLToPath(new URL('../../../app/dist', import.meta.url));
+const build = (value, name) => {
+  if (!value || !path.isAbsolute(value) || path.resolve(value) === APP_DIST) throw new Error(`${name} must be an absolute path to a scratch build`);
+  return value;
+};
+const DIST = build(process.env.PROBE_DIST, 'PROBE_DIST');
+const OLD = process.env.PROBE_OLD ? build(process.env.PROBE_OLD, 'PROBE_OLD') : null;
+const MEASURES = JSON.parse(readFileSync(new URL('../../canvas-generators/threerules-measure.json', import.meta.url), 'utf8'));
+
+const USED = 'Sprinkles is being used in another window. What is typed there is kept.';
+const LOST_DRAFT = 'Sprinkles is now being used in another window. Your draft is kept.';
+const KEPT = 'Draft kept. Cancel discards it.';
+const elsewhere = (act) => `This version is open in another tab. Save or cancel it there before ${act}.`;
+const V2 = '/notebook/coconut/coconut-v2';
+const V1 = '/notebook/coconut/coconut-v1';
+
+let passed = 0;
+let failed = 0;
+function check(ok, line, seen) {
+  if (ok) passed += 1;
+  else failed += 1;
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${line}${ok ? '' : ` | ${JSON.stringify(seen)?.slice(0, 600)}`}`);
+}
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// Waits for a state; answers whether it came.
+async function until(read, ms = 6000) {
+  const end = Date.now() + ms;
+  for (;;) {
+    if (await read().catch(() => false)) return true;
+    if (Date.now() > end) return false;
+    await sleep(25);
+  }
+}
+
+// One origin over one build or two: index.html and the service worker are the current build's, a hashed file whichever
+// build has it, so that a window loaded before the switch keeps its own.
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
+async function serve(first, ...others) {
+  let current = first;
+  const dirs = [first, ...others];
+  const server = createServer((request, response) => {
+    const asked = path.normalize(decodeURIComponent(new URL(request.url, 'http://probe').pathname));
+    const found = [current, ...dirs].map((dir) => path.join(dir, asked)).find((file) => existsSync(file) && statSync(file).isFile());
+    const file = found ?? path.join(current, 'index.html');
+    response.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
+    response.end(readFileSync(file));
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return {
+    base: `http://127.0.0.1:${server.address().port}`,
+    use(dir) {
+      current = dir;
+    },
+    close: () => new Promise((resolve) => {
+      server.closeAllConnections();
+      server.close(resolve);
+    }),
+  };
+}
+
+const go = async (page, base, at) => {
+  await page.goto(base + at, { waitUntil: 'load' });
+  await page.waitForSelector('.notebook-recipe__name', { timeout: 15000 });
+};
+const draftRow = (page, id = 'coconut-v2') => page.evaluate((key) => new Promise((resolve, reject) => {
+  const open = indexedDB.open('sprinkles');
+  open.onerror = () => reject(open.error);
+  open.onsuccess = () => {
+    const base = open.result;
+    const tx = base.transaction('drafts', 'readonly');
+    const request = tx.objectStore('drafts').get(key);
+    tx.oncomplete = () => { base.close(); resolve(request.result ?? null); };
+    tx.onerror = () => reject(tx.error);
+  };
+}), id);
+
+const button = (page, name) => page.getByRole('button', { name, exact: true }).first();
+const nextForm = (page) => page.locator('form[aria-label="Next version"]');
+const hasForm = async (page) => (await nextForm(page).count()) > 0;
+const field = (page, label) => page.locator(`textarea[aria-label="${label}"]`).first();
+const valueOf = async (page, label) => ((await field(page, label).count()) ? field(page, label).inputValue() : null);
+const status = (page) => page.locator('p.page-status').first().textContent({ timeout: 500 }).catch(() => '');
+const noticeOf = (page) => page.evaluate(() => document.querySelector('.sc-ask__words')?.textContent ?? null);
+const actsOf = (page) => page.evaluate(() => [...document.querySelectorAll('.sc-ask button')].map((one) => one.textContent));
+const focusOn = (page) => page.evaluate(() => {
+  const on = document.activeElement;
+  if (!on || on === document.body) return 'body';
+  return on.classList.contains('sc-ask__words') ? 'the words' : on.textContent.trim();
+});
+// A click in the page's own task, for two windows at one moment.
+const clickNow = (page, name) => page.evaluate((words) => {
+  const found = [...document.querySelectorAll('button')].find((one) => one.textContent.trim() === words);
+  found?.click();
+  return Boolean(found);
+}, name);
+
+// The notice as the board measures it, in the board's own strings.
+const measure = (page) => page.evaluate(() => {
+  const notice = document.querySelector('.sc-ask');
+  if (!notice) return null;
+  const box = (element) => element.getBoundingClientRect();
+  const round = (n) => Math.round(n * 10) / 10;
+  const size = (element) => `${round(box(element).width)} by ${round(box(element).height)}`;
+  const words = notice.querySelector('.sc-ask__words');
+  const [first, second] = notice.querySelectorAll('button');
+  const token = document.createElement('i');
+  token.style.color = 'var(--app-background)';
+  notice.append(token);
+  const white = getComputedStyle(token).color;
+  token.remove();
+  return {
+    notice: size(notice),
+    lines: Math.round(box(words).height / parseFloat(getComputedStyle(words).lineHeight)),
+    foot: `${Math.round(innerHeight - box(notice).bottom)}px`,
+    b0: size(first),
+    b1: size(second),
+    white: getComputedStyle(first).color === white,
+    past: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  };
+});
+function beside(seen, board) {
+  if (!seen) return false;
+  const near = (a, b) => a.split(' by ').every((n, i) => Math.abs(Number(n) - Number(b.split(' by ')[i])) <= 1);
+  return near(seen.notice, board.notice) && near(seen.b0, board.b0) && near(seen.b1, board.b1) && seen.lines === board.lines && seen.foot === board.foot && seen.past <= 0 && seen.white;
+}
+
+async function swap(engine, context) {
+  const server = await serve(DIST);
+  const board = MEASURES[engine === 'webkit' ? 'webkit' : 'chromium'];
+  try {
+    const one = await context.newPage();
+    const two = await context.newPage();
+    await go(one, server.base, V2);
+    await go(two, server.base, V2);
+    check((await noticeOf(two)) === null, `${engine} with no form open neither window says anything`, await noticeOf(two));
+
+    await button(one, 'Next version').click();
+    await field(one, 'Version name').fill('softer');
+    await field(one, 'Why').fill('Less sucrose.');
+    await until(async () => (await draftRow(one))?.payload.reason === 'Less sucrose.');
+
+    await button(two, 'Next version').focus();
+    await two.keyboard.press('Enter');
+    await until(async () => (await noticeOf(two)) === USED);
+    check((await noticeOf(two)) === USED && !(await hasForm(two)) && same(await actsOf(two), ['Cancel', 'Use it here']) && (await focusOn(two)) === 'the words', `${engine} by keyboard: no form, the notice with Cancel and Use it here, the words focused`, [await noticeOf(two), await actsOf(two), await focusOn(two)]);
+    const asked = await measure(two);
+    check(beside(asked, board.wb1), `${engine} the notice after a press is the board's ${board.wb1.notice}, ${board.wb1.foot} above the foot, Cancel ${board.wb1.b0} in --app-background`, asked);
+    await button(two, 'Cancel').click();
+    check((await noticeOf(two)) === null && (await focusOn(two)) === 'Next version', `${engine} Cancel: the notice goes and focus is on Next version`, [await noticeOf(two), await focusOn(two)]);
+    await button(two, 'Next version').click();
+    await until(async () => (await noticeOf(two)) === USED);
+    await two.keyboard.press('Escape');
+    check((await noticeOf(two)) === null && (await focusOn(two)) === 'Next version', `${engine} by mouse, then Escape: the notice goes and focus is on Next version`, [await noticeOf(two), await focusOn(two)]);
+
+    await button(two, 'Next version').click();
+    await until(async () => (await noticeOf(two)) === USED);
+    // Use it here right after the last key, inside the debounce.
+    await field(one, 'Why').focus();
+    await one.keyboard.press('End');
+    await one.keyboard.type(' Last key.');
+    await button(two, 'Use it here').click();
+    await until(async () => (await hasForm(two)) && (await noticeOf(one)) === LOST_DRAFT);
+    const row = await draftRow(two);
+    check((await valueOf(two, 'Version name')) === 'softer' && (await valueOf(two, 'Why')) === 'Less sucrose. Last key.' && (await status(two)) === KEPT && (await noticeOf(two)) === null, `${engine} Use it here opens the form with every word, "${KEPT}"`, [await valueOf(two, 'Why'), await status(two), await noticeOf(two)]);
+    check(!(await hasForm(one)) && (await noticeOf(one)) === LOST_DRAFT && same(await actsOf(one), ['Close', 'Use it here']) && (await focusOn(one)) === 'Next version', `${engine} the other window: form closed, "${LOST_DRAFT}", focus on Next version`, [await noticeOf(one), await actsOf(one), await focusOn(one)]);
+    check(row?.payload.reason === 'Less sucrose. Last key.' && row.payload.versionLabel === 'softer', `${engine} the draft row holds the last keys`, row);
+    const lost = await measure(one);
+    check(beside(lost, board.wd1), `${engine} the notice in the window that lost it is the board's ${board.wd1.notice}`, lost);
+    await sleep(400);
+    check(same(await draftRow(two), row), `${engine} the draft row is equal across the swap`, [row, await draftRow(two)]);
+
+    await button(one, 'Use it here').click();
+    await until(async () => (await hasForm(one)) && (await noticeOf(two)) === LOST_DRAFT);
+    check((await valueOf(one, 'Why')) === 'Less sucrose. Last key.' && !(await hasForm(two)) && (await noticeOf(two)) === LOST_DRAFT, `${engine} and back: the first window has its words, the second has lost the place`, [await valueOf(one, 'Why'), await noticeOf(two)]);
+    await sleep(400);
+    check(same(await draftRow(one), row), `${engine} the draft row is equal across the swap back`, [row, await draftRow(one)]);
+    await button(two, 'Close').click();
+    check((await noticeOf(two)) === null && (await focusOn(two)) === 'Next version', `${engine} Close in the window that lost it: focus is on Next version`, [await noticeOf(two), await focusOn(two)]);
+    await nextForm(one).getByRole('button', { name: 'Cancel', exact: true }).click();
+    await until(async () => (await draftRow(one)) === null);
+
+    // Use it here in the same moment as a press in the other window.
+    const wrong = [];
+    let first = 0;
+    for (let i = 0; i < 20; i += 1) {
+      await button(one, 'Next version').click();
+      await until(() => hasForm(one));
+      await button(two, 'Next version').click();
+      await until(async () => (await noticeOf(two)) === USED);
+      await nextForm(one).getByRole('button', { name: 'Cancel', exact: true }).click();
+      await until(async () => !(await hasForm(one)));
+      // Which window goes first changes from round to round.
+      const presses = [() => clickNow(two, 'Use it here'), () => clickNow(one, 'Next version')];
+      if (i % 2) presses.reverse();
+      const clicked = await Promise.all(presses.map((press) => press()));
+      const count = async () => Number(await hasForm(one)) + Number(await hasForm(two));
+      await until(async () => (await count()) === 1, 4000);
+      await sleep(150);
+      const seen = [await hasForm(one), await hasForm(two)];
+      if (!clicked.every(Boolean) || Number(seen[0]) + Number(seen[1]) !== 1) wrong.push({ i, clicked, seen, notices: [await noticeOf(one), await noticeOf(two)] });
+      first += Number(seen[0]);
+      const holder = seen[0] ? one : two;
+      const rest = seen[0] ? two : one;
+      if (await noticeOf(rest)) await rest.locator('.sc-ask button').first().click();
+      if (await hasForm(holder)) await nextForm(holder).getByRole('button', { name: 'Cancel', exact: true }).click();
+      await until(async () => (await count()) === 0);
+    }
+    check(wrong.length === 0, `${engine} Use it here in the same moment as a press in the other window, 20 times: one form each time (the pressing window got it ${first} times)`, wrong);
+  } finally {
+    await server.close();
+  }
+}
+
+// A window on an older build and one on this build, on one origin: the old one loads, then this build is served.
+async function old(engine, context) {
+  const server = await serve(OLD, DIST);
+  const name = path.basename(OLD);
+  try {
+    const before = await context.newPage();
+    await go(before, server.base, V2);
+    server.use(DIST);
+    await button(before, 'Next version').click();
+    await field(before, 'Why').fill('typed in the old window');
+    await until(async () => (await draftRow(before))?.payload.reason === 'typed in the old window');
+    const row = await draftRow(before);
+
+    const after = await context.newPage();
+    await go(after, server.base, V2);
+    await until(async () => (await status(after)) === elsewhere('opening the draft here'));
+    check((await status(after)) === elsewhere('opening the draft here') && (await noticeOf(after)) === null && !(await hasForm(after)), `${engine} ${name}: this build arrives beside an old window's form: today's sentence, no notice, no form`, [await status(after), await noticeOf(after)]);
+    await button(after, 'Next version').click();
+    await until(async () => (await status(after)) === elsewhere('opening Next version'));
+    check((await status(after)) === elsewhere('opening Next version') && (await noticeOf(after)) === null && !(await hasForm(after)), `${engine} ${name}: Next version here says today's sentence`, [await status(after), await noticeOf(after)]);
+    check((await valueOf(before, 'Why')) === 'typed in the old window' && same(await draftRow(before), row), `${engine} ${name}: the old window's words and draft stand`, [await valueOf(before, 'Why'), await draftRow(before)]);
+
+    // Another version: both can have a form, as today.
+    await go(after, server.base, V1);
+    await button(after, 'Next version').click();
+    await until(() => hasForm(after));
+    check((await hasForm(after)) && (await hasForm(before)) && (await noticeOf(after)) === null, `${engine} ${name}: on another version both windows have a form`, [await hasForm(after), await hasForm(before), await noticeOf(after)]);
+    await nextForm(after).getByRole('button', { name: 'Cancel', exact: true }).click();
+    await until(async () => !(await hasForm(after)));
+
+    // The other way round: this build holds the version's form.
+    await nextForm(before).getByRole('button', { name: 'Cancel', exact: true }).click();
+    await until(async () => (await draftRow(before)) === null);
+    await go(after, server.base, V2);
+    await button(after, 'Next version').click();
+    await field(after, 'Why').fill('typed in this build');
+    await until(async () => (await draftRow(after))?.payload.reason === 'typed in this build');
+    const mine = await draftRow(after);
+    await button(before, 'Next version').click();
+    await until(async () => (await status(before)) === elsewhere('opening Next version'));
+    check((await status(before)) === elsewhere('opening Next version') && !(await hasForm(before)), `${engine} ${name}: Next version in the old window says its own sentence`, [await status(before)]);
+    await sleep(400);
+    check((await valueOf(after, 'Why')) === 'typed in this build' && same(await draftRow(after), mine) && (await noticeOf(after)) === null, `${engine} ${name}: this window's form, words and draft stand`, [await valueOf(after, 'Why'), await noticeOf(after)]);
+  } finally {
+    await server.close();
+  }
+}
+
+const DESK = { viewport: { width: 1366, height: 1024 }, hasTouch: true, serviceWorkers: 'block' };
+const SCENES = OLD ? [swap, old] : [swap];
+
+async function run(engine, type, options) {
+  const browser = await type.launch(options);
+  try {
+    await Promise.all(SCENES.map(async (scene) => {
+      const context = await browser.newContext(DESK);
+      context.setDefaultTimeout(8000);
+      const errors = [];
+      context.on('weberror', (event) => errors.push(String(event.error())));
+      try {
+        await scene(engine, context);
+      } catch (error) {
+        check(false, `${engine} the probe threw in ${scene.name}`, String(error?.message ?? error).slice(0, 500));
+      } finally {
+        check(errors.length === 0, `${engine} no page error in ${scene.name}`, errors);
+        await context.close();
+      }
+    }));
+  } finally {
+    await browser.close();
+  }
+}
+
+await Promise.all([['webkit', webkit, {}], ['chrome', chromium, { channel: 'chrome' }]].map(([engine, type, options]) =>
+  run(engine, type, options).catch((error) => check(false, `${engine} the probe threw`, String(error?.message ?? error).slice(0, 500)))));
+console.log(failed === 0 ? `PROBE PASS ${passed} checks` : `PROBE FAIL ${failed} lines, ${passed} passed`);
+process.exit(failed === 0 ? 0 : 1);

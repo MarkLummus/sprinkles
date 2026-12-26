@@ -8,7 +8,12 @@
 // IMPORT_BLOCKED_STATUS. Shell, the routed wrapper (router.jsx's
 // RecipePageForRoute) and RecipePage are mounted whole over the in-memory
 // repository stand-in the draft tests use.
-import { describe, it, expect, vi, afterEach } from 'vitest';
+//
+// Phase 17.1 (D-08): Import beside another window. That window is a second
+// instance of the editing place, over Node's real Web Locks and a real
+// BroadcastChannel.
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { locks as nodeLocks } from 'node:worker_threads';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter, Routes, Route, createBrowserRouter, useLocation, useOutletContext } from 'react-router';
@@ -17,8 +22,9 @@ import { RouterProvider } from 'react-router/dom';
 const store = vi.hoisted(() => ({
   drafts: new Map(),
   batches: [],
-  // What holds an Import back, one row per kept draft; only the history cases set any.
+  // What holds an Import back, one row per kept draft, and the unsent changes.
   kept: [],
+  unsent: 0,
 }));
 
 vi.mock('../store/repository.js', async () => {
@@ -49,6 +55,7 @@ vi.mock('../store/repository.js', async () => {
       }),
       listDrafts: async () => [...store.drafts.values()].map((record) => structuredClone(record)),
       keptDrafts: async () => structuredClone(store.kept),
+      unsentForImport: async () => store.unsent,
     },
   };
 });
@@ -67,6 +74,7 @@ import { oliveOilVersion } from '../data/olive-oil.js';
 import { augustSecondBatch } from '../data/batch-2026-08-02.js';
 import { CatalogFixture } from './catalog.fixtures.jsx';
 import { ThisDevicePage } from './ThisDevicePage.jsx';
+import { createEditingPlace, editingPlace } from './editingPlace.js';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -80,6 +88,7 @@ let revisionNow = null;
 let originalMatchMedia = null;
 let chooserClick = null;
 let landed = null;
+let width = 1280;
 
 function Device() {
   const location = useLocation();
@@ -99,8 +108,8 @@ function installMatchMedia() {
     const max = query.match(/max-width:\s*([\d.]+)px/);
     const min = query.match(/min-width:\s*([\d.]+)px/);
     let matches = false;
-    if (max) matches = 1280 <= Number(max[1]);
-    else if (min) matches = 1280 >= Number(min[1]);
+    if (max) matches = width <= Number(max[1]);
+    else if (min) matches = width >= Number(min[1]);
     return { matches, media: query, addEventListener() {}, removeEventListener() {} };
   };
 }
@@ -116,6 +125,8 @@ async function flush(until) {
 }
 
 async function mountAt(path) {
+  // The Shell reads the browser's own address after an import; the history cases below leave theirs there.
+  window.history.replaceState(null, '', '/');
   installMatchMedia();
   importStore.mockClear();
   const container = document.createElement('div');
@@ -144,13 +155,16 @@ async function mountAt(path) {
   return current.container;
 }
 
+async function unmount() {
+  if (!current) return;
+  await act(async () => current.root.unmount());
+  current.container.remove();
+  current = null;
+}
+
 afterEach(async () => {
   vi.restoreAllMocks();
-  if (current) {
-    await act(async () => current.root.unmount());
-    current.container.remove();
-    current = null;
-  }
+  await unmount();
   if (originalMatchMedia === undefined) delete window.matchMedia;
   else window.matchMedia = originalMatchMedia;
   originalMatchMedia = null;
@@ -158,7 +172,9 @@ afterEach(async () => {
   store.drafts.clear();
   store.batches = [];
   store.kept = [];
+  store.unsent = 0;
   landed = null;
+  width = 1280;
 });
 
 function buttonByText(text, scope) {
@@ -391,5 +407,268 @@ describe('Import and the Back step (261225-041)', () => {
     expect(at()).toBe('/this-device');
     expect(router.state.location.state).toBeNull();
     expect(heading()).toBeNull();
+  });
+});
+
+// ---- Phase 17.1 (D-08): Import beside another window --------------------------------------------------------------------
+
+const USED = 'Sprinkles is being used in another window. What is typed there is kept.';
+const PLACE = 'sprinkles-edit';
+let closers = [];
+
+const ask = () => current.container.querySelector('.sc-ask');
+const askWords = () => ask()?.querySelector('.sc-ask__words').textContent ?? null;
+const askActs = () => [...(ask()?.querySelectorAll('button') ?? [])].map((one) => one.textContent);
+const answer = (words) => click(buttonByText(words, ask()));
+const placeHeld = async () => (await nodeLocks.query()).held.filter((lock) => lock.name === PLACE).length;
+const fileInput = () => current.container.querySelector('input.shell__file-input');
+
+async function eventually(done) {
+  await wait(done, 600);
+  expect(done()).toBeTruthy();
+}
+
+// A second window. `drop(message)` true loses what it says.
+function otherWindow({ drop = () => false } = {}) {
+  const place = createEditingPlace({ locks: () => nodeLocks });
+  const channel = new BroadcastChannel(PLACE);
+  const end = { onmessage: null, postMessage: (data) => drop(data) || channel.postMessage(data), close: () => channel.close() };
+  channel.onmessage = (event) => end.onmessage?.(event);
+  const lost = [];
+  closers.push(place.connect({ channel: end, flush: async () => true, onLost: (left) => lost.push(...left) }));
+  const own = (release) => {
+    if (release) closers.push(release);
+    return release;
+  };
+  return {
+    place,
+    lost,
+    takes: async () => own(await place.takePlace({ putAway: () => ({ kind: 'draft', done: Promise.resolve() }) })),
+    takesOver: async () => own(await place.takeOver({})),
+  };
+}
+
+// The other window with a form open, and this one aware of it.
+async function formElsewhere() {
+  const other = otherWindow();
+  expect(await other.takes()).not.toBeNull();
+  await eventually(() => editingPlace.seemsElsewhere());
+  return other;
+}
+
+// The chooser's two calls on the hidden input. showPicker is not in jsdom.
+function chooser() {
+  const input = fileInput();
+  const picker = vi.fn();
+  input.showPicker = picker;
+  chooserClick = vi.spyOn(input, 'click').mockImplementation(() => {});
+  return picker;
+}
+
+// The three places Import is pressed from: how to get there, what shows the row, the Import button, and where its press
+// leaves focus.
+const FROM = [
+  [
+    'the bar',
+    async () => mountAt(VERSION_PATH),
+    async () => {},
+    () => headerImport(),
+    () => headerImport(),
+  ],
+  [
+    'the Tools list',
+    async () => {
+      width = 1000;
+      await mountAt(VERSION_PATH);
+    },
+    async () => click(buttonByText('Tools')),
+    () => buttonByText('Import'),
+    () => buttonByText('Tools'),
+  ],
+  [
+    'This device',
+    async () => {
+      const router = await mountInBrowser('/this-device');
+      await act(async () => {
+        await router.navigate('/this-device', { replace: true, state: { importing: true } });
+      });
+      await eventually(() => buttonByText('Import', current.container.querySelector('main')) !== null);
+    },
+    async () => {},
+    () => buttonByText('Import', current.container.querySelector('main')),
+    () => buttonByText('Import', current.container.querySelector('main')),
+  ],
+];
+const pressFrom = async (open, button) => {
+  await open();
+  await click(button());
+};
+
+describe('Import and the editing place (17.1, D-08)', () => {
+  beforeEach(() => {
+    Object.defineProperty(navigator, 'locks', { value: nodeLocks, configurable: true });
+  });
+  afterEach(async () => {
+    await unmount();
+    for (const close of closers.splice(0).reverse()) close();
+    await vi.waitFor(async () => expect((await nodeLocks.query()).held).toEqual([]));
+    delete navigator.locks;
+  });
+
+  // With one window nothing may be awaited before the chooser, or the iPad opens none.
+  it.each(FROM)('one window, from %s: the input is clicked before the press’s own click returns', async (_name, mount, open, button) => {
+    await mount();
+    const picker = chooser();
+    await eventually(() => !editingPlace.seemsElsewhere());
+    await open();
+    let byReturn = null;
+    await act(async () => {
+      button().click();
+      byReturn = chooserClick.mock.calls.length;
+    });
+    expect([byReturn, picker.mock.calls.length, ask()]).toEqual([1, 0, null]);
+  });
+
+  it.each(FROM)('from %s while another window has a form: no chooser, the notice, and Cancel puts focus back', async (_name, mount, open, button, opener) => {
+    await mount();
+    const picker = chooser();
+    const other = await formElsewhere();
+    await pressFrom(open, button);
+    await eventually(() => ask() !== null);
+    expect([askWords(), askActs(), chooserClick.mock.calls.length, picker.mock.calls.length]).toEqual([USED, ['Cancel', 'Use it here'], 0, 0]);
+    await answer('Cancel');
+    expect([ask(), document.activeElement]).toEqual([null, opener()]);
+    expect(other.lost).toEqual([]);
+  });
+
+  it.each(FROM)('from %s, Use it here: the chooser opens by showPicker, focus is where the press leaves it and the place is free', async (_name, mount, open, button, opener) => {
+    await mount();
+    const picker = chooser();
+    const other = await formElsewhere();
+    await pressFrom(open, button);
+    await eventually(() => ask() !== null);
+    await answer('Use it here');
+    await eventually(() => picker.mock.calls.length === 1);
+    await wait();
+    expect([chooserClick.mock.calls.length, ask(), document.activeElement, other.lost.length, await placeHeld()]).toEqual([0, null, opener(), 1, 0]);
+  });
+
+  it.each([
+    ['is missing', (input) => delete input.showPicker],
+    ['throws', (input) => input.showPicker.mockImplementation(() => {
+      throw new DOMException('too late', 'NotAllowedError');
+    })],
+  ])('Use it here where showPicker %s: the input is clicked', async (_name, spoil) => {
+    await mountAt(VERSION_PATH);
+    chooser();
+    await formElsewhere();
+    await click(headerImport());
+    await eventually(() => ask() !== null);
+    spoil(fileInput());
+    await answer('Use it here');
+    await eventually(() => chooserClick.mock.calls.length === 1);
+  });
+
+  // The holds are read again after the swap: the other window's draft was written by it, and no signal is heard here.
+  it.each([
+    ['a kept draft', () => (store.kept = [KEPT_ROW])],
+    ['an unsent change', () => (store.unsent = 2)],
+  ])('Use it here with %s that was not there before: This device, and no chooser', async (_name, hold) => {
+    await mountAt(VERSION_PATH);
+    const picker = chooser();
+    await formElsewhere();
+    await click(headerImport());
+    await eventually(() => ask() !== null);
+    hold();
+    await answer('Use it here');
+    await eventually(() => landed !== null);
+    expect(landed).toEqual(LIST);
+    expect([chooserClick.mock.calls.length, picker.mock.calls.length]).toEqual([0, 0]);
+  });
+
+  it('this window’s own Rename with words: the built line first, whatever the other window does', async () => {
+    await mountAt(VERSION_PATH);
+    const picker = chooser();
+    await click(buttonByText('Rename'));
+    await eventually(() => current.container.querySelector('textarea[aria-label="Recipe name"]') !== null);
+    await type(current.container.querySelector('textarea[aria-label="Recipe name"]'), 'A name typed here');
+    const other = otherWindow();
+    await act(async () => void (await other.takesOver()));
+    await eventually(() => ask() !== null);
+    await click(headerImport());
+    await eventually(() => notice() === IMPORT_BLOCKED_STATUS);
+    expect(notice()).toBe(IMPORT_BLOCKED_STATUS);
+    expect(askWords()).not.toBe(USED);
+    expect([chooserClick.mock.calls.length, picker.mock.calls.length, landed]).toEqual([0, 0, null]);
+  });
+
+  it('the hint says held and nobody holds it: no notice, and the chooser opens by showPicker', async () => {
+    await mountAt(VERSION_PATH);
+    const picker = chooser();
+    const crashed = new BroadcastChannel(PLACE);
+    crashed.postMessage({ type: 'held' });
+    await eventually(() => editingPlace.seemsElsewhere());
+    crashed.close();
+    await click(headerImport());
+    await eventually(() => picker.mock.calls.length === 1);
+    await wait();
+    expect([chooserClick.mock.calls.length, ask(), await placeHeld()]).toEqual([0, null, 0]);
+  });
+
+  it('with one window a chosen file is written while the place is held, and no longer', async () => {
+    await mountAt(VERSION_PATH);
+    let during = null;
+    importStore.mockImplementationOnce(async () => {
+      during = await placeHeld();
+      return { ok: true, errors: [], added: { recipes: 1 }, here: {} };
+    });
+    await click(headerImport());
+    await chooseFile('{}');
+    await eventually(() => revisionNow === 1);
+    await wait();
+    expect([during, await placeHeld(), ask()]).toEqual([1, 0, null]);
+  });
+
+  it.each([
+    ['heard of it', () => false],
+    ['heard nothing of it', (message) => message.type === 'held'],
+  ])('a file chosen while another window has opened a form, and this one %s: nothing is imported; Use it here imports that file', async (_name, drop) => {
+    await mountAt(VERSION_PATH);
+    chooser();
+    await click(headerImport());
+    expect(chooserClick).toHaveBeenCalledTimes(1);
+    const other = otherWindow({ drop });
+    await other.takes();
+    await chooseFile('{"mine":1}');
+    await eventually(() => ask() !== null);
+    expect([askWords(), askActs(), importStore.mock.calls.length]).toEqual([USED, ['Cancel', 'Use it here'], 0]);
+    await answer('Use it here');
+    await eventually(() => current.container.querySelector('.shell__import-errors') !== null);
+    expect(importStore.mock.calls.map(([, parsed]) => parsed)).toEqual([{ mine: 1 }]);
+    expect([document.activeElement, other.lost.length, await placeHeld()]).toEqual([headerImport(), 1, 0]);
+  });
+
+  it('a file chosen, then Cancel: nothing is imported and focus is on Import', async () => {
+    await mountAt(VERSION_PATH);
+    chooser();
+    await click(headerImport());
+    await formElsewhere();
+    await chooseFile('{}');
+    await eventually(() => ask() !== null);
+    await answer('Cancel');
+    expect([ask(), importStore.mock.calls.length, document.activeElement]).toEqual([null, 0, headerImport()]);
+  });
+
+  it('Use it here on a chosen file with a draft in the way: This device', async () => {
+    await mountAt(VERSION_PATH);
+    chooser();
+    await click(headerImport());
+    await formElsewhere();
+    await chooseFile('{}');
+    await eventually(() => ask() !== null);
+    importStore.mockImplementationOnce(async () => ({ ok: false, inTheWay: true, errors: [] }));
+    await answer('Use it here');
+    await eventually(() => landed !== null);
+    expect(landed).toEqual(LIST);
   });
 });

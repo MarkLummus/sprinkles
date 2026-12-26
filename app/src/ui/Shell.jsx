@@ -12,6 +12,7 @@ import { draftWordsWaiting, flushAllKeptDrafts } from './useKeptDraft.js';
 import { PageNotice, PageNoticeContext, usePageNotice } from './PageNotice.jsx';
 import { PlaceContext } from './placeContext.js';
 import { useEditingPlace } from './useEditingPlace.jsx';
+import { editingPlace } from './editingPlace.js';
 import { BarButton } from './library/BarButton.jsx';
 import { BarList } from './library/BarList.jsx';
 import { BarStatusItem } from './library/BarStatusItem.jsx';
@@ -214,6 +215,8 @@ export function Shell() {
   const [catalogStale, setCatalogStale] = useState(false);
   const fileInputRef = useRef(null);
   const importRef = useRef(null);
+  // The button the last Import was pressed on; null for the Tools list's row, which leaves with its list.
+  const openerRef = useRef(null);
   const importPanelRef = useRef(null);
   const navigate = useNavigate();
 
@@ -266,7 +269,7 @@ export function Shell() {
   // Whether a kept draft or an unsent change is in the way of an Import, known at the press without awaiting, so the
   // file chooser opens inside the tap. It decides only which way the press goes; the store decides the Import.
   const holdsRef = useRef({ drafts: 0, unsent: 0 });
-  useImportHolds(
+  const readHolds = useImportHolds(
     repository,
     (drafts, unsent) => {
       if (drafts !== null) holdsRef.current.drafts = drafts.length;
@@ -552,18 +555,51 @@ export function Shell() {
   // Every Import press goes through here: the bar's, the Tools list's and This device's. A name typed in Rename or for
   // a new recipe has no draft, so the maker stays on the page with a line. A kept draft, words not yet written or an
   // unsent change send him to the list. Otherwise the one hidden file input opens. A form with nothing typed is not in
-  // the way. Nothing here awaits before the chooser, or WebKit would not open it.
-  function chooseImportFile() {
+  // the way. With one window nothing here awaits before the chooser, or WebKit would not open it.
+  function chooseImportFile(event) {
+    openerRef.current = event?.currentTarget ?? null;
     if (updateHeldLine() !== null) {
       refuseImport(IMPORT_BLOCKED_STATUS);
       return;
     }
-    const { drafts, unsent } = holdsRef.current;
-    if (drafts > 0 || unsent > 0 || draftWordsWaiting()) {
-      goToBeforeImporting();
+    if (!editingPlace.seemsElsewhere()) {
+      if (somethingInTheWay()) {
+        goToBeforeImporting();
+        return;
+      }
+      fileInputRef.current?.click();
       return;
     }
-    fileInputRef.current?.click();
+    // Another window seems to have a form (17.1, D-08): the editing place first, then the same questions over holds read
+    // afresh. WebKit opens the chooser after that wait by showPicker, not by click.
+    place.value.run(async (swapped) => {
+      if (swapped) focusImportOpener();
+      await readHolds();
+      if (updateHeldLine() !== null) {
+        refuseImport(IMPORT_BLOCKED_STATUS);
+        return;
+      }
+      if (somethingInTheWay()) {
+        await goToBeforeImporting();
+        return;
+      }
+      try {
+        fileInputRef.current.showPicker();
+      } catch {
+        fileInputRef.current?.click();
+      }
+    });
+  }
+
+  function somethingInTheWay() {
+    const { drafts, unsent } = holdsRef.current;
+    return drafts > 0 || unsent > 0 || draftWordsWaiting();
+  }
+
+  // After Use it here, focus goes where the press leaves it with one window: its button, or Tools.
+  function focusImportOpener() {
+    const opener = openerRef.current;
+    (opener?.isConnected ? opener : (toolsRef.current ?? importRef.current))?.focus();
   }
 
   // Import reads a file the maker chose, using the browser's local file
@@ -586,6 +622,14 @@ export function Shell() {
       return;
     }
 
+    // The write takes the editing place (17.1, D-08): another window may have opened a form while the chooser was open.
+    await place.value.run((swapped) => {
+      if (swapped) focusImportOpener();
+      return importFile(parsed);
+    });
+  }
+
+  async function importFile(parsed) {
     // The same questions again: something may have come in the way while the chooser was open.
     if (updateHeldLine() !== null || !(await flushAllKeptDrafts())) {
       refuseImport(IMPORT_BLOCKED_STATUS);

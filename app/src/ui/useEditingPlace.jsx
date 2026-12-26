@@ -56,7 +56,8 @@ export function useEditingPlace({ pathname, say }) {
     ask({ words: USED_ELSEWHERE, first: pressed ? 'Cancel' : 'Close', takesFocus: pressed, again, at, back, element: pressed ? element : null });
   }
 
-  async function run(act) {
+  // `swapped` tells the act that it runs after Use it here, where the notice took the press's focus with it.
+  async function run(act, swapped = false) {
     const element = clickedRef.current;
     const at = pathnameRef.current;
     let end;
@@ -66,11 +67,11 @@ export function useEditingPlace({ pathname, say }) {
     const release = await editingPlace.takePlace({ saving: () => ended });
     if (!release) {
       // A press the maker has moved away from says nothing.
-      if (pathnameRef.current === at) refused(() => run(act), { pressed: true, at, element });
+      if (pathnameRef.current === at) refused(() => run(act, true), { pressed: true, at, element });
       return;
     }
     try {
-      await act();
+      await act(swapped);
     } finally {
       end();
       release();

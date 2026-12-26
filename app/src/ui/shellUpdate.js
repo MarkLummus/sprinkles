@@ -60,20 +60,27 @@ export const ShellImportContext = createContext(() => {});
 // the number of unsent changes (unsentForImport), read together when the reader mounts, when a draft or the store
 // changes, when the page becomes visible and when the engine's `waiting` count moves, which is all this window hears
 // of another window's send. Only the newest read lands; apply(drafts, unsent) gets null for a read that failed. A
-// repository without these methods holds nothing and signals nothing.
+// repository without these methods holds nothing and signals nothing. Answers a call that reads now and resolves when
+// the answer has been applied, a newer read's if one overtook it (17.1: Import after Use it here).
 export function useImportHolds(repository, apply, waiting) {
   const applyRef = useRef(apply);
   applyRef.current = apply;
-  const loadRef = useRef(() => {});
+  const loadRef = useRef(() => Promise.resolve());
   useEffect(() => {
     let newest = 0;
+    let latest = Promise.resolve();
+    let over = false;
     const load = () => {
       newest += 1;
       const mine = newest;
       const read = (work) => Promise.resolve().then(work).catch(() => null);
-      Promise.all([read(() => repository.keptDrafts?.() ?? []), read(() => repository.unsentForImport?.() ?? 0)]).then(([drafts, unsent]) => {
-        if (mine === newest) applyRef.current(drafts, unsent);
+      latest = Promise.all([read(() => repository.keptDrafts?.() ?? []), read(() => repository.unsentForImport?.() ?? 0)]).then(([drafts, unsent]) => {
+        if (over) return undefined;
+        if (mine !== newest) return latest;
+        applyRef.current(drafts, unsent);
+        return undefined;
       });
+      return latest;
     };
     loadRef.current = load;
     const onVisible = () => {
@@ -84,8 +91,8 @@ export function useImportHolds(repository, apply, waiting) {
     const unsubscribeStore = repository.subscribeStoreChange?.(load);
     document.addEventListener('visibilitychange', onVisible);
     return () => {
-      newest += 1;
-      loadRef.current = () => {};
+      over = true;
+      loadRef.current = () => Promise.resolve();
       unsubscribeDrafts?.();
       unsubscribeStore?.();
       document.removeEventListener('visibilitychange', onVisible);
@@ -97,4 +104,5 @@ export function useImportHolds(repository, apply, waiting) {
     waitingRef.current = waiting;
     loadRef.current();
   }, [waiting]);
+  return () => loadRef.current();
 }

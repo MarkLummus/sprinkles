@@ -5,7 +5,7 @@
 //  - refused(again, { pressed, at, back }): draws the notice, with `again` for Use it here. `pressed`: the maker pressed
 //    for it. `at`: the address the notice belongs to. `back`: the element that gets the focus when the pressed one has
 //    been drawn anew.
-//  - run(act): takes the place for as long as the act lasts; refused, the notice.
+//  - run(act): takes the place for as long as the act lasts; refused, the notice. `act(swapped)` is true after Use it here.
 //  - press(open): opens at once when nothing seems to hold the place, else through run.
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';

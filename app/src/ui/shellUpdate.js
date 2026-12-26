@@ -80,9 +80,12 @@ export function useImportHolds(repository, apply, waiting) {
         applyRef.current(drafts, unsent);
         return undefined;
       });
+    };
+    // load itself answers nothing: it is also every signal's listener.
+    loadRef.current = () => {
+      load();
       return latest;
     };
-    loadRef.current = load;
     const onVisible = () => {
       if (document.visibilityState === 'visible') load();
     };

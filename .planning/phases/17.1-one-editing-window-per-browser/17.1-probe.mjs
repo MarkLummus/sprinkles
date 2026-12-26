@@ -199,7 +199,8 @@ async function swap(engine, context) {
 
     // Use it here in the same moment as a press in the other window.
     const wrong = [];
-    let first = 0;
+    // What the pressing window was told: that it had lost the place it got, or that it was refused it.
+    const told = { lost: 0, refused: 0 };
     for (let i = 0; i < 20; i += 1) {
       await button(one, 'Next version').click();
       await until(() => hasForm(one));
@@ -216,14 +217,16 @@ async function swap(engine, context) {
       await sleep(150);
       const seen = [await hasForm(one), await hasForm(two)];
       if (!clicked.every(Boolean) || Number(seen[0]) + Number(seen[1]) !== 1) wrong.push({ i, clicked, seen, notices: [await noticeOf(one), await noticeOf(two)] });
-      first += Number(seen[0]);
+      const said = await noticeOf(one);
+      if (said === USED) told.refused += 1;
+      else if (said?.startsWith('Sprinkles is now')) told.lost += 1;
       const holder = seen[0] ? one : two;
       const rest = seen[0] ? two : one;
       if (await noticeOf(rest)) await rest.locator('.sc-ask button').first().click();
       if (await hasForm(holder)) await nextForm(holder).getByRole('button', { name: 'Cancel', exact: true }).click();
       await until(async () => (await count()) === 0);
     }
-    check(wrong.length === 0, `${engine} Use it here in the same moment as a press in the other window, 20 times: one form each time (the pressing window got it ${first} times)`, wrong);
+    check(wrong.length === 0, `${engine} Use it here in the same moment as a press in the other window, 20 times: one form each time (the other press lost the place ${told.lost}, was refused ${told.refused})`, wrong);
   } finally {
     await server.close();
   }

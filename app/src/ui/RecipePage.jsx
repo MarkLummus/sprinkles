@@ -25,6 +25,7 @@ import { sheetView } from './sheetView.js';
 import { useCatalog } from './CatalogContext.jsx';
 import { usePlace } from './placeContext.js';
 import { editPath } from './notebookPaths.js';
+import { renameHeldStatus } from './draftNotice.js';
 import { otherWindowHas, penKey } from './openPens.js';
 import { KeptDraft, misfitSpoken } from './KeptDraft.jsx';
 
@@ -146,16 +147,23 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
   // must not be offered (T-11-56), and a failed delete trims nothing. An edit,
   // a create or an unknown kind stays in the list, as the store leaves it.
   const draftWriter = useDraftWriter(versionId);
-  // The Rename form as it stands, and the one the last page left for this one: a pen's own move, to its draft's batch or
-  // to what it has saved, makes a new page of the same recipe, and what is typed in the form goes along.
-  const renameFormRef = useRef(null);
-  const [carriedRename] = useState(() => carriedRenameRef.current);
+  // The Rename form as it stands, null once closed. It starts as the one the last page left for this one: a pen's own
+  // move, to its draft's batch or to what it has saved, makes a new page of the same recipe, and what is typed in the
+  // form goes along.
+  const renameFormRef = useRef(carriedRenameRef.current);
   useEffect(() => {
     carriedRenameRef.current = null;
   }, []);
   const navigateWithForm = (...to) => {
     carriedRenameRef.current = renameFormRef.current;
     return navigate(...to);
+  };
+  // The Edit page draws no Rename form, so a press that would go there with words typed in it stays and says so.
+  const renameHolds = (ask) => {
+    const form = renameFormRef.current;
+    if (!form?.changed) return false;
+    onPageStatus(renameHeldStatus(form.filledFrom.name, ask));
+    return true;
   };
   // The newest save of either pen, for useKeptDraft: a page left while it is out keeps the version's claim until it ends.
   const savingRef = useRef(null);
@@ -321,6 +329,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
     },
     onBlockGone: () => focusHeading({ preventScroll: true }),
     isRenaming: () => openRef.current.renaming,
+    renameHolds,
     blockHasFocus: () => Boolean(rootRef.current?.querySelector('.notebook-kept-draft')?.contains(document.activeElement)),
     arrivedQuiet: Boolean(location.state?.quiet),
     onUnread: () => onPageStatus(PAGE_LOAD_ERROR),
@@ -393,7 +402,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
   openersRef.current = {
     editing() {
       // Drawn at once, so that the editor has the place before this page lets go of it (17.1).
-      if (editState !== null) navigate(editPath(recipeId, versionId), { flushSync: true });
+      if (editState !== null && !renameHolds({ act: 'edit' })) navigate(editPath(recipeId, versionId), { flushSync: true });
     },
     developing: startDeveloping,
     recording: startRecording,
@@ -610,7 +619,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
             onPageStatus={onPageStatus}
             onRenamingChange={handleRenamingChange}
             formRef={renameFormRef}
-            carried={carriedRename}
+            carried={renameFormRef.current}
           />
 
           <VersionRow

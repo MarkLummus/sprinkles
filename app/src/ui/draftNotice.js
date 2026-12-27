@@ -32,6 +32,11 @@ export function openElsewhereStatus({ act }) {
   return `This version is open in another tab. Save or cancel it there before ${ACTS[act]}.`;
 }
 
+// Rename holds words the store does not, and what was pressed goes to the Edit page, which draws no Rename form.
+export function renameHeldStatus(name, { act }) {
+  return `Save or cancel your changes to ${creationTitle(name)} before ${ACTS[act]}.`;
+}
+
 // The kind word a kept draft is named by.
 export function draftKindWord(record) {
   const tasting = record.kind === 'amend' && record.amendOpener === 'record-a-tasting';

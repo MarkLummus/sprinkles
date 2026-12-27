@@ -1215,15 +1215,15 @@ describe('words typed in Rename keep the page from the Edit page', () => {
     expect(field(win, 'Version name').value).toBe('kept words');
   });
 
-  it('an edit kept by another window after the typing: Next version and Record batch stay, each with its own sentence', async () => {
+  it.each([
+    ['Next version', 'opening Next version'],
+    ['Record batch', 'recording a batch'],
+  ])('an edit kept by another window after the typing: %s stays, with its own sentence', async (words, act_) => {
     const win = await openWindow(1, EDITABLE);
     await typeName(win);
     await keep('edit', 'kept words');
-    await press(win, 'Next version');
-    await refused(win, held('opening Next version'));
-    await press(win, 'Record batch');
-    await settle(() => win.notices.at(-1) === held('recording a batch'));
-    await refused(win, held('recording a batch'));
+    await press(win, words);
+    await refused(win, held(act_));
     expect((await draftNow('editable-v1')).payload.versionLabel).toBe('kept words');
   });
 

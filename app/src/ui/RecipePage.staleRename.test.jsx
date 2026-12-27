@@ -152,10 +152,12 @@ afterEach(async () => {
 describe('a Rename saved over a recipe that changed under its form (F1)', () => {
   it('a Rename saved from a form opened before a pull landed: saveRecipe gets the form\'s recipe and the recipe the form was filled from, the stored recipe is the form\'s, it waits at the base rev below the pulled one, and the band shows the stored recipe', async () => {
     await mountPage();
-    await box.repo.applyPulled(pulledPage(PULLED));
     const save = vi.spyOn(box.repo, 'saveRecipe');
 
+    // The form is open and filled before the pull lands: an opening after it would take the stored recipe.
     await click(buttonByText(bandOf(), 'Rename'));
+    await flush(() => false, 3);
+    await box.repo.applyPulled(pulledPage(PULLED));
     expect(descriptionField().value).toBe('First description');
     await setValue(nameField(), 'Renamed pineapple');
     await saveRename();

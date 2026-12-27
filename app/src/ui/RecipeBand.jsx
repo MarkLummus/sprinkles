@@ -22,12 +22,14 @@ import { usePlace, usePlaceWhile } from './placeContext.js';
 // for driving the open/blocked states through renderToStaticMarkup, which
 // runs no effects and no interaction.
 //
-// formRef holds the open form as it stands, or null. When a pen moves the maker
-// to another address of the recipe, the page there gets it back as `carried` and
-// opens the form as it was, so what was typed is not lost.
+// formRef holds the open form as it stands, with `changed` when a field differs
+// from what it was filled with, and null once the form is closed. When a pen moves
+// the maker to another address of the recipe, the page there gets it back as
+// `carried` and opens the form as it was, so what was typed is not lost.
 //
 // The open form holds the editing place (17.1). It keeps no draft, so a window that loses the place keeps the form and
-// its words, and only its Save is held; `readStored` answers the recipe as the store has it now. What answers later
+// its words, and only its Save is held; `readStored` answers the recipe as the store has it now. An opening form asks
+// it once, since the page may not have read the recipe again. What answers later
 // (a lock, a Save, a press that waited behind the notice) reads refs, never the values of the render that asked.
 export function RecipeBand({
   recipe,
@@ -50,7 +52,9 @@ export function RecipeBand({
   // The recipe the form's fields were filled from: the prop at mount and again at each opening. The save is built
   // on this one and handed over as the recipe the form read, for the store to check against (plan 17-09, F1).
   const filledFromRef = useRef(carried?.filledFrom ?? recipe);
-  formRef.current = renaming ? { fields, filledFrom: filledFromRef.current } : null;
+  const filled = filledFromRef.current;
+  const changed = renaming && (fields.name !== filled.name || fields.description !== filled.description);
+  formRef.current = renaming ? { fields, filledFrom: filled, changed } : null;
   const place = usePlace();
   const recipeRef = useRef(recipe);
   recipeRef.current = recipe;
@@ -78,8 +82,6 @@ export function RecipeBand({
   }, [renaming, onRenamingChange]);
 
   // Update would reload over text the form holds and the store does not (bug-update-discards-rename).
-  const filled = filledFromRef.current;
-  const changed = renaming && (fields.name !== filled.name || fields.description !== filled.description);
   useHoldUpdate(changed ? renameUpdateBlockedStatus(filled.name) : null);
 
   // A blocked Save (a blank name) refocuses the name field — mirrors the
@@ -111,6 +113,16 @@ export function RecipeBand({
     setError(null);
     setStatus('');
     setRenaming(true);
+    // Another window's Save may have changed the recipe since this page read it: the stored one is taken while
+    // nothing is typed. A read that fails changes nothing.
+    readStored().then(
+      (stored) => {
+        if (!stored || openRef.current !== mine || isChanged() || sameRecord(stored, filledFromRef.current)) return;
+        filledFromRef.current = stored;
+        setFields({ name: stored.name, description: stored.description });
+      },
+      () => {},
+    );
     olderWindowHas(penKey('recipes', read.id)).then((older) => {
       if (!older || openRef.current !== mine) return;
       onPageStatus(RENAME_ELSEWHERE_STATUS);
@@ -123,7 +135,8 @@ export function RecipeBand({
   const handleOpen = () => place.press(open);
 
   function handleCancel() {
-    close();
+    // Closed at once, so that the button is on the page to take the focus.
+    flushSync(close);
     renameButtonRef.current?.focus();
   }
 

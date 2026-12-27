@@ -406,6 +406,7 @@ export function useKeptDraft({
   onDiscarded = () => {},
   onBlockGone = () => {},
   isRenaming = () => false,
+  renameHolds = () => false,
   blockHasFocus = () => false,
   arrivedQuiet = false,
   onUnread = () => {},
@@ -745,10 +746,14 @@ export function useKeptDraft({
     // so the persist effect neither writes over it nor deletes it (RESEARCH
     // G-1b). A press goes to the edit it met; an `edit` with no button (it came
     // back from the edit page) stays here, or the two pages would send the maker
-    // to and fro.
+    // to and fro. So does a press over words typed in Rename, which says so.
     if (isForeign(record)) {
       setMisfit(null);
       if (ask && (ask.act !== 'edit' || ask.open)) {
+        if (renameHolds(ask)) {
+          settled();
+          return;
+        }
         // The place is kept until the editor is drawn (flushSync), so that it can take it first.
         const opening = openingRef.current;
         return Promise.resolve(navigate(editPath(recipeId, versionId), { state, flushSync: true })).then(() => {

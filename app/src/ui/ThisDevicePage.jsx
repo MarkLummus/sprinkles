@@ -34,16 +34,17 @@
 // a build without the central store, the page shows the Page title only. The title takes focus on arrival
 // (sketch 018 decision 30).
 //
-// Under the drafts, To look at lists what sync set aside for the maker, one entry per lookAtEntries row as
-// the store answers them (newest first): entryWords' two lines, Open to the record that won (none for a record
-// that is not on this device) and Clear, which puts the entry away and deletes nothing (D-05, D-07, D-08). A
-// Clear moves focus to the next row's first link, the previous row's when the row was the last of several, and
-// to the State block's Lead when the last entry goes and the section with it (the library's rule,
-// ComponentsPieces.jsx). A change a kept draft holds back (sync.held, the list the bar counts) is said in that draft's
-// row. Under To look at, "Not shown yet" lists the rest, held by a form with no draft, each with Go to draft to the
-// page that holds it, no Clear (sketch 021 decisions 19 to 22, change-held-behind-draft.html). The foot is the link to the policy page. The board's Sign-in section with Sign out is
-// not built: Sign out is Phase 18's. Below 724 a device that is behind says where Update shows and offers the
-// page's own Update once a build waits (D-16, this-device-under-724.html).
+// Under the drafts, To look at lists what sync set aside for the maker, one entry per lookAtEntries row as the
+// store answers them (newest first): entryWords' two lines, Open to the record that won (none for a record that is
+// not on this device) and Clear, which puts the entry away and deletes nothing (D-05, D-07, D-08). A Clear moves
+// focus to the next row's first link, the previous row's when the row was the last of several, and to the State
+// block's Lead when the last entry goes and the section with it (the library's rule, ComponentsPieces.jsx). A row
+// that leaves without a press here, with the focus in it, passes it on the same way. A change a kept draft holds
+// back (sync.held, the list the bar counts) is said in that draft's row. Under To look at, "Not shown yet" lists
+// the rest, held by a form with no draft, each with Go to draft to the page that holds it, no Clear (sketch 021
+// decisions 19 to 22, change-held-behind-draft.html). The foot is the link to the policy page. The board's Sign-in
+// section with Sign out is not built: Sign out is Phase 18's. Below 724 a device that is behind says where Update
+// shows and offers the page's own Update once a build waits (D-16, this-device-under-724.html).
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { repository } from '../store/repository.js';
@@ -137,7 +138,6 @@ export function ThisDevicePage() {
   const entriesRef = useRef(entries);
   entriesRef.current = entries;
   const place = usePlace();
-  const rowFocusRef = useRef({});
   const nextFocusRef = useRef(null);
   const syncShown = !behind && known && Boolean(sync);
   const held = syncShown && Array.isArray(sync?.held) ? sync.held : [];
@@ -170,16 +170,24 @@ export function ThisDevicePage() {
     heldFor.set(versionId, (heldFor.get(versionId) ?? 0) + 1);
     return false;
   });
-  // The links of both lists, by row, and the row whose link last took focus.
+  // Each row's first control (a link, else Clear or a button), by row, and the row that holds the focus.
   const rowLinksRef = useRef({});
   const focusedRowRef = useRef(null);
+  const shownKeysRef = useRef([]);
   // `draft:` keys stand in the drafts' section, the unsent row's button and the section's Import among them.
   const rowKeys = [
     ...rows.map((row) => `draft:${row.versionId}`),
     ...(unsentWords?.press ? ['draft:~unsent'] : []),
     ...(nothingInWay ? ['draft:~import'] : []),
+    ...(syncShown ? entries.map((entry) => `look:${rowId(entry)}`) : []),
     ...notShown.map((entry) => `held:${entry.key}`),
   ].join('\n');
+  // Read before the rows are drawn again: a row about to leave still has its focus here.
+  focusedRowRef.current =
+    Object.keys(rowLinksRef.current).find((key) => {
+      const link = rowLinksRef.current[key];
+      return (link.closest('li') ?? link).contains(document.activeElement);
+    }) ?? null;
   const rememberLink = (key) => (element) => {
     if (element) rowLinksRef.current[key] = element;
     else delete rowLinksRef.current[key];
@@ -274,28 +282,28 @@ export function ThisDevicePage() {
     const target = nextFocusRef.current;
     if (target === null) return;
     nextFocusRef.current = null;
-    (target === 'lead' ? leadRef.current : rowFocusRef.current[target])?.focus();
+    (target === 'lead' ? leadRef.current : rowLinksRef.current[`look:${target}`])?.focus();
   }, [entries]);
 
-  // A row's link that has focus when its row leaves (the draft was saved, cancelled or discarded): focus goes to the
-  // drafts' heading while that section stands, else to the State block's Lead, as after the last Clear, else to the
-  // title. A removed element fires no blur everywhere, so the row that last took focus is kept from focusin, and
-  // checked when the rows change.
+  // A row that leaves with the focus in it (a draft saved or discarded, a row cleared in another window or taken by a
+  // sync) passes the focus on: a draft's to the drafts' heading while that section stands; a To look at row's to the
+  // next row, else the previous one, as its own Clear does; else to the State block's Lead, else to the title. The
+  // row is read from the document in each render: a removed element fires no blur in every engine, and a row
+  // remembered from a focus event would outlive a click elsewhere.
   useEffect(() => {
-    const onFocusIn = (event) => {
-      focusedRowRef.current = Object.keys(rowLinksRef.current).find((key) => rowLinksRef.current[key] === event.target) ?? null;
-    };
-    document.addEventListener('focusin', onFocusIn);
-    return () => document.removeEventListener('focusin', onFocusIn);
-  }, []);
-  useEffect(() => {
+    const before = shownKeysRef.current;
+    const now = rowKeys.split('\n');
+    shownKeysRef.current = now;
     const key = focusedRowRef.current;
-    if (key === null || rowKeys.split('\n').includes(key)) return;
-    focusedRowRef.current = null;
+    if (key === null || now.includes(key)) return;
     const active = document.activeElement;
     if (active && active !== document.body && document.contains(active)) return;
-    const heading = key.startsWith('draft:') ? draftsTitleRef.current : null;
-    (heading ?? leadRef.current ?? titleRef.current)?.focus();
+    const at = before.indexOf(key);
+    const next = key.startsWith('look:')
+      ? [...before.slice(at + 1), ...before.slice(0, at).reverse()].find((other) => other.startsWith('look:') && now.includes(other))
+      : undefined;
+    const target = key.startsWith('draft:') ? draftsTitleRef.current : rowLinksRef.current[next];
+    (target ?? leadRef.current ?? titleRef.current)?.focus();
   }, [rowKeys]);
 
   // Clear puts an entry away and deletes nothing; the entry leaves the list at once. It changes the list on every
@@ -447,10 +455,7 @@ export function ThisDevicePage() {
                 const words = entryWords(entry);
                 const to = words.open ? openPath(entry.route) : null;
                 const id = rowId(entry);
-                const remember = (element) => {
-                  if (element) rowFocusRef.current[id] = element;
-                  else delete rowFocusRef.current[id];
-                };
+                const remember = rememberLink(`look:${id}`);
                 return (
                   <EntryRow
                     key={id}

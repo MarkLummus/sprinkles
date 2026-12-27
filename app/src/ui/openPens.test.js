@@ -2,7 +2,7 @@
 // navigator.locks stands for the browser's, and a second import of the module for a second tab.
 import { locks as nodeLocks } from 'node:worker_threads';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { claimDraft, devicePenVersionIds, markNewWindow, olderWindowHas, openPenVersionIds, registerOpenPen, subscribeOpenPens } from './openPens.js';
+import { claimDraft, devicePenVersionIds, markNewWindow, olderWindowHas, openPenVersionIds, otherWindowHas, registerOpenPen, subscribeOpenPens } from './openPens.js';
 import * as pens from './openPens.js';
 
 // A shared-mode Web Locks object: a request is granted on a later tick when `grantLate` is set, held until its
@@ -274,6 +274,55 @@ describe('a Rename open in an older window', () => {
     expect([...(await devicePenVersionIds())]).toEqual([]);
     second();
     await vi.waitFor(async () => expect(await marks()).toBe(0));
+  });
+});
+
+// Quick 261226-tio: whether another window has a pen open on the record, told by the client id of the locks.
+describe('otherWindowHas', () => {
+  const KEY = 'recipes:r1';
+  const pen = (clientId, key = KEY) => ({ name: `sprinkles-pen:${key}`, clientId, mode: 'shared' });
+  // This window's requests are listed under its own client id while they are held, beside what `held` names.
+  const clientLocks = (held) => {
+    const mine = [];
+    return {
+      async request(name, act) {
+        const entry = { name, clientId: 'me', mode: 'exclusive' };
+        mine.push(entry);
+        try {
+          return await act({ name });
+        } finally {
+          mine.splice(mine.indexOf(entry), 1);
+        }
+      },
+      query: async () => ({ held: [...held, ...mine] }),
+    };
+  };
+  it.each([
+    ["this window's pen alone", [pen('me')], false],
+    ["another window's pen on the record", [pen('other')], true],
+    ["another window's beside this window's own", [pen('me'), pen('other')], true],
+    ["another window's pen on another record", [pen('other', 'recipes:r2')], false],
+    ['nobody', [], false],
+  ])('%s', async (_name, held, answer) => {
+    vi.stubGlobal('navigator', { locks: clientLocks(held) });
+    expect(await otherWindowHas(KEY)).toBe(answer);
+  });
+
+  // Every doubt says yes, which holds the other device's change and loses nothing.
+  const grants = clientLocks([]).request;
+  it.each([
+    ['no Web Locks', undefined],
+    ['a list that throws', { request: grants, query: () => { throw new Error('no'); } }],
+    ['a list with nothing in it', { request: grants, query: async () => ({}) }],
+    ['a list that never comes', { request: grants, query: () => new Promise(() => {}) }],
+  ])('%s: yes', async (_name, locks) => {
+    vi.useFakeTimers();
+    vi.stubGlobal('navigator', { locks });
+    let answer = null;
+    const asked = otherWindowHas(KEY).then((value) => (answer = value));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(answer).toBe(true);
+    await asked;
   });
 });
 

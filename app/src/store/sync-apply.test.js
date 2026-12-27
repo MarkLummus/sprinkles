@@ -1574,6 +1574,152 @@ describe('saveRecipe checked against what its form read (plan 17-19, F1, D-09)',
 });
 
 // ------------------------------------------------------------------------------------------------------------
+// Quick 261226-tio: a change pulled while Rename is open waits on the recipe's row. The Save lands it first, by
+// the rule applyHeld uses, so the field the maker left alone is not sent back over it.
+// ------------------------------------------------------------------------------------------------------------
+describe('saveRecipe lands the change that waited behind its Rename', () => {
+  const described = (recipe, description) => ({ ...structuredClone(recipe), description });
+  const KEY = `recipes:${R1.id}`;
+  // R1 as first copied, then `pulled` delivered at rev 2 while the Rename form's pen is open.
+  async function held(pulled, repository = null) {
+    const device = repository ?? (await joinedDevice());
+    const out = await device.applyPulled(page([record('recipes', pulled, 2, 200)]), { openPens: new Set([KEY]) });
+    expect(out.held).toHaveLength(1);
+    return device;
+  }
+  const clashAtTheStore = async (repository, pulled) => {
+    const [listed] = await repository.waitingChanges();
+    const decided = decideChange({ change: { ...listed, size: JSON.stringify(listed.body).length }, current: { rev: 2, seq: 200, body: pulled }, links: {} });
+    expect(decided.outcome).toBe('clash');
+    expect(decided.keep).toMatchObject({ why: 'clash', body: pulled });
+    return decided;
+  };
+
+  it('the other field: the record has both, the row takes the pulled recipe as its base, and the Save goes out at its rev', async () => {
+    const pulled = described(R1, 'Their words');
+    const repository = await held(pulled);
+    await repository.saveRecipe(renamed(R1, 'Mine'), { expected: R1 });
+    const both = renamed(pulled, 'Mine');
+    expect(await repository.getRecipe(R1.id)).toEqual(both);
+    const row = await metaRow('recipes', R1.id);
+    expect(row).toMatchObject({ rev: 2, seq: 200, base: pulled, pulled: true });
+    expect(row.incoming).toBeUndefined();
+    expect(await repository.waitingChanges()).toEqual([{ tbl: 'recipes', id: R1.id, baseRev: 2, body: both }]);
+    expect(await repository.heldBehindDrafts()).toEqual([]);
+  });
+
+  it("the same field: the form's name stands and it goes out as a clash, the pulled recipe held for the answer", async () => {
+    const pulled = renamed(R1, 'Theirs');
+    const repository = await held(pulled);
+    const form = renamed(R1, 'Mine');
+    await repository.saveRecipe(form, { expected: R1 });
+    expect(await repository.getRecipe(R1.id)).toEqual(form);
+    expect(await repository.waitingChanges()).toEqual([{ tbl: 'recipes', id: R1.id, baseRev: 1, body: form }]);
+    expect((await metaRow('recipes', R1.id)).incoming).toEqual({ rev: 2, seq: 200, body: pulled });
+    await clashAtTheStore(repository, pulled);
+  });
+
+  it('they changed both and he changed the name: his name and their description, and it goes out as a clash', async () => {
+    const pulled = described(renamed(R1, 'Theirs'), 'Their words');
+    const repository = await held(pulled);
+    await repository.saveRecipe(renamed(R1, 'Mine'), { expected: R1 });
+    const next = renamed(pulled, 'Mine');
+    expect(await repository.getRecipe(R1.id)).toEqual(next);
+    expect(await repository.waitingChanges()).toEqual([{ tbl: 'recipes', id: R1.id, baseRev: 1, body: next }]);
+    expect((await metaRow('recipes', R1.id)).incoming).toEqual({ rev: 2, seq: 200, body: pulled });
+    expect((await clashAtTheStore(repository, pulled)).body).toEqual(next);
+  });
+
+  it('changed and changed back: the Save goes out at the held rev, with nothing held', async () => {
+    const repository = await held(described(R1, 'Their words'));
+    await repository.applyPulled(page([record('recipes', structuredClone(R1), 3, 201)]), { openPens: new Set([KEY]) });
+    expect((await metaRow('recipes', R1.id)).incoming).toMatchObject({ rev: 3 });
+    const form = renamed(R1, 'Mine');
+    await repository.saveRecipe(form, { expected: R1 });
+    expect(await repository.waitingChanges()).toEqual([{ tbl: 'recipes', id: R1.id, baseRev: 3, body: form }]);
+    expect((await metaRow('recipes', R1.id)).incoming).toBeUndefined();
+  });
+
+  it('nothing changed in the form: the Save lands nothing, and applyHeld lands it as the form closes', async () => {
+    const pulled = described(R1, 'Their words');
+    const repository = await held(pulled);
+    await repository.saveRecipe(structuredClone(R1), { expected: R1 });
+    expect(await repository.getRecipe(R1.id)).toEqual(R1);
+    expect((await metaRow('recipes', R1.id)).incoming).toMatchObject({ rev: 2, body: pulled });
+    const out = await repository.applyHeld({ openPens: new Set() });
+    expect(out.applied).toEqual([{ tbl: 'recipes', id: R1.id, recipeId: R1.id }]);
+    expect(await repository.getRecipe(R1.id)).toEqual(pulled);
+  });
+
+  // The record is the form's and it goes out at rev 1, so the store keeps the other device's recipe as a copy.
+  const stillHeld = async (repository, recipe, form, pulled) => {
+    expect(await repository.getRecipe(recipe.id)).toEqual(form);
+    expect((await metaRow('recipes', recipe.id)).incoming).toMatchObject({ rev: 2, body: pulled });
+    expect((await repository.waitingChanges()).filter((row) => row.tbl === 'recipes')).toEqual([{ tbl: 'recipes', id: recipe.id, baseRev: 1, body: form }]);
+  };
+
+  it("guard: another window's pen on the recipe, given as openPens, keeps the change held", async () => {
+    const pulled = described(R1, 'Their words');
+    const repository = await held(pulled);
+    const form = renamed(R1, 'Mine');
+    await repository.saveRecipe(form, { expected: R1, openPens: new Set([KEY]) });
+    await stillHeld(repository, R1, form, pulled);
+  });
+
+  it('guard: a version held under its own open pen is still held after the Save, and its record is unchanged', async () => {
+    const repository = await joinedDevice();
+    const pens = new Set([KEY, `versions:${V1.id}`]);
+    await repository.applyPulled(page([record('recipes', described(R1, 'Their words'), 2, 200), record('versions', titled(V1, 'From the store'), 2, 201)]), { openPens: pens });
+    await repository.saveRecipe(renamed(R1, 'Mine'), { expected: R1 });
+    expect(await repository.getRecipe(R1.id)).toEqual(renamed(described(R1, 'Their words'), 'Mine'));
+    expect(await repository.getVersion(V1.id)).toEqual(V1);
+    expect(await metaRow('versions', V1.id)).toMatchObject({ rev: 1, incoming: { rev: 2 } });
+  });
+
+  it('guard: a kept Edit on the recipe keeps the change held', async () => {
+    const repository = createRepository();
+    const recipe = { id: 'r-first', name: 'First', description: '' };
+    const version = { ...structuredClone(V3), id: 'v-first', recipeId: 'r-first', parentVersionId: null, sheetCode: 'ABCD-EFGH' };
+    await repository.applyFirstCopy(copyOf({ recipes: [recipe], versions: [version], batches: [] }));
+    await repository.saveDraft(fittingEdit(version, recipe));
+    const pulled = described(recipe, 'Their words');
+    await repository.applyPulled(page([record('recipes', pulled, 2, 210)]), { openPens: new Set() });
+    const form = renamed(recipe, 'Mine');
+    await repository.saveRecipe(form, { expected: recipe });
+    await stillHeld(repository, recipe, form, pulled);
+  });
+
+  it('guard: a sent mark whose body, like the record, differs from the held recipe leaves the row exactly as it was', async () => {
+    const repository = await held(described(R1, 'Their words'));
+    await repository.markSent([change('recipes', renamed(R1, 'Sent'), 'op')]);
+    const before = await metaRow('recipes', R1.id);
+    const form = renamed(R1, 'Mine');
+    await repository.saveRecipe(form, { expected: R1 });
+    expect(await repository.getRecipe(R1.id)).toEqual(form);
+    expect(await metaRow('recipes', R1.id)).toEqual(before);
+  });
+
+  it('a put that fails after the landing leaves the record and the row as they were', async () => {
+    const repository = await held(described(R1, 'Their words'));
+    const before = await metaRow('recipes', R1.id);
+    const put = globalThis.IDBObjectStore.prototype.put;
+    let recipePuts = 0;
+    const spy = vi.spyOn(globalThis.IDBObjectStore.prototype, 'put').mockImplementation(function failSecond(...args) {
+      if (this.name === 'recipes' && (recipePuts += 1) === 2) throw new Error('the disk is full');
+      return put.apply(this, args);
+    });
+    try {
+      await expect(repository.saveRecipe(renamed(R1, 'Mine'), { expected: R1 })).rejects.toThrow('the disk is full');
+    } finally {
+      spy.mockRestore();
+    }
+    expect(recipePuts).toBe(2);
+    expect(await repository.getRecipe(R1.id)).toEqual(R1);
+    expect(await metaRow('recipes', R1.id)).toEqual(before);
+  });
+});
+
+// ------------------------------------------------------------------------------------------------------------
 // Quick 261218-ppi: the guard holds only the record a kept draft or an open pen edits (SYNC-06, WR-02). A pen or a
 // draft names its record as `tbl:id`, the form of the syncMeta key; the keys below are written out as literals so the
 // form is pinned here and not read back from the code under test.

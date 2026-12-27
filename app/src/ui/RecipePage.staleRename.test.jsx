@@ -8,6 +8,7 @@
 // and the page not read again.
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
+import { locks as nodeLocks } from 'node:worker_threads';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
@@ -162,7 +163,7 @@ describe('a Rename saved over a recipe that changed under its form (F1)', () => 
     const form = { id: FIRST.id, name: 'Renamed pineapple', description: 'First description' };
     expect(save).toHaveBeenCalledTimes(1);
     expect(save.mock.calls[0][0]).toEqual(form);
-    expect(save.mock.calls[0][1]).toEqual({ expected: FIRST });
+    expect(save.mock.calls[0][1].expected).toEqual(FIRST);
     expect(await box.repo.getRecipe(FIRST.id)).toEqual(form);
     const waiting = await box.repo.waitingChanges();
     expect(waiting).toHaveLength(1);
@@ -194,9 +195,55 @@ describe('a Rename saved over a recipe that changed under its form (F1)', () => 
     await saveRename();
 
     expect(save).toHaveBeenCalledTimes(1);
-    expect(save.mock.calls[0][1]).toEqual({ expected: FIRST });
+    expect(save.mock.calls[0][1].expected).toEqual(FIRST);
     expect(await box.repo.getRecipe(FIRST.id)).toEqual({ id: FIRST.id, name: 'Renamed pineapple', description: 'First description' });
     expect(bandOf().querySelector('h1').textContent).toBe('Renamed pineapple');
+  });
+});
+
+// Quick 261226-tio: the change arrives while the form is open, so it waits on the recipe's row until the Save.
+describe('a Rename saved while another device\'s change waits behind the form', () => {
+  const KEY = `recipes:${FIRST.id}`;
+  const THEIRS = { ...structuredClone(FIRST), description: 'Their description' };
+  const useLocks = (locks) => Object.defineProperty(globalThis.navigator, 'locks', { value: locks, configurable: true });
+  afterEach(() => {
+    delete globalThis.navigator.locks;
+  });
+
+  async function openRenameAndHold() {
+    await mountPage();
+    await click(buttonByText(bandOf(), 'Rename'));
+    await flush(() => false, 3);
+    const out = await box.repo.applyPulled(pulledPage(THEIRS), { openPens: new Set([KEY]) });
+    expect(out.held).toHaveLength(1);
+    await setValue(nameField(), 'Renamed pineapple');
+  }
+
+  it('the band shows his name and their description at once', async () => {
+    useLocks(nodeLocks);
+    await openRenameAndHold();
+    await saveRename();
+
+    expect(bandOf().querySelector('h1').textContent).toBe('Renamed pineapple');
+    expect(bandOf().querySelector('.notebook-recipe__description').textContent).toBe('Their description');
+    expect((await box.repo.waitingChanges())[0]).toMatchObject({ baseRev: 2, body: { name: 'Renamed pineapple', description: 'Their description' } });
+  });
+
+  it('with another window\'s pen on the recipe, the Save is given its key and the change stays held', async () => {
+    useLocks({
+      request: (...args) => nodeLocks.request(...args),
+      query: async () => {
+        const { held } = await nodeLocks.query();
+        return { held: [...held, { name: `sprinkles-pen:${KEY}`, clientId: 'another window', mode: 'shared' }] };
+      },
+    });
+    await openRenameAndHold();
+    const save = vi.spyOn(box.repo, 'saveRecipe');
+    await saveRename();
+
+    expect(save.mock.calls[0][1].openPens).toEqual([KEY]);
+    expect(bandOf().querySelector('.notebook-recipe__description').textContent).toBe('First description');
+    expect((await box.repo.waitingChanges())[0]).toMatchObject({ baseRev: 1, body: { name: 'Renamed pineapple', description: 'First description' } });
   });
 });
 

@@ -1207,3 +1207,184 @@ describe('the stale Rename (F1)', () => {
     await expectConverged([a, b], central, { keptWhy: [] });
   });
 });
+
+// Quick 261226-tio: B's change arrives while A's Rename is open, so it waits behind the form. A's Save lands it first;
+// then the form closes and applyHeld runs, as the page does.
+describe('a Rename saved while another device change waits behind the form', () => {
+  const KEY = `recipes:${RECIPE.id}`;
+  const THEIRS = { description: 'B description' };
+  const MINE = { name: 'A name' };
+  const BOTH = { ...structuredClone(RECIPE), ...MINE, ...THEIRS };
+
+  // A's way to the store: it can go down, and it can lose the reply to a send the store has written.
+  function linkTo(central) {
+    const net = { lose: false, down: false };
+    const gone = () => new TypeError('Failed to reach the store');
+    const transport = async (path, init = {}) => {
+      if (net.down) throw gone();
+      const response = await central(path, init);
+      if (net.lose && init.method === 'POST') {
+        net.lose = false;
+        net.down = true;
+        throw gone();
+      }
+      return response;
+    };
+    return { net, transport };
+  }
+
+  // A Save of the recipe as the device has it now.
+  async function renameOn(d, change, options = {}) {
+    const read = await d.repository.getRecipe(RECIPE.id);
+    await d.repository.saveRecipe({ ...read, ...change }, { expected: read, ...options });
+  }
+
+  async function bSaves(b, change) {
+    await renameOn(b, change);
+    expect((await b.engine.run('b')).end).toBe('ok');
+  }
+
+  // A has Rename open: it has read the recipe and holds its pen. B's change is then saved, sent and pulled by A.
+  async function held(theirs = THEIRS) {
+    const central = fakeCentral();
+    const { net, transport } = linkTo(central);
+    const a = await device(transport);
+    const b = await device(central);
+    const read = await a.repository.getRecipe(RECIPE.id);
+    a.pens.add(KEY);
+    await bSaves(b, theirs);
+    await a.engine.run('a');
+    expect(a.engine.getState().held).toHaveLength(1);
+    const save = (change, options) => a.repository.saveRecipe({ ...read, ...change }, { expected: read, ...options });
+    const close = async () => {
+      a.pens.delete(KEY);
+      await a.engine.applyHeld();
+    };
+    return { central, net, a, b, read, save, close };
+  }
+
+  async function loseNextReply({ a, net }) {
+    net.lose = true;
+    await a.engine.run('lost');
+    net.down = false;
+  }
+
+  async function endsWith({ a, b, central }, recipe, keptWhy) {
+    await runUntilQuiet([a, b]);
+    for (const d of [a, b]) {
+      expect(await d.repository.getRecipe(RECIPE.id)).toEqual(recipe);
+      expect(await lookAt(d)).toBe(keptWhy.length);
+    }
+    return expectConverged([a, b], central, { keptWhy });
+  }
+
+  it('the other field: both devices have both, with no copy and nothing to look at', async () => {
+    const h = await held();
+    await h.save(MINE);
+    await h.close();
+    expect(h.a.engine.getState().held).toEqual([]);
+    await endsWith(h, BOTH, []);
+  });
+
+  it('the same field: his stands and the other recipe is one copy, on both', async () => {
+    const h = await held({ name: 'B name' });
+    await h.save(MINE);
+    await h.close();
+    const store = await endsWith(h, { ...structuredClone(RECIPE), ...MINE }, ['clash']);
+    expect([...store.kept.values()][0].body.name).toBe('B name');
+  });
+
+  for (const n of [1, 2, 3]) {
+    for (const again of [false, true]) {
+      it(`the other field, A cut off at its request ${n} after the Save${again ? ', with another Rename saved before the connection is back' : ''}`, async () => {
+        const h = await held();
+        await h.save(MINE);
+        await h.close();
+        h.a.gate.downFrom = h.a.gate.count + n;
+        await h.a.engine.run('cut');
+        h.a.gate.downFrom = Infinity;
+        if (again) await renameOn(h.a, { name: 'A second name' });
+        await endsWith(h, again ? { ...BOTH, name: 'A second name' } : BOTH, []);
+      });
+    }
+  }
+
+  it('the other field, the reply lost after the store wrote it: no copy', async () => {
+    const h = await held();
+    await h.save(MINE);
+    await h.close();
+    await loseNextReply(h);
+    expect((await theStore(h.central)).records.get(KEY).body).toEqual(BOTH);
+    await endsWith(h, BOTH, []);
+  });
+
+  it('the reply lost, then B changes the description again from the merged recipe: no copy', async () => {
+    const h = await held();
+    await h.save(MINE);
+    await h.close();
+    await loseNextReply(h);
+    await h.b.engine.run('b');
+    await bSaves(h.b, { description: 'B second' });
+    await endsWith(h, { ...BOTH, description: 'B second' }, []);
+  });
+
+  it('a second change by B before the Save: its newest words stand, with no copy', async () => {
+    const h = await held();
+    await bSaves(h.b, { description: 'B second' });
+    await h.a.engine.run('a');
+    await h.save(MINE);
+    await h.close();
+    await endsWith(h, { ...BOTH, description: 'B second' }, []);
+  });
+
+  it('a second change by B after the Save and before its send: one copy that holds it', async () => {
+    const h = await held();
+    await h.save(MINE);
+    await h.close();
+    await bSaves(h.b, { description: 'B second' });
+    const store = await endsWith(h, BOTH, ['clash']);
+    expect([...store.kept.values()][0].body.description).toBe('B second');
+  });
+
+  // Two windows of A, both forms filled before B's change; the pen stays until the second has saved. The first saves a
+  // name while the second is open, so its Save is given the recipe's key; the second then saves a description.
+  it.each([
+    ['is not sent', async () => {}],
+    ['is answered', (h) => h.a.engine.run('x')],
+    ['is sent and the reply lost', loseNextReply],
+    [
+      'is answered, and it saves another name offline',
+      async (h) => {
+        await h.a.engine.run('x');
+        h.net.down = true;
+        await renameOn(h.a, { name: 'Window 1 again' }, { openPens: [KEY] });
+      },
+    ],
+  ])('two windows, the first Save %s: B description is in a copy on both devices', async (_name, then) => {
+    const h = await held();
+    await h.save({ name: 'Window 1' }, { openPens: [KEY] });
+    await h.a.engine.applyHeld();
+    await then(h);
+    await h.save({ description: 'Window 2 words' });
+    await h.close();
+    h.net.down = false;
+    await runUntilQuiet([h.a, h.b]);
+    const store = await expectConverged([h.a, h.b], h.central);
+    for (const d of [h.a, h.b]) {
+      const copies = [...(await theDevice(d)).kept.values()].map((row) => row.body.description);
+      expect(copies).toContain(THEIRS.description);
+    }
+    expect(store.records.get(KEY).body.description).toBe('Window 2 words');
+  });
+
+  it('refused by the store, then renamed again: both fields stand, with no copy', async () => {
+    const h = await held();
+    await h.save(MINE);
+    await h.close();
+    const [waiting] = await h.a.repository.waitingChanges();
+    const sent = { tbl: waiting.tbl, id: waiting.id, opKey: 'refused', body: JSON.stringify(waiting.body) };
+    await h.a.repository.applySent([sent], [{ opKey: 'refused', outcome: 'refused', reason: 'shape' }]);
+    await renameOn(h.a, { name: 'A better name' });
+    await endsWith(h, { ...BOTH, name: 'A better name' }, []);
+  });
+});

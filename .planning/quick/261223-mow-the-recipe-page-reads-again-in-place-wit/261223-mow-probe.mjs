@@ -84,8 +84,6 @@ async function renameOnB({ w1, b, base }, name) {
   await nudge(b.page);
   await poll(() => recipeName(b.page), (shown) => shown === current, 20000, 100);
   await renameRecipe(b.page, name);
-  // A Save made while B's own run is going can leave the bar reading Up to date for a moment, so the count comes first.
-  await sleep(700);
   await waitBar(b.page, 'Up to date', 20000);
 }
 

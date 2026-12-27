@@ -76,7 +76,7 @@ export const RELEASE = {
       args: [],
       engines: null,
       env: withPlain,
-      last: 'PROBE PASS 200 checks',
+      last: 'PROBE PASS 206 checks',
     },
     {
       name: '261225-041',
@@ -94,7 +94,7 @@ export const RELEASE = {
     walk(null, 15),
     walk('clash', 18),
     walk('late', 10),
-    walk('pens', 29),
+    walk('pens', 32),
     walk('two-tabs', 20),
     walk('offline', 6),
     walk('import', 11),

@@ -4,7 +4,8 @@
 //
 // Scene `swap`: Next version from the press to the swap and back, and where focus is after a Record batch and a Correct
 // are put away. Scene `forms` (plan 05): a Rename saved from the window that lost the place, and Record tasting on the
-// phone's width. Scene `editors` (plan 06): New recipe and Edit, by the Notebook and by their addresses, a swap each
+// phone's width. Scene `renaming` (261226-tio): Cancel of Rename gives it the focus, and words typed in Rename keep the
+// page from the Edit page. Scene `editors` (plan 06): New recipe and Edit, by the Notebook and by their addresses, a swap each
 // way, and the name form. Scene `import` (plan 07): Import with one window and beside another's form. Playwright's
 // WebKit opens a chooser with no gesture and reports none for showPicker, so there it proves the order of the calls and
 // the words, not the chooser, and nothing about the iPad. Scene `silent`: the holder closed, reloaded, crashed (Chrome),
@@ -550,6 +551,40 @@ const noBatch = (page, id) => page.evaluate((key) => new Promise((resolve, rejec
     tx.onerror = () => reject(tx.error);
   };
 }), id);
+
+// Rename by keyboard (261226-tio): Cancel gives focus back, and typed words keep the page from the Edit page.
+async function renaming(engine, context) {
+  const server = await serve(PLAIN);
+  try {
+    const page = await context.newPage();
+    const PAGE = '/notebook/probe/probe-v1';
+    const band = page.locator('.notebook-recipe__form');
+    const enter = async (name) => {
+      await button(page, name).focus();
+      await page.keyboard.press('Enter');
+    };
+    await go(page, server.base, V2);
+    await enter('Rename');
+    await until(async () => (await band.count()) === 1);
+    await enter('Cancel');
+    await until(async () => (await band.count()) === 0);
+    check((await focusOn(page)) === 'Rename', `${engine} Rename and Cancel by keyboard: focus is on Rename`, await focusOn(page));
+
+    await firstVersion(page);
+    await go(page, server.base, PAGE);
+    await enter('Rename');
+    await until(async () => (await band.count()) === 1);
+    await field(page, 'Recipe name').fill('Typed in Rename');
+    await enter('Edit');
+    const words = 'Save or cancel your changes to Probe recipe before opening Edit.';
+    await until(async () => (await status(page)) === words);
+    await sleep(300);
+    const seen = [new URL(page.url()).pathname, await valueOf(page, 'Recipe name'), await status(page), await focusOn(page)];
+    check(same(seen, [PAGE, 'Typed in Rename', words, 'Edit']), `${engine} a name typed in Rename, then Edit by keyboard: the address and the words stay, "${words}", focus on Edit`, seen);
+  } finally {
+    await server.close();
+  }
+}
 
 async function editors(engine, context) {
   const server = await serve(PLAIN);
@@ -1118,7 +1153,7 @@ try {
   await Promise.all(ENGINES.flatMap(([engine, type, options]) => {
     const chrome = engine === 'chrome';
     const groups = [
-      [options, [swap, forms, editors, importing, reads, closed, ...(chrome ? [crashed] : []), unanswered, ...(OLD ? [old] : [])]],
+      [options, [swap, forms, renaming, editors, importing, reads, closed, ...(chrome ? [crashed] : []), unanswered, ...(OLD ? [old] : [])]],
       // Windows that are hung get a browser of their own.
       [options, [hung, ...(chrome ? [frozen] : []), ...PRESSING]],
       // Playwright turns Chrome's back/forward cache off unless its flag is left out.

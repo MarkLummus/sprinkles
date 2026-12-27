@@ -1194,6 +1194,51 @@ async function pensEngine(engine, launcher, launchOptions) {
     await sleep(2000);
     check(!afterMark(await regionWordsSeen(b.page), 'kept-end').some((words) => words.includes('Up to date.')), tag('kept draft: the region does not say "Up to date." when the hold ends'), JSON.stringify(afterMark(await regionWordsSeen(b.page), 'kept-end')));
 
+    // Rename (261226-tio): B's description arrives while A's form holds a typed name, and A's Save lands it first.
+    const [named, described] = ['Pineapple, renamed on A', 'Described on B while A was renaming.'];
+    const form = (page) => page.locator('.notebook-recipe__form');
+    const press = (page, name) => page.getByRole('button', { name, exact: true }).click();
+    const bandOn = (page) => page.evaluate(() => [document.querySelector('.notebook-recipe__name')?.textContent ?? null, document.querySelector('.notebook-recipe__description')?.textContent ?? null]);
+    const keptRows = (page) => page.evaluate(() => new Promise((resolve, reject) => {
+      const open = indexedDB.open('sprinkles');
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const store = open.result;
+        const request = store.transaction('kept', 'readonly').objectStore('kept').count();
+        request.onsuccess = () => {
+          store.close();
+          resolve(request.result);
+        };
+        request.onerror = () => reject(request.error);
+      };
+    }));
+    for (const device of [a, b]) {
+      await openRecipe(device.page, base, 'pineapple', 'pineapple-v1');
+      await waitBar(device.page, 'Up to date', 20000);
+    }
+    await press(a.page, 'Rename');
+    const nameOnA = a.page.getByLabel('Recipe name', { exact: true });
+    await nameOnA.fill(named);
+    await press(b.page, 'Rename');
+    await b.page.getByLabel('Recipe description', { exact: true }).fill(described);
+    await form(b.page).getByRole('button', { name: 'Save', exact: true }).click();
+    await form(b.page).waitFor({ state: 'detached', timeout: 10000 });
+    await sleep(700);
+    await waitBar(b.page, 'Up to date', 20000);
+    await nudge(a.page);
+    const behind = await waitBar(a.page, '1 change not shown', 20000);
+    check(behind.ok && (await nameOnA.inputValue()) === named, tag('Rename: B\'s description waits behind A\'s form, A\'s bar reads "1 change not shown" and the typed name stays'), JSON.stringify([behind.value, await nameOnA.inputValue()]));
+    await form(a.page).getByRole('button', { name: 'Save', exact: true }).click();
+    await form(a.page).waitFor({ state: 'detached', timeout: 10000 });
+    await sleep(700);
+    const sentBar = await waitBar(a.page, 'Up to date', 20000);
+    const onA = await poll(() => bandOn(a.page), (seen) => seen[0] === named && seen[1] === described, 10000);
+    check(sentBar.ok && onA.ok, tag('Rename: after A\'s Save its bar reads "Up to date" and its page shows the name and the description'), JSON.stringify([sentBar.value, onA.value]));
+    await nudge(b.page);
+    const onB = await poll(() => bandOn(b.page), (seen) => seen[0] === named && seen[1] === described, 20000);
+    const copies = [await keptRows(a.page), await keptRows(b.page)];
+    check(onB.ok && copies[0] === 0 && copies[1] === 0, tag('Rename: B holds both, and neither device has a kept copy'), JSON.stringify([onB.value, copies]));
+
     // Round 2: the pen ends with Save, which goes through and wins at the store.
     await openPen(b.page, base);
     await b.page.locator(WHY).click();

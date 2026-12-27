@@ -6,11 +6,13 @@
 //
 // A run starts on these events and no others (SYNC-03 to SYNC-05, D-13, roadmap decision 7; plan 17-13): the app
 // opening (once per mount, after the engine's first read of the device), the browser's online event, the page
-// becoming visible again (visibilitychange to visible, and pageshow from the back-forward cache), one second after
-// the last store change, the press of Send now, and one timer that tries again. The offline event starts nothing (the
-// Shell redraws on it). A run that did not take in a Save or a Clear made during it, or that ends ok with something it
-// had not sent, is followed by one debounced run, whatever way it ended, so a Save or a Clear made during a run goes
-// out.
+// becoming visible again (visibilitychange to visible, and pageshow from the back-forward cache), the window getting
+// focus (a click into it; Mark's yes of 2026-12-24), one second after the last store change, the press of Send now,
+// and one timer that tries again. A return to the page can raise focus beside its own event, so focus starts a run
+// only in a visible page where this window has started one, none of them in the last second; the other events always
+// start one. The offline event starts nothing (the Shell redraws on it). A run that did not take in a Save or a Clear
+// made during it, or that ends ok with something it had not sent, is followed by one debounced run, whatever way it
+// ended, so a Save or a Clear made during a run goes out.
 // The timer is armed by a run that ends Offline, failed, updating or busy (another window was syncing), and by a Save
 // or a Clear made in another window of the device. It waits RETRY_WAITS_MS and runs only in a visible page. When it
 // fires it runs if the device is Offline or the last run failed, and otherwise only while a Save or a Clear is unsent.
@@ -52,6 +54,8 @@ const SIGNIN_RETURN_ADDRESS = '/this-device';
 
 // One second after the last store change.
 const DEBOUNCE_MS = 1000;
+// How long after a run's start the window's focus starts no other.
+const FOCUS_QUIET_MS = 1000;
 
 // The waits of the try again, each counted from the end of the last run. A run's own tries already cover the first 4 s
 // or so after an event (0, 1 s, 3 s), so 5 s puts the first try about 9 s after the event: the window Wi-Fi needs to
@@ -74,6 +78,8 @@ function makeRunner(engine, repository) {
   let retrying = false;
   let step = 0;
   let active = false;
+  // When the last run of this window started, by performance.now(), which a changed clock can't move.
+  let startedAt = null;
   const clear = () => {
     if (timer !== null) clearTimeout(timer);
     timer = null;
@@ -110,6 +116,7 @@ function makeRunner(engine, repository) {
     }, wait);
   }
   function start(reason) {
+    startedAt = performance.now();
     clear();
     if (reason !== 'retry') step = 0;
     return engine.run(reason).then((result) => {
@@ -121,6 +128,8 @@ function makeRunner(engine, repository) {
   }
   return {
     start,
+    // Whether a focus may start a run: one has started (the open run comes first), and the last one long enough ago.
+    focusDue: () => startedAt !== null && performance.now() - startedAt >= FOCUS_QUIET_MS,
     schedule,
     tryLater,
     hold() {
@@ -236,6 +245,11 @@ export function DeviceStateProvider({ repository = appRepository, client, sleep,
     const onPageShow = (event) => {
       if (event.persisted) go('pageshow');
     };
+    // Only focus gives way. A return is never skipped for a focus just before it, whose run may have ended busy.
+    const onFocus = () => {
+      if (document.visibilityState === 'visible' && runner.focusDue()) go('focus');
+    };
+    window.addEventListener('focus', onFocus);
     window.addEventListener('online', onOnline);
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pageshow', onPageShow);
@@ -244,6 +258,7 @@ export function DeviceStateProvider({ repository = appRepository, client, sleep,
       else if (!engine.getState().running) runner.schedule();
     });
     return () => {
+      window.removeEventListener('focus', onFocus);
       window.removeEventListener('online', onOnline);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pageshow', onPageShow);

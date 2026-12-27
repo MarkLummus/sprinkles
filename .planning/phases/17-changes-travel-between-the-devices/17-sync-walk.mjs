@@ -38,7 +38,10 @@
 //                      round ends with Save, which wins at the store (SYNC-06)
 //   --two-tabs         two pages of one context are two tabs of one device: a Save in tab 1 shows in tab 2's bar
 //                      with no request from tab 2, the runs never overlap, and a pen open in tab 2 holds a change
-//                      tab 1 pulls, both tabs' bars reading "1 change not shown" until Cancel in tab 2 (K76)
+//                      tab 1 pulls, both tabs' bars reading "1 change not shown" until Cancel in tab 2 (K76). Then
+//                      the try again: a Save whose tab is closed, or whose sync finds a tab that is closed mid sync or a
+//                      failing store, is sent by a tab in sight with no nudge, the runs never overlapping, and a healthy
+//                      Save makes no request from the other tab (261226-tip)
 //   --signin           the entry restarted with DEV_SIGNED_OUT: a run ends Sign in again; its button writes the
 //                      kept drafts and leaves for the sign-in address; restarted signed in, the return sends what
 //                      waited (SIGN-04)
@@ -1037,6 +1040,94 @@ async function twoTabsEngine(engine, launcher, launchOptions) {
     check(after.ok, tag('and says "Updated from another device."'), JSON.stringify(after.value));
     const endedTabs = await Promise.all([tab1, tab2].map((tab) => waitBar(tab, 'Up to date', 15000)));
     check(endedTabs.every((got) => got.ok), tag('and both tabs\' bars read "Up to date" (tab 1 hears the end from tab 2\'s ran message)'), JSON.stringify(endedTabs.map((got) => got.value)));
+
+    // A Save is sent while a window is in sight, with no nudge (261226-tip).
+    const atRest = async (...tabs) => {
+      const bars = await Promise.all(tabs.map((tab) => waitBar(tab, 'Up to date', 20000)));
+      await sleep(1500);
+      return bars.every((bar) => bar.ok);
+    };
+    const posts = (from, name) => log.slice(from).filter((note) => note.tab === name && note.method === 'POST' && note.path === '/api/changes');
+    const sends = (from, timeout) => poll(async () => posts(from, 'A-1'), (notes) => notes.some((note) => note.end !== null), timeout);
+    const openTab = async (name) => {
+      const page = await a.context.newPage();
+      page.__walkTag = name;
+      traceRequests(page, log);
+      await page.goto(`${base}/notebook`, { waitUntil: 'load', timeout: 20000 });
+      await page.waitForSelector('.shell', { timeout: 20000 });
+      return page;
+    };
+
+    // Tab 2 saves and is closed before its own run starts.
+    const restedOne = await atRest(tab1, tab2);
+    const closedMark = log.length;
+    await renameRecipe(tab2, 'Pineapple, walk three');
+    const savedAt = Date.now();
+    await tab2.close();
+    const fromTab1 = await sends(closedMark, 15000);
+    const sentAfter = Date.now() - savedAt;
+    const upOne = await waitBar(tab1, 'Up to date', 15000);
+    await sleep(1500);
+    check(
+      restedOne && fromTab1.ok && upOne.ok && posts(closedMark, 'A-1').length === 1 && posts(closedMark, 'A-2').length === 0,
+      tag('a Save in a tab closed at once is sent by tab 1, one POST, with no nudge, and tab 1 reads "Up to date"'),
+      JSON.stringify({ restedOne, bar: upOne.value, a1: posts(closedMark, 'A-1').length, a2: posts(closedMark, 'A-2').length }),
+    );
+    console.log(`INFO ${engine} two-tabs closed tab's Save sent by tab 1 after ${sentAfter} ms`);
+
+    // A healthy Save: the tab that saved sends it, and the other makes no request.
+    const tab3 = await openTab('A-3');
+    const restedTwo = await atRest(tab1, tab3);
+    const healthyMark = log.length;
+    await renameRecipe(tab1, 'Pineapple, walk four');
+    await sleep(8000);
+    const fromTab3 = log.slice(healthyMark).filter((note) => note.tab === 'A-3');
+    check(
+      restedTwo && posts(healthyMark, 'A-1').length === 1 && fromTab3.length === 0,
+      tag('a healthy Save in tab 1 with a second tab open makes no request from that tab in 8 s'),
+      JSON.stringify({ restedTwo, a1: posts(healthyMark, 'A-1').length, a3: fromTab3.map((note) => `${note.method} ${note.path}`) }),
+    );
+
+    // Tab 3 is closed in the middle of its sync, after tab 1's run found it syncing.
+    const restedThree = await atRest(tab1, tab3);
+    const stuck = await holdApi(a.context);
+    const stuckMark = log.length;
+    await nudge(tab3);
+    await sleep(500);
+    await renameRecipe(tab1, 'Pineapple, walk five');
+    await sleep(2500);
+    const heldByTab3 = log.slice(stuckMark).filter((note) => note.tab === 'A-3').length;
+    const beforeClose = posts(stuckMark, 'A-1').length;
+    await tab3.close();
+    await stuck.release();
+    const afterClose = await sends(stuckMark, 15000);
+    const upThree = await waitBar(tab1, 'Up to date', 15000);
+    check(
+      restedThree && heldByTab3 > 0 && beforeClose === 0 && afterClose.ok && upThree.ok,
+      tag('a Save made while another tab is syncing, that tab then closed, is sent by tab 1 by itself within 15 s'),
+      JSON.stringify({ restedThree, heldByTab3, beforeClose, a1: posts(stuckMark, 'A-1').length, bar: upThree.value }),
+    );
+
+    // A failing store: both tabs try, never at once, and both end Up to date once it answers.
+    const tab4 = await openTab('A-4');
+    const restedFour = await atRest(tab1, tab4);
+    const failing = await failedApi(a.context);
+    await failing.on();
+    const failMark = log.length;
+    await renameRecipe(tab1, 'Pineapple, walk six');
+    await sleep(25000);
+    await failing.off();
+    const upFour = await Promise.all([tab1, tab4].map((tab) => waitBar(tab, 'Up to date', 65000)));
+    await sleep(1500);
+    const tried = log.slice(failMark).filter((note) => note.end !== null);
+    let together = 0;
+    for (const x of tried) for (const y of tried) if (x.tab < y.tab && x.start < y.end && y.start < x.end) together += 1;
+    check(
+      restedFour && upFour.every((got) => got.ok) && tried.length > 0 && together === 0,
+      tag('after a failing store both tabs read "Up to date" within 65 s with no nudge, and their requests never overlapped'),
+      JSON.stringify({ restedFour, bars: upFour.map((got) => got.value), requests: tried.length, overlaps: together }),
+    );
+    console.log(`INFO ${engine} two-tabs failing store ${tried.map((note) => `${note.tab}:${note.method}@${note.start - tried[0].start}`).join(' ')}`);
     await a.context.close();
     await b.context.close();
   });

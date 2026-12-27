@@ -95,7 +95,7 @@ export const RELEASE = {
     walk('clash', 18),
     walk('late', 10),
     walk('pens', 32),
-    walk('two-tabs', 20),
+    walk('two-tabs', 24),
     walk('offline', 6),
     walk('import', 11),
     walk('signin', 11),

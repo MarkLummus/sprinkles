@@ -7,19 +7,22 @@
 // A run starts on these events and no others (SYNC-03 to SYNC-05, D-13, roadmap decision 7; plan 17-13): the app
 // opening (once per mount, after the engine's first read of the device), the browser's online event, the page
 // becoming visible again (visibilitychange to visible, and pageshow from the back-forward cache), one second after
-// the last store change, and the press of Send now. The offline event starts nothing (the Shell redraws on it). A run
-// that did not take in a Save or a Clear made during it, or that ends ok with something it had not sent, is followed by
-// one debounced run, whatever way it ended, so a Save or a Clear made during a run goes out.
-// A run that ends Offline while changes wait and the page is visible is followed by one timer that tries again, at
-// RETRY_WAITS_MS, until a run goes through, the page is hidden, nothing waits, or a run ends any other way than
-// Offline; Mark accepted it on 2026-12-20 (bug-sync-airplane-off-does-not-send), amending D-13 for an Offline end
-// only. With no such Save or Clear, a run that ends any other way is followed by no run. A tab whose run was
-// skipped because another tab held the lock runs once more, debounced, when that tab's `ran` message comes and
-// something still waits here (E28).
+// the last store change, the press of Send now, and one timer that tries again. The offline event starts nothing (the
+// Shell redraws on it). A run that did not take in a Save or a Clear made during it, or that ends ok with something it
+// had not sent, is followed by one debounced run, whatever way it ended, so a Save or a Clear made during a run goes
+// out.
+// The timer is armed by a run that ends Offline, failed, updating or busy (another window was syncing), and by a Save
+// or a Clear made in another window of the device. It waits RETRY_WAITS_MS and runs only in a visible page. When it
+// fires it runs if the device is Offline or the last run failed, and otherwise only while a Save or a Clear is unsent.
+// The series ends on a run that goes through or ends signed out or too old, and on a hidden page. A window relies on
+// its own clock and not on another's message, since a closed window says nothing. Mark accepted a try again after an
+// Offline end on 2026-12-20 (bug-sync-airplane-off-does-not-send), amending D-13, and on 2026-12-26 that it covers
+// these cases too, with nothing waiting while Offline.
 //
 // A held change is let in when this tab's pen for it closes, and when the window that held it goes (the tab-lock
 // watch: another window's life lock is let go, 261220-pyf). Neither starts a run or makes a request. A Save or a Clear
-// made in another tab of the device starts no run here either: that tab runs for it, and this one only reads again.
+// made in another window of the device starts no debounce here: that window sends it, and this one only reads again
+// unless it is still unsent when the timer fires.
 //
 // src/main.jsx is the one module that imports this file, and mounts it only in a build with the central
 // store and only on a device that has joined, so a default build never asks /api/state (review round 2 F8,
@@ -50,25 +53,27 @@ const SIGNIN_RETURN_ADDRESS = '/this-device';
 // One second after the last store change.
 const DEBOUNCE_MS = 1000;
 
-// The waits of the try again after a run ends Offline while changes wait, each counted from that run's end. A run's own
-// tries already cover the first 4 s or so after an event (0, 1 s, 3 s), so 5 s puts the first try about 9 s after the
-// event: the window Wi-Fi needs to come back. The waits double, so a connection that is back is found quickly and a
-// long outage stays cheap, and the last wait repeats: a device whose connection is back with someone looking at it
-// sends within about a minute. There is no limit on the number of tries, since a limit would bring back an Offline bar
-// with changes waiting and nothing trying; the series stops on a run that goes through, a hidden page, nothing waiting
-// and any end other than Offline. One timer serves this and the debounce, never two.
+// The waits of the try again, each counted from the end of the last run. A run's own tries already cover the first 4 s
+// or so after an event (0, 1 s, 3 s), so 5 s puts the first try about 9 s after the event: the window Wi-Fi needs to
+// come back. The waits double, so a connection that is back is found quickly and a long outage stays cheap, and the
+// last wait repeats: a device whose connection is back with someone looking at it sends within about a minute. There is
+// no limit on the number of tries, since a limit would leave changes unsent with nothing trying. One window in sight
+// settles at under one run a minute and a hidden one runs none; the Web Lock keeps two windows apart. One timer serves
+// this and the debounce, never two.
 const RETRY_WAITS_MS = [5000, 10000, 20000, 40000, 60000];
+// The ends a try again follows. ok has nothing left to do, and a try cannot mend signedOut or tooOld.
+const TRIED_AGAIN = ['offline', 'failed', 'updating', 'busy'];
 
-// What starts runs for one engine: the one timer (the debounce, or the try again after an Offline end, never both),
-// and the end of this tab's last run. Every run it starts clears a timer that waits, since that run sends what the
-// debounce would and starts the try again series over. A debounce replaces a waiting try again. Nothing is scheduled
-// once it has been let go of (the provider unmounted).
-function makeRunner(engine) {
+// What starts runs for one engine: the one timer (the debounce, or the try again, never both). Every run it starts
+// clears a timer that waits, since that run sends what the debounce would and, unless the timer itself started it,
+// starts the series over. A debounce replaces a waiting try again. What the timer does is judged when it fires and not
+// when it is armed: by the engine's state and then by what the store holds unsent (a Clear is not in the engine's
+// count). Nothing is scheduled once it has been let go of (the provider unmounted).
+function makeRunner(engine, repository) {
   let timer = null;
   let retrying = false;
   let step = 0;
   let active = false;
-  let lastEnd = null;
   const clear = () => {
     if (timer !== null) clearTimeout(timer);
     timer = null;
@@ -83,29 +88,33 @@ function makeRunner(engine) {
       start('change').catch(() => {});
     }, DEBOUNCE_MS);
   }
+  const unsent = async () => {
+    try {
+      return (await repository.waitingCount()) > 0 || (await repository.pendingClears()).length > 0;
+    } catch {
+      return true;
+    }
+  };
   // The try again: the next wait of the series, armed only when no timer waits.
-  function retryLater() {
-    if (!active || timer !== null) return;
+  function tryLater() {
+    if (!active || timer !== null || !visible()) return;
     const wait = RETRY_WAITS_MS[Math.min(step, RETRY_WAITS_MS.length - 1)];
     step += 1;
     retrying = true;
-    timer = setTimeout(() => {
+    timer = setTimeout(async () => {
       timer = null;
       retrying = false;
-      if (!visible() || engine.getState().waiting === 0) {
-        step = 0;
-        return;
-      }
-      start('retry').catch(() => {});
+      const { offline, failed } = engine.getState();
+      if (!offline && !failed && !(await unsent())) step = 0;
+      else if (timer === null && visible()) start('retry').catch(() => {});
     }, wait);
   }
   function start(reason) {
     clear();
     if (reason !== 'retry') step = 0;
     return engine.run(reason).then((result) => {
-      lastEnd = result.end;
       if (result.newWork) schedule();
-      else if (result.end === 'offline' && visible() && engine.getState().waiting > 0) retryLater();
+      else if (TRIED_AGAIN.includes(result.end)) tryLater();
       else step = 0;
       return result;
     });
@@ -113,7 +122,7 @@ function makeRunner(engine) {
   return {
     start,
     schedule,
-    endedBusy: () => lastEnd === 'busy',
+    tryLater,
     hold() {
       active = true;
     },
@@ -158,7 +167,7 @@ export function DeviceStateProvider({ repository = appRepository, client, sleep,
     firstStateRef.current = engineRef.current.getState();
   }
   const engine = engineRef.current;
-  const runner = useMemo(() => makeRunner(engine), [engine]);
+  const runner = useMemo(() => makeRunner(engine, repository), [engine, repository]);
 
   // The third argument is the server snapshot: without it a two-argument call throws "Missing
   // getServerSnapshot" under renderToStaticMarkup (review K51; round 2 F8).
@@ -210,12 +219,12 @@ export function DeviceStateProvider({ repository = appRepository, client, sleep,
     };
   }, [engine, runner]);
 
-  // The events after the first: the online event, the page becoming visible, a second after a store change, and
-  // another tab's run. The engine's own writes during a run raise the store's change signal too, so a change that
-  // comes while a run is in progress starts no debounce (T-17-36); a Save or a Clear made then is in the run's newWork,
-  // on every end.
-  // A change another tab of the device saved (an event with otherTab true) starts no debounce here: that tab runs for
-  // its own save, and this tab only reads again (the engine's counts and the page's lists subscribe on their own).
+  // The events after the first: the online event, the page becoming visible, and a second after a store change. The
+  // engine's own writes during a run raise the store's change signal too, so a change that comes while a run is in
+  // progress starts no debounce (T-17-36); a Save or a Clear made then is in the run's newWork, on every end.
+  // A Save or a Clear made in another window of the device (an event with otherTab true) starts no debounce here: that
+  // window sends it, and this one only reads again (the engine's counts and the page's lists subscribe on their own).
+  // It arms the try again, so it is sent from here if that window is closed or cannot send it.
   useEffect(() => {
     runner.hold();
     const go = (reason) => runner.start(reason).catch(() => {});
@@ -231,18 +240,14 @@ export function DeviceStateProvider({ repository = appRepository, client, sleep,
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pageshow', onPageShow);
     const stopChange = repository.subscribeStoreChange((event) => {
-      if (event?.otherTab === true) return;
-      if (!engine.getState().running) runner.schedule();
-    });
-    const stopRan = engine.subscribeRan(() => {
-      if (runner.endedBusy() && engine.getState().waiting > 0) runner.schedule();
+      if (event?.otherTab === true) runner.tryLater();
+      else if (!engine.getState().running) runner.schedule();
     });
     return () => {
       window.removeEventListener('online', onOnline);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pageshow', onPageShow);
       stopChange();
-      stopRan();
       runner.release();
     };
   }, [engine, runner, repository]);

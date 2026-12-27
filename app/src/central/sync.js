@@ -1,7 +1,8 @@
 // Phase 17 (SYNC-03 to SYNC-08, CLASH-01 to CLASH-03, SIGN-04): the sync engine. One run pulls what other devices
 // wrote, sends what waits on this device, applies the store's answers and pulls once more, under a lock so two tabs
 // do not race, with a few quick tries on a failure. The engine keeps no timer between runs (D-13, roadmap decision 7);
-// the provider's one try again after an Offline end (DeviceState.jsx) is the only timer between events.
+// the provider's one try again (DeviceState.jsx), for a run that did not go through and for another window's Save, is
+// the only timer between events.
 //
 // The engine shows nothing itself: it answers a snapshot (getState) that the Shell and the This device page word
 // through domain/syncState.js. Every write to the device goes through the repository (the seam), every request
@@ -141,7 +142,6 @@ export function createSync({
     applied: INITIAL_APPLIED,
   };
   const listeners = new Set();
-  const ranListeners = new Set();
   let disposed = false;
   // Three sequences, so a newer read of one part does not drop an older read of another: the counts (readSeq), the
   // held list (heldSeq) and the device row (deviceSeq) each have their own. A run's end re-counts what waits and must
@@ -597,7 +597,6 @@ export function createSync({
 
   // Another tab's run, taken in (plan 17-13): the one re-read of the counts and the device row (so the bar, This device
   // and a failed state that changed follow it), then applied raised with the lists the message carries, and no request.
-  // The listeners of subscribeRan (the provider's busy-end rule) are called last, with the counts as they then stand.
   async function takeRan(message) {
     if (disposed || message?.type !== 'ran') return;
     await reread();
@@ -613,7 +612,6 @@ export function createSync({
         },
       });
     }
-    for (const listener of [...ranListeners]) listener();
   }
 
   if (channel) channel.onmessage = (event) => void takeRan(event?.data).catch(() => {});
@@ -644,7 +642,6 @@ export function createSync({
   function dispose() {
     disposed = true;
     listeners.clear();
-    ranListeners.clear();
     if (channel) channel.onmessage = null;
     stopStoreChange?.();
     channel?.close?.();
@@ -664,14 +661,6 @@ export function createSync({
     // The one re-read of the counts and the device row (taken when another tab's ran message arrives, plan 17-13). With
     // { opening: true }, the provider's opening read, it also takes the stored sign-in state.
     reread,
-    // Called after another tab's ran message has been taken in; the provider starts one more run when its own last run
-    // ended busy and something still waits (E28). Returns its unsubscribe.
-    subscribeRan(listener) {
-      ranListeners.add(listener);
-      return () => {
-        ranListeners.delete(listener);
-      };
-    },
     dispose,
   };
 }

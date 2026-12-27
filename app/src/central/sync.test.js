@@ -1471,19 +1471,6 @@ describe("another tab's run: the ran message and its receipt (plan 17-13)", () =
     expect(tabB.getState().lastCheckedAt).toBe(1_000_000);
   });
 
-  it('the listeners of subscribeRan are called after the re-read, with the counts as they then stand; a stopped listener is not called', async () => {
-    const { a, tabB, channelA } = await twoTabs();
-    const heard = [];
-    const stop = tabB.subscribeRan(() => heard.push(tabB.getState().waiting));
-    const stopped = tabB.subscribeRan(() => heard.push('stopped'));
-    stopped();
-    await a.repository.saveVersion(titled(V1, 'Waiting in tab A'));
-    channelA.postMessage({ type: 'ran' });
-
-    await vi.waitFor(() => expect(heard).toEqual([1]));
-    stop();
-  });
-
   it('a message that is not ran, or no message at all, is ignored; a disposed engine ignores ran', async () => {
     const { a, tabB, channelB } = await twoTabs();
     const before = tabB.getState();

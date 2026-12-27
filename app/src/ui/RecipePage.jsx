@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, matchPath, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { repository } from '../store/repository.js';
 import { versionsForRecipe } from '../domain/lineage.js';
 import { draftMatchesVersion, newestDraft } from '../domain/draft.js';
@@ -76,7 +76,7 @@ function PageLoadFailed() {
 // The brief's book spread, in semantic regions, each wearing its
 // plain-language name. The margin's derived-advisories block (FORM2-02)
 // renders nothing visible when the version has none — no placeholder text.
-export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}, onRenamingChange = () => {}, onReadAgain = () => {}, revision = 0, carriedRenameRef = { current: null } }) {
+export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}, onRenamingChange = () => {}, onReadAgain = () => {}, revision = 0, renameFormRef = { current: null }, leaveRef = { current: null } }) {
   const { recipeId, versionId, batchId } = useParams();
   const navigate = useNavigate();
   // The catalog (the core scales and problems the tables hold) is read here,
@@ -147,27 +147,32 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
   // must not be offered (T-11-56), and a failed delete trims nothing. An edit,
   // a create or an unknown kind stays in the list, as the store leaves it.
   const draftWriter = useDraftWriter(versionId);
-  // The Rename form as it stands, null once closed. It starts as the one the last page left for this one: a pen's own
-  // move, to its draft's batch or to what it has saved, makes a new page of the same recipe, and what is typed in the
-  // form goes along.
-  const renameFormRef = useRef(carriedRenameRef.current);
-  useEffect(() => {
-    carriedRenameRef.current = null;
-  }, []);
-  const navigateWithForm = (...to) => {
-    carriedRenameRef.current = renameFormRef.current;
-    return navigate(...to);
-  };
-  // The Edit page draws no Rename form, so a press that would go there with words typed in it stays and says so.
+  // The Edit page draws no Rename form, and another recipe's page none of this one, so a press that would go there with
+  // words typed in it stays and says so.
   const renameHolds = (ask) => {
     const form = renameFormRef.current;
     if (!form?.changed) return false;
     onPageStatus(renameHeldStatus(form.filledFrom.name, ask));
-    // Use it here leaves the focus nowhere: the form that holds the page takes it.
+    // Use it here leaves the focus nowhere: the form that holds the page takes it. So does a press refused while the
+    // notice with buttons stands, when this sentence is said but not drawn.
     const focused = document.activeElement;
-    if (!focused || focused === document.body) rootRef.current?.querySelector('textarea[aria-label="Recipe name"]')?.focus();
+    if (!focused || focused === document.body || document.querySelector('.sc-ask')) rootRef.current?.querySelector('textarea[aria-label="Recipe name"]')?.focus();
     return true;
   };
+  // What the route's blocker asks (router.jsx): a move to another address of the recipe takes the form along, and any
+  // other stays while the form holds typed words. A page that failed to read or found nothing has no form to close,
+  // so it holds nothing; one still reading does.
+  useEffect(() => {
+    leaveRef.current = ({ nextLocation }) => {
+      const shown = !loadFailed && recipe !== null && (version === undefined || version?.recipeId === recipeId);
+      const stays = ['', '/batch/:batchId'].some((end) => matchPath(`/notebook/:recipeId/:versionId${end}`, nextLocation.pathname)?.params.recipeId === recipeId);
+      // renameHolds is asked last: it speaks.
+      return shown && !stays && renameHolds({ act: 'leave' });
+    };
+    return () => {
+      leaveRef.current = null;
+    };
+  });
   // The newest save of either pen, for useKeptDraft: a page left while it is out keeps the version's claim until it ends.
   const savingRef = useRef(null);
   // flushAllKeptDrafts waits for the writer's newest write and for a final discard's delete, not for a pen's plain
@@ -232,7 +237,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
     handleSaveBatch,
     closeRecording,
     handleCancelRecording,
-  } = useBatchRecording({ version, catalog, batches, batchId, setBatches, setMode, announce, setFormStatus, setTastingStatus, setRecordStatus, onPageStatus, discardDraft, savingRef, navigate: navigateWithForm });
+  } = useBatchRecording({ version, catalog, batches, batchId, setBatches, setMode, announce, setFormStatus, setTastingStatus, setRecordStatus, onPageStatus, discardDraft, savingRef, navigate });
   const {
     penDraft,
     blockedMessage,
@@ -257,7 +262,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
     handleRemovePenNote,
     handleSaveAsNewVersion,
     handleSaveOverVersion,
-  } = useVersionPen({ version, versions, batches, setMode, setVersion, setVersions, announce, onPageStatus, discardDraft, savingRef, readAgain: onReadAgain, navigate: navigateWithForm });
+  } = useVersionPen({ version, versions, batches, setMode, setVersion, setVersions, announce, onPageStatus, discardDraft, savingRef, readAgain: onReadAgain, navigate });
 
   // D-20: the tab title leads with the recipe name while the page is mounted
   // (a plain string, never markup, T-04-27); the print route sets its own.
@@ -341,7 +346,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
     isPenOpen: () => openRef.current.mode !== 'reading',
     readNow,
     onPageStatus,
-    navigate: navigateWithForm,
+    navigate,
     place,
     // Read once, at the mount: a press on another address may have moved the maker here (a draft's own batch).
     arrivedState: location.state,
@@ -624,7 +629,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
             onPageStatus={onPageStatus}
             onRenamingChange={handleRenamingChange}
             formRef={renameFormRef}
-            carried={renameFormRef.current}
+            carried={renameFormRef.current?.filledFrom.id === recipeId ? renameFormRef.current : null}
           />
 
           <VersionRow

@@ -23,8 +23,8 @@ import { usePlace, usePlaceWhile } from './placeContext.js';
 // runs no effects and no interaction.
 //
 // formRef holds the open form as it stands, with `changed` when a field differs
-// from what it was filled with, and null once the form is closed. When a pen moves
-// the maker to another address of the recipe, the page there gets it back as
+// from what it was filled with, and null once the form is closed. When the maker
+// moves to another address of the recipe, the page there gets it back as
 // `carried` and opens the form as it was, so what was typed is not lost.
 //
 // The open form holds the editing place (17.1). It keeps no draft, so a window that loses the place keeps the form and

@@ -16,7 +16,8 @@ export const DRAFT_SWAPPED_STATUS = 'This is a different draft. Read it, then pr
 export const RENAME_ELSEWHERE_STATUS = 'This recipe is open in another tab. Save or cancel it there before renaming it.';
 
 // `draft` is no button: the page opened itself on the kept draft (Go to draft, a link, a reload). `edit` is Edit refused
-// with no edit kept. `discard` is the kept draft's own Discard, refused, and is never an ask.
+// with no edit kept. `discard` is the kept draft's own Discard, refused, and is never an ask. Nor is `leave`, a link or
+// Back that would leave the recipe.
 const ACTS = {
   draft: 'opening the draft here',
   next: 'opening Next version',
@@ -24,6 +25,7 @@ const ACTS = {
   correct: 'correcting a batch',
   tasting: 'recording a tasting',
   edit: 'opening Edit',
+  leave: 'leaving this page',
   discard: 'discarding the draft here',
 };
 
@@ -32,7 +34,8 @@ export function openElsewhereStatus({ act }) {
   return `This version is open in another tab. Save or cancel it there before ${ACTS[act]}.`;
 }
 
-// Rename holds words the store does not, and what was pressed goes to the Edit page, which draws no Rename form.
+// Rename holds words the store does not, and what was pressed would leave the form: it goes to the Edit page, which
+// draws none, or out of the recipe.
 export function renameHeldStatus(name, { act }) {
   return `Save or cancel your changes to ${creationTitle(name)} before ${ACTS[act]}.`;
 }

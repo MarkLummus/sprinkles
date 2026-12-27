@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { createBrowserRouter, useLocation, useNavigate, useParams } from 'react-router';
+import { createBrowserRouter, useBlocker, useLocation, useNavigate, useParams } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { RecipeList } from './ui/RecipeList.jsx';
 import { RecipePage } from './ui/RecipePage.jsx';
@@ -45,7 +45,7 @@ import { repository } from './store/repository.js';
 // reset backstop, not its in-app navigation policy (that is 03-07's
 // scope). The wrapper does nothing else: no state, no fetch, just the
 // parameters and the key.
-export function RecipePageForRoute() {
+export function RecipePageForRoute({ leaveRef }) {
   const { recipeId, versionId, batchId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -61,8 +61,9 @@ export function RecipePageForRoute() {
   }, []);
   // A Rename is no pen, but a pulled change must not land over what is typed in it.
   const [renaming, setRenaming] = useState(false);
-  // An open Rename form crosses a move a pen makes within the recipe; it stands outside the keyed page.
-  const carriedRenameRef = useRef(null);
+  // The Rename form as it stands, null once closed. It is the recipe's and not the version's, so it stands outside the
+  // keyed page and goes along to any address of the recipe.
+  const renameFormRef = useRef(null);
   const registerPageNotice = useContext(PageNoticeContext);
 
   useEffect(
@@ -170,14 +171,20 @@ export function RecipePageForRoute() {
         onPenOpenChange={onPenOpenChange}
         onRenamingChange={setRenaming}
         onReadAgain={readAgain}
-        carriedRenameRef={carriedRenameRef}
+        renameFormRef={renameFormRef}
+        leaveRef={leaveRef}
       />
     </>
   );
 }
 
+// The blocker stands here, since useBlocker needs a data router and many tests draw the page without one. The page
+// answers for each move through leaveRef, true to stay. It is never proceeded or reset: the router asks again at the
+// next move.
 export function RecipeRoute() {
-  return <RecipePageForRoute />;
+  const leaveRef = useRef(null);
+  useBlocker(useCallback((move) => leaveRef.current?.(move) ?? false, []));
+  return <RecipePageForRoute leaveRef={leaveRef} />;
 }
 
 export const RECIPE_SAVED_STATUS = 'Recipe saved.';

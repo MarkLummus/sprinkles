@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "vitest run",
+    "comment-counts": "node scripts/comment-counts.mjs",
     "deploy": "node scripts/deploy.mjs",
     "release-check": "node scripts/release-check.mjs"
   },

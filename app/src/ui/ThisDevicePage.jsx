@@ -22,7 +22,7 @@
 // Couldn't check, where it reads Check now, filled (sketch 021 decisions 15 to 17). The page writes none of
 // these words itself. The button is the same press whatever it reads: run('send-now'). While the run lasts past
 // SENDING_DELAY_MS the block reads Sending. When the run ends the Result line answers (resultLine of the
-// engine's lastResult, none for a run that did not go through), the State block's Lead takes focus and the
+// engine's lastResult: what was sent, however the run ended), the State block's Lead takes focus and the
 // page's own notice says the Result line's words once (K59), unseen: a press's answer is seen in the Result line
 // only and draws no card (decide-sync-press-answer-shown-twice, Mark 2026-12-21). On a device that has never
 // sent, a press answered with nothing to send also leaves the block's line out while that Result line stands
@@ -238,7 +238,8 @@ export function ThisDevicePage() {
   }, [nothingInWay]);
 
   // A press's run has ended. This render holds the engine's snapshot as the run left it, so lastResult is the
-  // press's own answer (null for a run that did not go through: the State block says the state, DS28).
+  // press's own answer (null when it sent nothing and did not go through, Offline apart: the State block says the
+  // state, DS28).
   const fromRowRef = useRef(false);
   useEffect(() => {
     if (ended === 0) return;

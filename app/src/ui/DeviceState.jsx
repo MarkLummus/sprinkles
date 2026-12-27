@@ -6,13 +6,15 @@
 //
 // A run starts on these events and no others (SYNC-03 to SYNC-05, D-13, roadmap decision 7; plan 17-13): the app
 // opening (once per mount, after the engine's first read of the device), the browser's online event, the page
-// becoming visible again (visibilitychange to visible, and pageshow from the back-forward cache), the window getting
-// focus (a click into it; Mark's yes of 2026-12-24), one second after the last store change, the press of Send now,
-// and one timer that tries again. A return to the page can raise focus beside its own event, so focus starts a run
-// only in a visible page where this window has started one, none of them in the last second; the other events always
-// start one. The offline event starts nothing (the Shell redraws on it). A run that did not take in a Save or a Clear
-// made during it, or that ends ok with something it had not sent, is followed by one debounced run, whatever way it
-// ended, so a Save or a Clear made during a run goes out.
+// becoming visible again (visibilitychange to visible, and pageshow from the back-forward cache), a click or a touch
+// into the window (Mark's yes of 2026-12-24 and 2026-12-27), one second after the last store change, the press of Send
+// now, and one timer that tries again. A click or a touch is a pointerdown or the window getting focus: iPadOS sends no
+// focus when both windows are in sight (seen in the iPad Simulator 2026-12-27). It asks for a run in a visible page,
+// one second later or, sooner than 10 s after the last run's start, when those 10 s are over; it asks for nothing while
+// a run is out or in the first second after one started, which that run answers, or before the open run. The other
+// events start a run at once. The offline event starts nothing (the Shell redraws on it). A run that did not take in a
+// Save or a Clear made during it, or that ends ok with something it had not sent, is followed by one debounced run,
+// whatever way it ended, so a Save or a Clear made during a run goes out.
 // The timer is armed by a run that ends Offline, failed, updating or busy (another window was syncing), and by a Save
 // or a Clear made in another window of the device. It waits RETRY_WAITS_MS and runs only in a visible page. When it
 // fires it runs if the device is Offline or the last run failed, and otherwise only while a Save or a Clear is unsent.
@@ -54,8 +56,10 @@ const SIGNIN_RETURN_ADDRESS = '/this-device';
 
 // One second after the last store change.
 const DEBOUNCE_MS = 1000;
-// How long after a run's start the window's focus starts no other.
-const FOCUS_QUIET_MS = 1000;
+// A click or a touch this soon after a run's start asks for nothing: it came with a return, and that run answers it.
+const ENTRY_SAME_MS = 1000;
+// The least time from a run's start to the run a click or a touch asks for, so that steady tapping stays cheap.
+const ENTRY_APART_MS = 10000;
 
 // The waits of the try again, each counted from the end of the last run. A run's own tries already cover the first 4 s
 // or so after an event (0, 1 s, 3 s), so 5 s puts the first try about 9 s after the event: the window Wi-Fi needs to
@@ -68,14 +72,17 @@ const RETRY_WAITS_MS = [5000, 10000, 20000, 40000, 60000];
 // The ends a try again follows. ok has nothing left to do, and a try cannot mend signedOut or tooOld.
 const TRIED_AGAIN = ['offline', 'failed', 'updating', 'busy'];
 
-// What starts runs for one engine: the one timer (the debounce, or the try again, never both). Every run it starts
-// clears a timer that waits, since that run sends what the debounce would and, unless the timer itself started it,
-// starts the series over. A debounce replaces a waiting try again. What the timer does is judged when it fires and not
-// when it is armed: by the engine's state and then by what the store holds unsent (a Clear is not in the engine's
-// count). Nothing is scheduled once it has been let go of (the provider unmounted).
+// What starts runs for one engine: the one timer (the debounce, the check a click or a touch asks for, or the try
+// again, never two). Every run it starts clears a timer that waits, since that run does what the timer would and, unless
+// the try again started it, starts the series over. A debounce replaces whatever waits. A click or a touch gives way to
+// a waiting debounce or check and replaces a try again, which stops when nothing is unsent and so is no check. What the
+// try again does is judged when it fires and not when it is armed: by the engine's state and then by what the store
+// holds unsent (a Clear is not in the engine's count). Nothing is scheduled once it has been let go of (the provider
+// unmounted).
 function makeRunner(engine, repository) {
   let timer = null;
-  let retrying = false;
+  // What the timer waits for: 'change', 'retry' or 'entry'.
+  let waitsFor = null;
   let step = 0;
   let active = false;
   // When the last run of this window started, by performance.now(), which a changed clock can't move.
@@ -83,16 +90,24 @@ function makeRunner(engine, repository) {
   const clear = () => {
     if (timer !== null) clearTimeout(timer);
     timer = null;
-    retrying = false;
+    waitsFor = null;
   };
   const visible = () => typeof document === 'undefined' || document.visibilityState === 'visible';
-  function schedule() {
+  function schedule(reason = 'change', wait = DEBOUNCE_MS) {
     if (!active) return;
     clear();
+    waitsFor = reason;
     timer = setTimeout(() => {
       timer = null;
-      start('change').catch(() => {});
-    }, DEBOUNCE_MS);
+      start(reason).catch(() => {});
+    }, wait);
+  }
+  // A click or a touch into the window. The wait is never under the debounce's, so a form the press opens holds its
+  // pen before a change can arrive.
+  function enter() {
+    if (waitsFor === 'change' || waitsFor === 'entry' || startedAt === null || engine.getState().running) return;
+    const since = performance.now() - startedAt;
+    if (since >= ENTRY_SAME_MS) schedule('entry', Math.max(DEBOUNCE_MS, ENTRY_APART_MS - since));
   }
   const unsent = async () => {
     try {
@@ -106,10 +121,10 @@ function makeRunner(engine, repository) {
     if (!active || timer !== null || !visible()) return;
     const wait = RETRY_WAITS_MS[Math.min(step, RETRY_WAITS_MS.length - 1)];
     step += 1;
-    retrying = true;
+    waitsFor = 'retry';
     timer = setTimeout(async () => {
       timer = null;
-      retrying = false;
+      waitsFor = null;
       const { offline, failed } = engine.getState();
       if (!offline && !failed && !(await unsent())) step = 0;
       else if (timer === null && visible()) start('retry').catch(() => {});
@@ -128,16 +143,16 @@ function makeRunner(engine, repository) {
   }
   return {
     start,
-    // Whether a focus may start a run: one has started (the open run comes first), and the last one long enough ago.
-    focusDue: () => startedAt !== null && performance.now() - startedAt >= FOCUS_QUIET_MS,
+    enter,
     schedule,
     tryLater,
     hold() {
       active = true;
     },
-    // The page went hidden: a waiting try again goes (a screen lock hides the page); a waiting debounce stays.
+    // The page went hidden: a waiting try again or check goes (a screen lock hides the page; the return makes its own
+    // check); a waiting debounce stays.
     hidden() {
-      if (!retrying) return;
+      if (waitsFor === 'change') return;
       clear();
       step = 0;
     },
@@ -245,11 +260,13 @@ export function DeviceStateProvider({ repository = appRepository, client, sleep,
     const onPageShow = (event) => {
       if (event.persisted) go('pageshow');
     };
-    // Only focus gives way. A return is never skipped for a focus just before it, whose run may have ended busy.
-    const onFocus = () => {
-      if (document.visibilityState === 'visible' && runner.focusDue()) go('focus');
+    // Only a click or a touch waits or gives way. A return is never skipped for one just before it, whose run may
+    // have ended busy.
+    const onEnter = () => {
+      if (document.visibilityState === 'visible') runner.enter();
     };
-    window.addEventListener('focus', onFocus);
+    window.addEventListener('focus', onEnter);
+    window.addEventListener('pointerdown', onEnter, true);
     window.addEventListener('online', onOnline);
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pageshow', onPageShow);
@@ -258,7 +275,8 @@ export function DeviceStateProvider({ repository = appRepository, client, sleep,
       else if (!engine.getState().running) runner.schedule();
     });
     return () => {
-      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('focus', onEnter);
+      window.removeEventListener('pointerdown', onEnter, true);
       window.removeEventListener('online', onOnline);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pageshow', onPageShow);

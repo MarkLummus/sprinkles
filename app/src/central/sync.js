@@ -144,11 +144,14 @@ export function createSync({
   const listeners = new Set();
   let disposed = false;
   // Three sequences, so a newer read of one part does not drop an older read of another: the counts (readSeq), the
-  // held list (heldSeq) and the device row (deviceSeq) each have their own. A run's end re-counts what waits and must
+  // held list (heldSeq) and the device row (deviceSeq) each have their own. A count is dropped only once a newer one
+  // has landed (readLanded), so a Save's own count shows while a run's later one is still out; a held list or a device
+  // row is dropped as soon as a newer read of it has begun. A run's end re-counts what waits and must
   // not throw away a re-read's answer about the device row, as it did once the provider's open run could end busy
   // before the first re-read landed (plan 17-13); a counts-only recount after a store change of this tab no longer
   // throws away a held read that is out (bug-sync-held-line-stale-after-save-during-read).
   let readSeq = 0;
+  let readLanded = 0;
   let heldSeq = 0;
   let deviceSeq = 0;
   // One run at a time in this tab: a run asked for while one is in progress is the one in progress, and asks for one
@@ -183,8 +186,8 @@ export function createSync({
   // ---- reading the device -------------------------------------------------------------------------------------
 
   // The repository's counts and the list of what a draft or a pen holds back (quick 261218-t4l), the list read under
-  // every tab's pens as a pull's hold is. A read that a later read of the same part has overtaken is dropped, part by
-  // part, so an old answer never lands over a newer one. A store change of this tab (recountOnChange) re-counts with no
+  // every tab's pens as a pull's hold is. A read is dropped part by part, by the rules above, so an old answer never
+  // lands over a newer one. A store change of this tab (recountOnChange) re-counts with no
   // held read and leaves the held list, and any held read that is out, as they stand: a save never makes or ends a
   // hold, a pull or a pen's close does, and each of those reads it.
   async function readCounts({ withHeld = true } = {}) {
@@ -196,7 +199,8 @@ export function createSync({
       withHeld ? guarded((pens) => repository.heldBehindDrafts({ openPens: pens })) : null,
     ]);
     const answer = {};
-    if (mine === readSeq) {
+    if (mine > readLanded) {
+      readLanded = mine;
       answer.waiting = waiting;
       answer.lookAt = entries.length;
     }
@@ -221,7 +225,8 @@ export function createSync({
         repository.deviceSyncState(),
       ]);
       const patch = {};
-      if (mine === readSeq) {
+      if (mine > readLanded) {
+        readLanded = mine;
         patch.waiting = waiting;
         patch.lookAt = entries.length;
       }

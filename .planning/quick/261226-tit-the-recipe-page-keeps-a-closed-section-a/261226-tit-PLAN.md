@@ -8,6 +8,7 @@ depends_on: []
 files_modified:
   - app/src/ui/useBelowDesktop.js
   - app/src/ui/useFold.reset.test.jsx
+  - app/src/ui/RecipePage.folds.test.jsx
   - app/src/ui/BatchRow.jsx
   - app/src/ui/VersionRow.jsx
   - app/src/ui/DerivedAdvisories.jsx
@@ -33,9 +34,9 @@ must_haves:
   truths:
     - "A section the maker opened or closed on the recipe page stays as he left it while the page stands: over a turn of the iPad, a change read in place, and a form opened and cancelled. One he never touched follows the width."
     - "When another draft takes the place of the one in the kept-draft block, the block and its hidden status say 'A different draft is shown now.' for as long as that block stands."
-    - "The first Discard after a swap deletes nothing and says 'This is a different draft. Read it, then press Discard again.' The next press discards. Focus stays on Discard."
-    - "On a build where the page hears of the swap only through the press, that press is the first one."
-    - "A block whose draft fits again and is open in another window goes, instead of standing with older words."
+    - "The first Discard after a swap deletes nothing and says 'This is a different draft. Read it, then press Discard again.' The next press discards. Focus stays on Discard. (Except a press that itself finds a draft of another batch: it moves the page, the next press tells, the third discards.)"
+    - "On a build where the page hears of the swap only through the press, that press is the first one, with the same exception."
+    - "When the draft in the block fits again while another window has the editing place, the block goes. The first time this page is read again with the place free, the draft opens here with 'Draft kept. Cancel discards it.', as it does today."
   artifacts:
     - path: app/src/ui/useBelowDesktop.js
       provides: "useFold: the maker's own choice, or the width's default while there is none"
@@ -76,7 +77,9 @@ Another quick (261226-tio, Rename) changes RecipePage.jsx too. The two are built
 - Turning (1366 to 1024 wide and back) opens closed sections again. That is `useFold`'s effect, and the change below ends it.
 - A page loaded again by the browser opens with every section at its default, **and also says "Updated from another device."** once the change lands.
 - Tasting closed, Correct, Cancel: Tasting is open again, because `TastingReading`, which holds that fold, is unmounted while a form is open.
-- Task 2's source as described below: the swap on the plain build (both engines) and the central one (WebKit), at 1366 and 393, said its words, deleted nothing on the first press and discarded on the second; probes 261224-gjd (58) and 261224-r76 (54) still pass. The source is `/private/tmp/claude-501/s/472054619142/scratchpad/step6/261226-tit/trial.diff` (no Tasting change, few comments); some tests are in `trial-tests.diff` beside it. Use them after the red run if they are there; this plan is complete without them.
+- Task 2's source as described below: the swap on the plain build (both engines) and the central one (WebKit), at 1366 and 393, said its words, deleted nothing on the first press and discarded on the second; probes 261224-gjd (58) and 261224-r76 (54) still pass. That was before the independent review.
+- After the review, in Vitest only: its three findings were reproduced on that source (tests R1, R2, R3 fail there) and pass with the corrections below; of the RecipePage, useKeptDraft, CreationPage and EditFlow tests only the four changed by design fail. The browser scenes and probes were not run again.
+- The corrected source is `/private/tmp/claude-501/s/472054619142/scratchpad/step6/261226-tit/trial.diff` (no Tasting change, few comments); rough tests are in `trial-tests.diff` beside it. Use them after the red run if they are there; this plan is complete without them.
 
 **What task 1 does not end.** The message Mark saw does not prove that Safari had kept the page: a page loaded again shows it too, with every section open. A page loaded again still starts at its defaults, since nothing is stored (T-03.5-37). Say this in the SUMMARY; do not claim that the Home Screen trip is fixed.
 
@@ -85,10 +88,11 @@ Another quick (261226-tio, Rename) changes RecipePage.jsx too. The two are built
 - *Another version, another batch or another recipe is a new page* (RecipePage is keyed by them), so its sections start at the width's default. That stays.
 - *A different draft is any record that is not equal, leaf by leaf, to the one the block last showed* (`sameRecord`, the comparison `deleteDraft` itself makes). More words typed in another window on the same draft count too: they are words he has not read. Only a Next version carries `penOpenedAt`, so no field tells "the same draft, longer" for every kind, and one would change what is stored. The cost is one press.
 - *The block going in between does not hide a swap.* On the hosted build the page may hear the delete first (no block) and the new draft after. The page remembers the record it last showed until the maker's own Discard ends it, he is told it is gone, or a kept draft opens here.
-- *A swap that moves the page* to its batch's address (a kept Correct in place of a Next version) carries `swapped: true` in route state, as `quiet` does.
+- *A swap that moves the page* to its batch's address (a kept Correct in place of a Next version) carries `swapped: true` in route state, as `quiet` does. So does a move while the sentence stands: a swapped Correct whose batch comes back. The page at the new address has to tell again, also when he was told at the old one: one press more, and never one fewer. The entry's state loses `swapped` as soon as it is read, or a reload or Back would say it again of the same draft.
 - *A Discard waiting behind the "used in another window" notice or for the claim while the draft is swapped* counts as the first press: it says the sentence.
 - *Two quick presses are two presses.* The words say "press Discard again", so nothing measures time.
-- *261224-gjd finding 2:* when an opening is refused because another window has the form, and the stored draft fits, the block goes. "Can't be opened any more" is untrue by then, and its words are old. The page is then like any page beside a form elsewhere: the next press on Next version shows the notice, and Use it here opens the form with the newer words. This turns round the assertion "the block stands" in two tests.
+- *261224-gjd finding 2:* when an opening is refused and the stored draft fits, the block goes. "Can't be opened any more" is untrue by then, and its words are old. The refusal says only that some form is open in another window, perhaps on another recipe, so the page remembers that it took such a block away and tries the opening again at each re-read, as it does today while the block stands. This turns round the assertion "the block stands" in two tests.
+- *A press that finds a draft of another batch* moves the page and gives no foot message, with the focus on the page body. Left so: rare, one press too many, and nothing is deleted unread.
 - *Focus:* a block that goes by itself while it has the focus gives it to the version's heading, without scrolling, from one place.
 
 **For Mark**
@@ -102,7 +106,7 @@ Another quick (261226-tio, Rename) changes RecipePage.jsx too. The two are built
 
 <task type="auto" tdd="true">
   <name>Task 1: A section stays as the maker left it (routine)</name>
-  <files>app/src/ui/useBelowDesktop.js, app/src/ui/useFold.reset.test.jsx, app/src/ui/BatchRow.jsx, app/src/ui/VersionRow.jsx, app/src/ui/DerivedAdvisories.jsx, app/src/ui/RecipePage.jsx</files>
+  <files>app/src/ui/useBelowDesktop.js, app/src/ui/useFold.reset.test.jsx, app/src/ui/RecipePage.folds.test.jsx, app/src/ui/BatchRow.jsx, app/src/ui/VersionRow.jsx, app/src/ui/DerivedAdvisories.jsx, app/src/ui/RecipePage.jsx</files>
   <behavior>
     useFold.reset.test.jsx (the file keeps its name; other files' comments cite it). Rewrite its header and its one test to the new rule:
     - Untouched: open follows the default at every change, both ways.
@@ -110,6 +114,8 @@ Another quick (261226-tio, Rename) changes RecipePage.jsx too. The two are built
     - Opened at a closed default, then true and false again: open throughout.
     - A second press puts it back the other way.
     - The real BatchRow (props as BatchRow.signed.test.jsx mounts it; any seed batch with a tasting, and its version): press the row that controls `fold-tasting`, render again with `mode="recording"` and `openPen="amend"` and a draft, then as reading again: still closed.
+
+    RecipePage.folds.test.jsx: its header ("Each fold returns to its own width's default when the window crosses its own cut") and F5's title ("while the others reset") say the old rule; correct both. Its assertions hold. Add one case: Version closed at 1366, then 1024 and 1366 again: still closed.
   </behavior>
   <action>
     Write the tests, see the closed, opened and Tasting cases fail, commit as `test(261226-tit-01)`.
@@ -144,11 +150,19 @@ Another quick (261226-tio, Rename) changes RecipePage.jsx too. The two are built
     - After his own Discard, a later block has no such sentence. The same record read again never has it.
     - A third draft after the message was given: the next press only tells again.
     - A Next version replaced by a Correct of batch 2 that does not fit, pressed and told: the page is on the batch's address with the sentence; first press tells, second discards.
+    - R2: a Next version replaced by a Correct whose batch is gone, told (the sentence, on the version's page); the batch comes back, told: the batch's address, the sentence still there, the first press tells, the second discards. Twice: with no press before the move, and with one that told.
+    - R3: after a move that sent `swapped` with `quiet`, the entry's state is exactly `{ quiet: true }`; a window opened on that address and state shows the block without the sentence, and one Discard discards. Also under StrictMode (`openWindow`'s `strict`).
     - Discard waiting on the claim (`gateNextClaim`), another draft put and told, then released: nothing deleted, the foot message.
     - The failed delete, the refused claim, the gone draft and the 393 case stay as they are.
 
+    RecipePage.place.test.jsx (the real place):
+    - R1: the block shown, `formElsewhere()`, a fitting draft saved by `tab1`: the block goes, nothing is said, no form. The other window's `release()`, then a longer draft saved by `tab1`: the form opens with it and `DRAFT_KEPT_STATUS`.
+    - The same, but the draft is deleted by `tab1` before the release and a later one saved after it: no form opens (a guard).
+
+    R1, R2 and R3 fail on a build without steps 5 to 7 as they stand here. See each fail by itself before the step that ends it.
+
     Tests that change by design:
-    - misfit, "a pen open in window 2 on the draft that fits again": the block goes and nothing is said, while window 2 types on. Its count of `getDraft` calls no longer rises, since nothing is opened again; drop that line and assert that `Next version` then does not open a form here. Rename the test.
+    - misfit, "a pen open in window 2 on the draft that fits again": the block goes and nothing is said, while window 2 types on. Its count of `getDraft` calls still rises: the page keeps trying. Assert that no form is open here. Rename the test.
     - misfit, "Discard while the closing editor's last write is still out": one more press, the first giving the foot message.
     - place, "another draft has come into the block meanwhile": the status is the foot message.
     - place, "a change under the block says nothing" (finding 2): the block is gone, still nothing said.
@@ -162,11 +176,12 @@ Another quick (261226-tio, Rename) changes RecipePage.jsx too. The two are built
 
     useKeptDraft.js, all beside `misfit`:
     1. Three things are kept: the record last shown (ref), `swapped` (state, returned to the page), and whether the maker still has to be told (ref). The last two start from `arrivedState?.swapped`.
-    2. `setMisfit(record)`: a record that differs from the last one shown sets both. Null forgets nothing; it only takes the block away, and when the block has the focus (`blockHasFocus`) it calls the new option `onBlockGone` first.
+    2. `setMisfit(record)`: a record that differs from the last one shown sets both. Null keeps all three; it only takes the block away, and when the block has the focus (`blockHasFocus`) it calls the new option `onBlockGone` first.
     3. All three are cleared when a kept draft opens here (`landDraft`, where it calls `setMisfit(null)` before the restores) and in `discardMisfit` when the draft was deleted or was already gone. There call `onDiscarded()` before `setMisfit(null)`, so the focus moves once.
     4. `discardMisfit`: after the early returns for no block, an opening out or a Discard out, a press that still has to be told, or whose `pressed` is not the record shown, gives the foot message, marks it told and returns, before the claim. The same where another block stands after the claim. When the store holds another record (`again`), wait for `openDraft()` to end, without holding up the finally, and tell then if a swapped block still untold stands and the page is there. The only delete stays `deleteDraft(versionId, shown.kind, shown)`.
-    5. The two places that show a kept draft after a refusal (`holdPlace`, and the refused claim in `findDraft`) share one small function: nothing for no record or one of another batch's address; otherwise the block for a record that is ours and does not fit, and no block for the rest.
-    6. The move to a batch's address adds `swapped: true` to the state it already sends when the record differs from the last one shown.
+    5. The two places that show a kept draft after a refusal (`holdPlace`, and the refused claim in `findDraft`) share one small function: nothing for no record or one of another batch's address; otherwise the block for a record that is ours and does not fit, and no block for the rest. When that takes away a standing block because the draft is ours and fits, a ref says that a fitting draft waits unseen; it stays set through later refusals. `setMisfit` clears it whenever it changes or removes the block, so this function sets it after that call: every ending of `landDraft`, a Discard and a re-read that finds nothing stored clear it with no line of their own. `holdStored` starts the page's own opening for a standing block or for that ref.
+    6. The move to a batch's address adds `swapped: true` to the state it already sends when the record differs from the last one shown, or while `swapped` stands. Read `swapped` from `recordsRef` (the newest render): the opening may run in an older render's closure.
+    7. In RecipePage.jsx an effect at the mount takes `swapped` out of the entry's state and keeps the rest, once, guarded by a ref, as router.jsx does for `saved`: `navigate` with the same path, search and hash and `replace`. Use the plain `navigate`, not `navigateWithForm`.
 
     RecipePage.jsx: take `swapped`, hand it to `KeptDraft` and to the hidden status. The heading focus is written out twice today; make it one function in the component, used by the `[version]` effect, by `onDiscarded` (which scrolls, as now) and by `onBlockGone` (`preventScroll`). `handleDiscard` stays.
 
@@ -214,9 +229,9 @@ ASVS level 1; blocks on high.
 
 | Threat ID | Category | Component | Severity | Disposition | Mitigation Plan |
 |-----------|----------|-----------|----------|-------------|-----------------|
-| T-tit-01 | Tampering | discardMisfit, useKeptDraft.js | high | mitigate | A press that meets a record other than the one last shown returns before the claim and the delete. The one delete still compares the whole record inside its own transaction. Tests: replaced (told and not), gone then another, a third draft, the wait on the claim, the move to a batch's address |
-| T-tit-02 | Denial of service | the told mark | medium | mitigate | It is cleared by the first press, so a Discard is never refused twice for one draft. Tests: every second press discards |
-| T-tit-03 | Repudiation | a block that goes by itself | low | accept | The draft is safe in the store and open in the other window; the next press here shows the notice and then the words |
+| T-tit-01 | Tampering | discardMisfit, useKeptDraft.js | high | mitigate | A press that meets a record other than the one last shown returns before the claim and the delete. The one delete still compares the whole record inside its own transaction. Tests: replaced (told and not), gone then another, a third draft, the wait on the claim, the move to a batch's address, R2 |
+| T-tit-02 | Denial of service | the told mark | medium | mitigate | The press that tells clears it, so on one page the next press discards. A move to a batch's address asks for one more. R3: a reload or Back does not set it again. Tests: every case ends in a Discard that deletes |
+| T-tit-03 | Repudiation | a block that goes by itself | medium | mitigate | The draft is safe in the store, but the refusal does not prove it is open elsewhere. The page remembers it and opens it at the first re-read with the place free; a press opens it too. Test: R1 |
 </threat_model>
 
 <verification>
@@ -230,5 +245,5 @@ No section the maker set changes by itself while the page stands. No Discard del
 </success_criteria>
 
 <output>
-Create `.planning/quick/261226-tit-the-recipe-page-keeps-a-closed-section-a/261226-tit-SUMMARY.md` when done. Say in it what task 1 does not end, and that a hosted build draws the swap before the press and a plain build on it.
+Create `.planning/quick/261226-tit-the-recipe-page-keeps-a-closed-section-a/261226-tit-SUMMARY.md` when done. Say in it what task 1 does not end, and that a hosted build draws the swap before the press and a plain build on it. Name as left alone: a third draft of the same kind that follows a second directly leaves the hidden status's words unchanged, so it is probably not announced until the press tells; and the press that moves the page to another batch's address, which says nothing itself.
 </output>

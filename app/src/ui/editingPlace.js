@@ -284,7 +284,7 @@ export function createEditingPlace({ locks = () => globalThis.navigator?.locks ?
   async function handOver({ id, at }) {
     if (lock === null || Date.now() - at > STALE_MS) return;
     post({ type: 'ack', id });
-    let kept = false;
+    let kept;
     try {
       kept = (await wordsKept()) && (await wordsKept());
     } catch {

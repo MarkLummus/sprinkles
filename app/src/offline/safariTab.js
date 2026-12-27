@@ -15,7 +15,7 @@ const OTHER_BROWSERS = /CriOS|FxiOS|EdgiOS|OPiOS|GSA|DuckDuckGo|Chrome\/|Chromiu
 
 // matchMedia is bound when taken from the window: calling it detached throws "Illegal invocation".
 export function readDevice(nav = globalThis.navigator, matchMedia = globalThis.matchMedia?.bind(globalThis)) {
-  let displayStandalone = false;
+  let displayStandalone;
   try {
     displayStandalone = typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches === true;
   } catch {

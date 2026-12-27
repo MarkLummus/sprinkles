@@ -1252,6 +1252,8 @@ describe('RecipePage.jsx — the band\'s record act is wired to the log\'s own h
   // 261002-wn0 replaced wmz's seam: the band hands over the batch its label
   // rule read, and the pen opens in place only on the batch in view.
   it('defines handleStartTasting over handleStartAmending with the record-a-tasting opener (Test L, 261002-wn0)', () => {
+    // The two spaces are the source's own indent, which marks where the function closes.
+    // eslint-disable-next-line no-regex-spaces
     const body = source.match(/function handleStartTasting\(batch\)\s*\{([\s\S]*?)\n  \}/)?.[1] ?? null;
     expect(body).not.toBeNull();
     expect(body).toContain("handleStartAmending(batch, { opener: 'record-a-tasting' })");

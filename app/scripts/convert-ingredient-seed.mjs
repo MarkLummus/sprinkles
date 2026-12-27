@@ -601,12 +601,12 @@ const readJson = (file, label) => {
   try {
     text = fs.readFileSync(file, 'utf8');
   } catch (error) {
-    throw new Error(`${label} not readable at ${file}: ${error.message}`);
+    throw new Error(`${label} not readable at ${file}: ${error.message}`, { cause: error });
   }
   try {
     return JSON.parse(text);
   } catch (error) {
-    throw new Error(`${label} at ${file} is not valid JSON: ${error.message}`);
+    throw new Error(`${label} at ${file} is not valid JSON: ${error.message}`, { cause: error });
   }
 };
 

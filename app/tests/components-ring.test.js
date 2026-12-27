@@ -13,6 +13,7 @@
 // The ready barrier (main.jsx mounts the app only after the store's seed): after opening /components,
 // wait until .cp-page is in the page and no .app-boot line is, then for document.fonts.ready and two
 // animation frames; nothing is measured before it.
+/* eslint-disable no-new-func -- the page gets the helpers as their own source text and rebuilds them there. */
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { mkdtempSync, rmSync } from 'node:fs';

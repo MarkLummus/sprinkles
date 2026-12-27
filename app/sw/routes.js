@@ -42,7 +42,7 @@ export function isSignInReturn(url) {
 // response's own url is /. Only that one file is the app page createHandlerBoundToURL serves; any other
 // file answered with text/html is the wrong kind of file.
 export async function precacheGuard({ request, response, origin = globalThis.location?.origin }) {
-  let sameOrigin = false;
+  let sameOrigin;
   try {
     sameOrigin = response.type === 'basic' && new URL(response.url).origin === origin;
   } catch {

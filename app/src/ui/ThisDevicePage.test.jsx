@@ -764,7 +764,6 @@ describe('To look at on This device (CLASH-02, CLASH-03, SYNC-08; this-device-pa
     expect(rows(container).map(whatOf)).toEqual([before[0], before[2]]);
     await settled(() => lead(container).textContent === '2 things to look at');
     // Nothing is deleted: a cleared entry is a note put away, and it does not come back on a read.
-    box.repo = box.repo;
     expect((await box.repo.lookAtEntries()).length).toBe(2);
   });
 

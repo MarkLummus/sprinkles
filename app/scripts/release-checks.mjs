@@ -59,7 +59,7 @@ export const RELEASE = {
       args: [],
       engines: null,
       env: { PROBE_DIST: 'plain' },
-      last: 'PROBE PASS 58 checks',
+      last: 'PROBE PASS 62 checks',
     },
     {
       name: '261224-r76',
@@ -87,7 +87,7 @@ export const RELEASE = {
       last: 'PROBE PASS 112 checks',
     },
     probe('261224-b6t', '261224-b6t-a-next-version-keeps-its-parent-as-it-wa', 33),
-    probe('261223-mow', '261223-mow-the-recipe-page-reads-again-in-place-wit', 38),
+    probe('261223-mow', '261223-mow-the-recipe-page-reads-again-in-place-wit', 40),
     probe('261223-8u6', '261223-8u6-fix-bug-sync-pen-opens-by-itself-other-w', 67),
     probe('261224-62h', '261224-62h-a-kept-correct-draft-keeps-what-changed-', 171, withPlain),
     probe('261223-rsk', '261223-rsk-one-draft-per-version-an-opener-brings-k', 317, withPlain),

@@ -30,6 +30,7 @@ const ERROR = 'Couldn’t open your recipes. Try reloading.';
 const WHY = 'textarea[aria-label="Why"]';
 const NARROW = { width: 393, height: 852 };
 const WIDE = { width: 1366, height: 1024 };
+const TURNED = { width: 1024, height: 1366 };
 
 const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
 const draftOf = async (page) => ((await readDb(page, ['drafts'])).stores.drafts ?? []).find((row) => row.versionId === V) ?? null;
@@ -117,6 +118,13 @@ async function place(ctx, triggerName) {
   check(seen.after.page, tag(`PLACE ${on} it is the same page in the document`));
   check(seen.after.focused, tag(`PLACE ${on} focus is on the same control`), seen.after.active);
   check(seen.notices.includes(trigger.notice) && (trigger.notice !== '' || seen.notices.length === 1), tag(`KEEP ${on} the notice is ${trigger.notice === '' ? 'empty' : `"${trigger.notice}"`}`), JSON.stringify(seen.notices));
+
+  // 261226-tit: the iPad turned and turned back. The sections he closed stay closed.
+  const kept = await snap(w1);
+  await w1.setViewportSize(TURNED); await sleep(600);
+  await w1.setViewportSize(WIDE); await sleep(600);
+  const turned = await snap(w1);
+  check(turned.folds === kept.folds && /=false/.test(turned.folds), tag(`PLACE ${on} the folds are kept over a turn to 1024 and back`), `${kept.folds} -> ${turned.folds}`);
 
   await openRecipe(w1, base, R, V1); await sleep(400);
   await w1.locator('.notebook-history a').first().click(); await sleep(800);

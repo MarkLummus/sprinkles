@@ -27,6 +27,8 @@ const BELLY = '/notebook/underbelly-light-base/underbelly-light-base-v2';
 const DETAIL = 'It can’t be opened on this version any more. Your words stay here until you discard them.';
 const REFUSED = 'Next version draft kept. Discard it before opening Next version.';
 const CHANGED = 'This version has changed. Save as new version instead.';
+const SWAPPED = 'A different draft is shown now.';
+const READ_IT = 'This is a different draft. Read it, then press Discard again.';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let passed = 0;
@@ -300,6 +302,67 @@ async function gone(engine, context, base) {
   check(shown && reached && !seen[4] && seen[2] === 'This draft is already gone.' && seen[3].includes('notebook-version__identity'), `${engine} LOSS Discard on a draft window 2 has ended says so and the version's heading has the focus`, seen);
 }
 
+// 4c (261226-tit): window 2 has put another draft in place of the one window 1 shows.
+async function swapped(engine, context, base) {
+  const a = await context.newPage();
+  await go(a, base, COCONUT);
+  await typeNextVersion(a, { name: 'First', why: 'first words', grams: [] });
+  await leave(a, base);
+  const lose = async (page) => {
+    const row = await draftOf(page, 'coconut-v2');
+    delete row.payload.rows['row-03'];
+    await db(page, 'put', 'drafts', row);
+  };
+  await lose(a);
+  await go(a, base, COCONUT);
+  const c = await context.newPage();
+  await go(c, base, COCONUT);
+  await press(c, 'Discard');
+  await until(async () => (await draftOf(c, 'coconut-v2')) === null, 3000);
+  await typeNextVersion(c, { name: 'Second', why: 'window two words', grams: [] });
+  await leave(c, base);
+  await lose(c);
+  const theirs = await draftOf(c, 'coconut-v2');
+  await c.close();
+  await a.bringToFront();
+  const shown = await has(block(a));
+  const reached = shown && (await tabTo(a, 'Discard').catch(() => false));
+  if (reached) await a.keyboard.press('Enter');
+  await until(async () => (await notice(a)) === READ_IT, 3000);
+  await sleep(300);
+  const look = async () => ({
+    words: await blockWords(a),
+    // The block's own hidden status, the line before it.
+    spoken: await a.evaluate(() => document.querySelector('.notebook-kept-draft')?.previousElementSibling?.textContent ?? null),
+    said: await notice(a),
+    kept: await draftOf(a, 'coconut-v2'),
+    focus: await a.evaluate(() => document.activeElement?.textContent?.trim()),
+  });
+  const first = await look();
+  check(
+    reached &&
+      theirs !== null &&
+      first.words?.detail === `${SWAPPED} ${DETAIL}` &&
+      first.words.entries.some(([label, text]) => label === 'Why' && text === 'window two words') &&
+      first.spoken === `Next version draft no longer fits. ${SWAPPED}` &&
+      first.said === READ_IT &&
+      same(first.kept, theirs) &&
+      first.focus === 'Discard',
+    `${engine} LOSS 261226-tit: the first Discard after a swap deletes nothing, says so, and keeps the focus`,
+    [reached, first],
+  );
+  await shot(a, `${engine}-1366-swapped`);
+  if (reached) await a.keyboard.press('Enter');
+  await until(async () => !(await has(block(a))), 3000);
+  await sleep(300);
+  const after = [await has(block(a)), await draftOf(a, 'coconut-v2'), await notice(a), await a.evaluate(() => document.activeElement?.className)];
+  check(
+    reached && !after[0] && after[1] === null && after[2] === 'Draft discarded.' && after[3].includes('notebook-version__identity'),
+    `${engine} LOSS 261226-tit: the second Discard ends it, and the version's heading has the focus`,
+    after,
+  );
+}
+
 // 5: the right version written back in the window that shows the block.
 async function backup(engine, context, base) {
   // Import only adds since 261225-041, so both changes of the version are written by the probe, as in scene `older`.
@@ -403,7 +466,7 @@ async function older(engine, context, base) {
 
 const DESK = { viewport: { width: 1366, height: 1024 } };
 const HAND = { viewport: { width: 393, height: 852 }, hasTouch: true };
-const SCENES = [[kept, DESK], [twoWindows, DESK], [gone, DESK], [backup, DESK], [moved, DESK], [phone, HAND], [older, DESK]];
+const SCENES = [[kept, DESK], [twoWindows, DESK], [gone, DESK], [swapped, DESK], [backup, DESK], [moved, DESK], [phone, HAND], [older, DESK]];
 
 async function run(engine, type, options, base) {
   const browser = await type.launch(options);

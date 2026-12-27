@@ -5,7 +5,8 @@
 // Scene `swap`: Next version from the press to the swap and back, and where focus is after a Record batch and a Correct
 // are put away. Scene `forms` (plan 05): a Rename saved from the window that lost the place, and Record tasting on the
 // phone's width. Scene `renaming` (261226-tio): Cancel of Rename gives it the focus, and words typed in Rename keep the
-// page from the Edit page. Scene `editors` (plan 06): New recipe and Edit, by the Notebook and by their addresses, a swap each
+// page from the Edit page; (261227-c2o) a link and Back keep the recipe with them, and the form goes along within it.
+// Scene `editors` (plan 06): New recipe and Edit, by the Notebook and by their addresses, a swap each
 // way, and the name form. Scene `import` (plan 07): Import with one window and beside another's form. Playwright's
 // WebKit opens a chooser with no gesture and reports none for showPicker, so there it proves the order of the calls and
 // the words, not the chooser, and nothing about the iPad. Scene `silent`: the holder closed, reloaded, crashed (Chrome),
@@ -552,7 +553,8 @@ const noBatch = (page, id) => page.evaluate((key) => new Promise((resolve, rejec
   };
 }), id);
 
-// Rename by keyboard (261226-tio): Cancel gives focus back, and typed words keep the page from the Edit page.
+// Rename by keyboard (261226-tio): Cancel gives focus back, and typed words keep the page from the Edit page. Then by
+// links and Back (261227-c2o): typed words keep the recipe.
 async function renaming(engine, context) {
   const server = await serve(PLAIN);
   try {
@@ -581,6 +583,70 @@ async function renaming(engine, context) {
     await sleep(300);
     const seen = [new URL(page.url()).pathname, await valueOf(page, 'Recipe name'), await status(page), await focusOn(page)];
     check(same(seen, [PAGE, 'Typed in Rename', words, 'Edit']), `${engine} a name typed in Rename, then Edit by keyboard: the address and the words stay, "${words}", focus on Edit`, seen);
+
+    // Leaving. A load makes a new document, which Back is not held for, so everything after Home is reached by the app's
+    // own links. The first page goes, since its form has the editing place.
+    await page.close();
+    const one = await context.newPage();
+    const at = () => new URL(one.url()).pathname;
+    const form = one.locator('.notebook-recipe__form');
+    const search = one.locator('a[href="/search"]:visible').first();
+    const held = 'Save or cancel your changes to Coconut before leaving this page.';
+    const name = 'Typed in Rename';
+    const back = () => one.evaluate(() => history.back());
+    const toV2 = async () => {
+      await one.locator(`main a[href="${V2}"]`).first().click();
+      await one.waitForSelector('.notebook-recipe__name');
+    };
+    const typeName = async () => {
+      await button(one, 'Rename').click();
+      await until(async () => (await form.count()) === 1);
+      await field(one, 'Recipe name').fill(name);
+    };
+    await openAt(one, server.base, '/', `main a[href="${V2}"]`);
+    await search.click();
+    await until(async () => at() === '/search');
+    await one.locator('.shell__brand a').click();
+    await until(async () => at() === '/');
+    await toV2();
+    await typeName();
+    await search.click();
+    await until(async () => (await status(one)) === held);
+    await one.evaluate(() => scrollTo(0, 500));
+    const idx = await one.evaluate(() => history.state.idx);
+    await back();
+    await sleep(200);
+    await back();
+    await sleep(500);
+    const stayed = [at(), await one.evaluate(() => history.state.idx), await one.evaluate(() => scrollY), await valueOf(one, 'Recipe name'), await status(one)];
+    check(same(stayed, [V2, idx, 500, name, held]), `${engine} a name typed, the Search link, then Back twice: the address, the history entry, the scroll place and the words stay, "${held}"`, stayed);
+
+    await one.locator(`main a[href="${V1}"]`).first().click();
+    await until(async () => at() === V1 && (await valueOf(one, 'Recipe name')) === name);
+    await sleep(300);
+    const along = [at(), await valueOf(one, 'Recipe name'), await one.evaluate(() => document.activeElement?.classList.contains('notebook-version__identity') ?? false)];
+    await form.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await until(async () => (await form.count()) === 0);
+    await back();
+    await until(async () => at() === V2);
+    along.push(at());
+    await back();
+    await until(async () => at() === '/');
+    along.push(at());
+    check(same(along, [V1, name, true, V2, '/']), `${engine} the History link to V1: the form goes along with its words, focus on the version heading; after Cancel, Back and Back reach V2 and Home`, along);
+
+    await toV2();
+    await typeName();
+    const two = await context.newPage();
+    await go(two, server.base, V2);
+    await button(two, 'Rename').click();
+    await until(async () => (await noticeOf(two)) === USED);
+    await button(two, 'Use it here').click();
+    await until(async () => (await noticeOf(one)) === LOST_WORDS);
+    await search.click();
+    await sleep(300);
+    const refused = [at(), await valueOf(one, 'Recipe name'), await one.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? null)];
+    check(same(refused, [V2, name, 'Recipe name']), `${engine} the place lost to another window, then the Search link: the address and the words stay, focus in the name field`, refused);
   } finally {
     await server.close();
   }

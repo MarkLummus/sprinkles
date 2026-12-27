@@ -118,18 +118,13 @@ export function useSheetTwoColumns() {
   return twoColumns;
 }
 
-// useFold(openByDefault): a fold's own open/closed state (decisions_recorded
-// 2, 03.5-15) — starts at its width's default and returns to that default
-// whenever the default changes, so an iPad rotation across 1366 resets the
-// fold and a maker's own open/close never outlives the width it was made
-// at. No storage of any kind (T-03.5-37) — this is component state only.
+// useFold(openByDefault): a fold's own open/closed state — its width's default
+// until the maker opens or closes it, then as he left it while it stays mounted
+// (261226-tit). No storage of any kind (T-03.5-37).
 export function useFold(openByDefault) {
-  const [open, setOpen] = useState(openByDefault);
-  useEffect(() => {
-    setOpen(openByDefault);
-  }, [openByDefault]);
-  const toggle = () => setOpen((current) => !current);
-  return [open, toggle];
+  const [left, setLeft] = useState(null);
+  const toggle = () => setLeft((current) => !(current ?? openByDefault));
+  return [left ?? openByDefault, toggle];
 }
 
 // Option A's own query (03.5-07 Task 3, decisions_recorded 4/Task 2

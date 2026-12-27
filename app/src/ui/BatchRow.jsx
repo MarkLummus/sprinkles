@@ -288,7 +288,7 @@ export function AxesGrid({ axes, marks, below, onChangeMark, onClearMark, childr
 // judgment. The caller renders this only while `batch.tasting` exists; a
 // batch with none reads its own silence-is-a-value sentence instead
 // (BatchRow's read view, below).
-function TastingReading({ batch, foldsOpen = true }) {
+function TastingReading({ batch, open, onToggle }) {
   const axes = axesForBatch(batch);
   const marks = batch.tasting.marks;
   const markedAxes = axes.filter((axis) => marks[axis.key] != null);
@@ -321,9 +321,7 @@ function TastingReading({ batch, foldsOpen = true }) {
       </div>
     );
   // The Tasting fold (decisions_recorded 2/3, 03.5-16): its own full-row
-  // head at every width, reading the same foldsOpen prop (the negation of
-  // belowDesktop) every other fold reads, and resetting to that default on
-  // every width crossing (useFold, 03.5-15) — never stored. The churn
+  // head at every width; BatchRow holds its state. The churn
   // cells above it (BatchRow's own reading branch) stay outside the fold
   // at every width. The tasted date moves into the fold row's own count
   // slot (decisions_recorded 3) — the separate date paragraph is gone.
@@ -332,7 +330,6 @@ function TastingReading({ batch, foldsOpen = true }) {
   // nested where it sits in the log. The h2 holds FoldRow directly, with no
   // head wrapper, so it is a block and the button's width: 100% reaches the
   // log's content box with the tasted date at the row's end (G-03.5-4).
-  const [open, toggle] = useFold(foldsOpen);
   // The conditions and the melt fields (sketch 010 D14; pen-reading.html):
   // Tempering and Temperature, then the tasting note in the hand, then
   // Melt test and Melt style, as the pen runs. With no note written the four
@@ -440,7 +437,7 @@ function TastingReading({ batch, foldsOpen = true }) {
         <FoldRow
           label="Tasting"
           open={open}
-          onToggle={toggle}
+          onToggle={onToggle}
           controls="fold-tasting"
           count={`tasted ${recordDateWords(batch.tasting.tastedDate)}`}
         />
@@ -523,9 +520,8 @@ export function BatchRow({
   // decisions_recorded 1) — the same reference RecipePage.jsx already
   // passes to VersionRow's own Next version/Develop opener.
   onStartRecording,
-  // The Tasting fold (decisions_recorded 2/3, 03.5-16): passed straight
-  // through to TastingReading's own useFold — open by default (the
-  // 1366-up answer), closed below, per RecipePage's foldsOpen={!belowDesktop}.
+  // The default of the Tasting and batch-list folds: open (the 1366-up answer),
+  // closed below, per RecipePage's foldsOpen={!belowDesktop}.
   foldsOpen = true,
   // The Batch fold's state, owned by RecipePage (decision 50); open by default for the component tests.
   batchOpen = true,
@@ -697,13 +693,15 @@ export function BatchRow({
   // the version's batches stand as an upright list above the batch in
   // view (option D), latest first. It folds like every other section
   // (FoldRow/useFold, 03.5-15/16) — open by default from 1366, closed
-  // below, with no state stored. Withheld entirely while the record pen
+  // below until the maker chooses, with no state stored. Withheld entirely while the record pen
   // is open (G-03.3-4: the batch in view is not the one being recorded);
   // its rows read as text (no `to`) while any other pen is open
   // (D-UAT-1/2's link suppression). Replaces the retired "Batches (n)"
   // head disclosure and BatchHistoryPanel outright — at 0 or 1 batch
   // there is nothing to disclose (the batch-head todo).
   const [batchListOpen, toggleBatchList] = useFold(foldsOpen);
+  // Held here: TastingReading is unmounted while a form is open. Not the draft's tastingOpen.
+  const [tastingFoldOpen, toggleTastingFold] = useFold(foldsOpen);
   const showBatchList = batches.length >= 2 && openPen !== 'record';
   const batchFold = openPen === null && Boolean(openBatch);
 
@@ -1312,7 +1310,7 @@ export function BatchRow({
                 tasting; a batch with none reads its own
                 silence-is-a-value sentence instead. */}
             {openBatch.tasting ? (
-              <TastingReading batch={openBatch} foldsOpen={foldsOpen} />
+              <TastingReading batch={openBatch} open={tastingFoldOpen} onToggle={toggleTastingFold} />
             ) : (
               <p>This batch has not been tasted yet.</p>
             )}

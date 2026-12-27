@@ -85,9 +85,8 @@ export function VersionRow({
   // The details fold (sketch 011 decisions 18/19, 03.5-15 Task 1): a
   // convenience at every width now, not a below-desktop-only affordance —
   // open by default from 1366 (foldsOpen true, the default here) and
-  // closed by default below it. Never stored (decisions_recorded 2):
-  // useFold below returns detailsOpen to this default whenever it
-  // changes, so an iPad rotation across 1366 resets the fold.
+  // closed by default below it, until the maker chooses (useFold). Never
+  // stored (decisions_recorded 2).
   foldsOpen = true,
   // Below 724 (useBelow724, RecipePage's read) the acts row holds the filled
   // record act and Print sheet; Next version, Edit and Resume editing are left

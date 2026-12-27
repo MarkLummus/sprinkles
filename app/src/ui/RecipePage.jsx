@@ -455,15 +455,15 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
   // two media reads, two cuts. Version details, History, Tasting and the batch
   // list read belowDesktop (BELOW_DESKTOP_QUERY, 1366), passed down as each
   // region's own foldsOpen prop (its negation): open by default from 1366,
-  // closed below (decision 18, unchanged). Each fold returns to its own width's
-  // default on every visit or crossing of its own cut (useFold,
-  // decisions_recorded 2). Balance and Watch for read the other cut (984) and
+  // closed below (decision 18, unchanged). Each fold starts at its width's
+  // default on every visit and follows its own cut until the maker chooses
+  // (useFold). Balance and Watch for read the other cut (984) and
   // live in RecipeSheet; Tasting's fold lives inside TastingReading. Both hooks
   // below must sit above the early returns.
   const belowDesktop = useBelowDesktop();
   // The Batch fold (sketch 011 decision 50 C1, Mark 2026-10-05) is open on
-  // first load at every width. Its default never changes, so no width
-  // crossing resets it, and nothing is stored. It lives here so Go to batch can
+  // first load at every width. Its default never changes, and nothing is
+  // stored. It lives here so Go to batch can
   // open it in the same update that fires the landing.
   // RecipePage is keyed by recipe, version and batch, so moving to another
   // batch still opens it again.

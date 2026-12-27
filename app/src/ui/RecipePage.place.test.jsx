@@ -29,7 +29,7 @@ import { CatalogProvider } from './CatalogContext.jsx';
 import { createEditingPlace, editingPlace } from './editingPlace.js';
 import { usePlace } from './placeContext.js';
 import { DRAFT_KEPT_STATUS } from './useKeptDraft.js';
-import { DRAFT_DISCARDED_STATUS, DRAFT_NOT_DISCARDED_STATUS, openElsewhereStatus } from './draftNotice.js';
+import { DRAFT_DISCARDED_STATUS, DRAFT_NOT_DISCARDED_STATUS, DRAFT_SWAPPED_STATUS, openElsewhereStatus } from './draftNotice.js';
 import { openPenVersionIds } from './openPens.js';
 import { buildDraftRecord } from '../domain/draft.js';
 import { penDraftFromVersion } from '../domain/penDraft.js';
@@ -1283,7 +1283,7 @@ describe('Discard on a kept draft', () => {
     await click(button('Use it here'));
     await until(() => !notice());
     await pause(200);
-    expect([await draftOf(), status(), document.activeElement]).toEqual([theirs, '', discard()]);
+    expect([await draftOf(), status(), document.activeElement]).toEqual([theirs, DRAFT_SWAPPED_STATUS, discard()]);
   });
 
   it('a delete that fails after Use it here leaves focus on Discard', async () => {
@@ -1316,7 +1316,42 @@ describe('Discard on a kept draft', () => {
       // eslint-disable-next-line no-await-in-loop
       await pause(300);
     }
-    expect([status(), notice(), misfitBlock() !== null, other.lost.length]).toEqual(['', null, true, 0]);
+    expect([status(), notice(), misfitBlock(), other.lost.length]).toEqual(['', null, null, 0]);
+  });
+
+  // 261226-tit (261224-gjd finding 2): the block goes for a draft that fits, and the page does not forget it.
+  async function fitsWhileAFormIsOpenElsewhere() {
+    await mountMisfit();
+    const other = await formElsewhere();
+    const fits = await keptRecord('plan', 'fits now');
+    await act(async () => tab1.saveDraft(fits));
+    await until(() => !misfitBlock());
+    await pause(200);
+    return other;
+  }
+
+  it('R1: it fits again while another window has a form: the block goes, and the draft opens here once the place is free', async () => {
+    const other = await fitsWhileAFormIsOpenElsewhere();
+    expect([status(), notice(), nextForm(), misfitBlock()]).toEqual(['', null, null, null]);
+    await act(async () => other.release());
+    await pause(100);
+    const longer = await keptRecord('plan', 'fits, longer');
+    await act(async () => tab1.saveDraft(longer));
+    await until(() => nextForm());
+    await pause(100);
+    expect([status(), misfitBlock(), (await draftOf()).payload.versionLabel]).toEqual([DRAFT_KEPT_STATUS, null, 'fits, longer']);
+  });
+
+  it('but once that draft is gone, a later one opens no form', async () => {
+    const other = await fitsWhileAFormIsOpenElsewhere();
+    await act(async () => tab1.deleteDraft(VERSION, 'plan'));
+    await pause(600);
+    await act(async () => other.release());
+    await pause(100);
+    const later = await keptRecord('plan', 'a later one');
+    await act(async () => tab1.saveDraft(later));
+    await pause(800);
+    expect([status(), nextForm()]).toEqual(['', null]);
   });
 });
 

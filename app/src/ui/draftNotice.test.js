@@ -1,7 +1,7 @@
 // 261223-rsk: the words of OD_Draft and OD_Other (approved by Mark 2026-12-23), every pair of their table, and his
 // words for Edit refused with no edit kept (decide-words-edit-open-in-another-tab, the same day).
 import { describe, expect, it } from 'vitest';
-import { DRAFT_DISCARDED_STATUS, DRAFT_GONE_STATUS, DRAFT_KEPT_STATUS, DRAFT_NOT_DISCARDED_STATUS, draftKindWord, keptDraftStatus, keptRowWords, misfitStatus, openElsewhereStatus } from './draftNotice.js';
+import { DRAFT_DISCARDED_STATUS, DRAFT_GONE_STATUS, DRAFT_KEPT_STATUS, DRAFT_NOT_DISCARDED_STATUS, DRAFT_SWAPPED, DRAFT_SWAPPED_STATUS, draftKindWord, keptDraftStatus, keptRowWords, misfitStatus, openElsewhereStatus } from './draftNotice.js';
 
 const plan = { kind: 'plan', amendOpener: 'correct' };
 // A new batch's record can carry the opener of a correction made before it: its kind decides.
@@ -98,6 +98,12 @@ describe('a kept draft that no longer fits', () => {
   it('a Discard that failed, or found no draft, says so', () => {
     expect(DRAFT_NOT_DISCARDED_STATUS).toBe('Couldn’t discard the draft. Try again.');
     expect(DRAFT_GONE_STATUS).toBe('This draft is already gone.');
+  });
+
+  // 261226-tit: another draft has taken the block, and the first Discard only says so.
+  it('a swapped draft says so, in the block and at Discard', () => {
+    expect(DRAFT_SWAPPED).toBe('A different draft is shown now.');
+    expect(DRAFT_SWAPPED_STATUS).toBe('This is a different draft. Read it, then press Discard again.');
   });
 });
 

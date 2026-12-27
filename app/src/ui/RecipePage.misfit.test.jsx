@@ -30,6 +30,8 @@ const HERE = elsewhere('opening the draft here');
 const DISCARD_HERE = elsewhere('discarding the draft here');
 const NOT_DISCARDED = 'Couldn’t discard the draft. Try again.';
 const GONE = 'This draft is already gone.';
+const SWAPPED = 'A different draft is shown now.';
+const READ_IT = 'This is a different draft. Read it, then press Discard again.';
 const DISCARD_FIRST = (kind, act_) => `${kind} draft kept. Discard it before ${act_}.`;
 const CHANGED = 'This version has changed. Save as new version instead.';
 
@@ -496,7 +498,7 @@ describe('a draft that fits again is opened, never kept with nothing on the page
 
   // 17.1-02 (finding 2 of 261224-gjd): nobody pressed, so nothing is said, however often window 2's typing reads this
   // page again. The two windows are joined as two tabs are.
-  it('a pen open in window 2 on the draft that fits again: the block stands and nothing is said, while window 2 types on', async () => {
+  it('a pen open in window 2 on the draft that fits again: the block goes, nothing is said and no form opens here, while window 2 types on', async () => {
     await keep('planE', WORDS);
     const version = await repo2().getVersion(ELSE);
     await put('versions', without(version));
@@ -525,7 +527,8 @@ describe('a draft that fits again is opened, never kept with nothing on the page
       }
       expect((await draftNow(ELSE)).payload.reason).toBe('typed on, after a pause');
       expect(win.notices.filter(Boolean)).toEqual([]);
-      expect(block(win)).not.toBeNull();
+      expect(block(win)).toBeNull();
+      expect(formOpen(win)).toBe(false);
     } finally {
       for (const repository of [one, two]) repository.connectOtherTabs({ postMessage() {} });
     }
@@ -896,6 +899,181 @@ describe('what clears the block, and Discard', () => {
     expect(win.notices.filter(Boolean)).toEqual([]);
   });
 
+  // 261226-tit: another draft takes the block's place. It says so, and the first Discard deletes nothing.
+  const DETAIL = 'It can’t be opened on this version any more.';
+  const newer = (row, reason = 'newer words', at = '2030-01-01T00:00:00.000Z') => ({ ...row, updatedAt: at, payload: { ...row.payload, reason } });
+  const rest = () => settle(() => false, 10);
+  // A press that must delete nothing: the sentence at the foot, the record as it stands, focus still on Discard.
+  async function onlyTells(win, record, id = ELSE) {
+    await press(win, 'Discard');
+    await rest();
+    expect(win.notices.at(-1)).toBe(READ_IT);
+    expect(await draftNow(id)).toEqual(record);
+    expect(block(win)).not.toBeNull();
+    expect(document.activeElement).toBe(buttonOf(win, 'Discard'));
+  }
+  async function discards(win, id = ELSE) {
+    await press(win, 'Discard');
+    await settle(() => !block(win));
+    expect(win.notices.at(-1)).toBe(DISCARDED);
+    expect(await draftNow(id)).toBeUndefined();
+    expect(document.activeElement.className).toContain('notebook-version__identity');
+  }
+
+  it('replaced and told: the block and its status say so, and the first Discard only tells', async () => {
+    const win = await misfitIn1();
+    const theirs = newer(await draftNow(ELSE));
+    await put('drafts', theirs);
+    await win.tell();
+    await settle(() => block(win)?.textContent.includes('newer words'));
+    expect(block(win).textContent).toContain(`${SWAPPED} ${DETAIL}`);
+    expect(said(win)).toBe(`Next version draft no longer fits. ${SWAPPED}`);
+    expect(win.notices.filter(Boolean)).toEqual([]);
+    const deleted = vi.spyOn(modules[0].repository, 'deleteDraft');
+    await onlyTells(win, theirs);
+    expect(deleted).not.toHaveBeenCalled();
+    await discards(win);
+  });
+
+  it('replaced and not told: the first press deletes nothing and shows the new words, the second discards', async () => {
+    const win = await misfitIn1();
+    const theirs = newer(await draftNow(ELSE));
+    await put('drafts', theirs);
+    await press(win, 'Discard');
+    await settle(() => win.notices.at(-1) === READ_IT);
+    expect(win.notices.at(-1)).toBe(READ_IT);
+    expect(await draftNow(ELSE)).toEqual(theirs);
+    expect(block(win).textContent).toContain(`${SWAPPED} ${DETAIL}`);
+    expect(block(win).textContent).toContain('newer words');
+    expect(document.activeElement).toBe(buttonOf(win, 'Discard'));
+    await discards(win);
+  });
+
+  it('gone and told, then another: it says so, as a replaced one does', async () => {
+    const win = await misfitIn1();
+    const theirs = newer(await draftNow(ELSE));
+    buttonOf(win, 'Discard').focus();
+    await drop('drafts', ELSE);
+    await win.tell();
+    await settle(() => !block(win));
+    expect(document.activeElement.className).toContain('notebook-version__identity');
+    await put('drafts', theirs);
+    await win.tell();
+    await settle(() => block(win));
+    expect(block(win).textContent).toContain(`${SWAPPED} ${DETAIL}`);
+    expect(said(win)).toContain(SWAPPED);
+    await onlyTells(win, theirs);
+    await discards(win);
+  });
+
+  it('the same record read again, and a block after his own Discard, say nothing of it', async () => {
+    const win = await misfitIn1();
+    const row = await draftNow(ELSE);
+    await win.tell();
+    await win.tell();
+    await rest();
+    expect(block(win).textContent).not.toContain(SWAPPED);
+    await discards(win);
+    await put('drafts', newer(row));
+    await win.tell();
+    await settle(() => block(win));
+    expect(block(win).textContent).not.toContain(SWAPPED);
+    expect(said(win)).not.toContain(SWAPPED);
+    await discards(win);
+  });
+
+  it('a third draft after the sentence was given: the next press only tells again', async () => {
+    const win = await misfitIn1();
+    const row = await draftNow(ELSE);
+    await put('drafts', newer(row));
+    await win.tell();
+    await settle(() => block(win)?.textContent.includes('newer words'));
+    await onlyTells(win, newer(row));
+    const third = newer(row, 'third words', '2031-01-01T00:00:00.000Z');
+    await put('drafts', third);
+    await win.tell();
+    await settle(() => block(win)?.textContent.includes('third words'));
+    await onlyTells(win, third);
+    await discards(win);
+  });
+
+  it('Discard waiting on the claim while another draft comes in: nothing is deleted, and it says so', async () => {
+    const win = await misfitIn1();
+    const theirs = newer(await draftNow(ELSE));
+    const deleted = vi.spyOn(modules[0].repository, 'deleteDraft');
+    const claim = gateNextClaim();
+    await press(win, 'Discard');
+    await put('drafts', theirs);
+    await win.tell();
+    await settle(() => block(win)?.textContent.includes('newer words'));
+    claim.release();
+    await settle(() => win.notices.at(-1) === READ_IT);
+    claim.restore();
+    expect(win.notices.at(-1)).toBe(READ_IT);
+    expect(deleted).not.toHaveBeenCalled();
+    expect(await draftNow(ELSE)).toEqual(theirs);
+    await discards(win);
+  });
+
+  // A Next version draft that does not fit, then a Correct of batch 2 that does not fit in its place.
+  async function planThenCorrect(options) {
+    const plan = keptRecord('plan', { change: (r) => { r.payload.versionLabel = 7; } });
+    const correct = keptRecord('correct', { change: (r) => { r.payload.asMade = 5; } });
+    await put('drafts', plan);
+    const win = await openWindow(1, VERSION, options);
+    expect(block(win)).not.toBeNull();
+    return { win, correct };
+  }
+  const movedToBatch = async (win) => {
+    await settle(() => win.path === Y && block(win));
+    await rest();
+    expect(win.path).toBe(Y);
+    expect(block(win).textContent).toContain(SWAPPED);
+  };
+
+  it.each(['press', 'told'])('replaced by a draft of a batch, %s: on the batch’s page it says so, and the next press tells', async (how) => {
+    const { win, correct } = await planThenCorrect();
+    await put('drafts', correct);
+    if (how === 'press') await press(win, 'Discard');
+    else await win.tell();
+    await movedToBatch(win);
+    await onlyTells(win, correct, 'coconut-v2');
+    await discards(win, 'coconut-v2');
+  });
+
+  it.each(['not told', 'told already'])('R2: a swapped Correct whose batch comes back, %s: it still says so there', async (how) => {
+    const { win, correct } = await planThenCorrect();
+    await drop('batches', records.batches[1].id);
+    await put('drafts', correct);
+    await win.tell();
+    await settle(() => block(win)?.textContent.includes(SWAPPED));
+    expect(win.path).toBe(VERSION);
+    expect(block(win).textContent).toContain(SWAPPED);
+    if (how === 'told already') {
+      await onlyTells(win, correct, 'coconut-v2');
+      document.activeElement.blur();
+    }
+    await put('batches', records.batches[1]);
+    await win.tell();
+    await movedToBatch(win);
+    await onlyTells(win, correct, 'coconut-v2');
+    await discards(win, 'coconut-v2');
+  });
+
+  it.each([false, true])('R3: the entry keeps quiet and drops swapped once read (StrictMode %s)', async (strict) => {
+    const { win, correct } = await planThenCorrect({ strict });
+    await put('drafts', correct);
+    await win.tell();
+    await movedToBatch(win);
+    expect(win.state).toEqual({ quiet: true });
+    const { path, state } = win;
+    await close(win);
+    const again = await openWindow(1, path, { state });
+    await settle(() => block(again));
+    expect(block(again).textContent).not.toContain(SWAPPED);
+    await discards(again, 'coconut-v2');
+  });
+
   // The final review's note 5: safe, and left so.
   it('Discard pressed while an opening is out does nothing', async () => {
     const win = await misfitIn1();
@@ -1250,6 +1428,10 @@ describe('a kept Edit that no longer fits (261224-r76)', () => {
     expect((await draftNow(ELSE)).payload.description).toBe('the last word');
     await other.tell();
     await settle(() => entries(other)[0]?.[1] === 'the last word');
+    // The words changed under the block: the first press only says so (261226-tit).
+    await press(other, 'Discard');
+    await settle(() => other.notices.at(-1) === READ_IT);
+    expect(other.notices.at(-1)).toBe(READ_IT);
     await press(other, 'Discard');
     await settle(() => block(other) === null);
     expect(other.notices.at(-1)).toBe(DISCARDED);

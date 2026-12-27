@@ -424,6 +424,9 @@ function landItems(ctx, items, { source, now }) {
   return out;
 }
 
+// A row's held change as landItems takes it.
+const heldItem = (row) => ({ tbl: row.tbl, id: row.id, rev: row.incoming.rev, seq: row.incoming.seq, body: row.incoming.body, answer: row.incoming.answer === true, parseFailed: false });
+
 // The items of a page, a note list or the held rows, in the order the tables depend on one another.
 const TABLE_ORDER = { recipes: 0, versions: 1, batches: 2 };
 const byTable = (a, b) => (TABLE_ORDER[a.tbl] ?? 3) - (TABLE_ORDER[b.tbl] ?? 3);
@@ -861,16 +864,28 @@ export function createRepository() {
     // as an ordinary change and erase the other device's recipe with no copy. A base that is this device's own (its own
     // send, or its first copy) never fires it, or two saves of this device would clash with each other (plan 17-19's
     // known gap). A row with a sent mark, or a form that read the row's base, leaves the row alone.
-    async saveRecipe(recipe, { expected } = {}) {
+    // A change held on the row's incoming while the form was open is landed first, in the same transaction and by the
+    // rule applyHeld uses, so the field the maker left alone takes it. The open form is what held it back and it closes
+    // with this Save, so D-10 of phase 17 gives way to 17.1's D-18; a form that changed nothing lands nothing, and
+    // applyHeld does it as the form closes. `openPens` is other windows' pens only. Their form was filled without the
+    // held words, and landing under it can lose them with no copy, so their pen still holds it; so does a kept Edit,
+    // whose own Save is checked against the recipe it was made from, and a save of this device not yet settled.
+    async saveRecipe(recipe, { expected, openPens } = {}) {
       const db = await dbPromise;
       if (!expected) {
         const key = await db.put('recipes', recipe);
         savedHere([recipe.id]);
         return key;
       }
-      const { result: key, wrote } = await inTransaction(db, ['recipes', 'syncMeta'], async (tx, queued) => {
-        const stored = await tx.objectStore('recipes').get(recipe.id);
-        const row = await tx.objectStore('syncMeta').get(metaKey('recipes', recipe.id));
+      const { result: key, wrote } = await inTransaction(db, SYNC_STORES, async (tx, queued) => {
+        let stored = await tx.objectStore('recipes').get(recipe.id);
+        let row = await tx.objectStore('syncMeta').get(metaKey('recipes', recipe.id));
+        if (isObject(row?.incoming) && !sameRecord(recipe, expected)) {
+          const ctx = await readSyncContext(tx, queued, openPens);
+          landItems(ctx, [heldItem(row)], { source: 'held', now: Date.now() });
+          stored = ctx.records.recipes.get(recipe.id);
+          row = ctx.meta.get(row.key);
+        }
         if (stored === undefined || sameRecord(stored, expected)) {
           queued.push(tx.objectStore('recipes').put(recipe));
           return recipe.id;
@@ -1590,15 +1605,7 @@ export function createRepository() {
         const ctx = await readSyncContext(tx, queued, openPens);
         const items = [...ctx.meta.values()]
           .filter((row) => isObject(row.incoming))
-          .map((row) => ({
-            tbl: row.tbl,
-            id: row.id,
-            rev: row.incoming.rev,
-            seq: row.incoming.seq,
-            body: row.incoming.body,
-            answer: row.incoming.answer === true,
-            parseFailed: false,
-          }))
+          .map(heldItem)
           .sort(byTable);
         const out = landItems(ctx, items, { source: 'held', now: Date.now() });
         return { applied: out.applied };

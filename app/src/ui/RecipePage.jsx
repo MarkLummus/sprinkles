@@ -25,6 +25,7 @@ import { sheetView } from './sheetView.js';
 import { useCatalog } from './CatalogContext.jsx';
 import { usePlace } from './placeContext.js';
 import { editPath } from './notebookPaths.js';
+import { otherWindowHas, penKey } from './openPens.js';
 import { KeptDraft, misfitSpoken } from './KeptDraft.jsx';
 
 export { VERSION_SAVED_STATUS, VERSION_SAVE_ERROR, VERSION_BLOCKED_STATUS } from './useVersionPen.js';
@@ -575,9 +576,13 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
   // `expected` (plan 17-19's checked save, F1), so a Rename over a recipe
   // another device changed is a clash at the store and never a silent
   // overwrite; the page then shows the recipe as stored.
-  function handleSaveRecipe(next, expected) {
+  // The save also lands a change another device made while the form was open, unless another window has a pen on the
+  // recipe.
+  async function handleSaveRecipe(next, expected) {
+    const key = penKey('recipes', next.id);
+    const openPens = (await otherWindowHas(key)) ? [key] : [];
     return repository
-      .saveRecipe(next, { expected })
+      .saveRecipe(next, { expected, openPens })
       .then(() => repository.getRecipe(next.id))
       .then((stored) => setRecipe(stored ?? next));
   }

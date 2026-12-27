@@ -138,6 +138,24 @@ export async function olderWindowHas(key) {
   }
 }
 
+// Whether another window has a pen open on the record. It asks from inside a lock under a name of its own, which the
+// list then shows with this window's client id; a pen lock under another id is another window's. Nothing is counted,
+// so this window's own pen never matters. No Web Locks, a list that fails, or no answer in a second: yes, which keeps
+// the other device's change held, makes a copy and loses nothing. A hung window counts; a crashed one does not.
+export async function otherWindowHas(key) {
+  try {
+    const name = `sprinkles-who:${Math.random().toString(36).slice(2)}`;
+    const asked = locksNow().request(name, async () => {
+      const { held } = await locksNow().query();
+      const me = held.find((lock) => lock.name === name).clientId;
+      return held.some((lock) => lock.name === LOCK_PREFIX + key && lock.clientId !== me);
+    });
+    return await Promise.race([asked, wait(SILENT_MS, true)]);
+  } catch {
+    return true;
+  }
+}
+
 // The one pen of a version (261223-rsk): an exclusive lock on the version's one draft, asked for before the kept draft is
 // read and held until the pen has closed and its last write or delete has landed. The pens' own locks above are shared
 // and only tell the sync engine what to hold back; this one is what keeps two tabs from opening one draft.

@@ -294,7 +294,7 @@ export function bundleEnv(parentEnv) {
   return env;
 }
 
-// Wrangler 4.169.0's own words for `d1 migrations list`, measured with --local (review round 2 F13):
+// Wrangler 4.171.0's own words for `d1 migrations list`, measured with --local (review round 2 F13):
 // 'none' when nothing is left to apply, 'some' when a migration is, 'unknown' for any other output, so
 // a changed wording can never read as a pass.
 export function migrationsLeft(listOutput) {

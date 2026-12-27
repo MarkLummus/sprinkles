@@ -448,7 +448,7 @@ Plans:
 
 **Wave 8**
 
-- [ ] 17.1-09-PLAN.md — the known faults run again, the deploy, Mark's two device rows, and the later step written down
+- [x] 17.1-09-PLAN.md — the known faults run again, the deploy, Mark's two device rows, and the later step written down
 
 ### Phase 18: Leaving a device, and the proof on Mark's devices
 
@@ -479,7 +479,7 @@ Phases execute in numeric order: 13 → 14 → 15 → 16 → 17 → 17.1 → 18.
 | 15. Sprinkles opens with no connection | v2.1 | 13/13 | Complete    | 2026-12-07 |
 | 16. The central store and each device's first copy | v2.1 | 20/20 | Complete    | 2026-12-13 |
 | 17. Changes travel between the devices | v2.1 | 19/19 | Complete    | 2026-12-23 |
-| 17.1 One editing window per browser | v2.1 | 8/9 | In progress | - |
+| 17.1 One editing window per browser | v2.1 | 9/9 | Live, two device checks open | - |
 | 18. Leaving a device, and the proof on Mark's devices | v2.1 | 0/TBD | Not started | - |
 
 ## Later

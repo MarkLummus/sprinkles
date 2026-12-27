@@ -5,16 +5,16 @@ milestone_name: Central storage and hosting on Cloudflare
 current_phase: "17.1"
 current_phase_name: One editing window per browser
 status: planning
-stopped_at: "Phase 17.1: plans 01 to 03 are live (05d33a42); plans 04 to 08 are built and the release check passed (2026-12-26); on hold at Mark's word until he has done his iPad checks, so no deploy and no change under app/. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md"
-last_updated: "2026-12-26T04:34:17.000Z"
-last_activity: 2026-12-25
-last_activity_desc: Phase 17.1 plan 08 built
+stopped_at: "Phase 17.1 is live (d0042f30, 2026-12-26), nine plans of nine; two checks wait on Mark's iPad. Next is step 6. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md"
+last_updated: "2026-12-27T01:46:50.000Z"
+last_activity: 2026-12-26
+last_activity_desc: Phase 17.1 deployed
 state_head: 87dbb34406a7068576454b824f09f44fd1d77dc9
 progress:
   total_phases: 8
   completed_phases: 6
   total_plans: 86
-  completed_plans: 84
+  completed_plans: 85
   percent: 75
 ---
 
@@ -30,9 +30,9 @@ See: .planning/PROJECT.md (updated 2026-12-23)
 ## Current Position
 
 Phase: 17.1 — One editing window per browser
-Plan: 8 of 9
-Status: Executing
-Last activity: 2026-12-25 - Completed quick task 261225-041: Import only adds, and This device lists the kept drafts
+Plan: 9 of 9
+Status: Live, two device checks open
+Last activity: 2026-12-26 - Phase 17.1 deployed
 
 Progress: [████████░░] 75% (6 of 8 v2.1 phases)
 
@@ -422,8 +422,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-26T04:34:17.000Z
-Stopped at: Phase 17.1: plans 01 to 03 are live (05d33a42); plans 04 to 08 are built and the release check passed (2026-12-26); on hold at Mark's word until he has done his iPad checks, so no deploy and no change under app/. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
+Last session: 2026-12-27T01:46:50.000Z
+Stopped at: Phase 17.1 is live (d0042f30, 2026-12-26), nine plans of nine; two checks wait on Mark's iPad. Next is step 6. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
 Resume file: None
 
 ## Operator Next Steps

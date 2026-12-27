@@ -1,15 +1,15 @@
 # What comes next, after the architecture reviews of 2026-12-24
 
-For a fresh session. Read `COMPARISON.md` beside this file first; the evidence and the fault numbers are there. `05d33a42` is live (deployed 2026-12-25).
+For a fresh session. Read `COMPARISON.md` beside this file first; the evidence and the fault numbers are there. `d0042f30` is live (deployed 2026-12-26).
 
-## Resume here (written 2026-12-25)
+## Resume here (updated 2026-12-26, after the deploy)
 
-`05d33a42` is live and pushed (release check passed on it): Phase 17.1 plans 01 to 03, on top of `cd9df957`, which held step 1, quick 261224-fkh, step 3 but for its third part (quicks 261224-gjd, 261224-ov8 and 261224-r76), and step 4 (quick 261225-041).
+`d0042f30` is live and pushed: all of Phase 17.1, one editing window per browser, on top of `05d33a42`. Main may be released again, after a new release check once `app/` changes.
 
 1. **Every browser needs Update** after this deploy: a window on an older build can still delete a draft that no longer fits (before a3867ada any kind; before 644c19e4 an Edit, by its Cancel), and before cd9df957 its Import still replaces newer work.
-2. **The block on the iPad** is closed (`check-kept-draft-block-ipad`): passed in the iPad Simulator on the code of 17.1, 2026-12-26, which Mark accepted for this release; not run on his own iPad. Before the release he still has `check-update-waits-for-rename-ipad`, then `check-import-only-adds-ipad`, both on sprinkl.es. Closed on the List: `bug-kept-draft-deleted-when-it-no-longer-fits` and `bug-kept-batch-deleted-after-import-elsewhere`.
+2. **The block on the iPad** is closed (`check-kept-draft-block-ipad`): passed in the iPad Simulator on the code of 17.1, 2026-12-26, which Mark accepted for this release; not run on his own iPad. `check-update-waits-for-rename-ipad` and `check-import-only-adds-ipad` passed on his iPad. Closed on the List: `bug-kept-draft-deleted-when-it-no-longer-fits` and `bug-kept-batch-deleted-after-import-elsewhere`.
 3. **Two windows:** findings 2 and 3 of `261224-gjd-VERIFICATION.md` and both findings of `261224-ov8-VERIFICATION.md` go with step 5.
-4. **Step 5 is being built:** Phase 17.1, nine plans, in `.planning/phases/17.1-one-editing-window-per-browser/`. Plans 01 to 03 are live; plans 04 to 08 are on main (`e6c47725`, suite 8428; the new probe 200 checks, on the release list, which now has 39 runs), their code read against the plans. The release check has not been run on them. Plan 09: the known faults are run again and Bishop has reviewed the whole (17.1-RESULTS.md, nothing to stop the release). The release check passed (41 lines, 2026-12-26; the pass holds while app/ and the listed scripts don't change). **On hold at Mark's word, 2026-12-26: no push and no deploy until he has done his iPad checks; change nothing under app/ meanwhile, or the pass is void.** `05d33a42` is live. Then: his yes, the push and deploy, the two check rows of 17.1-RESULTS.md on the List, 17.1-09-SUMMARY.md; one Sonnet executor a plan, in order. While main is ahead of origin, GSD's guard wants `gsd-tools query dispatch-isolation --raw --phase 17.1 --force-isolation none` just before each executor. From plan 04 until 08 is done main may not be released, and a hotfix needs a branch from the last released commit (`05d33a42`).
+4. **Step 5 is live:** Phase 17.1, nine plans, in `.planning/phases/17.1-one-editing-window-per-browser/` (17.1-09-SUMMARY.md). Two checks wait on Mark's iPad: `check-import-after-use-it-here-ipad` and `check-sleeping-tab-keeps-words-ipad`; if one fails, `05d33a42` is put back first. The phase is not verified yet (`/gsd-verify-work 17.1`). Next: step 6, whose bugs stand on the List as `work: queued`.
    - **Answered by Mark, 2026-12-25:** the look of `17.1-02-name-form-with-row.png` is approved. The three small edits he said yes to after Fable's review of the final plans are made (2026-12-25): in plan 05 and the diff, `olderWindowHas` says no until this window's own mark is granted (two tests, red without it); plan 02's words on one Save; plan 09, the previous version goes back first if an iPad row fails.
    - Plan 03 onward: a held control pressed again while the notice stands does not move the focus to its words again unless the caller remounts it (17.1-01-SUMMARY.md).
    - Plan 03 left (17.1-03-SUMMARY.md): `press` calls flushSync, so it is for presses, never an effect; a notice that goes by itself while its words have the focus leaves the focus on the page body; nothing of the notice has been seen in a real browser before plan 04's probe.
@@ -22,9 +22,7 @@ For a fresh session. Read `COMPARISON.md` beside this file first; the evidence a
    - New on the List, 2026-12-26: `decide-rename-beside-held-change` and `bug-kept-draft-block-swaps-unsaid`. Of the four sync bug rows only `bug-sync-both-windows-pen-keeps-change-held` changed (gone by its steps, still met with a lost Rename); all four stay for step 6.
    - Mark's List, 2026-12-26: `/marks-list` queues and starts nothing; `run` starts work. The step 6 bugs stand there as `work: queued`. Stages 1 and 2 of `.planning/notes/2026-12-26-marks-list-plan.md` are done, and two steps of stage 3 (simpler cards, the order); the rest waits for Mark's word.
    - Step 7 waits for two answers from Mark: ESLint, and the comment corrections with their check.
-   - After the deploy: `work: "live"` on `todo-one-editing-window`, then close it.
    - Step 6: plan 02 may already have ended `bug-sync-lists-keep-old-name-other-window`; run its steps first. `bug-rename-close-drops-focus`: Save's half is ended by plan 05; Cancel still drops focus in both engines (17.1-05-SUMMARY.md).
-   - Plan 09's prompt needs the steps of the four bug rows, read from Mark's List.
    - Ask Mark before every push and deploy.
 5. **The workflow review with Mark is half done:** see "The workflow review" below.
 
@@ -70,7 +68,7 @@ He asked for the work to start in a fresh session, after a clear. Steps 1 and 2 
 
 ## Waiting on Mark
 
-- `check-update-waits-for-rename-ipad`, ready since the deploy
+- `check-import-after-use-it-here-ipad` and `check-sleeping-tab-keeps-words-ipad`, ready since the deploy of 2026-12-26
 
 Do not fix a bug before he has answered its row.
 

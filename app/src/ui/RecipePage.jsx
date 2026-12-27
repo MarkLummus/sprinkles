@@ -163,6 +163,9 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
     const form = renameFormRef.current;
     if (!form?.changed) return false;
     onPageStatus(renameHeldStatus(form.filledFrom.name, ask));
+    // Use it here leaves the focus nowhere: the form that holds the page takes it.
+    const focused = document.activeElement;
+    if (!focused || focused === document.body) rootRef.current?.querySelector('textarea[aria-label="Recipe name"]')?.focus();
     return true;
   };
   // The newest save of either pen, for useKeptDraft: a page left while it is out keeps the version's claim until it ends.
@@ -476,7 +479,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
   // closed below (decision 18, unchanged). Each fold starts at its width's
   // default on every visit and follows its own cut until the maker chooses
   // (useFold). Balance and Watch for read the other cut (984) and
-  // live in RecipeSheet; Tasting's fold lives inside TastingReading. Both hooks
+  // live in RecipeSheet; Tasting's fold lives in BatchRow. Both hooks
   // below must sit above the early returns.
   const belowDesktop = useBelowDesktop();
   // The Batch fold (sketch 011 decision 50 C1, Mark 2026-10-05) is open on
@@ -599,7 +602,9 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
   // Discard takes the editing place for the length of its delete, and names the record the maker pressed it on: after a
   // wait behind the notice another may stand in the block. Use it here leaves the focus nowhere, so where nothing was
   // discarded it goes back to the button.
-  function handleDiscard() {
+  function handleDiscard(event) {
+    // The second click of a double-click: the first may only have told of a swap, not read yet.
+    if (event.detail > 1) return;
     const pressed = misfit;
     place.run(async () => {
       await discardMisfit(pressed);

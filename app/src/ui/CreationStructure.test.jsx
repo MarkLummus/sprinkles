@@ -175,15 +175,6 @@ async function pressKey(element, key) {
   await flush();
 }
 
-async function type(element, value) {
-  const prototype = element instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-  const setter = Object.getOwnPropertyDescriptor(prototype, 'value').set;
-  await act(async () => {
-    setter.call(element, value);
-    element.dispatchEvent(new Event('input', { bubbles: true }));
-  });
-}
-
 async function advance(ms = 250) {
   await act(async () => {
     vi.advanceTimersByTime(ms);

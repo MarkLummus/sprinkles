@@ -30,7 +30,7 @@ const coconut = group('coconut');
 // standard-base-v2 has no batch and no child, so an edit to it is never late; coconut's two versions each hold a batch.
 const standard = group('standard-base');
 const [, V1] = standard.versions;
-const [B1, B2] = coconut.batches;
+const [B1] = coconut.batches;
 const titled = (version, sheetTitle) => ({ ...structuredClone(version), sheetTitle });
 const tasted = (batch, note) => ({ ...structuredClone(batch), tasting: { ...structuredClone(batch.tasting), note } });
 

@@ -188,7 +188,7 @@ describe('a stored version-11 profile opens at 12 (STORE-06, D-03, CLASH-02, SYN
               return db.deleteObjectStore(name);
             },
           };
-          upgradeStores(faulty, event.oldVersion, 12, request.transaction);
+          upgradeStores(faulty, event.oldVersion);
         };
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);

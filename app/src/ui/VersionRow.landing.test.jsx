@@ -31,7 +31,6 @@ function Harness({ initialMode, below724 }) {
         mode={mode}
         penDraft={{ versionLabel: '', reason: '', citedBatchId: null }}
         batches={[]}
-        allBatches={[]}
         citedBatch={null}
         openPen={openPen}
         canSaveOver={true}

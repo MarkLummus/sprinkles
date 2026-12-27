@@ -3,7 +3,7 @@ import { repository } from '../store/repository.js';
 import { createBatch, completeRecord } from '../domain/batch.js';
 import { freshId } from '../domain/id.js';
 import {
-  batchSavedStatus,
+  BATCH_SAVED_STATUS,
   isTastingBodyField,
   keptAmendOver,
   setAsMadePortion,
@@ -468,7 +468,7 @@ export function useBatchRecording({
         setFormStatus('');
         batchSaveLockRef.current = false;
         setBatchSaveAction(null);
-        onPageStatus(batchSavedStatus(record));
+        onPageStatus(BATCH_SAVED_STATUS);
         focusBatchAttemptRef.current += 1;
         setFocusBatchAttempt(focusBatchAttemptRef.current);
       }).catch(() => {
@@ -503,7 +503,7 @@ export function useBatchRecording({
       setFormStatus('');
       batchSaveLockRef.current = false;
       setBatchSaveAction(null);
-      onPageStatus(batchSavedStatus(record));
+      onPageStatus(BATCH_SAVED_STATUS);
       navigate(notebookPath(version.recipeId, version.id, record.id), { state: { focusBatch: true } });
     }).catch(() => {
       if (savingRef.current !== saving) return;

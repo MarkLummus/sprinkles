@@ -227,7 +227,7 @@ describe('a stored version-10 profile opens at 11 (STORE-06, D-03)', () => {
       new Promise((resolve, reject) => {
         const request = indexedDB.open(DB_NAME, 11);
         request.onupgradeneeded = (event) => {
-          upgradeStores(request.result, event.oldVersion, 11, request.transaction);
+          upgradeStores(request.result, event.oldVersion);
           request.transaction.abort();
         };
         request.onsuccess = () => resolve(request.result);

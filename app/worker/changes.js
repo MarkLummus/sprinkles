@@ -89,7 +89,6 @@ export async function readChanges(request) {
 const BODY_TABLES = ['recipes', 'versions', 'batches'];
 const MAX_OP_KEY = 128;
 const BIG_TEXT = 500000;
-const MAX_BODY_BYTES = 2000000;
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const isText = (value) => typeof value === 'string';

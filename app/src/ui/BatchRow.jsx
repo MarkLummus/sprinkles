@@ -512,7 +512,6 @@ export function BatchRow({
   onUndoRemove,
   onAddTasting,
   openPen = null,
-  penReason = null,
   onStartAmending,
   onCancelRecording,
   onSaveBatch,

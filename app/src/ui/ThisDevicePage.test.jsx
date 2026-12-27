@@ -1287,26 +1287,6 @@ describe('Not shown yet on This device (261218-t4l; change-held-behind-draft.htm
     route: { recipeId: 'standard-base', versionId: 'standard-base-v2', batchId: null },
     ...facts,
   });
-  const planHeld = () => heldEntry('versions', 'standard-base-v2', { kind: 'plan', versionId: 'standard-base-v2', amendingBatchId: null });
-  const amendHeld = () =>
-    heldEntry('batches', 'pineapple-batch', { kind: 'amend', versionId: 'pineapple-v1', amendingBatchId: 'pineapple-batch' }, {
-      recipeName: 'Pineapple',
-      churnDate: '2025-11-12',
-      route: { recipeId: 'pineapple', versionId: 'pineapple-v1', batchId: 'pineapple-batch' },
-    });
-  const editVersionHeld = () =>
-    heldEntry('versions', 'olive-v1', { kind: 'edit', versionId: 'olive-v1', amendingBatchId: null }, {
-      recipeName: 'Olive Oil',
-      ordinal: 1,
-      route: { recipeId: 'olive', versionId: 'olive-v1', batchId: null },
-    });
-  const editRecipeHeld = () =>
-    heldEntry('recipes', 'olive', { kind: 'edit', versionId: 'olive-v1', amendingBatchId: null }, {
-      recipeName: 'Olive Oil',
-      ordinal: null,
-      versionLabel: null,
-      route: { recipeId: 'olive', versionId: null, batchId: null },
-    });
 
   async function show(sync) {
     box.repo = createRepository();
@@ -1470,19 +1450,6 @@ describe('Drafts in this browser on This device (261225-041)', () => {
     key, tbl: 'versions', id: versionId, holder: { kind, versionId, amendingBatchId: null }, recipeName: 'Coconut', versionLabel: 'v2', ordinal: 2,
     churnDate: null, route: { recipeId: 'coconut', versionId, batchId: null },
   });
-  const rerender = async (sync) => {
-    await act(async () => {
-      current.root.render(
-        <MemoryRouter initialEntries={['/this-device']}>
-          <DeviceStateContext value={{ behind: false, waiting: 0, known: true, sync, run: async () => {} }}>
-            <ShellUpdateContext value={{ shown: false, offered: false, busy: false, refused: false, press: async () => {} }}>
-              <ThisDevicePage />
-            </ShellUpdateContext>
-          </DeviceStateContext>
-        </MemoryRouter>,
-      );
-    });
-  };
 
   it('stands under the State block and above To look at, one row per draft in the store\'s order, with the board\'s words', async () => {
     await device([planDraft(), creation(), tasting(), misfit()]);

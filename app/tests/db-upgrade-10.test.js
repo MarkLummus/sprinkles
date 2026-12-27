@@ -208,7 +208,7 @@ describe('a stored version-9 profile opens at DB_VERSION reset and reseeded (LIB
       new Promise((resolve, reject) => {
         const request = indexedDB.open(DB_NAME, 10);
         request.onupgradeneeded = (event) => {
-          upgradeStores(request.result, event.oldVersion, 10, request.transaction);
+          upgradeStores(request.result, event.oldVersion);
           request.transaction.abort();
         };
         request.onsuccess = () => resolve(request.result);

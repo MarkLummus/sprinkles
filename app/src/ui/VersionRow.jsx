@@ -58,7 +58,6 @@ export function VersionRow({
   mode,
   penDraft,
   batches,
-  allBatches = [],
   citedBatch,
   parentVersion = null,
   showingChanges = false,

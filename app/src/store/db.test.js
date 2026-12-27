@@ -454,7 +454,7 @@ describe('the reset never reaches a profile at version 10 or above (behavioural 
     const upgraded = await new Promise((resolve, reject) => {
       const request = indexedDB.open(DB_NAME, DB_VERSION + 1);
       request.onupgradeneeded = (event) => {
-        upgradeStores(request.result, event.oldVersion, event.newVersion, request.transaction);
+        upgradeStores(request.result, event.oldVersion);
       };
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);

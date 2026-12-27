@@ -22,7 +22,6 @@ const CORE_PROBLEM_WORDS = problemNames(SEED_CATALOG.problems);
 // How many core scales the tables hold (the log prints the catalog's, D-01).
 const CORE_COUNT = coreScaleDefinitions(SEED_CATALOG.scales).length;
 
-const count = (markup, needle) => markup.split(needle).length - 1;
 const classCount = (markup, name) => (markup.match(new RegExp(`class="[^"]*\\b${name}\\b[^"]*"`, 'g')) ?? []).length;
 
 function footFor(version, side) {

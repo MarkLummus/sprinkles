@@ -324,7 +324,7 @@ const JOBS = [
       ['repository.saveBatch(record, { expected: amendedFrom })', 1],
       ['createBatch(', 1],
       ['completeRecord(', 1],
-      ['onPageStatus(batchSavedStatus(record))', 2],
+      ['onPageStatus(BATCH_SAVED_STATUS)', 2],
       ['announce(BATCH_SAVE_ERROR)', 5],
       ['function focusBatch(', 1],
       ['function restoreRecord(', 1],

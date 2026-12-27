@@ -5,7 +5,7 @@
 // importing", which lists it. The Shell knows at the click, without awaiting, from its own last read of what is in the
 // way (keptDrafts and unsentForImport), so the chooser opens inside the tap when nothing is. Shell is mounted whole over
 // an in-memory repository stand-in; a case may take over those two reads.
-import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter, Routes, Route, useLocation, useOutletContext } from 'react-router';

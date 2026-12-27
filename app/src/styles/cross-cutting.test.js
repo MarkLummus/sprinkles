@@ -43,19 +43,6 @@ const recipeListJsxSource = readFileSync(RECIPE_LIST_JSX_PATH, 'utf8');
 const tokens = readCustomProperties(tokensSource);
 const rules = readAllRules(appCssSource);
 
-// The shorthand alone is the danger: (?:^|[\s;]) plus the literal colon
-// match `margin:` or `padding:` only, never `margin-block`, `margin-inline`
-// or any `-start`/`-end` longhand. Only the four-value form is reported —
-// three values or fewer set left and right to the same value and are
-// therefore already direction-symmetric. This exists because the fourth
-// value of the shorthand IS the physical left edge, so a regex looking for
-// the physical longhand reads a direction-locked rule as clean.
-function fourValueShorthands(declarations) {
-  return [...declarations.matchAll(/(?:^|[\s;])(margin|padding):\s*([^;]+);/g)]
-    .filter((m) => m[2].trim().split(/\s+/).length === 4)
-    .map((m) => `${m[1]}: ${m[2].trim()}`);
-}
-
 function ruleFor(selector) {
   return rules.find((r) => r.selector === selector && r.media === undefined);
 }

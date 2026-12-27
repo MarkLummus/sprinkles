@@ -265,7 +265,7 @@ describe('wholeCopyProblems names each fault (K38, A18 to A21, F15)', () => {
   it.each([
     ['received fewer than total', { ...parts(), received: 30 }, /30 records of 39/],
     ['an empty copy', { recipes: [], versions: [], batches: [], total: 0, received: 0 }, /empty/],
-    ['no recipes', edited((p) => ({ recipes: [] })), /no recipe/],
+    ['no recipes', edited(() => ({ recipes: [] })), /no recipe/],
     ['a seeded record missing', edited((p) => ({ batches: p.batches.slice(1), total: 38, received: 38 })), /lacks the seeded record batches:/],
     ['a recipe with no version', edited((p) => ({ versions: p.versions.filter((v) => v.recipeId !== 'pineapple') })), /recipe pineapple has no version/],
     ['a version whose recipeId is not in the copy', edited((p) => ({ versions: p.versions.map((v, i) => (i === 0 ? { ...v, recipeId: 'x' } : v)) })), /names the recipe x/],

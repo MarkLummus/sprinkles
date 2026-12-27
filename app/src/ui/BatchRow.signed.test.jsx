@@ -84,7 +84,6 @@ function mount(draft, extra = {}) {
           onUndoRemove={noop}
           onAddTasting={noop}
           openPen="record"
-          penReason={null}
           onStartAmending={noop}
           onCancelRecording={noop}
           onSaveBatch={noop}

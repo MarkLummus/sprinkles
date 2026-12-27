@@ -34,7 +34,6 @@ function renderVersionRow(props) {
         mode="reading"
         penDraft={null}
         batches={[]}
-        allBatches={[]}
         citedBatch={null}
         openPen={null}
         canSaveOver={true}

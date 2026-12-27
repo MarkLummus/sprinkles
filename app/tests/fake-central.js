@@ -79,7 +79,6 @@ const MAX_REQUEST_BYTES = 1048576;
 const MAX_CHANGES = 50;
 const MAX_CLEARS = 100;
 const MAX_OP_KEY = 128;
-const BODY_TABLES = ['recipes', 'versions', 'batches'];
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const isText = (value) => typeof value === 'string';

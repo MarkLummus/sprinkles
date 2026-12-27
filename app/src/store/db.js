@@ -23,7 +23,7 @@ export const DB_VERSION = 12;
 // The drops, the creates and the version change are one versionchange
 // transaction: an interrupted upgrade leaves the profile at its old version
 // and the next open runs it again.
-export function upgradeStores(db, oldVersion, newVersion, transaction) {
+export function upgradeStores(db, oldVersion) {
   // Decisions 2 and 5, LIB-06: a returning profile below 10 resets rather
   // than lifts. The stores are dropped before the guarded creates below
   // recreate them, so the profile comes back with every store present and
@@ -114,8 +114,8 @@ export const STEP_ASIDE_MS = 2000;
 // `beforeStepAside` is awaited before this tab lets a newer one in.
 export function openStore({ onBlocked = () => {}, beforeStepAside = () => {} } = {}) {
   return openDB(DB_NAME, DB_VERSION, {
-    upgrade(db, oldVersion, newVersion, transaction) {
-      upgradeStores(db, oldVersion, newVersion, transaction);
+    upgrade(db, oldVersion) {
+      upgradeStores(db, oldVersion);
     },
     // Another tab holds an older version open, so this open waits until that
     // tab closes (WR-08). The caller says what to do; the open then finishes

@@ -36,7 +36,7 @@ import { isLineRemoved } from '../domain/rows.js';
 import { derivePenState, isPenDraftDirty, restoreStepFromVersion, toggleDraftRowLines } from '../domain/penDraft.js';
 import {
   CHURN_DATE_BLOCKED_MESSAGE,
-  batchSavedStatus,
+  BATCH_SAVED_STATUS,
   buildChurnFieldsFromDraft,
   buildTastingFieldsFromDraft,
   draftFromBatch,
@@ -74,31 +74,16 @@ describe('derivePenState — the one derivation of "a pen is open" (D-01/D-03: t
   });
 
   it('reports no pen open while reading with nothing in progress', () => {
-    const { openPen, reason } = derivePenState({ mode: 'reading', amendingBatchId: null });
+    const { openPen } = derivePenState({ mode: 'reading', amendingBatchId: null });
     expect(openPen).toBe(null);
-    expect(reason).toBe(null);
-  });
-
-  it('gives each of the three open states its own distinct, non-empty reason', () => {
-    const reasons = [
-      derivePenState({ mode: 'developing', amendingBatchId: null }).reason,
-      derivePenState({ mode: 'recording', amendingBatchId: null }).reason,
-      derivePenState({ mode: 'recording', amendingBatchId: 'batch-1' }).reason,
-    ];
-    for (const reason of reasons) {
-      expect(typeof reason).toBe('string');
-      expect(reason.length).toBeGreaterThan(0);
-    }
-    expect(new Set(reasons).size).toBe(reasons.length);
   });
 
   // amendingBatchId can be left over from a prior amendment once mode
   // returns to 'reading' (handleCancelRecording clears it, but nothing else
   // asserts it stays clear) — this must never be read as an open amend pen.
   it('reports no pen open when amendingBatchId is stale but mode has returned to reading', () => {
-    const { openPen, reason } = derivePenState({ mode: 'reading', amendingBatchId: 'batch-1' });
+    const { openPen } = derivePenState({ mode: 'reading', amendingBatchId: 'batch-1' });
     expect(openPen).toBe(null);
-    expect(reason).toBe(null);
   });
 });
 
@@ -109,12 +94,12 @@ describe('derivePenState — the one derivation of "a pen is open" (D-01/D-03: t
 // correspondence between a pen and the opener it hides reads as data, not
 // as three hand-written near-duplicate tests.
 const PEN_MATRIX = [
-  { openPen: 'plan', reason: 'the plan is being developed' },
-  { openPen: 'record', reason: 'a batch is being recorded' },
-  { openPen: 'amend', reason: 'a batch is being amended' },
+  { openPen: 'plan' },
+  { openPen: 'record' },
+  { openPen: 'amend' },
 ];
 
-function renderVersionsReading(openPen, reason) {
+function renderVersionsReading(openPen) {
   return renderToStaticMarkup(
     <MemoryRouter>
       <VersionRow
@@ -123,10 +108,8 @@ function renderVersionsReading(openPen, reason) {
         mode="reading"
         penDraft={{ versionLabel: '', reason: '', citedBatchId: null, sheetTitle: oliveOilVersion.sheetTitle, sheetDescription: oliveOilVersion.sheetDescription }}
         batches={[]}
-        allBatches={[]}
         citedBatch={null}
         openPen={openPen}
-        penReason={reason}
         canSaveOver={true}
         onStartDeveloping={noop}
         onCancelDeveloping={noop}
@@ -140,13 +123,13 @@ function renderVersionsReading(openPen, reason) {
 }
 
 describe('The pen matrix — Develop absent whenever any pen is open; every other opener\'s own coverage lives in VersionRow.test.jsx/BatchRow.test.jsx', () => {
-  it.each(PEN_MATRIX)('with the $openPen pen open, Develop is absent from VersionRow', ({ openPen, reason }) => {
-    const markup = renderVersionsReading(openPen, reason);
+  it.each(PEN_MATRIX)('with the $openPen pen open, Develop is absent from VersionRow', ({ openPen }) => {
+    const markup = renderVersionsReading(openPen);
     expect(markup).not.toMatch(/<button[^>]*>Next version<\/button>/);
   });
 
   it('with no pen open, Develop renders', () => {
-    const versions = renderVersionsReading(null, null);
+    const versions = renderVersionsReading(null);
     expect(versions).toMatch(/<button[^>]*>Next version<\/button>/);
   });
 });
@@ -844,20 +827,8 @@ describe('MEASURED_INVALID_STATUS, CHURN_DATE_BLOCKED_MESSAGE and CHURN_DATE_BLO
 });
 
 describe('batch save completion feedback', () => {
-  it('says "Batch saved." for a first save, without a date or the version (Mark, 2026-10-25, decide-notice-copy)', () => {
-    expect(batchSavedStatus(augustSecondBatch)).toBe('Batch saved.');
-  });
-
-  it('says the same line on the amend path (Mark, 2026-10-25, decide-notice-copy)', () => {
-    const amend = (now) => {
-      const draft = draftFromBatch(augustSecondBatch);
-      const { parsed } = parseAllMeasuredFields(draft);
-      const churnFields = buildChurnFieldsFromDraft(draft, parsed);
-      const tasting = draft.tastingOpen && tastingHasInk(draft) ? buildTastingFieldsFromDraft(draft, parsed) : null;
-      return completeRecord(augustSecondBatch, churnFields, tasting, { now });
-    };
-    expect(batchSavedStatus(amend('2026-09-17T14:05:00.000Z'))).toBe('Batch saved.');
-    expect(batchSavedStatus(amend('2026-08-04T18:30:00.000Z'))).toBe('Batch saved.');
+  it('says "Batch saved.", without a date or the version (Mark, 2026-10-25, decide-notice-copy)', () => {
+    expect(BATCH_SAVED_STATUS).toBe('Batch saved.');
   });
 
   it('gives a recoverable storage failure without discarding the draft', () => {
@@ -911,8 +882,8 @@ describe('RecipePage.jsx — the version pen\'s refusal and failure route throug
 
   it('batch storage failures stay with the form and completing saves reach the page', () => {
     expect(callersOf('BATCH_SAVE_ERROR')).toEqual(new Set(['announce']));
-    expect(recipePageSource.match(/onPageStatus\(batchSavedStatus\(record\)\)/g)).toHaveLength(2);
-    expect(recipePageSource).not.toMatch(/announce\(batchSavedStatus/);
+    expect(recipePageSource.match(/onPageStatus\(BATCH_SAVED_STATUS\)/g)).toHaveLength(2);
+    expect(recipePageSource).not.toMatch(/announce\(BATCH_SAVED_STATUS/);
   });
 });
 

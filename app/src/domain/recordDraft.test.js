@@ -10,7 +10,6 @@ import { BATTERY_FIELDS } from './battery.js';
 import {
   CHURN_DATE_BLOCKED_MESSAGE,
   amendDraftFromBatch,
-  batchSavedStatus,
   blankRecordDraft,
   buildChurnFieldsFromDraft,
   buildTastingFieldsFromDraft,
@@ -382,24 +381,6 @@ describe('a reserved row id through type, save, reload and reopen (WR-01)', () =
       { now: '2026-08-10T09:00:00.000Z' },
     );
     expect(asMadeForPortion(corrected, name, 1)).toBe(13);
-  });
-});
-
-describe('batchSavedStatus', () => {
-  it('says "Batch saved." for a record that carries a changed date (decide-notice-copy)', () => {
-    const record = { ...structuredClone(augustSecondBatch), changed: '2026-08-12T00:00:00.000Z' };
-    const before = structuredClone(record);
-    const first = batchSavedStatus(record);
-    expect(first).toBe('Batch saved.');
-    expect(record).toEqual(before);
-    expect(batchSavedStatus(record)).toBe(first);
-  });
-
-  it('says "Batch saved." for a record with no changed date (decide-notice-copy)', () => {
-    const record = { ...structuredClone(augustSecondBatch), changed: null };
-    const first = batchSavedStatus(record);
-    expect(first).toBe('Batch saved.');
-    expect(batchSavedStatus(record)).toBe(first);
   });
 });
 

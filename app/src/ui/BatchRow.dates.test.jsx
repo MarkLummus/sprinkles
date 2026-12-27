@@ -82,7 +82,6 @@ function rowElement(props) {
         batches={[untastedBatch]}
         mode="reading"
         openPen={null}
-        penReason={null}
         draft={null}
         onChangeRecordField={noop}
         onChangeSegment={noop}
@@ -105,7 +104,7 @@ function rowElement(props) {
 
 // First render in reading state, then rerender into the pen: the row is
 // already mounted when the opener is tapped, as in the app.
-function renderRow(props) {
+function renderRow() {
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);

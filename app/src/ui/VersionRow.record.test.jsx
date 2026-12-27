@@ -38,7 +38,6 @@ function mount(batches, extra = {}) {
           mode="reading"
           penDraft={null}
           batches={batches}
-          allBatches={batches}
           citedBatch={null}
           openPen={null}
           canSaveOver={true}

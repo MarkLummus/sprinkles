@@ -330,7 +330,6 @@ describe('Mexican Chocolate v1/v2/v3 batches (D-02, D-06)', () => {
 
   it('a non-null citedBatchId always cites a batch belonging to the citing versions parent', () => {
     const { versions, batches } = flatten(transcribedRecipeGroups);
-    const versionsById = new Map(versions.map((v) => [v.id, v]));
     for (const version of versions) {
       if (version.citedBatchId === null) continue;
       const citedBatch = batches.find((b) => b.id === version.citedBatchId);

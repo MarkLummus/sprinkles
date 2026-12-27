@@ -140,22 +140,20 @@ export function toggleDraftRowLines(draftRow) {
 // own subset of those two. The tasting pen retires with 03.3.1-02 (D-01,
 // D-03): the tasting section folds into the one record draft behind a
 // `tastingOpen` flag, so the pens this derivation reports are now exactly
-// three — `plan`, `record`, `amend` — never a fourth. `reason` is the
-// words-form counterpart D-10 requires beside every control that pen
-// disables ("never just visually implied"). An if-chain, not a lookup
-// table (T-02-32's discipline against a bare bracket read against a key),
-// so the three reason strings stay visible at the site that decides them.
+// three — `plan`, `record`, `amend` — never a fourth. An if-chain, not a
+// lookup table (T-02-32's discipline against a bare bracket read against a
+// key).
 export function derivePenState({ mode, amendingBatchId }) {
   if (mode === 'developing') {
-    return { openPen: 'plan', reason: 'the plan is being developed' };
+    return { openPen: 'plan' };
   }
   if (mode === 'recording') {
     if (amendingBatchId) {
-      return { openPen: 'amend', reason: 'a batch is being amended' };
+      return { openPen: 'amend' };
     }
-    return { openPen: 'record', reason: 'a batch is being recorded' };
+    return { openPen: 'record' };
   }
-  return { openPen: null, reason: null };
+  return { openPen: null };
 }
 
 // Cancel on an open step (sketch 011 decisions_recorded 5, decision 1;

@@ -432,11 +432,8 @@ export function buildTastingFieldsFromDraft(draft, parsed) {
 // 'Version saved.' (Mark, 2026-10-25, decide-notice-copy: the dated
 // 'recorded …' / 'changed …' fragments dropped). The page already shows the
 // version and the Changed row (Mark, 2026-10-04), so the sentence repeats
-// neither. The record stays the argument so the two call sites keep their shape.
+// neither.
 export const BATCH_SAVED_STATUS = 'Batch saved.';
-export function batchSavedStatus(record) {
-  return BATCH_SAVED_STATUS;
-}
 
 // The record pen's edits, each a pure (draft, ...args) => draft the hook's
 // edit() applies through a functional update (Phase 5, D-06, EDIT-03).

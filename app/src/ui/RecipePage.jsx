@@ -522,8 +522,8 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
   if (recipe === null) return <RecipeNotFound />;
 
   // The one call site (D-UAT-1): every control that disables while a pen
-  // is open reads openPen/penReason from here, never mode directly.
-  const { openPen, reason: penReason } = derivePenState({ mode, amendingBatchId });
+  // is open reads openPen from here, never mode directly.
+  const { openPen } = derivePenState({ mode, amendingBatchId });
 
   // D-01: on any version with no batch recorded and no child, both saves are
   // offered; on a churned version, or one that another version names as its
@@ -641,7 +641,6 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
             mode={mode}
             penDraft={penDraft}
             batches={batches}
-            allBatches={allBatches}
             citedBatch={citedBatch}
             parentVersion={parentVersion}
             showingChanges={showingChanges}
@@ -786,7 +785,6 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
             onUndoRemove={handleUndoRemove}
             onAddTasting={handleAddTasting}
             openPen={openPen}
-            penReason={penReason}
             onStartAmending={handleStartAmending}
             onCancelRecording={handleCancelRecording}
             onSaveBatch={handleSaveBatch}

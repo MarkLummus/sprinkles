@@ -96,7 +96,6 @@ function renderBatchRow(props) {
         onUndoRemove={noop}
         onAddTasting={noop}
         openPen={null}
-        penReason={null}
         onStartAmending={noop}
         onCancelRecording={noop}
         onSaveBatch={noop}
@@ -793,7 +792,7 @@ describe('BatchRow — the axes grid does not crash under Vitest\'s node environ
     const axesIndex = markup.indexOf('class="axes-grid"');
     expect(axesIndex).toBeGreaterThan(noteIndex);
     for (const name of ['Hardness', 'Scoopability', 'Smoothness', 'Sweetness', 'Body', 'Oil']) {
-      expect(markup).toContain(`id="axis-name-`);
+      expect(markup).toContain(`id="axis-name-${name.toLowerCase()}"`);
     }
   });
 

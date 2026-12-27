@@ -5,16 +5,16 @@ milestone_name: Central storage and hosting on Cloudflare
 current_phase: "17.1"
 current_phase_name: One editing window per browser
 status: planning
-stopped_at: "Phase 17.1 is live (d0042f30, 2026-12-26), nine plans of nine; its two checks passed on Mark's iPad. Step 6 and two fixes after it are live (550bc898, 2026-12-27). Step 7 is built and not deployed. Next: Phase 18, sign-out. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md"
-last_updated: "2026-12-27T01:46:50.000Z"
+stopped_at: context exhaustion at 75% (2026-12-27)
+last_updated: "2026-12-27T18:25:21.712Z"
 last_activity: 2026-12-26
 last_activity_desc: Phase 17.1 deployed
-state_head: 87dbb34406a7068576454b824f09f44fd1d77dc9
+state_head: ae845e106ee436bab9ceff4174602a12e8feb28a
 progress:
   total_phases: 8
   completed_phases: 6
   total_plans: 86
-  completed_plans: 85
+  completed_plans: 86
   percent: 75
 ---
 
@@ -422,8 +422,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-27T01:46:50.000Z
-Stopped at: Phase 17.1 is live (d0042f30, 2026-12-26), nine plans of nine; its two checks passed on Mark's iPad. Step 6 and two fixes after it are live (550bc898, 2026-12-27). Step 7 is built and not deployed. Next: Phase 18, sign-out. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
+Last session: 2026-12-27T18:25:20.956Z
+Stopped at: context exhaustion at 75% (2026-12-27)
 Resume file: None
 
 ## Operator Next Steps

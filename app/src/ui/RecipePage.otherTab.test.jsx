@@ -90,7 +90,6 @@ beforeEach(() => {
 
 afterEach(async () => {
   for (const { root, container } of mounted) {
-    // eslint-disable-next-line no-await-in-loop
     await act(async () => root.unmount());
     container.remove();
   }
@@ -103,7 +102,6 @@ afterEach(async () => {
 
 async function settle(until = () => false, turns = 80) {
   for (let i = 0; i < turns; i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 10));
     });
@@ -640,7 +638,6 @@ describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls
   // Lets the gates' answers go all the way through: microtasks only, so React has had no task of its own to draw in.
   const answersThrough = async () => {
     for (let i = 0; i < 20; i += 1) {
-      // eslint-disable-next-line no-await-in-loop
       await Promise.resolve();
     }
   };
@@ -659,7 +656,6 @@ describe('the recipe page reads again in place (bug-sync-arriving-change-scrolls
       const folds = [...entry.container.querySelectorAll('.notebook [aria-expanded="true"]')].slice(0, 2);
       expect(folds).toHaveLength(2);
       for (const fold of folds) {
-        // eslint-disable-next-line no-await-in-loop
         await click(fold);
       }
       const page = pageOf(entry);

@@ -4,7 +4,6 @@
 import './Body.css';
 
 // className and style are taken out and never applied (COMP-01, D-07).
-// eslint-disable-next-line no-unused-vars
 export function Body({ quiet = false, children, className, style, ...rest }) {
   return (
     <p {...rest} className={quiet ? 'sc-body sc-body--quiet' : 'sc-body'}>

@@ -164,6 +164,8 @@ export function VersionRow({
       recordActButtonRef.current?.focus();
       recordActButtonRef.current?.scrollIntoView({ block: 'center' });
     }
+    // The opener is read at the open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openPen]);
 
   // Focus-return for a fork's landing (D-27), relocated verbatim from

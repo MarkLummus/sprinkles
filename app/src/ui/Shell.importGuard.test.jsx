@@ -122,7 +122,6 @@ function installMatchMedia() {
 
 async function flush(until) {
   for (let i = 0; i < 40; i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await act(async () => {
       await Promise.resolve();
     });
@@ -296,7 +295,6 @@ const KEPT_ROW = { versionId: VERSION, kind: 'plan', fits: true, typedAt: '2026-
 
 async function wait(until = () => false, turns = 40) {
   for (let i = 0; i < turns; i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 5));
     });
@@ -735,7 +733,6 @@ describe('Import and the editing place (17.1, D-08)', () => {
     quiet();
 
     for (const [words, path] of [['Search', '/search'], ['Sprinkles', '/'], ['Notebook', '/notebook'], ['Recipe book', '/recipe-book'], ['Idea log', '/idea-log'], ['Ingredients', '/ingredients'], ['Kitchen', '/kitchen'], ['Home', '/']]) {
-      // eslint-disable-next-line no-await-in-loop
       await click(link(words));
       expect([words, at()]).toEqual([words, path]);
       quiet();

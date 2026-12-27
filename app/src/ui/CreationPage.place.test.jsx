@@ -95,7 +95,6 @@ const pause = (ms) => act(() => new Promise((resolve) => setTimeout(resolve, ms)
 
 async function until(done, limit = 4000) {
   const end = Date.now() + limit;
-  // eslint-disable-next-line no-await-in-loop
   while (!(await done()) && Date.now() < end) await pause(10);
   expect(await done()).toBeTruthy();
 }
@@ -642,14 +641,12 @@ describe('the place of an editor', () => {
     let over = false;
     const pressing = (async () => {
       while (!over) {
-        // eslint-disable-next-line no-await-in-loop
         const release = await other.place.takePlace({});
         pressed += 1;
         if (release) {
           got.push([location(), editorDrawn()]); process.stdout.write(`T got ${location()} drawn=${editorDrawn()} ${performance.now()}\n`);
           release();
         }
-        // eslint-disable-next-line no-await-in-loop
         await new Promise((resolve) => setTimeout(resolve, 1));
       }
     })();
@@ -951,13 +948,11 @@ describe('the name form and the place', () => {
     let over = false;
     const pressing = (async () => {
       while (!over) {
-        // eslint-disable-next-line no-await-in-loop
         const release = await other.place.takePlace({});
         if (release) {
           got.push(location());
           release();
         }
-        // eslint-disable-next-line no-await-in-loop
         await new Promise((resolve) => setTimeout(resolve, 1));
       }
     })();

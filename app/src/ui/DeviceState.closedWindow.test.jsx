@@ -40,7 +40,6 @@ afterEach(async () => {
   for (const letGo of letGoList) letGo();
   letGoList = [];
   for (const { root, container } of mounted) {
-    // eslint-disable-next-line no-await-in-loop
     await act(async () => root.unmount());
     container.remove();
   }
@@ -91,7 +90,6 @@ async function mountProvider({ repository, client }) {
 async function settled(until, { turns = 400 } = {}) {
   for (let turn = 0; turn < turns; turn += 1) {
     if (until()) return;
-    // eslint-disable-next-line no-await-in-loop
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 5));
     });

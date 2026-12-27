@@ -71,7 +71,6 @@ function installMatchMedia() {
 // The store is real, so a wait is real time: each turn lets fake-indexeddb run.
 async function settle(until = () => false, turns = 80) {
   for (let i = 0; i < turns; i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 10));
     });
@@ -169,7 +168,6 @@ beforeEach(async () => {
 afterEach(async () => {
   vi.restoreAllMocks();
   for (const tab of tabs) {
-    // eslint-disable-next-line no-await-in-loop
     await act(async () => tab.root.unmount());
     tab.container.remove();
   }
@@ -298,7 +296,6 @@ describe('a kept edit and a rename (bug-rename-blocks-kept-edit)', () => {
     const tab = await openTab(EDIT_PATH, catalog);
     await settle(() => field(tab, 'Recipe name') !== null);
     for (const [label, text] of typed) {
-      // eslint-disable-next-line no-await-in-loop
       await type(field(tab, label), text);
     }
     await settle(undefined, 40);

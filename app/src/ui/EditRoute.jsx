@@ -171,6 +171,8 @@ export function EditRoute() {
       // Flushed in the cleanup itself where there is no claim to wait for, while the editor's writer is still listed.
       (form.end() ?? flushAllKeptDrafts()).then(give, give);
     };
+    // One opening an address; another would drop the open form.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recipeId, versionId]);
 
   if (found === null) return null;

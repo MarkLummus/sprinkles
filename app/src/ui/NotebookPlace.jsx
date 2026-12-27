@@ -98,6 +98,7 @@ export function NotebookPlace() {
     if (location.state?.discarded !== true) return;
     announce(DRAFT_DISCARDED_STATUS);
     navigate({ pathname: location.pathname }, { replace: true, state: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.state]);
 
   // A read that fails under a list already shown keeps the list, and with it a name being typed (17.1-02).

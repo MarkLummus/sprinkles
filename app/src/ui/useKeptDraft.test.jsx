@@ -114,7 +114,6 @@ function Harness(props) {
 
 async function flush() {
   for (let i = 0; i < 10; i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await act(async () => {
       await Promise.resolve();
     });

@@ -49,6 +49,8 @@ export function usePlaceWhile(open, form) {
       over = true;
       release?.();
     };
+    // The place never changes; another take would give it up and ask again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, round]);
   return () => flushSync(() => setRound((current) => current + 1));
 }

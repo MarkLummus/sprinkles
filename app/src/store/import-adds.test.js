@@ -211,12 +211,10 @@ describe('what each case in the file does', () => {
       { recipes: [...exported.recipes, RECIPE], versions: [...exported.versions, ver('new-v1', { declaredAxes: [{ key: core.key, name: core.name, low: core.low, high: core.high, kind: core.kind, group: 'declared' }] })], scales: exported.scales.filter((row) => row.id !== core.id) },
     ];
     for (const spoilt of cases) {
-      // eslint-disable-next-line no-await-in-loop
       const answer = await importStore(repository, { ...structuredClone(exported), ...spoilt });
       expect(answer.ok).toBe(false);
       expect(answer.errors).toHaveLength(1);
       expect(answer.errors[0]).toMatch(/after this import/);
-      // eslint-disable-next-line no-await-in-loop
       expect(await everything()).toEqual(before);
     }
   });
@@ -420,12 +418,9 @@ describe('beside competing writes, the check and the write are one transaction',
     const seen = new Set();
     for (let round = 0; round < 10; round += 1) {
       globalThis.indexedDB = new IDBFactory();
-      // eslint-disable-next-line no-await-in-loop
       const one = await joined();
       const two = createRepository();
-      // eslint-disable-next-line no-await-in-loop
       await two.getAll();
-      // eslint-disable-next-line no-await-in-loop
       const data = await file(one);
       data.recipes.push(RECIPE);
       data.versions.push(ver('new-v1'));
@@ -438,7 +433,6 @@ describe('beside competing writes, the check and the write are one transaction',
       ];
       for (let k = 0; k < round % jobs.length; k += 1) jobs.push(jobs.shift());
       if (round >= 5) jobs.reverse();
-      // eslint-disable-next-line no-await-in-loop
       const got = Object.fromEntries(
         await Promise.all(
           jobs.map(async ([name, run], index) => {
@@ -447,12 +441,9 @@ describe('beside competing writes, the check and the write are one transaction',
           }),
         ),
       );
-      // eslint-disable-next-line no-await-in-loop
       expect((await one.getVersion(V2.id)).sheetTitle).toBe('Saved');
       const landed = [got.import, got.import2].some((answer) => answer.ok);
-      // eslint-disable-next-line no-await-in-loop
       expect(Boolean(await one.getVersion('new-v1'))).toBe(landed);
-      // eslint-disable-next-line no-await-in-loop
       expect(Boolean(await one.getRecipe(RECIPE.id))).toBe(landed);
       seen.add(landed);
     }

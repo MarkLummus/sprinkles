@@ -58,6 +58,7 @@ function Form({ onClose }) {
       gone = true;
       release?.();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return <p data-form="">form</p>;
 }
@@ -390,7 +391,6 @@ describe('the window that lost the place', () => {
     const ran = [];
     const left = (kind) => ({ putAway: () => ({ kind, again: () => void ran.push(kind) }) });
     for (const kind of ['empty', 'typed', 'draft']) {
-      // eslint-disable-next-line no-await-in-loop
       await act(async () => void (await page.place.take(left(kind))));
     }
     await pause(30);

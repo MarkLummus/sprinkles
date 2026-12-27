@@ -81,7 +81,6 @@ function RowIcon({ name }) {
 }
 
 // className and style are taken out and never applied (COMP-01, D-07).
-// eslint-disable-next-line no-unused-vars
 export function BarList({ ref, icon, label, rows, open, onOpenChange, className, style, ...rest }) {
   const listId = useId();
   const rootRef = useRef(null);
@@ -138,6 +137,8 @@ export function BarList({ ref, icon, label, rows, open, onOpenChange, className,
       document.removeEventListener('keydown', handleKeyDown, true);
       document.removeEventListener('pointerdown', handlePointerDown, true);
     };
+    // armRestore reads refs only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, onOpenChange]);
 
   function handleBlur(event) {

@@ -74,7 +74,6 @@ function installMatchMedia() {
 
 async function settle(until = () => false, turns = 80) {
   for (let i = 0; i < turns; i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 10));
     });
@@ -143,7 +142,6 @@ beforeEach(async () => {
 
 afterEach(async () => {
   for (const { root, container } of mounted) {
-    // eslint-disable-next-line no-await-in-loop
     await act(async () => root.unmount());
     container.remove();
   }

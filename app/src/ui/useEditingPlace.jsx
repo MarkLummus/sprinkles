@@ -147,6 +147,8 @@ export function useEditingPlace({ pathname, say }) {
       window.removeEventListener('pagehide', editingPlace.leaving);
       window.removeEventListener('pageshow', editingPlace.back);
     };
+    // lost reads refs only; one connection a mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

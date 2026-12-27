@@ -72,7 +72,6 @@ beforeEach(() => {
 
 afterEach(async () => {
   for (const { root, container } of mounted) {
-    // eslint-disable-next-line no-await-in-loop
     await act(async () => root.unmount());
     container.remove();
   }
@@ -180,7 +179,6 @@ async function mountShell({
 async function settled(until, { turns = 400 } = {}) {
   for (let turn = 0; turn < turns; turn += 1) {
     if (until()) return;
-    // eslint-disable-next-line no-await-in-loop
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 5));
     });
@@ -314,7 +312,6 @@ describe('Back from the policy page never starts a copy (review round 2 A49, T-1
     const gate = { held: true };
     const held = async (requestPath, init) => {
       while (gate.held) {
-        // eslint-disable-next-line no-await-in-loop
         await new Promise((resolve) => setTimeout(resolve, 2));
       }
       return central(requestPath, init);
@@ -413,7 +410,6 @@ describe('the title takes focus and the region says each state once (decision 30
     const gate = { held: true };
     const wrapped = async (requestPath, init) => {
       while (gate.held) {
-        // eslint-disable-next-line no-await-in-loop
         await new Promise((resolve) => setTimeout(resolve, 2));
       }
       return live.transport(requestPath, init);
@@ -440,7 +436,6 @@ describe('the region says how the copy ended while the policy page is open (bug-
     const gate = { held: true };
     const transport = async (requestPath, init) => {
       while (gate.held) {
-        // eslint-disable-next-line no-await-in-loop
         await new Promise((resolve) => setTimeout(resolve, 2));
       }
       return central(requestPath, init);

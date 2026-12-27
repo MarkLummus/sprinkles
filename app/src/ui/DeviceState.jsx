@@ -332,9 +332,7 @@ export function DeviceStateProvider({ repository = appRepository, client, sleep,
     const controller = new AbortController();
     (async () => {
       while (!controller.signal.aborted) {
-        // eslint-disable-next-line no-await-in-loop
         if (!(await whenAnotherTabCloses({ signal: controller.signal }))) return;
-        // eslint-disable-next-line no-await-in-loop
         await engine.applyHeld().catch(() => {});
       }
     })();

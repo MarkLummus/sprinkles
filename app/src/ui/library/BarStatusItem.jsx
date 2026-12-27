@@ -30,7 +30,6 @@ import './BarStatusItem.css';
 
 const STATES = ['up-to-date', 'waiting', 'sending', 'offline', 'attention'];
 
-// eslint-disable-next-line no-unused-vars
 export function BarStatusItem({ ref, to, state, current = false, name, second, children, className, style, ...rest }) {
   if (!STATES.includes(state)) throw new Error(`BarStatusItem: unknown state "${state}"; use ${STATES.join(', ')}`);
   return (

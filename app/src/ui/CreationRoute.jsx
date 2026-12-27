@@ -75,6 +75,8 @@ export function CreationRoute() {
     if (!startedRef.current || startedClearedRef.current) return;
     startedClearedRef.current = true;
     navigate({ pathname: location.pathname }, { replace: true, state: null });
+    // The flag is used once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -109,6 +111,8 @@ export function CreationRoute() {
       // Called in the cleanup itself, while the editor's writer is still listed: the place goes after the last write.
       flushAllKeptDrafts().then(give, give);
     };
+    // One opening a mount; another would drop the open form.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (opened === null) return null;

@@ -129,6 +129,8 @@ export function useRecipeData(versionId, { revision, held, isOpen, onLanding, dr
     return () => {
       cancelled = true;
     };
+    // A read for a new version, revision or hold; land and isOpen read refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [versionId, revision, held]);
 
   // The cited batch the lineage line names (route-recipe-version.md § 3) and the

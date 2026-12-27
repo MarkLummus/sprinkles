@@ -82,7 +82,6 @@ function Keyed({ onPageStatus }) {
 
 async function flush(until, turns = 120) {
   for (let i = 0; i < turns; i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 5));
     });

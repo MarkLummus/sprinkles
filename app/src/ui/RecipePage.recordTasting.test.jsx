@@ -131,7 +131,6 @@ async function resizeTo(width) {
 
 async function flush(until) {
   for (let i = 0; i < 40; i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await act(async () => {
       await Promise.resolve();
     });

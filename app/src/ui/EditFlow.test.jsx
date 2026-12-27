@@ -125,7 +125,6 @@ function installMatchMedia() {
 
 async function flush(until = () => false) {
   for (let i = 0; i < 40; i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await act(async () => {
       await Promise.resolve();
     });
@@ -512,13 +511,10 @@ describe('the route redirects and deletes nothing (D-01, D-06; RESEARCH G-1, G-8
   it('shows not found for a version of another recipe, an unknown version and an unknown recipe, deleting nothing', async () => {
     seedVanilla();
     for (const path of [`/notebook/other/${VERSION_ID}/edit`, `/notebook/${RECIPE_ID}/nope/edit`]) {
-      // eslint-disable-next-line no-await-in-loop
       await mountAt(path);
-      // eslint-disable-next-line no-await-in-loop
       await flush(() => root().querySelector('.not-found') !== null);
       expect(root().querySelector('.not-found')).not.toBeNull();
       expect(field('Recipe name')).toBeNull();
-      // eslint-disable-next-line no-await-in-loop
       await act(async () => current.root.unmount());
       current.container.remove();
       current = null;
@@ -600,9 +596,7 @@ describe('a kept edit whose version has since gained a batch or a later version'
     };
     for (const [reason, line] of Object.entries(lines)) {
       repository.saveFirstVersionOver.mockResolvedValueOnce({ saved: false, reason });
-      // eslint-disable-next-line no-await-in-loop
       await click(buttonByText('Save'));
-      // eslint-disable-next-line no-await-in-loop
       await flush(() => underSave() === line);
       expect(underSave()).toBe(line);
       expect(location.pathname).toBe(EDIT_PATH);
@@ -718,7 +712,6 @@ describe('a refused Save on the edit route names the rest of the gate in its pla
   it('removing every row shows Add at least one ingredient. under the Ingredients heading and focuses Add ingredient, a second press included', async () => {
     await openEdit();
     for (let i = 0; i < 2; i += 1) {
-      // eslint-disable-next-line no-await-in-loop
       await click(root().querySelector('tr[data-line] [data-act="remove"]'));
     }
     expect(root().querySelectorAll('tr[data-line]')).toHaveLength(0);

@@ -186,6 +186,8 @@ export function StepPenBody({
   // was this step's Done, so Cancel's landing (the reused node) and every other close are left alone.
   useEffect(() => {
     if (!isOpen && takeEditFocus()) editButtonRef.current?.focus();
+    // Asked once a close: the question uses up its own answer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
   // bug-pen-step-done-drops-focus: Remove this step is drawn only while the step is live, so the press
   // removes the focused button. The step stays open, so focus goes to its own Done in the line below,
@@ -209,6 +211,7 @@ export function StepPenBody({
     if (blocked.kind === 'stepLeadIn') leadInRef.current?.focus();
     else if (blocked.kind === 'stepInstruction') instructionRef.current?.focus();
     else if (blocked.kind === 'stepTarget') targetFieldsRef.current.get(`${blocked.index}:${blocked.side}`)?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, blocked?.attempt]);
   const leadError = blocked?.kind === 'stepLeadIn' ? blockedMessage : null;
   const instructionError = blocked?.kind === 'stepInstruction' ? blockedMessage : null;
@@ -774,6 +777,8 @@ export function Method({
   // as Edit this step does.
   useEffect(() => {
     if (blockedStepTarget) setOpenStepN(blockedStepTarget.n);
+    // One opening a refused Save.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blockedStepTarget?.attempt]);
 
   function handleOpenStep(stepN) {

@@ -217,12 +217,16 @@ export function ThisDevicePage() {
 
   useEffect(() => {
     if (!importing) titleRef.current?.focus();
+    // The page's first focus, once; a width crossed later must not move it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // A refused Import lands on the section's heading, also when this page was already open.
   const headingWantedRef = useRef(false);
   useEffect(() => {
     headingWantedRef.current = importing;
+    // Each arrival is the event, not a width crossed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.key]);
   useEffect(() => {
     if (!headingWantedRef.current || !draftsTitleRef.current) return;
@@ -235,6 +239,7 @@ export function ThisDevicePage() {
     if (!nothingInWay) return;
     setUnseenLine(IMPORT_CLEAR);
     announce(IMPORT_CLEAR);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nothingInWay]);
 
   // A press's run has ended. This render holds the engine's snapshot as the run left it, so lastResult is the

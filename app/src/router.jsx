@@ -151,6 +151,8 @@ export function RecipePageForRoute({ leaveRef }) {
     savedHandledRef.current = true;
     const { saved: _consumed, ...rest } = location.state;
     navigate({ pathname: location.pathname, search: location.search, hash: location.hash }, { replace: true, state: rest });
+    // The landing word is the event; the address is read as it was then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saved]);
 
   return (

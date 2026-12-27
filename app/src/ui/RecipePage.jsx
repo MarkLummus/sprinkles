@@ -378,6 +378,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
     swappedReadRef.current = true;
     const { swapped: _read, ...rest } = location.state;
     navigate({ pathname: location.pathname, search: location.search, hash: location.hash }, { replace: true, state: rest });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const planHeld = planGuard;
   // STRUCT-04 (plan 11-12): whether this version can be edited, is being
@@ -468,6 +469,8 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
     };
+    // Both Cancels use refs, setters and the page's own version id, so an older one does the same.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, amendingBatchId, penDraft, version, draft, amendBaseline]);
 
   // The Shell refuses Import while this is true. The router also learns which batch an amend pen edits, so it holds

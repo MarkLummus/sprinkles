@@ -150,7 +150,6 @@ async function mountShell({ repository, transport, initialWidth = 1366, entry = 
 async function settled(until, { turns = 400 } = {}) {
   for (let turn = 0; turn < turns; turn += 1) {
     if (until()) return;
-    // eslint-disable-next-line no-await-in-loop
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 5));
     });
@@ -162,9 +161,7 @@ async function settled(until, { turns = 400 } = {}) {
 // that saves and then reads a count waits for that first, so the run does not send what the test has just saved.
 async function openRunEnded(repository) {
   for (let turn = 0; turn < 400; turn += 1) {
-    // eslint-disable-next-line no-await-in-loop
     if ((await repository.deviceSyncState())?.lastCheckedAt) break;
-    // eslint-disable-next-line no-await-in-loop
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 5));
     });

@@ -303,7 +303,6 @@ export async function flushAllKeptDrafts() {
   for (let round = 0; round < 5; round += 1) {
     const writers = [...keptWriters];
     const generations = writers.map((entry) => entry.generation());
-    // eslint-disable-next-line no-await-in-loop
     const results = await Promise.allSettled([...writers.map((entry) => entry.flush()), ...unmountWrites]);
     if (!results.every((result) => result.status === 'fulfilled' && result.value === true)) return false;
     const now = [...keptWriters];
@@ -836,10 +835,14 @@ export function useKeptDraft({
     }
     draftRestoreStartedRef.current = true;
     openDraft();
+    // openDraft reads the newest render through refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [version, loadFailed, creating, restoreRound]);
 
   // The claim goes when the pen has closed, and with the page.
   const penOpen = mode !== 'reading';
+  // letGo reads refs only; a second run would let the claim go under an open pen.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => (penOpen ? letGo : undefined), [penOpen]);
   useEffect(() => {
     goneRef.current = false;
@@ -848,6 +851,8 @@ export function useKeptDraft({
       goneRef.current = true;
       letGo();
     };
+    // letGo reads refs only; a second run would let the claim go under an open pen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // What the editing place asks of this page's form (17.1). One object for the page's life, reading the newest render.
@@ -982,6 +987,8 @@ export function useKeptDraft({
     return () => {
       if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
     };
+    // Runs when what is typed or stored changes; the rest is refs, or fixed for the page's life.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftRestoreDone, mode, amendingBatchId, penDraft, draft, amendBaseline, amendOpener, version, creating, createDraft]);
 
   // A page going away inside the debounce window must not lose the last
@@ -1009,6 +1016,8 @@ export function useKeptDraft({
       unmountWrites.add(last);
       last.then(() => unmountWrites.delete(last));
     };
+    // One registration a mount; the writer reads refs only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const planGuard = heldPlan !== null || planRestoring || (keepPlanShut && !draftRestoreDone);

@@ -115,7 +115,6 @@ function putRaw(db, name, record) {
 // A bounded wait on a condition, in awaited ticks, never a fixed sleep.
 async function until(condition) {
   for (let i = 0; i < 200 && !condition(); i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await new Promise((resolve) => setTimeout(resolve, 0));
   }
   expect(condition()).toBe(true);

@@ -27,7 +27,6 @@ const VARIANT_CLASS = {
 };
 
 // className, style and disabled are taken out and never applied (COMP-01, D-07, D-04).
-// eslint-disable-next-line no-unused-vars
 export function Button({ ref, type = 'button', variant = 'filled', busy = false, onClick, className, style, disabled, ...rest }) {
   return (
     <button

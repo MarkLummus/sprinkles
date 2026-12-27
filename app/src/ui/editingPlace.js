@@ -220,7 +220,6 @@ export function createEditingPlace({ locks = () => globalThis.navigator?.locks ?
     }
     await request({ steal: true }, SILENT_MS);
     for (const { name } of claims) {
-      // eslint-disable-next-line no-await-in-loop
       await Promise.race([locks().request(name, { steal: true }, () => {}), wait(SILENT_MS)]).catch(() => {});
     }
   }

@@ -33,6 +33,8 @@ export function useRouteIntents({
     askedConsumedRef.current = true;
     navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
     onAsked(asked);
+    // Used once; the opener is that of the render that brought the version.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asked, version]);
 
   // Opens the pen the band's Record tasting asked for across a remount
@@ -49,6 +51,8 @@ export function useRouteIntents({
     const target = batches.find((batch) => batch.id === batchId);
     if (!target || target.tasting) return;
     onStartAmending(target, { opener: 'record-a-tasting' });
+    // Used once; the opener is that of the render that brought the version.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startTastingOnMount, version, batchId, batches]);
 
   // Opens the Next version pen Home's Next version asked for, the startTasting
@@ -66,5 +70,7 @@ export function useRouteIntents({
     const recipeVersionIds = new Set(versionsForRecipe(versions, version.recipeId).map((candidate) => candidate.id));
     if (drafts.some((record) => record.versionId !== version.id && recipeVersionIds.has(record.versionId))) return;
     onStartDeveloping();
+    // Used once; the opener is that of the render that brought the version.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startNextVersionOnMount, versions, drafts, version]);
 }

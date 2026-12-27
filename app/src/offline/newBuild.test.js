@@ -120,7 +120,6 @@ function deferred() {
 // Only microtasks: the fake timers never advance, so anything that ran ran without a timer or a task.
 async function microtasks() {
   for (let i = 0; i < 20; i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await Promise.resolve();
   }
 }
@@ -228,10 +227,8 @@ describe('takeNewBuild (D-05, RESEARCH Pattern 3, T-15-19)', () => {
       const reload = vi.fn();
       const flush = vi.fn().mockResolvedValueOnce(true).mockImplementationOnce(second);
       const result = takeNewBuild({ flush, reload });
-      // eslint-disable-next-line no-await-in-loop
       await microtasks();
       w.calls[0].onNeedReload();
-      // eslint-disable-next-line no-await-in-loop
       await expect(result).resolves.toBe('flush-failed');
       expect(reload).not.toHaveBeenCalled();
       stop();
@@ -504,10 +501,8 @@ describe('takeNewBuild in a tab the worker does not control (WR-01)', () => {
       const reload = vi.fn();
       const flush = vi.fn().mockResolvedValueOnce(true).mockImplementationOnce(second);
       const result = takeNewBuild({ flush, reload });
-      // eslint-disable-next-line no-await-in-loop
       await microtasks();
       expect(flush).toHaveBeenCalledTimes(2);
-      // eslint-disable-next-line no-await-in-loop
       await expect(result).resolves.toBe('flush-failed');
       expect(reload).not.toHaveBeenCalled();
       stop();

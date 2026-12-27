@@ -245,7 +245,6 @@ async function mountOnDevice({ repository, transport, navigate, held = false }) 
 async function settled(until, { turns = 400 } = {}) {
   for (let turn = 0; turn < turns; turn += 1) {
     if (until()) return;
-    // eslint-disable-next-line no-await-in-loop
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 5));
     });
@@ -257,9 +256,7 @@ async function settled(until, { turns = 400 } = {}) {
 // answered by then and the engine's run is at its end.
 async function openRunEnded(repository) {
   for (let turn = 0; turn < 400; turn += 1) {
-    // eslint-disable-next-line no-await-in-loop
     if ((await repository.deviceSyncState())?.lastCheckedAt) break;
-    // eslint-disable-next-line no-await-in-loop
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 5));
     });

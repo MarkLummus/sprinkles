@@ -581,7 +581,6 @@ describe('PrivacyPage before the first copy (SYNC-01, D-11, review K44)', () => 
     for (const firstCopy of [{ central: true, joined: true, panelAddress: '/notebook' }, { central: false, joined: true }, null]) {
       actAsSafariTab();
       const page = mountPage('/privacy', firstCopy);
-      // eslint-disable-next-line no-await-in-loop
       await answer('refused');
       expect(text(first(page))).toBe('Home');
       expect(first(page).getAttribute('href')).toBe('/');

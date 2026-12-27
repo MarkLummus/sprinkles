@@ -64,7 +64,6 @@ afterEach(async () => {
   vi.useRealTimers();
   delete document.visibilityState;
   for (const { root, container } of mounted) {
-    // eslint-disable-next-line no-await-in-loop
     await act(async () => root.unmount());
     container.remove();
   }
@@ -161,7 +160,6 @@ async function mountProvider({ repository, client, sleep = async () => {}, stric
 async function settled(until, { turns = 400 } = {}) {
   for (let turn = 0; turn < turns; turn += 1) {
     if (until()) return;
-    // eslint-disable-next-line no-await-in-loop
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 5));
     });
@@ -173,7 +171,6 @@ async function settled(until, { turns = 400 } = {}) {
 const pump = (turns = 25) =>
   act(async () => {
     for (let turn = 0; turn < turns; turn += 1) {
-      // eslint-disable-next-line no-await-in-loop
       await new Promise((resolve) => setImmediate(resolve));
     }
   });
@@ -181,7 +178,6 @@ const pump = (turns = 25) =>
 async function pumpUntil(until, { turns = 400 } = {}) {
   for (let turn = 0; turn < turns; turn += 1) {
     if (until()) return;
-    // eslint-disable-next-line no-await-in-loop
     await pump(2);
   }
   throw new Error('the state did not reach the expected value');
@@ -415,9 +411,7 @@ describe('a second after a change (the debounce) and the rules around it', () =>
 
   it('a Save followed at once by an online event, or by a return to the page, makes one run', async () => {
     for (const event of ['online', 'visible']) {
-      // eslint-disable-next-line no-await-in-loop
       const { repository, requests } = await openedDevice();
-      // eslint-disable-next-line no-await-in-loop
       await withFakeClock(async () => {
         await saveRecipeName(repository, `Saved before ${event}`);
         if (event === 'online') await act(async () => window.dispatchEvent(new Event('online')));
@@ -430,7 +424,6 @@ describe('a second after a change (the debounce) and the rules around it', () =>
         await pump();
         expect(posts(requests)).toHaveLength(1);
       });
-      // eslint-disable-next-line no-await-in-loop
       await act(async () => mounted.pop().root.unmount());
     }
   });
@@ -771,9 +764,7 @@ describe('the try again after an Offline end (bug-sync-airplane-off-does-not-sen
       ['signedOut', 'signedOut'],
       ['tooOld', 'behind'],
     ]) {
-      // eslint-disable-next-line no-await-in-loop
       const { repository, requests, control, mode } = await openedRecorded();
-      // eslint-disable-next-line no-await-in-loop
       await withFakeClock(async () => {
         await endsOffline(repository, control);
         control.offline = false;
@@ -790,7 +781,6 @@ describe('the try again after an Offline end (bug-sync-airplane-off-does-not-sen
         expect(requests).toHaveLength(before + 1);
       });
       const gone = mounted.pop();
-      // eslint-disable-next-line no-await-in-loop
       await act(async () => gone.root.unmount());
       gone.container.remove();
     }
@@ -1068,9 +1058,7 @@ describe('a click or a touch into the window checks for changes (decide-sync-che
     for (let left = ms; left > 0; left -= step) {
       const by = Math.min(step, left);
       at += by;
-      // eslint-disable-next-line no-await-in-loop
       await advance(by);
-      // eslint-disable-next-line no-await-in-loop
       await pump(2);
     }
     await pump(6);
@@ -1146,9 +1134,7 @@ describe('a click or a touch into the window checks for changes (decide-sync-che
     await faked(async () => {
       await go(20000, 1000);
       for (let turn = 0; turn < 150; turn += 1) {
-        // eslint-disable-next-line no-await-in-loop
         await press();
-        // eslint-disable-next-line no-await-in-loop
         await go(400);
         if (gets(requests).length > when.length) when.push(at);
       }

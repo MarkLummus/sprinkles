@@ -216,7 +216,6 @@ async function show(value) {
 async function settled(until, { turns = 400 } = {}) {
   for (let turn = 0; turn < turns; turn += 1) {
     if (until()) return;
-    // eslint-disable-next-line no-await-in-loop
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 5));
     });
@@ -606,11 +605,9 @@ describe('below 724 the item stands in the header (sync-state-under-724.html, pl
 
   it('every state stands at 723, 507 and 375 alike, and is said aloud there', async () => {
     for (const initialWidth of [723, 507, 375]) {
-      // eslint-disable-next-line no-await-in-loop
       const container = await mountWithContext(contextValue({ sync: engineState({ lookAt: 3, waiting: 12 }) }), { initialWidth });
       expect(item(container).textContent).toBe('This device, 3 things to look at · 12 waiting');
       expect(spansOf(container)).toEqual(['3 things to look at · 12 waiting.']);
-      // eslint-disable-next-line no-await-in-loop
       await act(async () => current.root.unmount());
       current.container.remove();
       current = null;

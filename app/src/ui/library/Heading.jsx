@@ -18,7 +18,6 @@ const KINDS = {
 };
 
 // className and style are taken out and never applied (COMP-01, D-07).
-// eslint-disable-next-line no-unused-vars
 export function Heading({ ref, kind = 'section', children, className, style, ...rest }) {
   const found = KINDS[kind];
   if (!found) throw new Error(`Heading: unknown kind "${kind}"; use page, lead, section or block`);

@@ -38,6 +38,8 @@ export function LegacyRecipeRedirect() {
     return () => {
       cancelled = true;
     };
+    // One redirect an address.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, batchId]);
 
   if (notFound) return <RecipeNotFound />;
@@ -67,6 +69,8 @@ export function NotebookLatestRedirect() {
     return () => {
       cancelled = true;
     };
+    // One redirect an address.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recipeId]);
 
   if (notFound) return <RecipeNotFound />;

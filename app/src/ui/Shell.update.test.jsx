@@ -144,7 +144,6 @@ afterEach(async () => {
   // promise of useKeptDraft outlives the test that made it (the next flush would wait on it).
   for (let pass = 0; pass < 3; pass += 1) {
     for (const write of writes) write.resolve(true);
-    // eslint-disable-next-line no-await-in-loop
     await settleMicrotasks();
   }
   writes = [];
@@ -324,7 +323,6 @@ function Probe() {
 
 async function settleMicrotasks() {
   for (let i = 0; i < 10; i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await act(async () => {
       await Promise.resolve();
     });

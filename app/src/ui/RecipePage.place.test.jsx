@@ -102,7 +102,6 @@ const pause = (ms) => act(() => new Promise((resolve) => setTimeout(resolve, ms)
 
 async function until(done, limit = 4000) {
   const end = Date.now() + limit;
-  // eslint-disable-next-line no-await-in-loop
   while (!(await done()) && Date.now() < end) await pause(10);
   expect(await done()).toBeTruthy();
 }
@@ -231,6 +230,7 @@ function EditStandIn() {
   useEffect(() => {
     const taken = place.take({});
     return () => void taken.then((release) => release?.());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return <p data-edit="">edit page</p>;
 }
@@ -879,10 +879,8 @@ describe('Use it here on a button whose kept draft leads elsewhere', () => {
       while (!stop) {
         if (other.lost.length > 0) {
           tries += 1;
-          // eslint-disable-next-line no-await-in-loop
           await nodeLocks.request(PLACE, { ifAvailable: true }, (lock) => void (got += lock ? 1 : 0));
         }
-        // eslint-disable-next-line no-await-in-loop
         await new Promise((resolve) => setTimeout(resolve, 0));
       }
     })();
@@ -1271,11 +1269,8 @@ describe('Rename, and leaving', () => {
   async function arrive(...more) {
     await mount('/elsewhere', { ready: false });
     for (const to of [...more, PATH]) {
-      // eslint-disable-next-line no-await-in-loop
       await go(to);
-      // eslint-disable-next-line no-await-in-loop
       await until(() => container.querySelector('.notebook-recipe__name'));
-      // eslint-disable-next-line no-await-in-loop
       await pause(30);
     }
   }
@@ -1555,9 +1550,7 @@ describe('Discard on a kept draft', () => {
     closers.push(() => letGo());
     for (const text of ['typed there', 'typed there, and more']) {
       const record = await keptRecord('plan', text);
-      // eslint-disable-next-line no-await-in-loop
       await act(async () => tab1.saveDraft(record));
-      // eslint-disable-next-line no-await-in-loop
       await pause(300);
     }
     expect([status(), notice(), misfitBlock(), other.lost.length]).toEqual(['', null, null, 0]);
@@ -1710,7 +1703,6 @@ describe('reading beside another window’s form', () => {
     expect(folds.map((fold) => fold.getAttribute('aria-controls'))).toContain('fold-history');
     for (const fold of folds) {
       const before = fold.getAttribute('aria-expanded');
-      // eslint-disable-next-line no-await-in-loop
       await click(fold);
       expect([fold.getAttribute('aria-expanded') === before, notice()]).toEqual([false, null]);
     }

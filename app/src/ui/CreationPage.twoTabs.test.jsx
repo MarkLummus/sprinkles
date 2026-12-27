@@ -62,7 +62,6 @@ function installMatchMedia() {
 // The store is real, so a wait is real time: each turn lets fake-indexeddb run.
 async function settle(until = () => false, turns = 80) {
   for (let i = 0; i < turns; i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 10));
     });
@@ -172,7 +171,6 @@ beforeEach(async () => {
   catalog = await loadCatalog(repository);
   // CreationRoute opens the newest create draft, so no earlier case's may stay.
   for (const record of await repository.listDrafts()) {
-    // eslint-disable-next-line no-await-in-loop
     await repository.deleteDraft(record.versionId, record.kind);
   }
   await storeCreateDraft();
@@ -180,7 +178,6 @@ beforeEach(async () => {
 
 afterEach(async () => {
   for (const tab of tabs) {
-    // eslint-disable-next-line no-await-in-loop
     await act(async () => tab.root.unmount());
     tab.container.remove();
   }

@@ -631,6 +631,8 @@ export function IngredientTable({
   useEffect(() => {
     if (blockedRowAttempt == null || !blockedRowId) return;
     gramsInputsRef.current.get(`${blockedRowId}:${blockedLineIndex}`)?.focus();
+    // One focus a refused Save.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blockedRowAttempt]);
 
   function registerGramsInput(rowId, lineIndex, element) {

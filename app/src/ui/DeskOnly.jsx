@@ -84,6 +84,8 @@ function DeskPage({ title }) {
     return () => {
       cancelled = true;
     };
+    // Read once an address; a new catalog must not blank the line.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recipeId, versionId]);
 
   if (read?.away) return <Navigate to={read.away} replace />;

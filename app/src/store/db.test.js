@@ -247,7 +247,6 @@ function holdOpen(version) {
 // A bounded wait on a condition, in awaited ticks, never a fixed sleep.
 async function until(condition) {
   for (let i = 0; i < 200 && !condition(); i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await new Promise((resolve) => setTimeout(resolve, 0));
   }
   expect(condition()).toBe(true);
@@ -371,7 +370,6 @@ describe('openStore, when another tab holds the old version open (WR-08)', () =>
     const tick = () => new Promise((resolve) => setImmediate(resolve));
     async function drain() {
       for (let i = 0; i < 10; i += 1) {
-        // eslint-disable-next-line no-await-in-loop
         await tick();
       }
     }
@@ -395,7 +393,6 @@ describe('openStore, when another tab holds the old version open (WR-08)', () =>
         return connection;
       });
       for (let i = 0; i < 200 && hook.mock.calls.length === 0; i += 1) {
-        // eslint-disable-next-line no-await-in-loop
         await tick();
       }
       expect(hook).toHaveBeenCalledTimes(1);

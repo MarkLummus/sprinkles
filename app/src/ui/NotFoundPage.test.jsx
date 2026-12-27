@@ -65,7 +65,6 @@ beforeEach(() => {
 
 afterEach(async () => {
   for (const { root, container } of mounted) {
-    // eslint-disable-next-line no-await-in-loop
     await act(async () => root.unmount());
     container.remove();
   }

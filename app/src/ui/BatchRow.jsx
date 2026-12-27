@@ -566,6 +566,8 @@ export function BatchRow({
     if (openedBy === 'correct' || (openedBy === 'record-a-tasting' && !below724)) {
       amendButtonRef.current?.focus();
     }
+    // The pen opening or closing is the event; the opener is read at the open, the width at Cancel.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openPen]);
 
   // Focus-return for the Record opener, moved here from VersionRow.jsx
@@ -589,6 +591,8 @@ export function BatchRow({
     if (openedBy === 'log' || (openedBy === 'band' && !below724)) {
       recordButtonRef.current?.focus();
     }
+    // The pen opening or closing is the event; the opener is read at the open, the width at Cancel.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openPen]);
 
   // A completed save lands on the record that now exists. New records
@@ -663,6 +667,7 @@ export function BatchRow({
     if (removeTastingAttempt == null) return;
     if (pendingUndo) restoreRef.current?.focus();
     else addTastingRef.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [removeTastingAttempt]);
 
   // Option A (03.5-07 Task 2 answer, decisions_recorded 4): the record

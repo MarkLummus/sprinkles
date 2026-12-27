@@ -27,7 +27,6 @@ const VARIANT_CLASS = {
 const LOOKS = ['app', 'sheet'];
 
 // className and style are taken out and never applied (COMP-01, D-07).
-// eslint-disable-next-line no-unused-vars
 export function TextLink({ ref, to, variant = 'standalone', look = 'app', current = false, children, className, style, ...rest }) {
   if (!(variant in VARIANT_CLASS)) throw new Error(`TextLink: unknown variant "${variant}"; use standalone, inline or back`);
   if (!LOOKS.includes(look)) throw new Error(`TextLink: unknown look "${look}"; use app or sheet`);

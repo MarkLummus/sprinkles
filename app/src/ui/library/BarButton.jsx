@@ -26,7 +26,6 @@ const ICONS = {
 };
 
 // className, style and disabled are taken out and never applied (COMP-01, D-07, D-04).
-// eslint-disable-next-line no-unused-vars
 export function BarButton({ ref, icon, busy = false, onClick, className, style, disabled, children, ...rest }) {
   const paths = ICONS[icon];
   if (!paths) throw new Error(`BarButton: unknown icon "${icon}"; use ${Object.keys(ICONS).join(', ')}`);

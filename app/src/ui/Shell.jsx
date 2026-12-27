@@ -485,6 +485,8 @@ export function Shell() {
     }
     document.addEventListener('keydown', handleKeyDown, true);
     return () => document.removeEventListener('keydown', handleKeyDown, true);
+    // closeImportPanel reads the two widths, which are listed, and refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [importPanelShowing, open, below724, below1100]);
 
   // More's open state follows the details' own toggle. Opening More also closes

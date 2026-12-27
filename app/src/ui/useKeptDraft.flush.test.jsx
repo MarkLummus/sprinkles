@@ -80,7 +80,6 @@ function Harness({ versionId, clean = null }) {
 
 async function settleMicrotasks() {
   for (let i = 0; i < 10; i += 1) {
-    // eslint-disable-next-line no-await-in-loop
     await act(async () => {
       await Promise.resolve();
     });
@@ -183,7 +182,6 @@ beforeEach(() => {
 
 afterEach(async () => {
   for (const { root } of [...roots]) {
-    // eslint-disable-next-line no-await-in-loop
     await unmount(root);
   }
   // The unmount flushes may have started writes. Settle every write and delete
@@ -191,7 +189,6 @@ afterEach(async () => {
   for (let pass = 0; pass < 3; pass += 1) {
     for (const write of writes) write.resolve(true);
     for (const d of deletes) d.resolve(true);
-    // eslint-disable-next-line no-await-in-loop
     await settleMicrotasks();
   }
   vi.useRealTimers();
@@ -358,9 +355,7 @@ describe('typing during a flush is drained (T-15-42)', () => {
     const flush = startFlushAll();
     await settleMicrotasks();
     for (let round = 1; round <= 5; round += 1) {
-      // eslint-disable-next-line no-await-in-loop
       await type('v-a', `Lemon ${round}`);
-      // eslint-disable-next-line no-await-in-loop
       await settle(writes[round - 1], true);
     }
     expect(writes).toHaveLength(5);

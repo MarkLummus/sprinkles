@@ -1,7 +1,7 @@
 // Coconut v1 -> v2 — transcribed from Mark's binder photos
 // (Ice Cream Log Pages/IMG_2471.HEIC, IMG_2472.HEIC). v1 churned and
 // tasted ("EPIC FAIL"); v2 churned, not yet tasted (D-05). See
-// 03.5-SEED-REVIEW.md. Nothing here is wired into store/seed.js (D-07).
+// 03.5-SEED-REVIEW.md. store/seed.js seeds it, through seed-recipes.js (D-07).
 import { embedFromLibrary } from './library-embed.js';
 import { createBatch } from '../domain/batch.js';
 import { SEED_CATALOG } from './seed-catalog.js';

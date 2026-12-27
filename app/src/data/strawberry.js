@@ -5,7 +5,7 @@
 // Comparisons.xlsx, columns E, D, C). Mark's 2026-09-25 decisions 1, 2, 3
 // and 5 (quick 260925-lpd); every judgement call is flagged in
 // 03.5-SEED-REVIEW.md, which this file's own comments point at rather than
-// repeat. Nothing here is wired into store/seed.js (D-07). The workbook's
+// repeat. store/seed.js seeds it, through seed-recipes.js (D-07). The workbook's
 // columns E, D and C are recorded in the sidecar, their verdicts not used
 // (no page mark) — Mark 2026-09-25, "if not marked, then ignore".
 import { embedFromLibrary } from './library-embed.js';

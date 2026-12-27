@@ -5,7 +5,7 @@
 // carry Recipe.Name "Standard Base"; Mark names them v1 and v2 (decision
 // 1) — two versions, not a scale. No binder page and no workbook column,
 // so no batch. Every judgement call is flagged in 03.5-SEED-REVIEW.md.
-// Nothing here is wired into store/seed.js (D-07).
+// store/seed.js seeds it, through seed-recipes.js (D-07).
 import { embedFromLibrary } from './library-embed.js';
 import { KITCHEN_EQUIPMENT } from './mexican-chocolate.js';
 

@@ -29,7 +29,7 @@ import {
 // bands, then the Scales and Problems regions. There is no machine and
 // no process here (decisions 15 and 20). Every change is handed to onChange as
 // an updater over the newest draft, never as a draft built from this render's
-// createDraft, so two edits in one React batch both land (usePenDraft.js:41-45:
+// createDraft, so two edits in one React batch both land (usePenDraft.js:
 // read the value first, then update). createDraft is read only to draw the
 // fields. The regions are returned without a wrapper: the aside is the page's.
 

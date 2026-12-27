@@ -33,7 +33,7 @@ function listIsOpen(select) {
 // select, as it would from the select itself, since the select still wears the
 // ring (app.css). The stop is aria-hidden so a screen reader has nothing to
 // announce there. Nothing moves on any other device. The device log and the
-// reasoning: .planning/debug/tab-stuck-on-style-menu.md.
+// reasoning: .planning/debug/resolved/tab-stuck-on-style-menu.md.
 export function Select({ onChange, ...props }) {
   const selectRef = useRef(null);
   const stopRef = useRef(null);

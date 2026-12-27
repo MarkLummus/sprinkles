@@ -483,7 +483,8 @@ const FILE_STORES = ['recipes', 'versions', 'batches', 'library', 'machines', 's
 
 // The repository seam D-06 and D-16 depend on — the only path to the store:
 // versions, batches, recipes, the ingredient library, the four seed tables
-// (machines, styles, scales, problems), and the drafts of unsaved pens.
+// (machines, styles, scales, problems), the drafts of unsaved pens, and the
+// sync stores (syncMeta, syncState, kept, syncNotes).
 // No component, no domain module, and no seed check may reach past it.
 export function createRepository() {
   // Boot waits on the open, and an older tab can hold the open up (WR-08):

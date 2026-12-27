@@ -7,7 +7,7 @@
 // a source for v2's rows (recorded in the sidecar). The first version is
 // labelled v0 (Mark 2026-09-25, answer 3). Every judgement call is
 // flagged in 03.5-SEED-REVIEW.md, which this file's own comments point at
-// rather than repeat. Nothing here is wired into store/seed.js (D-07).
+// rather than repeat. store/seed.js seeds it, through seed-recipes.js (D-07).
 // Workbook columns I and J are recorded in the sidecar and not used (no
 // page mark) — Mark 2026-09-25, "if not marked, then ignore".
 import { embedFromLibrary } from './library-embed.js';

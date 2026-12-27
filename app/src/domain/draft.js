@@ -26,7 +26,7 @@ import { RESERVED_ROW_IDS } from './versionRow.js';
 export const DRAFT_SHAPE_VERSION = 1;
 
 // The record draft's field names and the kind of value each holds, in the
-// order blankRecordDraft (RecipePage.jsx) builds them. RecipePage.drafts.test
+// order blankRecordDraft (domain/recordDraft.js) builds them. RecipePage.drafts.test
 // pins the two lists equal, so a field added to one cannot be forgotten here.
 const RECORD_DRAFT_FIELD_TYPES = {
   churnDate: 'string',

@@ -1,8 +1,8 @@
 // Phase 17 (SYNC-03 to SYNC-08, CLASH-01 to CLASH-03, SIGN-04): the sync engine. One run pulls what other devices
 // wrote, sends what waits on this device, applies the store's answers and pulls once more, under a lock so two tabs
 // do not race, with a few quick tries on a failure. The engine keeps no timer between runs (D-13, roadmap decision 7);
-// the provider's one try again (DeviceState.jsx), for a run that did not go through and for another window's Save, is
-// the only timer between events.
+// the provider's one timer (DeviceState.jsx), which serves the wait after a Save or a click and a series of tries
+// after a run that did not go through or another window's Save, is the only timer between events.
 //
 // The engine shows nothing itself: it answers a snapshot (getState) that the Shell and the This device page word
 // through domain/syncState.js. Every write to the device goes through the repository (the seam), every request
@@ -20,7 +20,7 @@ import { getChanges, postChanges } from './client.js';
 export const SYNC_LOCK_NAME = 'sprinkles-sync';
 const CHANNEL_NAME = 'sprinkles-sync';
 
-// Three tries a request, at 0, about 1 s and about 3 s (research A8, D-13); each request has 10 s (client.js).
+// Three tries a request, at 0, about 1 s and about 4 s (research A8, D-13); each request has 10 s (client.js).
 const TRY_WAITS_MS = [1000, 3000];
 // The lease outlasts three 10 s tries and their waits (X33).
 const LEASE_MS = 60000;

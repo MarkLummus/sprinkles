@@ -5,7 +5,7 @@
 // 2026-09-25, quick 260925-kix); v3 from IMG_2454.HEIC; v4 from
 // ~/Downloads/recipe-Mexican Chocolate v4.json. Every judgement call is
 // flagged in 03.5-SEED-REVIEW.md, which this file's own comments point at
-// rather than repeat. Nothing here is wired into store/seed.js (D-07).
+// rather than repeat. store/seed.js seeds it, through seed-recipes.js (D-07).
 import { embedFromLibrary } from './library-embed.js';
 import { createBatch } from '../domain/batch.js';
 import { SEED_CATALOG } from './seed-catalog.js';

@@ -5,7 +5,7 @@
   /* Colour — four roles only (contract § 2) */
   --sheet-ground: #f7f7f4;
   --sheet-ink: #141414;
-  --sheet-pen-blue: #1f3d7a; /* everything recorded — unused on screen this phase */
+  --sheet-pen-blue: #1f3d7a; /* everything recorded */
   --sheet-bookcloth: #33513b;
 
   /* Type — two stacks, system only (contract § 1) */
@@ -37,7 +37,7 @@
   --sheet-leading-control: 1.3; /* the control role's leading (sketch 003 @ d89b758 line 32, 007 lines 164-166, sketch 008 line 36) */
   --sheet-leading-helper: 1.4; /* a helper sentence's own leading (007 line 169; sketch 008 line 36) */
   --sheet-leading-figure: 1.1; /* the recorded figure's own leading (003 line 88) — a leading is a size and reads a token */
-  --sheet-text-control-min: 24px; /* an underlined word is an inline action (003 line 32; 007 line 131) — 24px tall at desktop; 44px below 760px rides --touch-min */
+  --sheet-text-control-min: 24px; /* an underlined word is an inline action (003 line 32; 007 line 131) — 24px tall at desktop; 44px under a coarse pointer rides --touch-min */
   --sheet-type-note: 1rem; /* written notes: 16px, leading 1.5, at --measure-prose */
   --sheet-leading-note: 1.5;
   --sheet-note-bullet-size: 5.5px; /* the editing note's drawn dot, calibrated to desktop WebKit's native disc at the 16px note size (bug-p11-bys-note-dot-on-right) */
@@ -57,8 +57,8 @@
      found" page in that same position (.not-found), and the list route's
      page body (.list-page), and the page notice (.page-status), which
      keeps the same gutter on both sides of the window through its
-     max-width (decide-page-notice-shape, quick 261025-elq) — four
-     boxes, one gutter, so a future edit cannot move one of them without
+     max-width (decide-page-notice-shape, quick 261025-elq) — one
+     gutter, so a future edit cannot move one of them without
      the others. Reads --gap-xl at desktop. The
      step to --gap-m below the phone-forms cut is declared once, on :root
      inside app.css's existing phone-forms media block — not here — for
@@ -116,7 +116,7 @@
      --focus-outline-width points at --rule-hover (2px) instead of
      --rule-baseline. A picked battery control (a stop, a segmented
      option, a marked defect's square) carries no outline of its own at
-     all — its state is the fill alone (D-04/D-05). The four
+     all — its state is the fill alone (D-04/D-05). The
      --rule-graduation outline sites elsewhere in app.css
      (pressed/current/open/marked) are a different, non-focus affordance
      and are unaffected. resolveTokenPx follows one level of var(), so
@@ -187,8 +187,7 @@
      1): the amount and numeric columns are content-sized (width: 1% in an
      auto-layout table, app.css) — there is no width budget to derive
      here, since a content-sized column takes exactly what its own content
-     needs. The table probe (03.5-table-probe.mjs) measures the rendered
-     columns against the boards instead of a token asserting a px minimum. */
+     needs. */
 
   /* The nine-stop mark control (route-recipe-batch.md § 6, D-16). */
   --gap-mark-stop: var(--gap-xs);
@@ -249,8 +248,8 @@
      references/batch-record-tasting-battery-structure.md, "Responsive
      ladder"/"Axes spec"; 03.3.1-06; 03.3.1.1 tenth round): every
      verified number from the structural contract, named so app.css
-     never carries the literal. The breakpoint literals themselves
-     (723.98px, 600px) stay in app.css's own @media preludes — the
+     never carries the literal. The breakpoint literal itself
+     (723.98px) stays in app.css's own @media preludes — the
      width-only 723.98px block (track geometry, width-keyed) and the
      723.98px phone-forms block, the sanctioned exception the touch
      block above already established for `--touch-min`/
@@ -274,7 +273,8 @@
      share the cell height (sketch 008 line 55). --sheet-stop-h keeps its own
      name and stays the axis stop's token. */
   --sheet-control-h: var(--sheet-stop-h);
-  /* The stop's own grown height below 724px: rides the existing touch
+  /* The stop's own grown height below 724px, under any coarse pointer and in the log from
+     1366: rides the existing touch
      block's 44px (the --rule-foot-band pattern above) so the stop's
      height and every other control's min-height can never drift apart
      while reading its own name at the call site. */
@@ -430,7 +430,7 @@
      --gap-m directly and needs no token of its own here — only the
      values the existing scale does not carry get a name below). */
   --app-notebook-gutter: var(--gap-l); /* sketch 011 decision 16: the set gutter — page margin, Sheet to log, page margin — from 1366 up */
-  --app-notebook-content-max: 1482px; /* sketch 011 decision 16: the Sheet's two-column minimum (696) + the gutter (32) + the log (350); the content stops growing here and centres from a 1770px window */
+  --app-notebook-content-max: 1482px; /* sketch 011 decision 16: the widest the Sheet, the gutter and the log grow together; the content stops growing here and centres from a 1770px window */
   --app-notebook-frame-gap: 28px; /* 1600-batch.html: the frame's own row gap (band to body); reused as the Sheet/log stacked gap below the log-beside cut */
   --app-notebook-band-rhythm: 24px; /* 1600-batch.html: the band's own vertical gap and bottom padding; reused as the frame's own row gap below 1366, sketch 011 decision 18's cut (03.5-15) */
   --app-notebook-grid-gap: 40px; /* 1600-batch.html: the band grid's own column gap (the Sheet/log row's own gap now reads --app-notebook-gutter, sketch 011 decision 16) */
@@ -581,8 +581,8 @@
   /* The component library (Phase 13; sketch 018 CONTRACT section 5). The two blues are the
      Filled button's hover and pressed fills; the white label clears 4.5:1 on both. The other
      four are designed for the form controls, which roadmap decision 17 leaves unbuilt, and are
-     read by no component yet. The remaining five tokens of the contract's table land with their
-     first reader (--app-radius-word and --app-pad-word, --focus-outline-offset-inline,
+     read by no component yet. The rest of the contract's table is declared below
+     (--app-radius-word and --app-pad-word, --focus-outline-offset-inline,
      --app-surface-pressed, --app-col-page). */
   --app-blue-hover: #136ed0;
   --app-blue-pressed: #1163bc;

@@ -61,7 +61,8 @@
   border-bottom: var(--app-rule-row) solid var(--app-divider);
 }
 
-/* The shell file's one root rule: it keeps a start-aligned scroll and the
+/* The shell file's root rule (the phone block below has its own): it keeps
+   a start-aligned scroll and the
    browser's own Tab scroll clear of the bar (sketch 011 decision 33, anchors
    and focus). It never takes a background: giving the root element one stops
    body's background reaching the iOS overscroll canvas (G-03.4-9, app.css's
@@ -1002,7 +1003,7 @@ button.shell__place {
    Tab on iPadOS is still unmeasured, which is why this rule stays.
 
    This mirrors the project's own documented exception for the same
-   modality boundary (app.css:594-607, .is-landing-focus:focus): a plain
+   modality boundary (app.css, .is-landing-focus:focus): a plain
    :focus rule, scoped narrowly to the shell's own stops and nothing else
    — More's summary is included because it carries this same class. It
    reads the App's own text colour rather than the Sheet ink the global

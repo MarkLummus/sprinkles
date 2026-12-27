@@ -741,7 +741,7 @@ export function Method({
   onMovePenStep = () => {},
   // Cancel on an open step (sketch 011 decisions_recorded 5, decision 1;
   // Task 3): restores that ONE step from the version the pen opened on —
-  // RecipePage.jsx's own restoreStepFromVersion, called with the stored
+  // domain/penDraft.js's restoreStepFromVersion, called with the stored
   // step key Method passes here.
   onRestorePenStep = () => {},
   // A refused Save that names a step field (bug-pen-saves-blank-lead-in): the block

@@ -24,7 +24,8 @@
 // these cases too, with nothing waiting while Offline.
 //
 // A held change is let in when this tab's pen for it closes, and when the window that held it goes (the tab-lock
-// watch: another window's life lock is let go, 261220-pyf). Neither starts a run or makes a request. A Save or a Clear
+// watch: another window's life lock is let go, 261220-pyf). Neither asks for a run or makes a request, but a change
+// that lands raises the store's change signal, which starts a run a second later if none is out. A Save or a Clear
 // made in another window of the device starts no debounce here: that window sends it, and this one only reads again
 // unless it is still unsent when the timer fires.
 //
@@ -323,7 +324,8 @@ export function DeviceStateProvider({ repository = appRepository, client, sleep,
   // life lock to be let go, then let in what is no longer held. It is decided when the held list changes and when a
   // pen of this window closes, which can leave the list as it was with only another window holding (both had the
   // record open); the tabs waited for are those open then. Only a real close ends the wait; either of those two
-  // starts it over and unmount aborts it. This starts no run and makes no request.
+  // starts it over and unmount aborts it. This asks for no run and makes no request, but a change that lands raises
+  // the store's change signal, which starts a run a second later if none is out.
   const heldNames = sync.held;
   useEffect(() => {
     const mine = openPenVersionIds();

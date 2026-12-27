@@ -1,7 +1,7 @@
 // Pineapple v1 — transcribed from Mark's binder photo
 // (Ice Cream Log Pages/IMG_2481.HEIC). A single version, a single batch,
 // churned and tasted (D-05). See 03.5-SEED-REVIEW.md.
-// Nothing here is wired into store/seed.js (D-07).
+// store/seed.js seeds it, through seed-recipes.js (D-07).
 import { embedFromLibrary } from './library-embed.js';
 import { createBatch } from '../domain/batch.js';
 import { SEED_CATALOG } from './seed-catalog.js';

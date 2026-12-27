@@ -184,8 +184,9 @@ export function setPenField(draft, field, value) {
 // (Pitfall 5) and each removed read through isLineRemoved so a stored
 // older whole-row flag opens as every line out and never resurrects a
 // row the maker restored (plan 03.6-02 decision 1); the draft row holds
-// no flag of its own. Everything else the maker's own to write, never defaulted from the
-// parent (D-10: no default reason, citation, or version line).
+// no flag of its own. The Sheet's title and description, the method and the notes are copied
+// from the parent; the version line, the reason and the cited batch start empty, never
+// defaulted from it (D-10: no default reason, citation, or version line).
 export function penDraftFromVersion(version) {
   // Object.fromEntries, not a bracket write against a stored row id: an id
   // such as __proto__ becomes an own key instead of reaching the prototype

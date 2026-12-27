@@ -14,7 +14,7 @@
    own background declarations, so neither one needs the canvas.
    No rule may give the root element a background: that stops body's
    background reaching the canvas at all (debug session variant B).
-   shell.css's one html rule declares scroll-padding-top only. */
+   shell.css's html rules declare scroll-padding-top only. */
 body {
   margin: 0;
   background: var(--app-background);
@@ -101,8 +101,8 @@ select:disabled {
    buttons — no border, an ink underline reading the same token pair the
    `a` rule below already uses for its own underline. An underlined word
    is an inline action: the control role's size and leading, 24px tall at
-   desktop (--sheet-text-control-min; 44px below 760px, the 759.98px block
-   below). */
+   desktop (--sheet-text-control-min; 44px under a coarse pointer, the coarse-pointer
+   block below). */
 .text-control {
   appearance: none;
   border: none;
@@ -173,8 +173,8 @@ select:disabled {
 
 /* A lone `select` selector loses the cascade to the pre-existing
    `.ink-field` class rule (a class always outranks a bare element,
-   whatever the source order) — this compound selector keeps the two
-   selects that carry both `select` and `.ink-field` from being dragged
+   whatever the source order) — this compound selector keeps every
+   select that carries `.ink-field` from being dragged
    back to the field's own padding. */
 select.ink-field {
   padding: var(--gap-xs);
@@ -206,8 +206,8 @@ a {
 
 /* The select's chevron (D-17): appearance: none above already removed the
    browser's own arrow in every engine; this draws its replacement as two
-   ink triangles, one combined rule for the bare element and the two
-   selects that also carry .ink-field, whose own background: none would
+   ink triangles, one combined rule for the bare element and every
+   select that also carries .ink-field, whose own background: none would
    otherwise beat a lone `select` rule (a class always outranks a bare
    element). The dropdown list itself stays the browser's — this is the
    closed-state chrome only. */
@@ -437,10 +437,10 @@ textarea {
   color: inherit;
 }
 
-/* The list route's page body (DESIGN.md:215, "the list page"). It is the
-   fifth box on the shared gutter, mirroring recipe-page because this route
+/* The list route's page body (DESIGN.md, "the list page"). It is a
+   box on the shared gutter, mirroring recipe-page because this route
    has no running head above it and so needs the whole page body's inset on
-   every side, not just the inline edge. The Sprinkles Jar world it frames
+   every side, not just the inline edge. The world it frames
    (home.css, route.md, 260918-gha) renders inside this padding as a child
    under its own root class, "home" — this rule stays the page's one
    inline gutter and carries no world-specific styling of its own. */
@@ -520,11 +520,8 @@ textarea {
     'foot foot';
 }
 
-/* The front matter (sketch 003 variant B, 03.3-01): two full-width
-   stacked rows — the version's row, then the batch's row — closed by a
-   baseline-weight rule above Ingredients. Each row keeps its own internal
-   layout (.recipe-band__row-version below); this rule only stacks the
-   two and draws the closing rule. */
+/* The front matter (sketch 003 variant B, 03.3-01): the headnote, closed
+   by a baseline-weight rule above Ingredients. */
 .recipe-band {
   grid-area: band;
   display: flex;
@@ -616,8 +613,8 @@ textarea {
    class only for that one landing and clears it on blur — an explicit
    :focus rule, not :focus-visible, scoped to this one class so every
    other interaction with this button keeps reading the page's ordinary
-   rule. binder.test.js's "exactly one rule" assertion is updated to name
-   this as the one documented exception. */
+   rule. binder.test.js's assertion on the focus rules is updated to name
+   this as a documented exception. */
 .is-landing-focus:focus {
   outline: var(--focus-outline-width) solid var(--sheet-ink);
   outline-offset: var(--focus-outline-offset);
@@ -918,8 +915,8 @@ select:has(+ .select-stop:focus) {
    the width of the seed total "799.7 g" in the hand, not a designed width)
    and dropped the fixed width. Two classes so it beats .ink-field's 100%
    whatever the file order. In the list form below 724 the column is a fixed
-   64px track and the field sits right-aligned in it (text-align: right on
-   the cell). */
+   64px track and the field sits right-aligned in it (an auto start margin, in
+   notebook.css). */
 .ingredient-table .ingredient-table__as-made-field {
   width: var(--sheet-field-w-figure);
 }
@@ -1568,8 +1565,7 @@ select:has(+ .select-stop:focus) {
 }
 
 /* The hairline-baseline fix for a blank named prose field (03.1 Gap 2
-   override, 03.3-01): a rule until the field holds text — no visible
-   label word. */
+   override, 03.3-01): a rule until the field holds text. */
 .prose-field--empty {
   border-bottom: var(--rule-graduation) solid var(--sheet-ink);
 }
@@ -1928,7 +1924,7 @@ select:has(+ .select-stop:focus) {
 
 /* The melt row's own alignment override (007 line 286's inline
    `style="align-items:flex-start"`): Melt test and the Melt style
-   category top-align, unlike every other field row's bottom alignment. */
+   category top-align, as every field row does. */
 .field-row--start {
   align-items: flex-start;
 }
@@ -2097,7 +2093,7 @@ select:has(+ .select-stop:focus) {
   z-index: 2;
 }
 
-/* The anchors row (contract "Axes spec"): the three anchor words only,
+/* The anchors row (contract "Axes spec"): the anchor words only,
    matched to the stops' own track width so the low/mid/high words sit
    under their own end/middle of the scale. */
 .axis-mark__anchors {
@@ -2484,7 +2480,7 @@ select:has(+ .select-stop:focus) {
 
 /* Touch targets under a coarse pointer (sketch-findings-sprinkles,
    references/cross-cutting-type-spacing-feedback.md; 03.3.1.1 tenth
-   round): the app's first at-rule, placed after every existing rule so
+   round): placed after every existing rule so
    css-source.js's first-match rule lookups keep finding every top-level
    rule first. Buttons, selects, ink fields and segmented options grow
    to a 44px minimum height (--touch-min) and the axis-mark stop box to
@@ -2508,7 +2504,8 @@ select:has(+ .select-stop:focus) {
    003 @ d89b758 lines 32 and 178; 007 lines 131 and 180; settled on
    sketch 008, 2026-09-14) — the caption line (.axis-mark__head,
    .segmented-field__head, above) grows with it (007 line 180). The
-   version row also collapses to one column here (sketch 003 @ d89b758
+   version row's own one-column layout is in notebook.css (sketch 003 @
+   d89b758
    line 71; D-15; UAT item 1). */
 /* Touch sizes follow the pointer only (Mark, 2026-09-26; sketch 011
    decision 16; DESIGN.md's Capability Rule). Sketch 008 lines 162-167
@@ -2633,7 +2630,7 @@ select:has(+ .select-stop:focus) {
    the record at every width), the record's field text drops a size, and
    both save ceremonies (one rule, D-01 — .save-ceremony is the one
    component both PenFoot.jsx and BatchRow.jsx mount) are allowed to wrap
-   rather than force a single overflowing row. A second top-level @media
+   rather than force a single overflowing row. A top-level @media
    block, sibling to the one above — never nested inside it
    (css-source.js's one-level contract, WR-02). The sketch's own
    "field-row label widths" tweak (007 line 139) now has a real
@@ -2647,7 +2644,7 @@ select:has(+ .select-stop:focus) {
    place under the bar of sketch 013 decision 23 is superseded). */
 @media (max-width: 723.98px) {
   /* The one place the page's phone gutter is stated (260917-gjo; the
-     running head retired 03.5-02 Task 3): three boxes step together
+     running head retired 03.5-02 Task 3): the boxes step together
      below the phone-forms cut because they all read one name, --gap-page
      (tokens.css) — the page itself, the "no recipe found" page, and the
      notice. The literal 723.98 stays here, in app.css's own prelude,
@@ -2836,7 +2833,7 @@ select:has(+ .select-stop:focus) {
   }
 }
 
-/* Sketch 009's wide-touch drawing — a seventh top-level block, sibling of
+/* Sketch 009's wide-touch drawing — a top-level block, sibling of
    the touch union above (css-source.js's one-level contract, WR-02) — but
    never a sibling of a union that also matches narrow widths any more
    (03.5-13 Task 1 retires that width arm; the touch union above now reads
@@ -2892,8 +2889,8 @@ select:has(+ .select-stop:focus) {
 /* Forced colours (007 @ 2a212be lines 143-145; CONTEXT D-05 as amended):
    selection stays a FILL in the system Highlight colour, the same shape
    as in normal colours, so state and focus never share one outline. A
-   fourth top-level @media block, sibling to the three above — never
-   nested inside them (css-source.js's one-level contract). Highlight /
+   top-level @media block, never nested (css-source.js's one-level
+   contract). Highlight /
    HighlightText / CanvasText are system colour keywords, not hex — the
    no-hex gate is unaffected. */
 @media (forced-colors: active) {
@@ -2939,8 +2936,8 @@ select:has(+ .select-stop:focus) {
   }
 }
 
-/* The print layer (260917-ewf; the table's break rule, decision 45, 03.7-02), the
-   seventh top-level @media block, sibling to the six above — never nested.
+/* The print layer (260917-ewf; the table's break rule, decision 45, 03.7-02), a
+   top-level @media block, never nested.
    .page-status is screen furniture: a fixed or floating notice repeats on every
    printed page in Chrome, and the printed bench sheet is this product's
    core-value artifact (PRODUCT.md, "Paper works the kitchen"). The hand's

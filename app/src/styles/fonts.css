@@ -1,6 +1,6 @@
 /* The hand's one font declaration (D-17, DESIGN.md's Hand role).
    This file exists because css-source.js's assertNoAtRules throws on any
-   at-rule other than a top-level @media block — app.css, history.css and
+   at-rule other than a top-level @media block — app.css, notebook.css and
    home.css are all parsed by readAllRules for the contract suites, so
    this at-rule cannot live in any of them. fonts.css is never read by
    readAllRules, so it is the one place this at-rule is allowed.

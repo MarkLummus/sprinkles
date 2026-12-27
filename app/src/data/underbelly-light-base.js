@@ -7,7 +7,7 @@
 // PRODUCT.md's vocabulary, but the recipe record has no field for that
 // (D-11, D-08), so it is seeded as an ordinary recipe here. No gellan row
 // (decision 3d). Every judgement call is flagged in 03.5-SEED-REVIEW.md.
-// Nothing here is wired into store/seed.js (D-07).
+// store/seed.js seeds it, through seed-recipes.js (D-07).
 import { embedFromLibrary } from './library-embed.js';
 import { KITCHEN_EQUIPMENT } from './mexican-chocolate.js';
 

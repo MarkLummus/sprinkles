@@ -4,8 +4,7 @@
    above it, the log beside/below it), the recipe column (RecipeBand.jsx),
    the version column's reading state (VersionRow.jsx, Task 2) and its
    pen ceremony (Task 3). The Sheet's own rules — .recipe-page, .headnote,
-   the ingredient table, the method — stay in app.css; this file never
-   reads a Sheet token and app.css never reads a --app-notebook-* one.
+   the ingredient table, the method — stay in app.css.
 
    The ladder (sketch 011 decision 16, derived from measured content
    limits, superseding this file's earlier rung-based reading): from 1366
@@ -18,16 +17,13 @@
    there); from 1590 the 224 rail sits beside the main area.
    The interim desktop rung at (max-width: 1499.98px) is retired (sketch
    011 decision 18, 03.5-15): the folds and the band's own rhythm now
-   switch at the same 1365.98px cut as the log. The phone step at
-   (max-width: 759.98px) is not this plan's to resolve (plan 13); its
-   prelude literal stays for the same reason 600 stays in app.css:
-   media-query conditions cannot read custom properties. */
+   switch at the same 1365.98px cut as the log. */
 
 /* The content cap (sketch 011 decision 16): once the main area reaches 1546
    (1482 + 2 x 32) the content stops growing at 1482 and centres in it: from
    a 1546px window while the nav is the fly-out (1546 to 1589, shell.css) and
-   from a 1770px window with the 224 rail (1770 = 224 + 1546) — 1482 = the
-   Sheet's two-column minimum (696) + the gutter (32) + the log (350). A
+   from a 1770px window with the 224 rail (1770 = 224 + 1546) — 1482 is the
+   widest the Sheet, the gutter and the log grow together. A
    max-width with auto margins, not a media query — the cap has no rung of
    its own. */
 .notebook {
@@ -44,7 +40,7 @@
 /* The header band (D-12's Rename lives in its recipe column; the version
    column's reading state is Task 2's, the ceremony Task 3's). Only
    vertical padding of its own — the frame above supplies the inline
-   edge unconditionally now (.notebook's own gutter); the 759.98px rung
+   edge unconditionally now (.notebook's own gutter); the phone block
    gives the band its own inline padding once the frame's drops to zero
    (below). */
 .notebook-band {
@@ -632,8 +628,8 @@
   flex: none;
 }
 
-/* The signed one-decimal field: -12.5 does not fit the figure width (WebKit:
-   63 px of text in 54), so it is half again as wide. */
+/* The signed one-decimal field: wider than the figure width, to leave room
+   for the sign and the decimal. */
 .notebook .mk-field-row .ink-field.mk-signed-field {
   width: calc(var(--sheet-field-w-figure) * 1.5);
 }
@@ -1304,7 +1300,7 @@
   gap: var(--gap-s);
 }
 
-/* 03.5-08 Task 2's own dl precedent (line 393 above): [hidden]'s UA rule
+/* 03.5-08 Task 2's own dl precedent: [hidden]'s UA rule
    loses to this class's own display: flex on specificity ties, and wins
    on source order (author over UA) without this re-assertion. */
 .notebook-upright[hidden] {

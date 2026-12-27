@@ -572,7 +572,7 @@ export function IngredientTable({
   // re-fires the effect).
   blockedRowId = null,
   // The incrementing attempt number RecipePage stamps onto blockedTarget
-  // on every blocked buildPenFields call (WR-01, IngredientTable.jsx:518-521
+  // on every blocked buildPenFields call (WR-01, IngredientTable.jsx
   // pre-Task-2): a value-equal blockedRowId alone does not re-fire a
   // useEffect across two consecutive blocked presses on the same row,
   // since React's dependency comparison sees no change — this attempt

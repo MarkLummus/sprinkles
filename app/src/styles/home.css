@@ -124,7 +124,7 @@
   color: var(--app-notebook-text);
 }
 
-/* Wraps rather than spills, matching .home__name (home.css:224) — the two
+/* Wraps rather than spills, matching .home__name — the two
    names in this file now wrap alike (G-03.4-6). */
 .home__lead-name {
   margin: 0;
@@ -295,7 +295,7 @@
    (aria-hidden) and the count beside them is always in words, so a
    count told only in marks is never the sole carrier (UX1-03). Reads the
    row's tally area and stacks the marks over the count, as the board
-   draws it (board 170 lines 94-100) — not beside them. */
+   draws it (board 170) — not beside them. */
 .home__meta {
   grid-area: tally;
   display: flex;

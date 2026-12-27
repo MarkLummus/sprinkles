@@ -33,8 +33,8 @@ describe('useBelowDesktop.js — the two below-desktop queries (03.5-05 Task 2, 
   });
 
   // Sketch 011 decision 16: the log sits beside the Sheet from 1366 up —
-  // 224 side nav + 3 x 32 gutters + the Sheet's two-column minimum 696 +
-  // the log's own 350 — expressed here as a min-width so a
+  // 3 x 32 gutters + the Sheet's minimum 920 + the log's own 350, with
+  // the nav a fly-out at this width — expressed here as a min-width so a
   // log-beside-Sheet reading matches true, not the below-desktop sense
   // the other query takes. The complement of notebook.css's own
   // log-below block, (max-width: 1365.98px).

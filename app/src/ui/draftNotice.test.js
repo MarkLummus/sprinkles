@@ -24,11 +24,12 @@ describe('the pen is open in another tab', () => {
   });
 });
 
-describe('Rename holds typed words, and the press goes to the Edit page', () => {
+describe('Rename holds typed words, and the press would leave the form', () => {
   it.each([
     ['edit', 'Save or cancel your changes to Coconut before opening Edit.'],
     ['next', 'Save or cancel your changes to Coconut before opening Next version.'],
     ['batch', 'Save or cancel your changes to Coconut before recording a batch.'],
+    ['leave', 'Save or cancel your changes to Coconut before leaving this page.'],
   ])('%s', (act, words) => {
     expect(renameHeldStatus('Coconut', { act })).toBe(words);
   });

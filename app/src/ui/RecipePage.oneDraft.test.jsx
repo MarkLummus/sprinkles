@@ -892,12 +892,19 @@ describe('a Rename form open when a pen\'s kept draft is another batch\'s', () =
     expect(field(win, 'Recipe name').value).toBe('typed in Rename');
   });
 
-  it('the form is not carried twice: the page after the next opens with it closed', async () => {
+  it('the page after the next has the form with its words too; after Cancel, the page after that has it closed', async () => {
     const win = await carried();
     expect(field(win, 'Recipe name').value).toBe('typed in Rename');
-    await act(async () => win.go(Y));
-    await settle(() => win.path === X && field(win, 'At the machine') !== null);
-    expect(field(win, 'At the machine').value).toBe('kept words');
+    const onward = async () => {
+      await act(async () => win.go(Y));
+      await settle(() => win.path === X && field(win, 'At the machine') !== null);
+      await settle(() => false, 5);
+      expect(field(win, 'At the machine').value).toBe('kept words');
+    };
+    await onward();
+    expect(field(win, 'Recipe name')?.value).toBe('typed in Rename');
+    await act(async () => [...win.container.querySelectorAll('.notebook-recipe__form button')].find((entry) => entry.textContent.trim() === 'Cancel').click());
+    await onward();
     expect(field(win, 'Recipe name')).toBeNull();
   });
 

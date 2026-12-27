@@ -963,16 +963,20 @@ describe('router.jsx routes the Notebook form, keeps the legacy /recipe/ redirec
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/\/\/.*$/gm, '');
 
-  it("routes '/notebook/:recipeId/:versionId' to RecipePageForRoute", () => {
+  it("routes '/notebook/:recipeId/:versionId' to RecipeRoute", () => {
     expect(routerSourceForNotebook).toMatch(
-      /\{\s*path:\s*'\/notebook\/:recipeId\/:versionId',\s*Component:\s*RecipePageForRoute\s*\}/,
+      /\{\s*path:\s*'\/notebook\/:recipeId\/:versionId',\s*Component:\s*RecipeRoute\s*\}/,
     );
   });
 
-  it("routes '/notebook/:recipeId/:versionId/batch/:batchId' to RecipePageForRoute", () => {
+  it("routes '/notebook/:recipeId/:versionId/batch/:batchId' to RecipeRoute", () => {
     expect(routerSourceForNotebook).toMatch(
-      /\{\s*path:\s*'\/notebook\/:recipeId\/:versionId\/batch\/:batchId',\s*Component:\s*RecipePageForRoute\s*\}/,
+      /\{\s*path:\s*'\/notebook\/:recipeId\/:versionId\/batch\/:batchId',\s*Component:\s*RecipeRoute\s*\}/,
     );
+  });
+
+  it('RecipeRoute draws RecipePageForRoute', () => {
+    expect(routerSourceForNotebook).toMatch(/function RecipeRoute\(\) \{[^}]*<RecipePageForRoute\b/);
   });
 
   it("routes both '/recipe/:id' paths to LegacyRecipeRedirect (D-16, kept indefinitely)", () => {

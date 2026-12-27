@@ -22,7 +22,7 @@ vi.mock('../store/repository.js', async (importOriginal) => {
 import { createRepository } from '../store/repository.js';
 import { seedIfEmpty } from '../store/seed.js';
 import { loadCatalog } from '../store/catalog.js';
-import { RecipePageForRoute } from '../router.jsx';
+import { RecipeRoute } from '../router.jsx';
 import { RecipeList } from './RecipeList.jsx';
 import { Shell } from './Shell.jsx';
 import { CatalogProvider } from './CatalogContext.jsx';
@@ -241,8 +241,8 @@ async function mount(path = PATH, { strict = false, ready = true } = {}) {
       {
         Component: Shell,
         children: [
-          { path: '/notebook/:recipeId/:versionId', Component: RecipePageForRoute },
-          { path: '/notebook/:recipeId/:versionId/batch/:batchId', Component: RecipePageForRoute },
+          { path: '/notebook/:recipeId/:versionId', Component: RecipeRoute },
+          { path: '/notebook/:recipeId/:versionId/batch/:batchId', Component: RecipeRoute },
           { path: '/notebook/:recipeId/:versionId/edit', Component: EditStandIn },
           { path: '/elsewhere', element: <p>Elsewhere</p> },
           { path: '/', Component: RecipeList },
@@ -1255,6 +1255,183 @@ describe('Rename, which keeps no draft', () => {
     await until(() => location() === BATCH_PATH && batchField() && nameField());
     await pause(150);
     expect([nameField().value, batchField().value, notice(), await placeHeld()]).toEqual(['Typed here', 'corrected words', null, 1]);
+  });
+});
+
+describe('Rename, and leaving', () => {
+  const SENTENCE = 'Save or cancel your changes to Coconut before leaving this page.';
+  const V1_PATH = notebookPath(RECIPE, 'coconut-v1');
+  const anchor = (selector) => container.querySelector(selector);
+  const wordmark = () => anchor('.shell__brand a');
+  const printLink = () => anchor('main a[href$="/print"]');
+  const versionLink = () => anchor(`main a[href="${V1_PATH}"]`);
+  const back = () => act(async () => router.navigate(-1));
+
+  // From another page, so that Back has somewhere to go.
+  async function arrive(...more) {
+    await mount('/elsewhere', { ready: false });
+    for (const to of [...more, PATH]) {
+      // eslint-disable-next-line no-await-in-loop
+      await go(to);
+      // eslint-disable-next-line no-await-in-loop
+      await until(() => container.querySelector('.notebook-recipe__name'));
+      // eslint-disable-next-line no-await-in-loop
+      await pause(30);
+    }
+  }
+  const press = async (link) => {
+    await act(async () => link.focus());
+    await click(link);
+  };
+  async function stays() {
+    await pause(30);
+    expect([location(), status(), nameField()?.value]).toEqual([PATH, SENTENCE, 'Typed here']);
+  }
+
+  it.each([
+    ['the Print sheet link', printLink],
+    ['the wordmark link', wordmark],
+  ])('%s is held, and keeps the focus', async (_name, find) => {
+    await arrive();
+    await openRename({ name: 'Typed here' });
+    const link = find();
+    await press(link);
+    await stays();
+    expect(document.activeElement).toBe(link);
+  });
+
+  it.each(['Cancel', 'Save'])('Back is held, and held again; after %s it goes', async (end) => {
+    await arrive();
+    const saved = (await storedRecipe()).name;
+    await openRename({ name: 'Typed here' });
+    await back();
+    await stays();
+    await back();
+    await stays();
+    await click(byText(container.querySelector('.notebook-recipe__form'), end));
+    await until(() => !nameField());
+    await back();
+    await until(() => location() === '/elsewhere');
+    expect((await storedRecipe()).name).toBe(end === 'Save' ? 'Typed here' : saved);
+  });
+
+  it('only the description changed: held too', async () => {
+    await arrive();
+    await openRename({ description: 'only these words' });
+    await back();
+    await pause(30);
+    expect([location(), status(), wordsField()?.value]).toEqual([PATH, SENTENCE, 'only these words']);
+  });
+
+  it.each([
+    ['the link', () => press(wordmark()), '/'],
+    ['Back', back, '/elsewhere'],
+  ])('nothing changed: %s goes', async (_name, leave, to) => {
+    await arrive();
+    await openRename();
+    await leave();
+    await until(() => location() === to);
+    expect(nameField()).toBeNull();
+  });
+
+  it.each([
+    ['a History link to another version', () => press(versionLink()), V1_PATH, []],
+    ['Back to another version', back, V1_PATH, [V1_PATH]],
+    ['a batch’s address', () => go(BATCH_PATH), BATCH_PATH, []],
+  ])('%s: the form goes along with its words, and nothing is said', async (_name, move, to, more) => {
+    await arrive(...more);
+    await openRename({ name: 'Typed here' });
+    await move();
+    await until(() => location() === to && nameField());
+    await pause(100);
+    expect([nameField().value, status(), await placeHeld()]).toEqual(['Typed here', '', 1]);
+    await click(button('Save'));
+    await until(() => !nameField());
+    expect((await storedRecipe()).name).toBe('Typed here');
+  });
+
+  it('nothing changed: an address of another recipe shows no form', async () => {
+    await arrive();
+    await openRename();
+    await go(FREE_PATH);
+    const other = (await repo.getRecipe(FREE_RECIPE)).name;
+    await until(() => bandName() === other || nameField());
+    await pause(50);
+    expect([location(), nameField()]).toEqual([FREE_PATH, null]);
+  });
+
+  it.each([
+    ['a state-only move', PATH, { state: { focusVersion: true } }],
+    ['?changes added', `${PATH}?changes`, undefined],
+  ])('%s is not leaving', async (_name, to, options) => {
+    await arrive();
+    await openRename({ name: 'Typed here' });
+    const before = router.state.location.key;
+    await act(async () => router.navigate(to, options));
+    await pause(50);
+    expect([router.state.location.key === before, status(), nameField().value]).toEqual([false, '', 'Typed here']);
+  });
+
+  it('Save as new version is never held', async () => {
+    await arrive();
+    await openRename({ name: 'Typed here' });
+    await openNext('a child');
+    const said = [];
+    const watch = new MutationObserver(() => said.push(status()));
+    watch.observe(container, { childList: true, subtree: true, characterData: true });
+    await click(byText(nextForm(), 'Save as new version'));
+    await until(() => location() !== PATH && nameField());
+    await pause(100);
+    watch.disconnect();
+    expect(nameField().value).toBe('Typed here');
+    expect(said).not.toContain(SENTENCE);
+  });
+
+  it('while the next version is still being read, leaving is held', async () => {
+    await arrive();
+    await openRename({ name: 'Typed here' });
+    const read = gate('getVersion');
+    await go(V1_PATH);
+    await until(() => read.reached && !nameField());
+    await go('/elsewhere');
+    expect([location(), status()]).toEqual([V1_PATH, SENTENCE]);
+    read.open();
+    await until(() => nameField()?.value === 'Typed here');
+  });
+
+  it('a page whose read failed holds nothing', async () => {
+    await arrive();
+    await openRename({ name: 'Typed here' });
+    const read = gate('getVersion', { fail: true });
+    await go(V1_PATH);
+    await until(() => read.reached);
+    read.open();
+    await until(() => anchor('.not-found'));
+    await go('/elsewhere');
+    expect(location()).toBe('/elsewhere');
+  });
+
+  it.each([
+    ['a version that is not stored', notebookPath(RECIPE, 'no-such-version')],
+    ['another recipe’s version', notebookPath(RECIPE, FREE_VERSION)],
+  ])('%s: the page found nothing, and holds nothing', async (_name, to) => {
+    await arrive();
+    await openRename({ name: 'Typed here' });
+    await go(to);
+    await until(() => anchor('.not-found'));
+    await go('/elsewhere');
+    expect(location()).toBe('/elsewhere');
+  });
+
+  it('with the notice’s buttons standing, a refused link gives the name field the focus', async () => {
+    await arrive();
+    await openRename({ name: 'Typed here' });
+    const other = await takenOver();
+    await other.answered();
+    await until(() => notice());
+    await press(wordmark());
+    await pause(30);
+    expect([location(), nameField()?.value, document.activeElement]).toEqual([PATH, 'Typed here', nameField()]);
   });
 });
 

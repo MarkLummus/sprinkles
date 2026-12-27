@@ -176,6 +176,10 @@ export function RecipePageForRoute() {
   );
 }
 
+export function RecipeRoute() {
+  return <RecipePageForRoute />;
+}
+
 export const RECIPE_SAVED_STATUS = 'Recipe saved.';
 export const CHANGES_SAVED_STATUS = 'Changes saved.';
 
@@ -211,8 +215,8 @@ export const router = createBrowserRouter([
       // PHONE-01: below 724 the address shows one line, not the editor.
       { path: '/notebook/new', element: <DeskOnly title="New recipe"><CreationRoute /></DeskOnly> },
       { path: '/notebook/:recipeId', Component: NotebookLatestRedirect },
-      { path: '/notebook/:recipeId/:versionId', Component: RecipePageForRoute },
-      { path: '/notebook/:recipeId/:versionId/batch/:batchId', Component: RecipePageForRoute },
+      { path: '/notebook/:recipeId/:versionId', Component: RecipeRoute },
+      { path: '/notebook/:recipeId/:versionId/batch/:batchId', Component: RecipeRoute },
       // D-04: the print route under the Notebook form. It renders the saved
       // version only (PrintSheet.jsx), so it prints a version and never
       // creates a batch (PRINT-05).

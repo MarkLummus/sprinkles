@@ -3,7 +3,8 @@
 React with JSX, bundled by Vite, in `app/`. TypeScript is not adopted. Use a plain module where React
 buys nothing.
 
-`npm --prefix app run dev`, `npm --prefix app run build`, `npm --prefix app test`
+`npm --prefix app run dev`, `npm --prefix app run build`, `npm --prefix app test`,
+`npm --prefix app run lint`
 
 ## Working
 
@@ -14,6 +15,8 @@ buys nothing.
   exists, say so.
 - Change only what the request needs, in the style around it. Remove what your change left unused.
   Mention other dead code; don't delete it.
+- A comment says why, in three lines at most, and counts nothing that the code can change. The suite refuses
+  line numbers and plan ids in it.
 - Turn the task into something you can check. Reproduce a bug before fixing it, and leave an automated
   regression test, where practical; where it is not, say why.
 - Take small, reviewable steps.
@@ -36,7 +39,7 @@ saving, sync, merge, sign-in, ownership, database changes.
 | | Routine | Moderate | High risk |
 |---|---|---|---|
 | Plan | Brief | Focused; the orchestrator reviews it | Detailed; one independent review on Opus, one recheck |
-| Tests | Targeted, and the full suite | Same | Same, plus cut connections and competing saves |
+| Tests | Targeted, the full suite and lint | Same | Same, plus cut connections and competing saves |
 | Browser | The engine that matters | WebKit and Chrome, this change only | Same, plus the sync walk modes it affects |
 | After the build | Nothing more | The orchestrator compares the commits with the plan | Bishop on Opus, only on what has not been tried |
 | Report to Mark by | 20 min | 45 min | 45 min, and again at 90 |

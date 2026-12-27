@@ -1677,3 +1677,49 @@ describe('the held list in the snapshot (261218-t4l)', () => {
     expect(a.engine.getState().waiting).toBe(1);
   });
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// Quick 261227-1vp: a count of what waits gives way only to a newer one that has landed
+// ---------------------------------------------------------------------------------------------------------------
+describe('two counts of what waits out at once (261227-1vp)', () => {
+  const turns = async () => {
+    for (let turn = 0; turn < 20; turn += 1) await new Promise((resolve) => setImmediate(resolve));
+  };
+  // Each count is begun by one of these, and answers what the test says, when it says.
+  const starts = [
+    ["this tab's Saves", [(a) => a.repository.saveVersion(titled(V1, 'One')), (a) => a.repository.saveBatch(tasted(B1, 'Two'))]],
+    ['re-reads', [(a) => a.engine.reread(), (a) => a.engine.reread()]],
+  ];
+  async function twoCountsOut([begin, beginAgain]) {
+    const a = await device(fakeCentral());
+    const answers = [];
+    a.repository.waitingCount = () => new Promise((resolve) => answers.push(resolve));
+    const first = begin(a);
+    await vi.waitFor(() => expect(answers).toHaveLength(1));
+    const second = beginAgain(a);
+    await vi.waitFor(() => expect(answers).toHaveLength(2));
+    return { a, answers, done: Promise.all([first, second]) };
+  }
+
+  it.each(starts)('the first begun lands at once while the second is still out, and the second lands after it: %s', async (_name, start) => {
+    const { a, answers, done } = await twoCountsOut(start);
+    answers[0](1);
+    await turns();
+    expect(a.engine.getState().waiting).toBe(1);
+    answers[1](2);
+    await done;
+    await turns();
+    expect(a.engine.getState().waiting).toBe(2);
+  });
+
+  it.each(starts)('the first begun is dropped once the second has landed: %s', async (_name, start) => {
+    const { a, answers, done } = await twoCountsOut(start);
+    answers[1](2);
+    await turns();
+    expect(a.engine.getState().waiting).toBe(2);
+    answers[0](1);
+    await done;
+    await turns();
+    expect(a.engine.getState().waiting).toBe(2);
+  });
+});

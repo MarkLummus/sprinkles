@@ -18,6 +18,7 @@ import { saveOverVersion } from '../domain/lineage.js';
 import { seedRecipeGroups } from '../data/seed-recipes.js';
 import { importStore } from './transfer.js';
 import { storeFileOf } from './storeFile.fixtures.js';
+import { entryWords } from '../domain/syncState.js';
 
 beforeEach(() => {
   // A fresh database per test — the repository opens its connection when
@@ -1177,6 +1178,36 @@ describe('To look at, Clear and an import as waiting changes (plan 17-06)', () =
     expect(entries.find((entry) => entry.key === 'k-gone')).toMatchObject({ ordinal: null, recipeName: null, versionLabel: null });
     expect(entries.find((entry) => entry.key === 'setAside:recipes:r-num')).toMatchObject({ kind: 'setAside', recipeName: null });
     expect(recipe && versions).toBeTruthy();
+  });
+
+  // 261226-tis (bug-sync-set-aside-version-has-no-name): a kept copy of a record that is not on this device is named
+  // from its own body.
+  const keptCopy = (keptId, id, why, seq, fields) => ({ ...keptItem(keptId, 'versions', id, why, seq), body: JSON.stringify({ id, ...fields }) });
+
+  it('names a late edit of a version that is not on this device by its recipe and the label of the kept copy', async () => {
+    const { repository, recipe } = await joinedCoconut();
+    const copy = keptCopy('k-late', 'v-elsewhere', 'late-child', 20, { recipeId: recipe.id, versionLabel: 'less sugar' });
+    await repository.applyPulled({ items: [copy], cursor: 20, next: false });
+    const [entry] = await repository.lookAtEntries();
+    expect(entry).toMatchObject({ kind: 'late', recipeName: recipe.name, versionLabel: 'less sugar', ordinal: null, route: null });
+    expect(entryWords(entry).what).toBe(`${recipe.name}, less sugar`);
+  });
+
+  it('keeps the label of a kept copy whose recipe is not on this device either', async () => {
+    const { repository } = await joinedCoconut();
+    const copy = keptCopy('k-late', 'v-elsewhere', 'late-child', 20, { recipeId: 'r-elsewhere', versionLabel: 'less sugar' });
+    await repository.applyPulled({ items: [copy], cursor: 20, next: false });
+    const [entry] = await repository.lookAtEntries();
+    expect(entry).toMatchObject({ recipeName: null, versionLabel: 'less sugar', ordinal: null });
+  });
+
+  it("names a version that is on this device from its record, not from the kept copy's body", async () => {
+    const { repository, recipe, versions } = await joinedCoconut();
+    const copy = keptCopy('k-late', versions[0].id, 'late-batch', 20, { recipeId: recipe.id, versionLabel: 'another label' });
+    await repository.applyPulled({ items: [copy], cursor: 20, next: false });
+    const [entry] = await repository.lookAtEntries();
+    expect(entry).toMatchObject({ recipeName: recipe.name, versionLabel: versions[0].versionLabel, ordinal: 1 });
+    expect(entry.route).toEqual({ recipeId: recipe.id, versionId: versions[0].id, batchId: null });
   });
 
   it('a set-aside note whose incoming body is not an object still lists', async () => {

@@ -502,11 +502,11 @@ describe('entryWords, the four To look at kinds', () => {
     });
   });
 
-  it('setAside on a version with no label: the recipe alone, and no name where neither is known', () => {
+  it('setAside on a version with no label: the recipe alone, and This version where neither is known', () => {
     for (const versionLabel of [null, '']) {
       expect(entryWords({ kind: 'setAside', tbl: 'versions', recipeName: 'Pineapple', versionLabel, ordinal: null }).what).toBe('Pineapple');
+      expect(entryWords({ kind: 'setAside', tbl: 'versions', recipeName: null, versionLabel, ordinal: null }).what).toBe('This version');
     }
-    expect(entryWords({ kind: 'setAside', tbl: 'versions', recipeName: null, versionLabel: null, ordinal: null }).what).toBe(null);
   });
 
   it('setAside on a batch without a recipe name: Batch D Mon alone', () => {

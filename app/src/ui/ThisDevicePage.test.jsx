@@ -974,6 +974,12 @@ describe('the library rules this page needs (K60, K62, sketch 018 decision 47)',
     expect(declarations(rule)).toEqual({ 'max-width': '100%' });
   });
 
+  it("EntryRow.css: a word too long for its row breaks in the row's text, at every width", () => {
+    const rule = rulesOf('EntryRow.css').find((candidate) => !candidate.media && candidate.selector === '.sc-entry > div');
+    expect(rule, 'no rule for the text').toBeDefined();
+    expect(declarations(rule)).toEqual({ 'overflow-wrap': 'anywhere' });
+  });
+
   it('StateBlock.css: under 723.98px the block is as wide as its column, never wider than --app-col-page, with the action under the words (decision 47)', () => {
     const narrow = rulesOf('StateBlock.css').filter((candidate) => candidate.media?.includes('723.98px'));
     const block = narrow.find((candidate) => candidate.selector === '.sc-state');

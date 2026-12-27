@@ -26,7 +26,7 @@ Product truth lives in `product-requirements/` (read `README.md` first). This fi
 
 ## Technology Stack
 
-React 19.2.8 + Vite 8.2.2 (JSX), bundled with `@vitejs/plugin-react` 6.1.1; react-router 8.3.1 for routing; `idb` 8.0.3 over IndexedDB for persistence; Vitest 5.0.0 for tests. Ratified in Phase 1 on real code — no longer provisional. TypeScript is not adopted.
+React 19.2.8 + Vite 8.2.6 (JSX), bundled with `@vitejs/plugin-react` 6.1.1; react-router 8.5.5 for routing; `idb` 8.0.3 over IndexedDB for persistence; Vitest 5.0.3 for tests. Ratified in Phase 1 on real code — no longer provisional. TypeScript is not adopted.
 
 The workspace lives in `app/`. Commands: `npm --prefix app run dev`, `npm --prefix app run build`, `npm --prefix app test`.
 

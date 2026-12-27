@@ -1053,9 +1053,8 @@ describe('the sign-in state at the opening read (bug-sync-signed-out-reload-flas
   });
 });
 
-describe('a focus of the window starts a run, once for each return (decide-sync-check-on-window-focus)', () => {
-  // The rule reads performance.now(); the fake clock of the other tests holds only the timers. It stands still until
-  // a test moves it.
+describe('a click or a touch into the window checks for changes (decide-sync-check-on-window-focus, bug-click-into-window-does-not-check)', { timeout: 60000 }, () => {
+  // The rule reads performance.now(); the fake timers hold only the timers, so `go` moves both by the same step.
   let at = 0;
   let clock = null;
   beforeEach(() => {
@@ -1065,101 +1064,344 @@ describe('a focus of the window starts a run, once for each return (decide-sync-
   });
   afterEach(() => clock.mockRestore());
 
-  const later = (ms) => {
-    at += ms;
+  async function go(ms, step = 100) {
+    for (let left = ms; left > 0; left -= step) {
+      const by = Math.min(step, left);
+      at += by;
+      // eslint-disable-next-line no-await-in-loop
+      await advance(by);
+      // eslint-disable-next-line no-await-in-loop
+      await pump(2);
+    }
+    await pump(6);
+  }
+  async function faked(work) {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      return await work();
+    } finally {
+      vi.useRealTimers();
+    }
+  }
+  // A press lands on an element inside the page and bubbles, as a finger, the Pencil or a mouse does.
+  const press = () => act(async () => void mounted.at(-1).container.firstChild.dispatchEvent(new Event('pointerdown', { bubbles: true })));
+  const focus = () => act(async () => void window.dispatchEvent(new Event('focus')));
+  const becomes = (state) =>
+    act(async () => {
+      showAs(state);
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+  const ENTRIES = [
+    ['a press', press],
+    ['a focus', focus],
+  ];
+  const checked = async (requests, count) => {
+    await pumpUntil(() => gets(requests).length === count);
+    await pumpUntil(() => seen.value.sync.running === false);
+    await pump(4);
   };
-  const focus = () => window.dispatchEvent(new Event('focus'));
-  const becomes = (state) => {
-    showAs(state);
-    document.dispatchEvent(new Event('visibilitychange'));
+  const rename = async (repository, name) => {
+    const [recipe] = await repository.listRecipes();
+    await act(async () => {
+      await repository.saveRecipe({ ...recipe, name });
+    });
   };
-  const idle = () => settled(() => seen.value.sync.running === false);
 
-  it('F1: a focus more than a second after the last run checks once', async () => {
+  it.each(ENTRIES)('P1: %s more than 10 s after the last run started checks 1 s later, and leaves no timer', async (_, enter) => {
     const { requests } = await openedDevice();
-    later(1001);
-    await act(async () => focus());
-    await settled(() => gets(requests).length === 1);
-    await quiet();
-    expect(gets(requests)).toHaveLength(1);
-    expect(posts(requests)).toHaveLength(0);
+    await faked(async () => {
+      await go(10001, 1000);
+      await enter();
+      await go(999);
+      expect(requests).toEqual([]);
+      await go(1);
+      await checked(requests, 1);
+      expect(gets(requests)).toHaveLength(1);
+      expect(posts(requests)).toHaveLength(0);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+  });
+
+  it.each(ENTRIES)('P2: %s 3 s after the last run started is answered 10 s after that start; one 999 ms after it, never', async (_, enter) => {
+    const { requests } = await openedDevice();
+    await faked(async () => {
+      await go(3000);
+      await enter();
+      await go(6999);
+      expect(requests).toEqual([]);
+      await go(1);
+      await checked(requests, 1);
+
+      await go(999);
+      await enter();
+      await go(30000, 500);
+      expect(gets(requests)).toHaveLength(1);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+  });
+
+  it('P3: a press every 400 ms for 60 s makes 6 checks, 10 s apart', async () => {
+    const { requests } = await openedDevice();
+    const when = [];
+    await faked(async () => {
+      await go(20000, 1000);
+      for (let turn = 0; turn < 150; turn += 1) {
+        // eslint-disable-next-line no-await-in-loop
+        await press();
+        // eslint-disable-next-line no-await-in-loop
+        await go(400);
+        if (gets(requests).length > when.length) when.push(at);
+      }
+    });
+    expect(when).toHaveLength(6);
+    expect(when.slice(1).map((time, index) => time - when[index])).toEqual([10000, 10000, 10000, 10000, 10000]);
   });
 
   const RETURNS = [
     [
       'a focus while the page is hidden, then visible',
-      () => {
+      async () => {
         showAs('hidden');
-        focus();
-        becomes('visible');
+        await focus();
+        await becomes('visible');
       },
     ],
     [
       'visible, then a focus at once',
-      () => {
-        becomes('visible');
-        focus();
+      async () => {
+        await becomes('visible');
+        await focus();
       },
     ],
     [
       'visible, then a focus 200 ms later',
-      () => {
-        becomes('visible');
-        later(200);
-        focus();
+      async () => {
+        await becomes('visible');
+        await go(200);
+        await focus();
       },
     ],
     [
       'a persisted pageshow, then a focus',
-      () => {
-        pageshow(true);
-        focus();
+      async () => {
+        await act(async () => pageshow(true));
+        await focus();
       },
     ],
   ];
 
-  describe.each(RETURNS)('F2: %s', (_, comesBack) => {
+  describe.each(RETURNS)('P4: %s', (_, comesBack) => {
     it.each([
       ['with the first pull answered at once', false],
       ['with the first pull held', true],
     ])('one check in all, %s', async (__, held) => {
       const { requests, control } = await openedDevice();
-      later(1001);
-      let release = () => {};
-      if (held) control.holdGet = new Promise((resolve) => (release = resolve));
-      await act(async () => comesBack());
-      await settled(() => gets(requests).length === 1);
-      await quiet();
-      expect(gets(requests)).toHaveLength(1);
+      await faked(async () => {
+        await go(20000, 1000);
+        let release = () => {};
+        if (held) control.holdGet = new Promise((resolve) => (release = resolve));
+        await comesBack();
+        await pumpUntil(() => gets(requests).length === 1);
+        await go(15000, 500);
+        expect(gets(requests)).toHaveLength(1);
 
-      control.holdGet = null;
-      await act(async () => release());
-      await idle();
-      await quiet();
+        control.holdGet = null;
+        await act(async () => release());
+        await checked(requests, 1);
+        await go(15000, 500);
+        expect(gets(requests)).toHaveLength(1);
+      });
+    });
+  });
+
+  it.each([
+    [
+      "the iPad's own order: focus, focus, visibilitychange, all with the page visible after a hidden spell",
+      async () => {
+        await becomes('hidden');
+        await go(5000, 500);
+        showAs('visible');
+        await focus();
+        await focus();
+        await act(async () => void document.dispatchEvent(new Event('visibilitychange')));
+      },
+    ],
+    [
+      'a focus, then a press',
+      async () => {
+        await focus();
+        await press();
+      },
+    ],
+    [
+      'visible, then a press 300 ms later',
+      async () => {
+        await becomes('visible');
+        await go(300);
+        await press();
+      },
+    ],
+  ])('P4: %s: one check in all', async (_, comesBack) => {
+    const { requests } = await openedDevice();
+    await faked(async () => {
+      await go(20000, 1000);
+      await comesBack();
+      await go(15000, 500);
+      expect(gets(requests)).toHaveLength(1);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+  });
+
+  it('P5a: another window saves, a press here, and that window sends within the second: one check here, nothing sent', async () => {
+    const { central, repository, requests } = await openedDevice();
+    const other = otherWindow(repository);
+    await faked(async () => {
+      await go(20000, 1000);
+      await rename(other, 'Saved there');
+      await pumpUntil(() => seen.value.waiting === 1);
+      await go(300);
+      await press();
+      await go(600);
+      await sendsFromThere(other, central);
+      await go(399);
+      expect(requests).toEqual([]);
+      await go(1);
+      await checked(requests, 1);
+      await go(30000, 500);
+      expect(gets(requests)).toHaveLength(1);
+      expect(posts(requests)).toHaveLength(0);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+  });
+
+  // A spell of `kind` 100 s long: the try again now waits 60 s. `store.failing` and `control.offline` are the two kinds.
+  async function longSpell(kind, work) {
+    const central = fakeCentral();
+    const { repository } = await joinedDevice(central);
+    const store = { failing: false };
+    const { requests, control, client } = watched(async (path, init) =>
+      store.failing ? new Response('{}', { status: 500, headers: { 'Content-Type': 'application/json' } }) : central(path, init),
+    );
+    await mountProvider({ repository, client });
+    await settled(() => seen.value?.known === true && seen.value.sync.running === false && seen.value.sync.lastCheckedAt !== null);
+    await quiet(10);
+    if (kind === 'offline') control.offline = true;
+    else store.failing = true;
+    await faked(async () => {
+      await go(20000, 1000);
+      await act(async () => window.dispatchEvent(new Event('online')));
+      await go(100000, 500);
+      expect(seen.value.sync[kind]).toBe(true);
+      requests.length = 0;
+      await work({
+        requests,
+        answersAgain: () => {
+          control.offline = false;
+          store.failing = false;
+        },
+      });
+    });
+  }
+
+  it.each(['offline', 'failed'])('P5b: a long %s spell and the store answers again: a press checks 1 s later and the flag clears', async (kind) => {
+    await longSpell(kind, async ({ requests, answersAgain }) => {
+      answersAgain();
+      await press();
+      await go(900);
+      expect(requests).toEqual([]);
+      await go(100);
+      await pumpUntil(() => gets(requests).length > 0);
+      await pumpUntil(() => seen.value.sync[kind] === false && seen.value.sync.running === false);
+    });
+  });
+
+  it('P5c: while the store still fails, a press takes the place of the try again, and the next try comes 5 s after its run', async () => {
+    await longSpell('failed', async ({ requests }) => {
+      expect(vi.getTimerCount()).toBe(1);
+      await press();
+      expect(vi.getTimerCount()).toBe(1);
+      await go(1000);
+      await pumpUntil(() => requests.length === 3 && seen.value.sync.running === false);
+      await pump(4);
+      expect(vi.getTimerCount()).toBe(1);
+      await go(4999);
+      expect(requests).toHaveLength(3);
+      await go(1);
+      await pumpUntil(() => requests.length === 6 && seen.value.sync.running === false);
+    });
+  });
+
+  it('P6: a Save while the check of a press waits goes 1 s after the Save, in one run; a press after a Save does not move it', async () => {
+    const { repository, requests } = await openedDevice();
+    await faked(async () => {
+      await go(20000, 1000);
+      await press();
+      await go(500);
+      await rename(repository, 'Saved after the press');
+      await go(999);
+      expect(requests).toEqual([]);
+      await go(1);
+      await pumpUntil(() => posts(requests).length === 1);
+      await pumpUntil(() => seen.value.sync.running === false && seen.value.waiting === 0);
+      await go(15000, 500);
+      expect(posts(requests)).toHaveLength(1);
+      expect(gets(requests)).toHaveLength(2); // the one run: its pull, and its pull after the send
+
+      await go(5000, 500);
+      requests.length = 0;
+      await rename(repository, 'Saved before the press');
+      await go(500);
+      await press();
+      await go(499);
+      expect(requests).toEqual([]);
+      await go(1);
+      await pumpUntil(() => posts(requests).length === 1);
+      await pumpUntil(() => seen.value.sync.running === false && seen.value.waiting === 0);
+      await go(15000, 500);
+      expect(posts(requests)).toHaveLength(1);
+      expect(gets(requests)).toHaveLength(2);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+  });
+
+  it('P7: a page hidden while the check of a press waits asks nothing; visible again, it checks at once', async () => {
+    const { requests } = await openedDevice();
+    await faked(async () => {
+      await go(20000, 1000);
+      await press();
+      await go(500);
+      await becomes('hidden');
+      expect(vi.getTimerCount()).toBe(0);
+      await go(15000, 500);
+      expect(requests).toEqual([]);
+
+      await becomes('visible');
+      await checked(requests, 1);
+      await go(15000, 500);
       expect(gets(requests)).toHaveLength(1);
     });
   });
 
-  it('F3: a second focus within a second of the last run does nothing; a second after it, it checks', async () => {
-    const { requests } = await openedDevice();
-    later(1001);
-    await act(async () => focus());
-    await settled(() => gets(requests).length === 1);
-    await idle();
-
-    later(999);
-    await act(async () => focus());
-    await quiet();
-    expect(gets(requests)).toHaveLength(1);
-
-    later(1);
-    await act(async () => focus());
-    await settled(() => gets(requests).length === 2);
-    await quiet();
-    expect(gets(requests)).toHaveLength(2);
+  it.each(ENTRIES)('P8: %s while a run is out is followed by no run', async (_, enter) => {
+    const { requests, control } = await openedDevice();
+    await faked(async () => {
+      await go(20000, 1000);
+      let release;
+      control.holdGet = new Promise((resolve) => (release = resolve));
+      await act(async () => window.dispatchEvent(new Event('online')));
+      await pumpUntil(() => gets(requests).length === 1);
+      await go(2000);
+      await enter();
+      control.holdGet = null;
+      await act(async () => release());
+      await checked(requests, 1);
+      await go(15000, 500);
+      expect(gets(requests)).toHaveLength(1);
+      expect(vi.getTimerCount()).toBe(0);
+    });
   });
 
-  it('F4: a focus before the open run has started, or just after it, adds no request to the open run\'s', async () => {
+  it('P9: a press or a focus before the open run has started, or just after it, adds no request to the open run\'s', async () => {
     const central = fakeCentral();
     const { repository } = await joinedDevice(central);
     const { requests, control, client } = watched(central);
@@ -1173,106 +1415,125 @@ describe('a focus of the window starts a run, once for each return (decide-sync-
     });
     let release;
     control.holdGet = new Promise((resolve) => (release = resolve));
-    await mountProvider({ repository, client });
-    later(5000);
-    await act(async () => focus());
-    await quiet();
-    // Only the open-time check of /api/state has asked anything.
-    expect([...gets(requests), ...posts(requests)]).toEqual([]);
+    await faked(async () => {
+      await mountProvider({ repository, client });
+      await go(5000, 500);
+      await press();
+      await focus();
+      await go(15000, 500);
+      // Only the open-time check of /api/state has asked anything.
+      expect([...gets(requests), ...posts(requests)]).toEqual([]);
 
-    await act(async () => read());
-    await settled(() => gets(requests).length === 1);
-    await act(async () => focus());
-    await quiet();
-    control.holdGet = null;
-    await act(async () => release());
-    await settled(() => seen.value?.known === true && seen.value.sync.running === false && seen.value.sync.lastCheckedAt !== null);
-    await quiet();
-    // The open run's kept pass and its pull, and nothing more.
-    expect(gets(requests)).toHaveLength(2);
-    expect(posts(requests)).toHaveLength(0);
+      await act(async () => read());
+      await pumpUntil(() => gets(requests).length === 1);
+      await press();
+      await focus();
+      control.holdGet = null;
+      await act(async () => release());
+      await pumpUntil(() => seen.value?.known === true && seen.value.sync.running === false && seen.value.sync.lastCheckedAt !== null);
+      await go(15000, 500);
+      // The open run's kept pass and its pull, and nothing more.
+      expect(gets(requests)).toHaveLength(2);
+      expect(posts(requests)).toHaveLength(0);
+    });
   });
 
-  it('F5: with the store failing, a focus runs at once, and the next try comes 5 s after that run ends, on the one timer', async () => {
-    const central = fakeCentral();
-    const { repository } = await joinedDevice(central);
-    const store = { failing: false };
-    const { requests, client } = watched(async (path, init) =>
-      store.failing ? new Response('{}', { status: 500, headers: { 'Content-Type': 'application/json' } }) : central(path, init),
-    );
-    await mountProvider({ repository, client });
-    await settled(() => seen.value?.known === true && seen.value.sync.running === false && seen.value.sync.lastCheckedAt !== null);
-    await quiet(10);
-    store.failing = true;
-    requests.length = 0;
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    later(1001);
-    await act(async () => focus());
-    await pumpUntil(() => seen.value.sync.failed === true && seen.value.sync.running === false);
-    await pump(4);
-    // One run: the request and its two further tries.
-    expect(requests).toHaveLength(3);
-    expect(vi.getTimerCount()).toBe(1);
-    await advance(4999);
-    await pump();
-    expect(requests).toHaveLength(3);
-    await advance(1);
-    await pumpUntil(() => requests.length === 6);
-    await pumpUntil(() => seen.value.sync.running === false);
+  it('P10: a press on an element that stops its propagation is still heard, and is not prevented', async () => {
+    const { requests } = await openedDevice();
+    const element = mounted.at(-1).container.firstChild;
+    element.addEventListener('pointerdown', (event) => event.stopPropagation());
+    await faked(async () => {
+      await go(20000, 1000);
+      const event = new Event('pointerdown', { bubbles: true, cancelable: true });
+      await act(async () => void element.dispatchEvent(event));
+      expect(event.defaultPrevented).toBe(false);
+      await go(1000);
+      await checked(requests, 1);
+      expect(gets(requests)).toHaveLength(1);
+    });
   });
 
-  it('F6: a focus whose run found another window syncing does not stop the return that follows from sending', async () => {
+  it('P11: a press and then Check now make one check', async () => {
+    const { requests } = await openedDevice();
+    await faked(async () => {
+      await go(20000, 1000);
+      await press();
+      await go(300);
+      await act(async () => {
+        await seen.value.run('press');
+      });
+      await go(15000, 500);
+      expect(gets(requests)).toHaveLength(1);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+  });
+
+  it.each(ENTRIES)('F6: %s whose run found another window syncing does not stop the return that follows from sending', async (_, enter) => {
     const { repository, requests } = await openedDevice();
     const other = otherWindow(repository);
     expect(await repository.takeSyncLease('another tab', Date.now(), 60000)).toBe(true);
     // The other window saves and is closed: nothing sends it from there.
-    const [recipe] = await other.listRecipes();
-    await act(async () => {
-      await other.saveRecipe({ ...recipe, name: 'Saved in the other window' });
-    });
+    await rename(other, 'Saved in the other window');
     await settled(() => seen.value.waiting === 1);
     const tries = vi.spyOn(repository, 'takeSyncLease');
 
-    later(1001);
-    await act(async () => focus());
-    await settled(() => tries.mock.calls.length === 1 && seen.value.sync.running === false);
-    await quiet();
-    expect(requests).toEqual([]);
+    await faked(async () => {
+      await go(20000, 1000);
+      // The try again for the other window's Save has had its turns by now; count from here.
+      tries.mockClear();
+      await enter();
+      await go(1000);
+      await pumpUntil(() => tries.mock.calls.length === 1 && seen.value.sync.running === false);
+      await pump(4);
+      expect(requests).toEqual([]);
 
-    later(300);
-    await act(async () => becomes('hidden'));
-    await repository.releaseSyncLease('another tab');
-    later(300);
-    await act(async () => becomes('visible'));
-    await settled(() => posts(requests).length === 1);
-    await settled(() => seen.value.waiting === 0 && seen.value.sync.running === false);
+      await go(300);
+      await becomes('hidden');
+      await repository.releaseSyncLease('another tab');
+      await go(300);
+      await becomes('visible');
+      await pumpUntil(() => posts(requests).length === 1);
+      await pumpUntil(() => seen.value.waiting === 0 && seen.value.sync.running === false);
+    });
   });
 
-  it('F7: with the clock standing still, a focus checks, and a return after it checks again', async () => {
+  it.each(ENTRIES)('F7: with the clock standing still after %s, a return checks again', async (_, enter) => {
     const { requests } = await openedDevice();
-    later(1001);
-    await act(async () => focus());
-    await settled(() => gets(requests).length === 1);
-    await idle();
+    await faked(async () => {
+      await go(20000, 1000);
+      await enter();
+      await go(1000);
+      await checked(requests, 1);
 
-    await act(async () => becomes('hidden'));
-    await act(async () => becomes('visible'));
-    await settled(() => gets(requests).length === 2);
-    await quiet();
-    expect(gets(requests)).toHaveLength(2);
+      await becomes('hidden');
+      await becomes('visible');
+      await checked(requests, 2);
+      expect(gets(requests)).toHaveLength(2);
+    });
   });
 
-  it('after the unmount a focus starts nothing, and its listener is gone', async () => {
+  it('after the unmount neither a press nor a focus starts anything, and both listeners are gone', async () => {
     const added = vi.spyOn(window, 'addEventListener');
     const removed = vi.spyOn(window, 'removeEventListener');
     const { requests } = await openedDevice();
-    const listeners = added.mock.calls.filter(([type]) => type === 'focus');
-    expect(listeners).toHaveLength(1);
+    const of = (type) => added.mock.calls.filter(([name]) => name === type);
+    expect(of('focus')).toHaveLength(1);
+    expect(of('pointerdown')).toHaveLength(1);
+    expect(of('pointerdown')[0][2]).toBe(true);
+    const element = mounted.at(-1).container.firstChild;
     await act(async () => mounted.pop().root.unmount());
-    expect(removed.mock.calls.some(([type, listener]) => type === 'focus' && listener === listeners[0][1])).toBe(true);
-    later(1001);
-    await act(async () => focus());
-    await quiet();
+    for (const type of ['focus', 'pointerdown']) {
+      const [, listener, capture] = of(type)[0];
+      expect(removed.mock.calls.some(([name, gone, flag]) => name === type && gone === listener && flag === capture)).toBe(true);
+    }
+    await faked(async () => {
+      await go(20000, 1000);
+      document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      element.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      window.dispatchEvent(new Event('focus'));
+      await go(15000, 500);
+      expect(vi.getTimerCount()).toBe(0);
+    });
     expect(requests).toEqual([]);
     added.mockRestore();
     removed.mockRestore();

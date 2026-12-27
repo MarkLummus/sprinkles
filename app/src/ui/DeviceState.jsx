@@ -267,13 +267,17 @@ export function DeviceStateProvider({ repository = appRepository, client, sleep,
 
   // A pen closing lets its held change in: the engine applies what is no longer held, which raises its applied
   // revision (K48). The apply makes no request; the store change it raises may start a run, which is an event.
+  // Each close is also counted, so the watch below is decided again with the pens this window has left.
+  const [pensClosed, setPensClosed] = useState(0);
   useEffect(() => {
     let before = openPenVersionIds();
     return subscribeOpenPens(() => {
       const after = openPenVersionIds();
       const closed = [...before].some((id) => !after.has(id));
       before = after;
-      if (closed) engine.applyHeld().catch(() => {});
+      if (!closed) return;
+      setPensClosed((count) => count + 1);
+      engine.applyHeld().catch(() => {});
     });
   }, [engine]);
 
@@ -283,7 +287,9 @@ export function DeviceStateProvider({ repository = appRepository, client, sleep,
 
   // A pen held by another tab's window holds a change here too, and that window can go without its pen ever closing in
   // this one (a closed window). While the held list names a pen this tab does not hold itself, wait for another tab's
-  // life lock to be let go, then let in what is no longer held. Only a real close ends the wait; a changed held list
+  // life lock to be let go, then let in what is no longer held. It is decided when the held list changes and when a
+  // pen of this window closes, which can leave the list as it was with only another window holding (both had the
+  // record open); the tabs waited for are those open then. Only a real close ends the wait; either of those two
   // starts it over and unmount aborts it. This starts no run and makes no request.
   const heldNames = sync.held;
   useEffect(() => {
@@ -300,7 +306,7 @@ export function DeviceStateProvider({ repository = appRepository, client, sleep,
       }
     })();
     return () => controller.abort();
-  }, [engine, heldNames]);
+  }, [engine, heldNames, pensClosed]);
 
   // Every run asked for through the value (Send now, Check now) goes through the runner, so it clears a waiting debounce.
   const run = useCallback((reason) => runner.start(reason), [runner]);

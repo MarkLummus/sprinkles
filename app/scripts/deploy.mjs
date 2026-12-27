@@ -1,7 +1,7 @@
 // Phase 14, HOST-02: Mark's one deploy command, `npm --prefix app run deploy`.
-// Gates (among them a recorded pass of `release-check` for this app/ tree), suite, a build staged
-// from the gated commit, a real dry-run bundle of the staged Worker (Phase 16), Keychain, the remote
-// migrations, wrangler, then the check from outside the login. Its one argument, --placeholder,
+// Gates (among them ESLint and a recorded pass of `release-check` for this app/ tree), suite, a build
+// staged from the gated commit, a real dry-run bundle of the staged Worker (Phase 16), Keychain, the
+// remote migrations, wrangler, then the check from outside the login. Its one argument, --placeholder,
 // uploads one fixed page instead of the build: it then asks for no release check, no alternates gate
 // and no migration, and the commit's Worker still goes up with it. It skips no other gate, the suite,
 // the dist checks or the outside check. The token lives only in a local variable and in the env
@@ -214,6 +214,14 @@ export async function runDeploy(deps = {}) {
     if (found.status !== 0) return gateFail('keychain', `${service} is missing; run: ${setupHint(service)}`);
   }
   log('GATE PASS keychain');
+
+  // 9a. lint: hooks and unused code (app/eslint.config.js). It stands before the release-check gate, so a
+  // finding is shown before anybody is sent to run that, since its fix voids the pass.
+  const lint = d.spawn('npm', ['run', 'lint'], { cwd: path.join(root, 'app') });
+  if (lint.error || lint.status !== 0) {
+    return gateFail('lint', 'ESLint did not pass; its lines are above. Run: npm --prefix app run lint (after a new clone or a pull, npm --prefix app install first)');
+  }
+  log('GATE PASS lint');
 
   // 9b. release-check: the fixed browser checks passed for exactly this app/ tree and these scripts.
   const releaseKey = () => releaseRecord({ root, git, read: d.read });

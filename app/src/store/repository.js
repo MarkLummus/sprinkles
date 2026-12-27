@@ -455,8 +455,8 @@ function entryFacts(records, tbl, id) {
   };
 }
 
-// The same words for a set-aside record, which is not on this device: read from the note's incoming body, a field
-// that is not a string reading as null, so a malformed body still lists.
+// The same words for a record that is not on this device (a set-aside note's, or a kept copy's whose record is not
+// here): read from the body kept of it, a field that is not a string reading as null, so a malformed body still lists.
 function setAsideFacts(records, tbl, body) {
   const fields = isObject(body) ? body : {};
   const text = (value) => (isString(value) ? value : null);
@@ -1610,8 +1610,9 @@ export function createRepository() {
     // both from this device's clock; two kept rows with one time put the higher seq first): uncleared kept rows
     // without clearPending and uncleared notes, each with what entryWords (plan 17-02) needs: kind (clash, late,
     // unsent, setAside), tbl, id, lock (batch or child, for a late edit), recipeName, versionLabel, ordinal (null when
-    // the recipe is not on this device), churnDate, and route ({ recipeId, versionId, batchId }, null for a set-aside
-    // record, which is not on this device). `source` and `key` name the row for clearEntry (K47, K13, C38).
+    // the version cannot be counted here), churnDate, and route ({ recipeId, versionId, batchId }). A set-aside record,
+    // and a kept copy whose record is not on this device, are named from the body kept of them and have a null route.
+    // `source` and `key` name the row for clearEntry (K47, K13, C38).
     async lookAtEntries() {
       const db = await dbPromise;
       const tx = db.transaction(['recipes', 'versions', 'batches', 'kept', 'syncNotes'], 'readonly');
@@ -1641,7 +1642,7 @@ export function createRepository() {
           id: row.id,
           at: row.keptAt ?? 0,
           seq: row.seq ?? 0,
-          ...entryFacts(records, row.tbl, row.id),
+          ...(records[row.tbl]?.has(row.id) ? entryFacts(records, row.tbl, row.id) : setAsideFacts(records, row.tbl, row.body)),
         });
       }
       for (const note of notes) {

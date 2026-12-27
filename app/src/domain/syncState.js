@@ -226,15 +226,15 @@ export function unsentRowWords({ count, behind, signedOut, offline }) {
 
 // How an entry names its record, for To look at, the records a draft holds back and the kept drafts. A version is named by its
 // recipe and its number; one with no number here (a set-aside version, which cannot be counted) by its recipe and
-// its own label (decide-sync-set-aside-version-name, 2026-12-21), by the recipe alone when it has no label, and by
-// the label alone when the recipe's name is not known.
+// its own label (decide-sync-set-aside-version-name, 2026-12-21), by the recipe alone when it has no label, by the
+// label alone when the recipe's name is not known, and as This version when neither is.
 export function recordName({ tbl, recipeName, versionLabel, ordinal, churnDate }) {
   if (tbl === 'batches') {
     const day = `Batch ${dayMonthWords(churnDate)}`;
     return recipeName ? `${day}, ${recipeName}` : day;
   }
   if (tbl === 'versions') {
-    if (!recipeName) return versionLabel;
+    if (!recipeName) return versionLabel || 'This version';
     if (ordinal) return `${recipeName}, version ${ordinal}`;
     return versionLabel ? `${recipeName}, ${versionLabel}` : recipeName;
   }

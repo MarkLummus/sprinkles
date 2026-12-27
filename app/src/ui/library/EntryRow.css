@@ -20,6 +20,11 @@
   font-family: var(--face-grotesk);
 }
 
+/* A word too long for the row breaks inside it. On the text, not the row, so the links keep their size. */
+.sc-entry > div {
+  overflow-wrap: anywhere;
+}
+
 .sc-entry__what {
   margin: 0;
   font-size: var(--app-notebook-size-body);

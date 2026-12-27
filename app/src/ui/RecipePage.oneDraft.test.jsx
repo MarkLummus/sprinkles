@@ -1170,3 +1170,107 @@ describe('Edit keeps the same one draft and is held by the same rule', () => {
     expect(win.notices.filter(Boolean)).toEqual([KEPT]);
   });
 });
+
+// Quick 261226-tio (bug-edit-drops-typed-rename): the Edit page draws no Rename form, so a press that would go there
+// with words typed in Rename stays, and says so.
+describe('words typed in Rename keep the page from the Edit page', () => {
+  const held = (act_) => `Save or cancel your changes to Editable before ${act_}.`;
+  async function typeName(win) {
+    await press(win, 'Rename');
+    await type(win, 'Recipe name', 'typed in Rename');
+    await settle(() => false, 10);
+  }
+  async function refused(win, notice) {
+    await settle(() => Boolean(noticeOf(win)));
+    await settle(() => false, 10);
+    expect(win.path).toBe(EDITABLE);
+    expect(win.notices.filter(Boolean).at(-1)).toBe(notice);
+    expect(field(win, 'Recipe name')?.value).toBe('typed in Rename');
+    expect(document.activeElement).not.toBe(document.body);
+    expect(await heldNow()).toEqual([]);
+  }
+
+  it('Edit pressed: the address and the typed name stay, the sentence is the only notice; after Cancel, Edit opens', async () => {
+    const win = await openWindow(1, EDITABLE);
+    await typeName(win);
+    await press(win, 'Edit');
+    await refused(win, held('opening Edit'));
+    expect(win.notices.filter(Boolean)).toEqual([held('opening Edit')]);
+    await press(win, 'Cancel');
+    await press(win, 'Edit');
+    await settle(() => win.path === `${EDITABLE}/edit`);
+    expect(win.path).toBe(`${EDITABLE}/edit`);
+  });
+
+  it('the same with an edit kept and Resume editing', async () => {
+    await keep('edit', 'kept words');
+    const win = await openWindow(1, EDITABLE);
+    await typeName(win);
+    await press(win, 'Resume editing');
+    await refused(win, held('opening Edit'));
+    expect((await draftNow('editable-v1')).kind).toBe('edit');
+    await press(win, 'Cancel');
+    await press(win, 'Resume editing');
+    await settle(() => win.path === `${EDITABLE}/edit` && field(win, 'Version name') !== null);
+    expect(field(win, 'Version name').value).toBe('kept words');
+  });
+
+  it('an edit kept by another window after the typing: Next version and Record batch stay, each with its own sentence', async () => {
+    const win = await openWindow(1, EDITABLE);
+    await typeName(win);
+    await keep('edit', 'kept words');
+    await press(win, 'Next version');
+    await refused(win, held('opening Next version'));
+    await press(win, 'Record batch');
+    await settle(() => win.notices.at(-1) === held('recording a batch'));
+    await refused(win, held('recording a batch'));
+    expect((await draftNow('editable-v1')).payload.versionLabel).toBe('kept words');
+  });
+
+  it('guard: Rename open with nothing changed, Edit goes to its page', async () => {
+    const win = await openWindow(1, EDITABLE);
+    await press(win, 'Rename');
+    await press(win, 'Edit');
+    await settle(() => win.path === `${EDITABLE}/edit`);
+    expect(win.path).toBe(`${EDITABLE}/edit`);
+  });
+});
+
+describe('a Rename form that was closed stays closed', () => {
+  it('after a form that went along is cancelled, a page read that fails and one that works bring no Rename form back', async () => {
+    const ends = [{ onmessage: null }, { onmessage: null }];
+    ends.forEach((end, i) => {
+      end.postMessage = (data) => queueMicrotask(() => ends[1 - i].onmessage?.({ data: structuredClone(data) }));
+    });
+    const [one, two] = [modules[0].repository, modules[1].repository];
+    one.connectOtherTabs(ends[0]);
+    two.connectOtherTabs(ends[1]);
+    try {
+      const win = await openWindow(1, VERSION);
+      await press(win, 'Rename');
+      await type(win, 'Recipe name', 'typed in Rename');
+      await press(win, 'Record another');
+      await settle(() => field(win, 'At the machine') !== null);
+      await dateIt(win);
+      await press(win, 'Save batch');
+      await settle(() => win.path !== VERSION);
+      await settle(() => false, 10);
+      expect(field(win, 'Recipe name').value).toBe('typed in Rename');
+      await press(win, 'Cancel');
+      expect(field(win, 'Recipe name')).toBeNull();
+      await settle(() => false, 10);
+
+      vi.spyOn(one, 'getAllBatches').mockRejectedValueOnce(new Error('the read failed'));
+      await keep('planE', 'kept words');
+      await settle(() => win.container.textContent.includes(LOAD_ERROR));
+      expect(win.container.textContent).toContain(LOAD_ERROR);
+      await two.saveDraft(await two.getDraft('editable-v1'));
+      await settle(() => win.container.querySelector('.notebook-recipe__name') !== null || field(win, 'Recipe name') !== null);
+      await settle(() => false, 10);
+      expect(win.container.querySelector('.notebook-recipe')).not.toBeNull();
+      expect(field(win, 'Recipe name')).toBeNull();
+    } finally {
+      for (const repository of [one, two]) repository.connectOtherTabs({ postMessage() {} });
+    }
+  });
+});

@@ -1,7 +1,7 @@
 // 261223-rsk: the words of OD_Draft and OD_Other (approved by Mark 2026-12-23), every pair of their table, and his
 // words for Edit refused with no edit kept (decide-words-edit-open-in-another-tab, the same day).
 import { describe, expect, it } from 'vitest';
-import { DRAFT_DISCARDED_STATUS, DRAFT_GONE_STATUS, DRAFT_KEPT_STATUS, DRAFT_NOT_DISCARDED_STATUS, DRAFT_SWAPPED, DRAFT_SWAPPED_STATUS, draftKindWord, keptDraftStatus, keptRowWords, misfitStatus, openElsewhereStatus } from './draftNotice.js';
+import { DRAFT_DISCARDED_STATUS, DRAFT_GONE_STATUS, DRAFT_KEPT_STATUS, DRAFT_NOT_DISCARDED_STATUS, DRAFT_SWAPPED, DRAFT_SWAPPED_STATUS, draftKindWord, keptDraftStatus, keptRowWords, misfitStatus, openElsewhereStatus, renameHeldStatus } from './draftNotice.js';
 
 const plan = { kind: 'plan', amendOpener: 'correct' };
 // A new batch's record can carry the opener of a correction made before it: its kind decides.
@@ -21,6 +21,16 @@ describe('the pen is open in another tab', () => {
     ['discard', 'discarding the draft here'],
   ])('%s: "... before %s."', (act, words) => {
     expect(openElsewhereStatus({ act })).toBe(`This version is open in another tab. Save or cancel it there before ${words}.`);
+  });
+});
+
+describe('Rename holds typed words, and the press goes to the Edit page', () => {
+  it.each([
+    ['edit', 'Save or cancel your changes to Coconut before opening Edit.'],
+    ['next', 'Save or cancel your changes to Coconut before opening Next version.'],
+    ['batch', 'Save or cancel your changes to Coconut before recording a batch.'],
+  ])('%s', (act, words) => {
+    expect(renameHeldStatus('Coconut', { act })).toBe(words);
   });
 });
 

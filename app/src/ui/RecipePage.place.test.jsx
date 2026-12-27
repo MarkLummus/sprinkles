@@ -975,7 +975,74 @@ async function savedThere(change) {
   await act(async () => tab1.saveRecipe({ ...read, ...change }, { expected: read }));
 }
 
+// A recipe written past the page, which therefore has not read it again.
+const storedPast = (change) =>
+  act(async () => {
+    const recipe = await repo.getRecipe(RECIPE);
+    await new Promise((resolve, reject) => {
+      const request = indexedDB.open('sprinkles');
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const db = request.result;
+        const tx = db.transaction('recipes', 'readwrite');
+        tx.objectStore('recipes').put({ ...recipe, ...change });
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onerror = () => reject(tx.error);
+      };
+    });
+  });
+
 describe('Rename, which keeps no draft', () => {
+  it('Cancel puts focus on Rename', async () => {
+    await mount();
+    await openRename();
+    await click(renameCancel());
+    expect([nameField(), document.activeElement]).toEqual([null, renameButton()]);
+  });
+
+  it('opened over a recipe the page has not read again, it takes the stored one, and a name saved leaves its description', async () => {
+    await mount();
+    await storedPast({ description: 'words the page has not read' });
+    await openRename();
+    await until(() => wordsField().value === 'words the page has not read');
+    await type(nameField(), 'Typed here');
+    await click(button('Save'));
+    await until(() => !nameField());
+    expect(await storedRecipe()).toMatchObject({ name: 'Typed here', description: 'words the page has not read' });
+  });
+
+  it('a name typed before that read answers stays, and nothing in the form changes', async () => {
+    await mount();
+    const before = (await storedRecipe()).description;
+    await storedPast({ description: 'words the page has not read' });
+    const read = gate('getRecipe');
+    await click(renameButton());
+    await until(() => nameField() && read.reached);
+    await type(nameField(), 'Typed here');
+    read.open();
+    await pause(100);
+    expect([nameField().value, wordsField().value]).toEqual(['Typed here', before]);
+  });
+
+  it('closed and opened again before the first read answers: the late answer changes nothing', async () => {
+    await mount();
+    const read = gate('getRecipe');
+    await click(renameButton());
+    await until(() => nameField() && read.reached);
+    await click(renameCancel());
+    await click(renameButton());
+    await until(() => nameField());
+    await pause(50);
+    const shown = wordsField().value;
+    await storedPast({ description: 'written after the second opening' });
+    read.open();
+    await pause(100);
+    expect(wordsField().value).toBe(shown);
+  });
+
   it('free: the field is there in the task of the click, and the place is taken behind it', async () => {
     await mount();
     let atOnce = null;

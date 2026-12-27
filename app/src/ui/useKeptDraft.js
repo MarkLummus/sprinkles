@@ -7,7 +7,7 @@ import { sameCreateDraft } from '../domain/creationSave.js';
 import { derivePenState, isPenDraftDirty } from '../domain/penDraft.js';
 import { isDraftDirty } from '../domain/recordDraft.js';
 import { editPath, notebookPath } from './notebookPaths.js';
-import { DRAFT_DISCARDED_STATUS, DRAFT_GONE_STATUS, DRAFT_KEPT_STATUS, DRAFT_NOT_DISCARDED_STATUS, keptDraftStatus, misfitStatus, openElsewhereStatus } from './draftNotice.js';
+import { DRAFT_DISCARDED_STATUS, DRAFT_GONE_STATUS, DRAFT_KEPT_STATUS, DRAFT_NOT_DISCARDED_STATUS, DRAFT_SWAPPED_STATUS, keptDraftStatus, misfitStatus, openElsewhereStatus } from './draftNotice.js';
 import { claimDraft } from './openPens.js';
 import { editingPlace } from './editingPlace.js';
 import { GRANTED } from './placeContext.js';
@@ -404,6 +404,7 @@ export function useKeptDraft({
   createDraft,
   onRestoreCreate,
   onDiscarded = () => {},
+  onBlockGone = () => {},
   isRenaming = () => false,
   blockHasFocus = () => false,
   arrivedQuiet = false,
@@ -455,21 +456,54 @@ export function useKeptDraft({
 
   // The records and the pens' restores as the newest render has them: an opening draws the store's records first.
   const recordsRef = useRef(null);
-  recordsRef.current = { version, recipe, versions, batches, catalog, onRestorePlan, onRestoreRecord };
+  const [swapped, setSwapped] = useState(Boolean(arrivedState?.swapped));
+  recordsRef.current = { version, recipe, versions, batches, catalog, onRestorePlan, onRestoreRecord, swapped };
 
   // The opening a re-read started, until it has ended; and whether the pen about to open takes no focus.
   const rereadRef = useRef(false);
   const [quietOpen, setQuietOpen] = useState(false);
   // The kept draft, a pen's or an edit's, that no longer fits, shown on the page to read or discard. Set by an opening or a re-read; only a
-  // read of the store that finds none here, or one that fits and has opened or is held, clears it.
+  // read of the store that finds none here, or one that fits (opened, held, or waiting for the place), takes it away.
   const [misfit, setShownMisfit] = useState(null);
   const misfitRef = useRef(null);
   const discardingRef = useRef(false);
   function setMisfit(record) {
     // Read again and the same: the object stays, so a Discard waiting on it still finds its own block.
     if (record !== null && misfitRef.current !== null && sameRecord(record, misfitRef.current)) return;
+    if (record === null && misfitRef.current !== null && blockHasFocus()) onBlockGone();
     misfitRef.current = record;
+    fitsUnseenRef.current = false;
     setShownMisfit(record);
+    if (record === null) return;
+    if (replacesShown(record)) markSwapped(true);
+    lastShownRef.current = record;
+  }
+  // The record the block last showed, kept while the block is away, and whether the maker has yet to be told of another.
+  const lastShownRef = useRef(null);
+  const untoldRef = useRef(swapped);
+  const replacesShown = (record) => lastShownRef.current !== null && !sameRecord(record, lastShownRef.current);
+  function markSwapped(yes) {
+    untoldRef.current = yes;
+    setSwapped(yes);
+  }
+  function forgetShown() {
+    lastShownRef.current = null;
+    markSwapped(false);
+  }
+  function tellSwapped() {
+    untoldRef.current = false;
+    onPageStatus(DRAFT_SWAPPED_STATUS);
+  }
+  // A block taken away by a refused opening because its draft fits: that draft waits to be opened here.
+  const fitsUnseenRef = useRef(false);
+  // What a refused opening leaves on the page.
+  function showKept(record) {
+    if (!record || isElsewhere(record, recordsRef.current.batches)) return;
+    const ours = familyOf(record) !== null && !isForeign(record);
+    const fits = ours && fitsPage(record);
+    const unseen = fits && (misfitRef.current !== null || fitsUnseenRef.current);
+    setMisfit(ours && !fits ? record : null);
+    fitsUnseenRef.current = unseen;
   }
   // The version the open pen's draft was typed on: a restored draft's own (none for one an older build kept), else the
   // version the pen opened on.
@@ -594,7 +628,7 @@ export function useKeptDraft({
     const ask = askRef.current;
     const mine = Boolean(kept) && familyOf(kept) !== null && !isForeign(kept);
     const fits = mine && fitsPage(kept);
-    if (mine && !fits && !isElsewhere(kept, recordsRef.current.batches)) setMisfit(kept);
+    showKept(kept);
     if (ask !== null || (fits && !rereadRef.current)) place.refused(() => openAgain(ask ?? instead), { pressed: ask !== null });
     settled();
     return false;
@@ -645,7 +679,7 @@ export function useKeptDraft({
         // draws no block and adds nothing to the sentence already said: the next read of the page draws it.
         const kept = record ?? (await read().catch(() => null));
         if (over(opening)) return;
-        if (kept && familyOf(kept) !== null && !isForeign(kept) && !fitsPage(kept) && !isElsewhere(kept, recordsRef.current.batches)) setMisfit(kept);
+        showKept(kept);
         settled();
         return;
       }
@@ -753,7 +787,10 @@ export function useKeptDraft({
     // stays off on this instance (draftRestoreDone is not set), so it cannot
     // delete the draft the next instance, keyed by that batch, reads.
     if (!creating && isElsewhere(record, recordsRef.current.batches)) {
-      return navigate(notebookPath(recipeId, versionId, record.amendingBatchId), { replace: true, state: reread && quiet ? { quiet: true } : state, flushSync: true });
+      const carried = reread && quiet ? { quiet: true } : state;
+      // The page there is told again of a swap, also one it was told of here.
+      const unlike = replacesShown(record) || recordsRef.current.swapped;
+      return navigate(notebookPath(recipeId, versionId, record.amendingBatchId), { replace: true, state: unlike ? { ...carried, swapped: true } : carried, flushSync: true });
     }
     if (!fits) {
       setMisfit(record);
@@ -768,6 +805,7 @@ export function useKeptDraft({
     landedRef.current = true;
     typedOnRef.current = { restored: record.typedOn };
     setMisfit(null);
+    forgetShown();
     setQuietOpen(quiet);
     if (creating) {
       onRestoreCreate(record.payload);
@@ -980,7 +1018,7 @@ export function useKeptDraft({
     if (openingRef.current) return;
     if (stored === null || !(isPenDraft(stored) || (stored.kind === 'edit' && !fits))) setMisfit(null);
     else if (!fits && !isElsewhere(stored, readBatches)) setMisfit(stored);
-    else if (misfitRef.current !== null) {
+    else if (misfitRef.current !== null || fitsUnseenRef.current) {
       rereadRef.current = true;
       draftRestoreStartedRef.current = false;
       setRestoreRound((round) => round + 1);
@@ -991,7 +1029,11 @@ export function useKeptDraft({
   // version's claim, so it deletes only while its own block still stands and nothing has opened meanwhile.
   async function discardMisfit(pressed) {
     const shown = misfitRef.current;
-    if (shown === null || !sameRecord(shown, pressed) || openingRef.current || discardingRef.current) return;
+    if (shown === null || openingRef.current || discardingRef.current) return;
+    if (untoldRef.current || !sameRecord(shown, pressed)) {
+      tellSwapped();
+      return;
+    }
     discardingRef.current = true;
     let again = false;
     let landed = null;
@@ -1004,7 +1046,10 @@ export function useKeptDraft({
       if (goneRef.current || isPenOpen() || openingRef.current) return;
       // Null: a page read again took the block away while the press waited, so the store is only asked why.
       const standing = misfitRef.current === shown;
-      if (!standing && misfitRef.current !== null) return;
+      if (!standing && misfitRef.current !== null) {
+        tellSwapped();
+        return;
+      }
       let deleted = false;
       if (standing) {
         const out = Promise.resolve().then(() => repository.deleteDraft(versionId, shown.kind, shown));
@@ -1018,8 +1063,9 @@ export function useKeptDraft({
       if (goneRef.current) return;
       if (other) again = standing;
       else {
-        setMisfit(null);
         onDiscarded();
+        setMisfit(null);
+        forgetShown();
         onPageStatus(deleted ? DRAFT_DISCARDED_STATUS : DRAFT_GONE_STATUS);
       }
     } catch {
@@ -1028,8 +1074,12 @@ export function useKeptDraft({
       if (landed !== null && inflightRef.current === landed) inflightRef.current = null;
       discardingRef.current = false;
       claim?.();
-      if (again) openDraft();
+      if (again) {
+        openDraft().then(() => {
+          if (untoldRef.current && misfitRef.current !== null && !goneRef.current) tellSwapped();
+        });
+      }
     }
   }
-  return { draftRestoreDone, heldPlan, planGuard, misfit, quietOpen, discardMisfit, holdStored, openDraft };
+  return { draftRestoreDone, heldPlan, planGuard, misfit, swapped, quietOpen, discardMisfit, holdStored, openDraft };
 }

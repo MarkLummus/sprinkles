@@ -25,7 +25,7 @@ import { sheetView } from './sheetView.js';
 import { useCatalog } from './CatalogContext.jsx';
 import { usePlace } from './placeContext.js';
 import { editPath } from './notebookPaths.js';
-import { KeptDraft, misfitLead } from './KeptDraft.jsx';
+import { KeptDraft, misfitSpoken } from './KeptDraft.jsx';
 
 export { VERSION_SAVED_STATUS, VERSION_SAVE_ERROR, VERSION_BLOCKED_STATUS } from './useVersionPen.js';
 
@@ -267,12 +267,14 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
   useEffect(() => {
     const focused = focusedRef.current;
     focusedRef.current = null;
-    if (!focused || focused.isConnected) return;
+    if (focused && !focused.isConnected) focusHeading({ preventScroll: true });
+  }, [version]);
+  function focusHeading(options) {
     const heading = rootRef.current?.querySelector('.notebook-version__identity');
     if (!heading) return;
     heading.tabIndex = -1;
-    heading.focus({ preventScroll: true });
-  }, [version]);
+    heading.focus(options);
+  }
 
   // The window's phone cut (724), read once here, above the early returns, like
   // every hook: the kept-draft restore below needs it, and so do the band, the
@@ -288,7 +290,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
   // Below 724 the phone opens no pen, so a Next version draft is left shut
   // (keepPlanShut, PHONE-01, CONTRACT section 2); planGuard is the page's one
   // answer to whether one is held (T-12-53).
-  const { heldPlan, planGuard, misfit, quietOpen, discardMisfit, holdStored, openDraft } = useKeptDraft({
+  const { heldPlan, planGuard, misfit, swapped, quietOpen, discardMisfit, holdStored, openDraft } = useKeptDraft({
     writer: draftWriter,
     versionId,
     recipeId,
@@ -314,11 +316,9 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
     // (T-11-56), and the version's heading takes the focus the button had.
     onDiscarded() {
       setDrafts((kept) => kept.filter((record) => record.versionId !== versionId));
-      const heading = rootRef.current?.querySelector('.notebook-version__identity');
-      if (!heading) return;
-      heading.tabIndex = -1;
-      heading.focus();
+      focusHeading();
     },
+    onBlockGone: () => focusHeading({ preventScroll: true }),
     isRenaming: () => openRef.current.renaming,
     blockHasFocus: () => Boolean(rootRef.current?.querySelector('.notebook-kept-draft')?.contains(document.activeElement)),
     arrivedQuiet: Boolean(location.state?.quiet),
@@ -353,6 +353,14 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
       return again;
     },
   });
+  // Read once: left in the entry, a reload or Back would say it again of the same draft.
+  const swappedReadRef = useRef(false);
+  useEffect(() => {
+    if (!location.state?.swapped || swappedReadRef.current) return;
+    swappedReadRef.current = true;
+    const { swapped: _read, ...rest } = location.state;
+    navigate({ pathname: location.pathname, search: location.search, hash: location.hash }, { replace: true, state: rest });
+  }, []);
   const planHeld = planGuard;
   // STRUCT-04 (plan 11-12): whether this version can be edited, is being
   // edited, or neither; null until the version is read. The version, its batches,
@@ -660,10 +668,10 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
         />
       </header>
 
-      <p className="visually-hidden" role="status">{openPen === null && misfit ? misfitLead(misfit) : ''}</p>
+      <p className="visually-hidden" role="status">{openPen === null && misfit ? misfitSpoken(misfit, swapped) : ''}</p>
       {openPen === null && misfit && (
         <div className="notebook-kept-draft">
-          <KeptDraft record={misfit} version={version} batches={batches} catalog={catalog} library={library} onDiscard={handleDiscard} />
+          <KeptDraft record={misfit} swapped={swapped} version={version} batches={batches} catalog={catalog} library={library} onDiscard={handleDiscard} />
         </div>
       )}
 

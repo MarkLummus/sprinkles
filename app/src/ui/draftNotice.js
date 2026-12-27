@@ -9,6 +9,9 @@ export const DRAFT_KEPT_STATUS = 'Draft kept. Cancel discards it.';
 export const DRAFT_DISCARDED_STATUS = 'Draft discarded.';
 export const DRAFT_NOT_DISCARDED_STATUS = 'Couldn’t discard the draft. Try again.';
 export const DRAFT_GONE_STATUS = 'This draft is already gone.';
+// Another draft has taken the kept-draft block: said in the block, and in place of the first Discard.
+export const DRAFT_SWAPPED = 'A different draft is shown now.';
+export const DRAFT_SWAPPED_STATUS = 'This is a different draft. Read it, then press Discard again.';
 // Rename is open for this recipe in a window on a build from before 17.1, which can't refuse (D-19).
 export const RENAME_ELSEWHERE_STATUS = 'This recipe is open in another tab. Save or cancel it there before renaming it.';
 

@@ -19,6 +19,7 @@ import { createSync } from '../central/sync.js';
 import { fakeCentral } from '../../tests/fake-central.js';
 import { DeviceStateProvider } from './DeviceState.jsx';
 import { useDeviceState } from './deviceStateContext.js';
+import { penKey, registerOpenPen } from './openPens.js';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -119,6 +120,74 @@ function windowTwo(versionId) {
 
 const tabRequestsPending = async () => (await nodeLocks.query()).pending.filter((lock) => lock.name.startsWith('sprinkles-tab:'));
 const tabLocksHeld = async () => (await nodeLocks.query()).held.filter((lock) => lock.name.startsWith('sprinkles-tab:') && lock.name !== 'sprinkles-tab:window-2');
+
+// Window 1 and window 2 both have a pen on the record (two Rename forms), and the other device's edit is held. The
+// pen of window 1 is its own, registered as a form of this window registers it.
+async function heldByBoth() {
+  const central = fakeCentral();
+  const writer = await writingDevice(central);
+  const { repository } = await joinedDevice(central);
+  const requests = [];
+  const client = createClient({
+    transport: async (path, init) => {
+      requests.push(`${init?.method ?? 'GET'} ${path}`);
+      return central(path, init);
+    },
+    timeoutMs: 1000,
+  });
+  await writer.repository.saveVersion(titled(VERSION, 'From the other device'));
+  expect((await writer.engine.run('writer')).end).toBe('ok');
+
+  const closeWindowTwo = windowTwo(VERSION.id);
+  const closeMyPen = registerOpenPen(penKey('versions', VERSION.id));
+  letGoList.push(closeMyPen);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  await mountProvider({ repository, client });
+  await settled(() => seen.value?.known === true);
+  await act(async () => {
+    await seen.value.run('test');
+  });
+  expect(await repository.getVersion(VERSION.id)).toEqual(VERSION);
+  expect(seen.value.sync.held).toHaveLength(1);
+  await pause(50);
+  requests.length = 0;
+  return { repository, requests, closeWindowTwo, closeMyPen };
+}
+
+const pause = (ms = 30) => act(async () => new Promise((resolve) => setTimeout(resolve, ms)));
+
+async function stillHeld(repository) {
+  await pause(60);
+  expect(seen.value.sync.held).toHaveLength(1);
+  expect(await repository.getVersion(VERSION.id)).toEqual(VERSION);
+}
+
+async function landed(repository, requests) {
+  await settled(() => seen.value.sync.held.length === 0);
+  expect(await repository.getVersion(VERSION.id)).toEqual(titled(VERSION, 'From the other device'));
+  await pause();
+  expect(requests).toEqual([]);
+}
+
+describe('bug-sync-both-windows-pen-keeps-change-held: two windows hold the record, and the change lands when neither does', () => {
+  it('this window\'s pen closes first: still held; then window 2 goes: the change lands, with no request', async () => {
+    const { repository, requests, closeWindowTwo, closeMyPen } = await heldByBoth();
+    await act(async () => closeMyPen());
+    await stillHeld(repository);
+
+    await act(async () => closeWindowTwo());
+    await landed(repository, requests);
+  });
+
+  it('window 2 goes first: still held; then this window\'s pen closes: the change lands', async () => {
+    const { repository, requests, closeWindowTwo, closeMyPen } = await heldByBoth();
+    await act(async () => closeWindowTwo());
+    await stillHeld(repository);
+
+    await act(async () => closeMyPen());
+    await landed(repository, requests);
+  });
+});
 
 describe('bug-sync-closed-window-pen-keeps-change-held: a window that goes lets the other window\'s held change in', () => {
   it('window 2\'s empty pen holds a change; when window 2\'s locks go, window 1 applies it with no request', async () => {

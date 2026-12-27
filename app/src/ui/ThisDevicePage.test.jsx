@@ -818,6 +818,79 @@ describe('To look at on This device (CLASH-02, CLASH-03, SYNC-08; this-device-pa
     await settled(() => lead(container).textContent === 'Up to date');
   });
 
+  // 261226-tis (bug-sync-cleared-row-drops-focus): a row cleared in another window, or taken by a sync, passes its
+  // focus on. The clear goes to the store, as such a row leaves, and not through the row's own press.
+  const clearElsewhere = async (container, index) => {
+    const count = rows(container).length;
+    const entry = (await box.repo.lookAtEntries())[index];
+    await act(async () => box.repo.clearEntry(entry));
+    await settled(() => rows(container).length === count - 1);
+  };
+
+  it('a row cleared elsewhere with the focus on its Clear hands it to the next row', async () => {
+    const container = await deviceWithEntries(['clash', 'late', 'unsent']);
+    await settled(() => rows(container).length === 3);
+    const [, second, third] = rows(container);
+    await act(async () => clearOf(second).focus());
+    await clearElsewhere(container, 1);
+    expect(document.activeElement).toBe(linkOf(third));
+  });
+
+  it('the last row, cleared elsewhere with the focus on its link, hands it to the previous row', async () => {
+    const container = await deviceWithEntries(['clash', 'late', 'unsent']);
+    await settled(() => rows(container).length === 3);
+    const [, second, third] = rows(container);
+    await act(async () => linkOf(third).focus());
+    await clearElsewhere(container, 2);
+    expect(document.activeElement).toBe(linkOf(second));
+  });
+
+  it("the only row, cleared elsewhere with the focus on it, hands it to the State block's Lead", async () => {
+    const container = await deviceWithEntries(['setAside']);
+    await settled(() => rows(container).length === 1);
+    await act(async () => clearOf(rows(container)[0]).focus());
+    await clearElsewhere(container, 0);
+    expect(document.activeElement).toBe(lead(container));
+  });
+
+  it('a next row with no link takes the focus of a row cleared elsewhere on its Clear', async () => {
+    const container = await deviceWithEntries(['late', 'setAside', 'clash']);
+    await settled(() => rows(container).length === 3);
+    const [first, second] = rows(container);
+    await act(async () => linkOf(first).focus());
+    await clearElsewhere(container, 0);
+    expect(document.activeElement).toBe(clearOf(second));
+  });
+
+  it('a row cleared elsewhere moves no focus from another row', async () => {
+    const container = await deviceWithEntries(['clash', 'late', 'unsent']);
+    await settled(() => rows(container).length === 3);
+    const link = linkOf(rows(container)[0]);
+    await act(async () => link.focus());
+    await clearElsewhere(container, 1);
+    expect(document.activeElement).toBe(link);
+  });
+
+  it('a row cleared elsewhere moves no focus from the page title', async () => {
+    const container = await deviceWithEntries(['clash', 'late']);
+    await settled(() => rows(container).length === 2);
+    await act(async () => linkOf(rows(container)[0]).focus());
+    await act(async () => container.querySelector('h1').focus());
+    await clearElsewhere(container, 0);
+    expect(document.activeElement).toBe(container.querySelector('h1'));
+  });
+
+  it('a row that had the focus once, cleared elsewhere with nothing focused now, moves no focus', async () => {
+    const container = await deviceWithEntries(['clash', 'late']);
+    await settled(() => rows(container).length === 2);
+    const link = linkOf(rows(container)[0]);
+    await act(async () => link.focus());
+    await act(async () => link.blur());
+    expect(document.activeElement).toBe(document.body);
+    await clearElsewhere(container, 0);
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it('the foot holds the link "Privacy and network policy" to /privacy, a library link', async () => {
     const container = await deviceWithEntries(['setAside']);
     await settled(() => rows(container).length === 1);
@@ -1623,6 +1696,19 @@ describe('Drafts in this browser on This device (261225-041)', () => {
     await act(async () => repository.deleteDraft(C2.id, 'plan'));
     await drawn(container, 1);
     expect(document.activeElement).toBe(container.querySelector('h1'));
+  });
+
+  it('a row that had the focus once, leaving with nothing focused now, moves no focus', async () => {
+    const repository = await device([planDraft(), creation()]);
+    const container = await mount(joined());
+    await drawn(container, 2);
+    const link = linkOf(draftRows(container)[0]);
+    await act(async () => link.focus());
+    await act(async () => link.blur());
+    expect(document.activeElement).toBe(document.body);
+    await act(async () => repository.deleteDraft(C2.id, 'plan'));
+    await drawn(container, 1);
+    expect(document.activeElement).toBe(document.body);
   });
 
   describe('below 724', () => {

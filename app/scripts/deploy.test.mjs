@@ -41,7 +41,7 @@ function label(kind, cmd, args) {
     return `git-${rest[0]}`;
   }
   if (cmd === 'security') return args.includes('-w') ? 'secret' : 'keychain-check';
-  if (cmd === 'npm') return args[1] === 'test' ? 'tests' : 'build';
+  if (cmd === 'npm') return { test: 'tests', lint: 'lint' }[args[1]] ?? 'build';
   if (cmd.endsWith('wrangler')) {
     if (args[0] === 'deploy') return args.includes('--dry-run') ? 'bundle' : 'deploy';
     if (args[0] === 'd1') return `migrate-${args[2]}`;
@@ -229,7 +229,7 @@ describe('the full chain', () => {
     expect(run.logs.at(-1)).toBe('DEPLOY PASS');
     expect(run.calls).toEqual([
       'git-top', 'git-branch', 'git-status', 'git-ls-files', 'git-fetch', 'git-rev-main', 'git-rev-origin',
-      'keychain-check', 'keychain-check', 'git-common-dir', 'git-tree', 'tests',
+      'keychain-check', 'keychain-check', 'lint', 'git-common-dir', 'git-tree', 'tests',
       'stage-make', 'git-show', 'stage-write', 'git-ls-tree', 'git-show', 'stage-write', 'git-show', 'stage-write', 'git-show', 'stage-write',
       'stage-link', 'build', 'stage-list', 'bundle', 'stage-list',
       'secret', 'secret', 'git-rev-head', 'git-branch', 'git-status', 'stage-list', 'git-common-dir', 'git-tree', 'migrate-apply', 'migrate-list', 'deploy', 'stage-remove',
@@ -363,9 +363,9 @@ describe('--placeholder: the upload that creates the Worker holds nothing of the
   it('runs every gate and the suite, builds nothing, and uploads one fixed page', async () => {
     const run = makeRun({ argv: ['--placeholder'], config: ACCT });
     expect(await runDeploy(run.deps)).toBe(0);
-    expect(run.calls.slice(0, 20)).toEqual([
+    expect(run.calls.slice(0, 21)).toEqual([
       'git-top', 'git-branch', 'git-status', 'git-ls-files', 'git-fetch', 'git-rev-main', 'git-rev-origin',
-      'keychain-check', 'keychain-check', 'tests',
+      'keychain-check', 'keychain-check', 'lint', 'tests',
       'stage-make', 'git-show', 'stage-write', 'git-ls-tree', 'git-show', 'stage-write', 'git-show', 'stage-write', 'git-show', 'stage-write',
     ]);
     expect(run.calls).toContain('tests');
@@ -420,7 +420,8 @@ describe('each gate refusing in turn', () => {
     ['shell-env', { env: { PATH: '/usr/bin', CF_API_TOKEN: 'x' } }, 'keychain-check'],
     ['recorded', { config: { mainHost: MAIN, teamHost: TEAM, workersDevSubdomain: undefined } }, 'keychain-check'],
     ['wrangler', { exists: () => false }, 'keychain-check'],
-    ['keychain', { fail: { 'keychain-check': 44 } }, 'tests'],
+    ['keychain', { fail: { 'keychain-check': 44 } }, 'lint'],
+    ['lint', { fail: { lint: 1 } }, 'git-common-dir'],
     ['tests', { fail: { tests: 1 } }, 'stage-make'],
   ];
 
@@ -455,6 +456,25 @@ describe('each gate refusing in turn', () => {
     const run = makeRun({ porcelain: ' M .impeccable/config.json\0 M .planning/state.json\0' });
     expect(await runDeploy(run.deps)).toBe(0);
     expect(text(run)).toContain('GATE PASS clean');
+  });
+});
+
+describe('LINT: the app goes up only when ESLint passes', () => {
+  it('a finding is refused with the command to run, and before the release check is asked for', async () => {
+    const run = makeRun({ fail: { lint: 1 }, recorded: () => false });
+    expect(await runDeploy(run.deps)).toBe(1);
+    expect(text(run)).toContain('GATE FAIL lint:');
+    expect(text(run)).toContain('npm --prefix app run lint');
+    expect(text(run)).not.toContain('release-check');
+  });
+
+  it('runs in app/ through the same spawn as the suite, so its lines are on the screen', async () => {
+    const run = makeRun();
+    expect(await runDeploy(run.deps)).toBe(0);
+    expect(run.raw.filter((r) => label(r.kind, r.cmd, r.args) === 'lint')).toEqual([
+      { kind: 'spawn', cmd: 'npm', args: ['run', 'lint'], opts: { cwd: '/repo/app' } },
+    ]);
+    expect(text(run)).toContain('GATE PASS lint');
   });
 });
 

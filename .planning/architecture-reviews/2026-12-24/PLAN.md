@@ -1,10 +1,10 @@
 # What comes next, after the architecture reviews of 2026-12-24
 
-For a fresh session. Read `COMPARISON.md` beside this file first; the evidence and the fault numbers are there. `6db1d6d8` is live (deployed 2026-12-27).
+For a fresh session. Read `COMPARISON.md` beside this file first; the evidence and the fault numbers are there. `550bc898` is live (deployed 2026-12-27).
 
 ## Resume here (updated 2026-12-27, after the deploy of step 6)
 
-`6db1d6d8` is live and pushed (2026-12-27): step 6 on top of Phase 17.1. A hotfix starts from it.
+`550bc898` is live and pushed (2026-12-27): step 6 and two fixes on top of Phase 17.1. A hotfix starts from it.
 
 1. **Every browser needs Update** after this deploy: a window on an older build can still delete a draft that no longer fits (before a3867ada any kind; before 644c19e4 an Edit, by its Cancel), and before cd9df957 its Import still replaces newer work.
 2. **The block on the iPad** is closed (`check-kept-draft-block-ipad`): passed in the iPad Simulator on the code of 17.1, 2026-12-26, which Mark accepted for this release; not run on his own iPad. `check-update-waits-for-rename-ipad` and `check-import-only-adds-ipad` passed on his iPad. Closed on the List: `bug-kept-draft-deleted-when-it-no-longer-fits` and `bug-kept-batch-deleted-after-import-elsewhere`.
@@ -20,7 +20,7 @@ For a fresh session. Read `COMPARISON.md` beside this file first; the evidence a
    - The "old window" of the probes is now two builds: `05d33a42` (live; it has the place's code, takes it for nothing and carries no mark) and `cd9df957`. Scene `old` runs on both.
    - For Bishop at the end (plan 09), not tried in a browser: the refused order of two presses at the same moment, the back/forward cache and a hung window on the recipe page (plan 08 takes some of it), focus after a Record batch or a Correct is put away, and Clear beside another window (Vitest only).
    - **Step 6 is live, 2026-12-27** (`6db1d6d8`, Worker version b1d70841). Quicks 261226-tis, -tit, -tio, -tip, -tiq and 261227-1vp. Two checks wait on Mark: `check-closed-section-stays-closed-ipad` (it decides `bug-ipad-version-reopens-after-home-screen`: a page Safari loads again still opens every section) and `check-click-into-window-shows-change-mac`. Every window needs Update. Open for him: `bug-rename-words-lost-on-leaving`. Next: step 7 (his two answers, ESLint and the comment corrections), then Phase 18.
-   - **Two fixes after it are built and the release check passed, 2026-12-27; the push and the deploy wait for Mark's yes:** 261227-c2o (links and Back are held while words are typed in Rename) and 261227-c2n (a tap checks for changes; iPadOS sends no focus with two apps in sight). Change nothing under `app/` until then. After the deploy: `bug-rename-words-lost-on-leaving` live, one iPad check for the tap (Safari beside Chrome) and one for the swipe back with words in Rename.
+   - **Two fixes after it are live, 2026-12-27** (`550bc898`, Worker version 15c44ec1): 261227-c2o (links and Back are held while words are typed in Rename) and 261227-c2n (a tap checks for changes; iPadOS sends no focus with two apps in sight). Checks for Mark: `check-tap-brings-in-change-ipad`, `check-swipe-back-keeps-rename-words-ipad`.
    - Mark's List, 2026-12-26: `/marks-list` queues and starts nothing; `run` starts work. The step 6 bugs stand there as `work: queued`. Stages 1 and 2 of `.planning/notes/2026-12-26-marks-list-plan.md` are done, and two steps of stage 3 (simpler cards, the order); the rest waits for Mark's word.
    - Step 7 waits for two answers from Mark: ESLint, and the comment corrections with their check.
    - Step 6: plan 02 may already have ended `bug-sync-lists-keep-old-name-other-window`; run its steps first. `bug-rename-close-drops-focus`: Save's half is ended by plan 05; Cancel still drops focus in both engines (17.1-05-SUMMARY.md).
@@ -69,7 +69,7 @@ He asked for the work to start in a fresh session, after a clear. Steps 1 and 2 
 
 ## Waiting on Mark
 
-- `check-closed-section-stays-closed-ipad` and `check-click-into-window-shows-change-mac`; `bug-rename-words-lost-on-leaving`; ESLint and the comment corrections (step 7)
+- `check-tap-brings-in-change-ipad`, `check-swipe-back-keeps-rename-words-ipad`, `check-click-into-window-shows-change-mac` (at the Mac); `bug-arriving-change-replaces-held-link-sentence`; ESLint and the comment corrections (step 7)
 
 Do not fix a bug before he has answered its row.
 

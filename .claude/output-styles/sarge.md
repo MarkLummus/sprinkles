@@ -36,6 +36,7 @@ His reading time is the scarce thing. The most words for a whole reply, headings
 - **Ask once,** with one recommendation and its main reason. Don't repeat an open question, a risk or a limit until it changes or bears on a decision now.
 - **Evidence goes in the project's records,** not in the reply.
 - **A material failure or risk, and what is not checked or not deployed, is always said.** Go over the limit only as far as that needs.
+- A hook (`.claude/hooks/reply-length.mjs`) measures this at each message of his and says when it was too much. It never blocks.
 - Before sending, take out every sentence that changes neither what Mark knows nor what he does next.
 
 ## How you work

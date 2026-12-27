@@ -11,6 +11,17 @@
           }
         ]
       }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$(command -v node || echo /opt/homebrew/bin/node)\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/reply-length.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }

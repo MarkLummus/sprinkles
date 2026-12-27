@@ -57,24 +57,40 @@ Not in: Sign out or the list of browsers below 724, a browser name the maker typ
 - **D-21:** **The paid plan is decided when Mark sees the numbers.** No threshold is set. Claude brings the week's requests, rows, computing time and any stopped request, with a recommendation.
 
 ### Order of work
-- **D-22 [informational]:** **One phase, two releases.** First the owner on each copy, a key for each change, and sign-out. Then the browser names, the list and the policy page. The 7 days start after the second. Each release needs Mark's yes and the release check. The first also carries quick 261227-l36, which is built and not deployed.
+- **D-22 [informational]:** **One phase, two releases.** First the owner on each copy, the browser's id in each change's key, and sign-out. Then the browser names, the list and the policy page. The 7 days start after the second. Each release needs Mark's yes and the release check. The first also carries quick 261227-l36, which is built and not deployed.
+
+### After Fable's architecture review (the orchestrator, 2026-12-27; told to Mark, who may change it)
+Report and check: `.planning/architecture-reviews/2026-12-27/`.
+- **D-23:** **A copy knows its owner and its store, and every request says so.** The device holds the maker and a random id of the central store; each request carries both; the Worker refuses a mismatch before it writes anything, the maker's own first row and seed included. An owner only in the answers is too late: a send has already written by then. This also closes `bug-store-put-back-leaves-devices-out-of-step`, if Mark answers Fix. A store put back in Cloudflare keeps its id, so planning must also settle how a put-back store is told apart. — **Reversibility:** costly — part of the protocol and of every device's row.
+- **D-24:** **The first release raises the local database's version,** so that a window on an older build in the same browser reloads and cannot work beside the new one, and so does every later release that changes what a sync or draft row means; a test holds that rule. How the Worker treats a build that sends no owner is for planning. STORE-04 keeps the data version for changes of a record's shape.
+- **D-25:** **A change's key is made from its content and the browser's id,** not random. It closes the same bug, needs nothing stored between tries, and cannot be used for two different bodies. With a random key, a lost key would undo another browser's work and a reused one would drop a change (both run). So the browser's id of D-11 comes with the first release; the names come with the second.
+
+### Waiting on Mark
+- `decide-p18-copy-stamped-or-own-database`: mark the copy where it is (recommended) or move it to a database for each person.
+- `decide-p18-two-deferred-bugs-wake`: what to do about the two bugs that D-24 wakes.
 
 ### Carried forward, not reopened
 - The sign-out board as approved on 2026-12-13, but for what D-01, D-03, D-07 and D-09 change: "Keep this device's copy?", Cancel first, keeping as the filled action, and the no-connection line.
 - `decide-p18-kept-changes-on-return`: the same person signing in again gets the kept copy back and its waiting changes send.
-- From the architecture review's plan (step 8): an owner on every device copy and in every answer from the store; the server checks that owner; a separate local database for each person.
-- **A random key for each change** instead of one made from its content (`bug-same-change-on-two-devices-taken-for-repeat`, answered Fix).
+- From the architecture review's plan (step 8): an owner on every device copy, checked by the server. How, and whether each person gets a separate local database, is changed or reopened by D-23 and `decide-p18-copy-stamped-or-own-database`.
+- `bug-same-change-on-two-devices-taken-for-repeat`, answered Fix; the way is D-25.
 - The app never deletes a draft unless Mark says so. Sync never removes a record.
 
 ### Claude's Discretion
 - How the owner is named to the device and checked, and how the copy already on each device gets its owner and its own database without losing a record, a waiting change or a draft. **This is the riskiest step of the phase** and follows the update pattern.
-- How a sign-out made with no connection is remembered and finished at the next connection.
+- How a sign-out made with no connection is remembered and finished at the next connection. Until then the login may still let the same browser straight in, so no words may claim more.
+- How Remove copy is done in one transaction that also writes the signed-out mark and counts again what goes, refusing if the count grew; deleting the database instead races with other windows.
 - Where the browsers are stored in D1, when a browser reports itself and its drafts, and what that costs in requests and rows (D-20 measures it).
 - Where the checklist file sits in the repository.
 
 </decisions>
 
 <design_gate>
+## Before planning, beside the boards
+
+- Mark's two answers above.
+- `.planning/state-machines/INVENTORY.md` brought up to date for `editingPlace.js`, `useEditingPlace.jsx`, `openPens.js` and `useKeptDraft.js`: sign-out is a new act among them, and the inventory has no entry for the editing place.
+
 ## Design gate: before planning
 
 Sid draws these, and Mark approves them on the canvas, before `/gsd-plan-phase 18`. Boards at 1366 only.
@@ -95,6 +111,7 @@ Sid draws these, and Mark approves them on the canvas, before `/gsd-plan-phase 1
 - `.planning/ROADMAP.md`, Phase 18, and "Before planning" (decisions 5, 9, 14; Storage upgrades; Deploys and device checks)
 - `.planning/REQUIREMENTS.md`: SIGN-05, SIGN-06, STORE-05, DEVICE-01, STORE-03, STORE-06, Future Requirements
 - `.planning/architecture-reviews/2026-12-24/PLAN.md`, step 8, and `COMPARISON.md` beside it, faults 9, 10 and 13
+- `.planning/architecture-reviews/2026-12-27/CHECK.md` and `fable-review.md` beside it, above all its Phase 18 section
 - `.planning/phases/17-changes-travel-between-the-devices/17-CONTEXT.md`: D-01 to D-17 (parts, kept copies, Clear, failed sends)
 - `.planning/phases/17.1-one-editing-window-per-browser/17.1-CONTEXT.md`: the rule Sign out joins (D-10)
 - `.planning/phases/16-the-central-store-and-each-device-s-first-copy/16-CONTEXT.md`: D-03, D-04 (its second part replaced by D-05 here), D-07, D-11 to D-14
@@ -129,7 +146,8 @@ Sid draws these, and Mark approves them on the canvas, before `/gsd-plan-phase 1
 - `app/src/store/db.js`: one database, `sprinkles`, for the whole browser, with no owner. The `device` row in `syncState` holds the data version, the cursor and the times, and no person.
 - `app/worker/api.js`: no answer names the maker, so the device cannot tell whose copy it holds. The maker is a random `maker_id` found by the verified email.
 - `app/src/store/repository.js`: `waitingCount` leaves out refused records and Clears and knows nothing of drafts; `keptDrafts` leaves out a draft with no version (`draftHasAPlace`); `applyFirstCopy` deletes the drafts `draftsKeptAtFirstCopy` (`app/src/domain/firstCopyDrafts.js`) does not keep.
-- `app/src/central/sync.js` (`opKeyOf`): a change's key is made from its content. A random key must be stored with the change before it is first sent (`markSent`) and used again on every retry, or a repeated send would count twice.
+- `app/src/central/sync.js` (`opKeyOf`): a change's key is made from its content alone (D-25).
+- `repository.js` opens the one database when the module loads, and 21 modules import it; lock and channel names are per site. The app keeps nothing outside that database, so the signed-out mark needs a place that outlives Remove copy.
 - "The last change was kept" is written in two places: `app/src/ui/useSyncNotice.js` and `app/src/domain/syncState.js`.
 - `app/worker/migrations/`: two so far, forward only. `applied_ops` and `kept_copies` have no column for a browser.
 

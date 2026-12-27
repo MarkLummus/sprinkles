@@ -22,7 +22,7 @@ estimate:
 must_haves:
   truths:
     - "A click into a Sprinkles window checks for changes, and a change another device saved shows with no press."
-    - "A return that fires focus and visibility, in either order, costs one check, not two. So does a page that has just loaded."
+    - "A return to the page always checks. When it fires focus too, before the page is visible or after it, it costs one check, not two. So does a page that has just loaded."
     - "A check started by a click moves neither the scroll place nor the focus."
     - "With Rename open in two windows and a change held behind it, Cancel in one and closing the other lets the change in at once: 'Up to date'."
   artifacts:
@@ -32,7 +32,7 @@ must_haves:
   key_links:
     - from: app/src/ui/DeviceState.jsx
       to: app/src/central/sync.js
-      via: "runner.start('focus'), unless a run of this window started less than a second ago"
+      via: "runner.start('focus'), only while the page is visible and no run of this window started in the last second"
     - from: app/src/ui/DeviceState.jsx
       to: app/src/ui/openPens.js
       via: "whenAnotherTabCloses, asked again after a pen of this window has closed"
@@ -59,18 +59,19 @@ Risk: **high** (sync, by the table in CLAUDE.md). One independent review of this
 |---|---|---|
 | bug-sync-lists-keep-old-name-other-window | already gone, by 17.1 plan 02 | the run below; nothing is planned |
 | bug-sync-both-windows-pen-keeps-change-held | task 1 | closedWindow tests, walk checks 25 and 26 |
-| decide-sync-check-on-window-focus (answered yes) | task 2 | F1 to F5, walk checks 27 to 29 |
+| decide-sync-check-on-window-focus (answered yes) | task 2 | F1 to F7, walk checks 27 to 29 |
 
 **The lists row is gone.** Its steps were run on the live code (0a2dce5d, central build) in Playwright WebKit and Chrome, on the Notebook and on Home: connection lost, Rename saved in window 2, connection back, window 1 sends. The new name stood in window 1's list while the connection was still away, and after the send, 6 of 6 rounds in each engine. The same after window 2 was closed right after its Save, 6 of 6 in each. `useOtherWindow` in Shell.jsx does it. The orchestrator closes the row with this.
 
 **Decided here**
-- **Two events, one check.** The note of 2026-12-23 says a run in progress absorbs a second ask. It does not: `run()` in sync.js notes the second ask and runs once more. So the provider decides. `focus` starts a run only when no run of this window started in the last second. `visibilitychange` and `pageshow` start one unless a `focus` run started in the last second. Everything else about them stays, so two real returns still give two checks.
-- **Which event comes first** in real Safari or Chrome was not seen (Playwright's pages always count as focused), so both orders are covered.
+- **Two events, one check.** The note of 2026-12-23 says a run in progress absorbs a second ask. It does not: `run()` in sync.js notes the second ask and runs once more. So the provider decides. `focus` starts a run only when the page is visible and no run of this window started in the last second. `visibilitychange` and `pageshow` always start one, as today.
+- **Never a missed check, at the price of a rare second one.** A return is never skipped because of a `focus` just before it: that run may have ended busy and hiding the page clears its timer, and `performance.now()` may stand still while a device sleeps. The cost: a browser that fires `focus` with the page visible already, and `visibilitychange` after it, makes two checks.
+- **Which event comes first** in real Safari or Chrome was not seen (Playwright's pages always count as focused), so both orders are covered: `focus` while the page is still hidden does nothing, and the visibility event checks.
 - **Before the open run has started** `focus` does nothing. Without this a page loaded under the pointer checked twice (seen in both engines on the first try).
 - **A closing file chooser or print dialog also fires `focus`.** It costs one small request. `useOtherWindow` has no focus listener for that reason and gets none now.
 - **The held change.** The wait for another window to close is decided only when the held list changes. Cancel leaves the list as it was, so the wait never starts. It is now decided again whenever a pen of this window closes, with the windows open at that moment.
 
-**Tried** on a copy of 0a2dce5d with 261226-tip's change, WebKit and Chrome: Rename with words in window 1, Rename and Use it here in window 2, the other device renames the recipe, Cancel in one and close the other: "Up to date" within 0.1 s, both ways round, 4 of 4 each (before: never). Focus alone, focus then visible, visible then focus, and each pair 200 ms apart: one GET each, the other device's name shown, scroll place 500 and focus on Search unchanged. The walk's two-tabs and couldnt-check modes passed. The diff, on top of 261226-tip's, is in `/private/tmp/claude-501/s/472054619142/scratchpad/step6/261226-tiq/both-trial.diff` (both plans, DeviceState.jsx only). It may be used after the red run.
+**Tried** on a copy of 0a2dce5d with 261226-tip's change, WebKit and Chrome: Rename with words in window 1, Rename and Use it here in window 2, the other device renames the recipe, Cancel in one and close the other: "Up to date" within 0.1 s, both ways round, 4 of 4 each (before: never). Focus alone, visible then focus at once and 200 ms later: one GET each, the other device's name shown, scroll place 500 and focus on Search unchanged. The walk's two-tabs and couldnt-check modes passed. After the review the rule above was tried in Vitest: F2 passes, and F6 and F7 fail on the first version and pass on this one. That version has not been run in a browser. The diff of both plans is `/private/tmp/claude-501/s/472054619142/scratchpad/step6/261226-tiq/both-fixed.diff`. It may be used after the red run.
 
 **Left alone, to be named in the SUMMARY:** with three windows, one opened after the wait began is not waited for. On the print sheet a change that arrives redraws the sheet, as it already does on a return to the page.
 
@@ -114,24 +115,23 @@ Risk: **high** (sync, by the table in CLAUDE.md). One independent review of this
   <behavior>
     Requests are counted as the neighbours count them. The rule reads `performance.now()`; the tests move it with a spy, since the file's fake clock holds only the timers.
     - F1: `focus` on the window, more than a second after the last run: one run, one GET.
-    - F2: `focus` then `visible` at once, `visible` then `focus` at once, and each pair 200 ms apart, also while the first GET is held: one GET in all, and none after it is let go. The same for `focus` with a persisted `pageshow`.
+    - F2: `focus` while the page is hidden, then `visible`; `visible` then `focus`, at once and 200 ms later; a persisted `pageshow` then `focus`. Each also while the first GET is held: one GET in all, and none after it is let go.
     - F3: `focus` twice within a second: one run. Again after a second: a second run.
     - F4: `focus` before the open run has started, and just after it: only the open run's requests.
     - F5: with the store failing, `focus` runs at once and the next try comes 5 s after that run ends; one timer.
+    - F6: the lock is held elsewhere (the lease), and another window has saved and closed. `focus` runs and ends busy; the page is hidden 0.3 s later and visible again 0.6 s after the focus, the lock now free: the return sends the Save.
+    - F7: `performance.now()` stands still. `focus` checks; hidden, then visible: a second check.
     - Unmounted: `focus` starts nothing.
     "two events during one run make one coalesced run after it" and every other present test stay as they are.
   </behavior>
   <action>
-    Tests first, red, commit `test(261226-tiq-02)`. In makeRunner note the reason and the time (`performance.now()`, which a changed clock can't move) of each start, and offer one question to the events effect: which reason started a run in the last 1,000 ms; before the first start the answer is `open`. In the events effect:
-    - `focus` on `window` starts a run only when the answer is none;
-    - `visibilitychange` to visible and a persisted `pageshow` start a run unless the answer is `focus`;
-    - `online` and the rest do not change.
+    Tests first, red, commit `test(261226-tiq-02)`. In makeRunner note the time of each start (`performance.now()`, which a changed clock can't move), and offer one question to the events effect: has a run started, and was the last start at least 1,000 ms ago. In the events effect `focus` on `window` starts a run only when the page is visible and the answer is yes. `visibilitychange`, `pageshow`, `online` and the rest do not change.
     Remove the listener with the others. In the file's header add the window's focus to the list of events, with Mark's yes of 2026-12-24, and state the one-check rule in one sentence. Commit as `feat(261226-tiq-02)`.
   </action>
   <verify>
     <automated>npm --prefix app test -- src/ui/DeviceState.events.test.jsx src/ui/DeviceState.test.jsx src/ui/DeviceState.closedWindow.test.jsx src/ui/Shell.sync.test.jsx src/ui/useSyncNotice.test.jsx</automated>
   </verify>
-  <done>F1 to F3 and F5 were red and pass; all five files pass.</done>
+  <done>F1, F3 and F5 were red and pass. F2, F4, F6 and F7 guard the rule: today's code has no focus listener, so some of them pass before it. All five files pass.</done>
 </task>
 
 <task type="auto">
@@ -143,10 +143,10 @@ Risk: **high** (sync, by the table in CLAUDE.md). One independent review of this
     26. Cancel in window 1, then close window 2: window 1 reads "Up to date" within 8 s and shows B's name, with no nudge.
     27. B renames again. Window 1 is scrolled and has focus on Search in the bar. Dispatch one `focus` event on `window`: B's name shows, with one GET to /api/changes from window 1.
     28. After it the scroll place is within 2 px and Search still has the focus. The recipe page scrolls an inner element; `arrange` and `snap` in the 261223-mow probe show how to set and read it.
-    29. For `focus` then `visibilitychange`, and for the other order: one GET each.
+    29. One GET each: `focus` dispatched while the page reads hidden (override `document.visibilityState` in the page), then visible with `visibilitychange`; and `visibilitychange` then `focus` on a visible page.
     Leave more than a second between a check and the next event. Add a line to the mode's note in the header. The count in release-checks.mjs goes from 24 to 29.
 
-    In INVENTORY.md, Part J, append one dated note, "(updated 2026-12-26, quick 261226-tiq)", to entry 8 (the focus event, the one-second rule) and to entry 15 (the wait is decided again when a pen here closes; the window opened later is still not waited for).
+    In INVENTORY.md, Part J, append one dated note, "(updated 2026-12-26, quick 261226-tiq)", to entry 8 (the focus event, only on a visible page and a second after the last start) and to entry 15 (the wait is decided again when a pen here closes; the window opened later is still not waited for).
 
     Build to the scratch folder with `SPRINKLES_CENTRAL=on`, run `--two-tabs` and `--pens` in both engines on it, started 5 s apart (wrangler refuses starts at the same moment), and the 261223-mow probe in both engines, since clicks now read the recipe page again more often. Then the full suite. Save the outputs for the reviewer. Run nothing else from the release list. Commit as `test(261226-tiq-03)`.
   </action>
@@ -175,7 +175,7 @@ ASVS level 1; blocks on high.
 | Threat ID | Category | Component | Severity | Disposition | Mitigation Plan |
 |-----------|----------|-----------|----------|-------------|-----------------|
 | T-tiq-01 | Tampering | a held change landing under an open form | high | mitigate | The close only asks `engine.applyHeld()`, which reads every window's pen locks at each record and lets in only what nobody holds. Task 1's two tests; the walk's pens mode |
-| T-tiq-02 | Denial of service | the focus event | medium | mitigate | At most one run a second in a window, each still under the sync lock. F2 and F3 count the requests |
+| T-tiq-02 | Denial of service | the focus event | medium | mitigate | `focus` starts at most one run a second in a window, each still under the sync lock. F2 and F3 count the requests |
 | T-tiq-03 | Tampering | a check landing while the maker clicks into a form | medium | mitigate | A pulled change is held behind an open form or kept draft, as after every other check. The walk's pens mode and the 261223-mow probe |
 </threat_model>
 

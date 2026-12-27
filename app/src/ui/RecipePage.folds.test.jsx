@@ -3,8 +3,9 @@
 // Quick task 261004-oxa (sketch 011 decision 33, brief task 4): Balance and
 // Watch for open by default wherever the Sheet is two columns (from 984),
 // while Version details, History, Tasting and the batch list keep their 1366
-// default (decision 18, unchanged). Each fold returns to its own width's
-// default when the window crosses its own cut, and nothing is stored.
+// default (decision 18, unchanged). A fold the maker has not opened or closed
+// follows its width's default; one he has stays as he left it (quick
+// 261226-tit). Nothing is stored.
 //
 // A sibling jsdom file, for the reason RecipePage.recordTasting.test.jsx
 // gives: the behaviour is the page's own state across a width crossing, which
@@ -208,7 +209,7 @@ describe('Balance and Watch for open from 984, the rest from 1366 (decision 33, 
     expect(states()).toEqual({ balance: false, check: false, version: false, tasting: false });
   });
 
-  it('F5: a Hide on Balance at 1024 survives a rotation to 1366 (its own cut is not crossed), while the others reset', async () => {
+  it('F5: a Hide on Balance at 1024 survives a rotation to 1366 (its own cut is not crossed), while the untouched ones follow', async () => {
     await mountAt(1024);
     await click(row('fold-balance'));
     expect(states()).toEqual({ balance: false, check: true, version: false, tasting: false });
@@ -216,6 +217,14 @@ describe('Balance and Watch for open from 984, the rest from 1366 (decision 33, 
     expect(states()).toEqual({ balance: false, check: true, version: true, tasting: true });
     await setWidth(1024);
     expect(states()).toEqual({ balance: false, check: true, version: false, tasting: false });
+  });
+
+  it('F6: Version details closed at 1366 stays closed over a turn to 1024 and back (261226-tit)', async () => {
+    await mountAt(1366);
+    await click(row('fold-version'));
+    await setWidth(1024);
+    await setWidth(1366);
+    expect(states()).toEqual({ balance: true, check: true, version: false, tasting: true });
   });
 });
 

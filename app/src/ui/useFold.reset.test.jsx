@@ -1,94 +1,140 @@
 // @vitest-environment jsdom
 //
-// WR-02 (03.5 review): useFold's own reset effect (useBelowDesktop.js,
-// decisions_recorded 2, 03.5-15) — "a fold's own open/closed state...
-// returns to that default whenever the default changes, so an iPad
-// rotation across 1366 resets the fold" — had no assertion in `npm test`;
-// the effect was only exercised by 03.5-band-probe.mjs, a manual
-// Playwright script nobody runs by default. This file is the one
-// exception vitest.config.js's own comment already carves out ("A future
-// component test opts into a DOM per-file with a @vitest-environment
-// jsdom docblock, not here") — every other suite in this repo stays
-// provably DOM-free under the default node environment; only this file
-// opts in, and only because a `useEffect` cannot run at all under
-// renderToStaticMarkup (this repo's house style everywhere else, which
-// never executes effects) — mounting through React's real render cycle is
-// the only way to observe it.
+// useFold's own rule (useBelowDesktop.js, quick 261226-tit): a section the maker has not opened or closed follows its
+// width's default; once he has, it stays as he left it over every change of that default. Nothing is stored.
+// The file keeps its old name (WR-02 of the 03.5 review, when the rule was a reset): other files' comments cite it.
 //
-// This proves useFold's own state machine directly, by varying
-// openByDefault the same way a width crossing does (RecipePage/VersionRow
-// call it as `useFold(!belowDesktop)`, where belowDesktop flips on a
-// matchMedia change) — not by re-deriving useBelowDesktop's own matchMedia
-// plumbing, which useFold does not depend on and already has its own
-// exports-only contract test in useBelowDesktop.test.js. Per the review's
-// own fix note, this only needs to prove the state machine itself,
-// independent of any specific component's markup.
-import { describe, it, expect } from 'vitest';
+// jsdom, because the choice lives in React state across renders, which renderToStaticMarkup cannot show. The default is
+// varied directly, as a width crossing does, not through matchMedia (useBelowDesktop.test.js covers that plumbing).
+import { describe, it, expect, afterEach } from 'vitest';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
+import { MemoryRouter } from 'react-router';
 import { useFold } from './useBelowDesktop.js';
+import { BatchRow } from './BatchRow.jsx';
+import { oliveOilVersion } from '../data/olive-oil.js';
+import { augustSecondBatch } from '../data/batch-2026-08-02.js';
+import { SEED_CATALOG } from '../data/seed-catalog.js';
 
-describe('useFold — resets to the new default when openByDefault changes (03.5 review WR-02)', () => {
-  it('starts at its default, then follows every later default change, discarding a manual toggle each time', () => {
-    const state = {};
-    function Harness({ openByDefault }) {
-      const [open, toggle] = useFold(openByDefault);
-      state.open = open;
-      state.toggle = toggle;
-      return null;
-    }
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-    const container = document.createElement('div');
-    document.body.appendChild(container);
-    const root = createRoot(container);
+let current = null;
 
-    try {
-      // Mounts at its default.
-      act(() => {
-        root.render(<Harness openByDefault={true} />);
-      });
-      expect(state.open).toBe(true);
+function mount(element) {
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  current = { container, root };
+  act(() => root.render(element));
+  return current;
+}
 
-      // A maker's own toggle, independent of the default — nothing else
-      // in this harness can change `open`, so this is the only way it
-      // moves without the effect firing.
-      act(() => {
-        state.toggle();
-      });
-      expect(state.open).toBe(false);
+afterEach(() => {
+  if (!current) return;
+  act(() => current.root.unmount());
+  current.container.remove();
+  current = null;
+});
 
-      // Re-rendering with the SAME default (no actual change to
-      // openByDefault) must not clobber the manual toggle — the effect's
-      // dependency array exists precisely so a re-render alone never
-      // resets an open/closed fold.
-      act(() => {
-        root.render(<Harness openByDefault={true} />);
-      });
-      expect(state.open).toBe(false);
+describe('useFold', () => {
+  const state = {};
+  function Harness({ openByDefault }) {
+    [state.open, state.toggle] = useFold(openByDefault);
+    return null;
+  }
+  const at = (openByDefault) => {
+    act(() => current.root.render(<Harness openByDefault={openByDefault} />));
+    return state.open;
+  };
+  const start = (openByDefault) => mount(<Harness openByDefault={openByDefault} />);
+  const press = () => act(() => state.toggle());
 
-      // The width crosses 1366 (a rotation): openByDefault actually
-      // changes, true -> false. useFold's effect must fire and return
-      // open to this new default.
-      act(() => {
-        root.render(<Harness openByDefault={false} />);
-      });
-      expect(state.open).toBe(false);
+  it('untouched: it follows the default at every change, both ways', () => {
+    start(true);
+    expect([state.open, at(false), at(true), at(false)]).toEqual([true, false, true, false]);
+  });
 
-      // Cross back the other way, false -> true, with no toggle in
-      // between: if the effect only ran once at mount (e.g. a dependency
-      // array edited to `[]` by mistake — the exact regression this
-      // finding names), `open` would still read false here. It must read
-      // true, proving the effect re-fires on every default change, not
-      // just the first.
-      act(() => {
-        root.render(<Harness openByDefault={true} />);
-      });
-      expect(state.open).toBe(true);
-    } finally {
-      act(() => {
-        root.unmount();
-      });
-      container.remove();
-    }
+  it('closed at an open default: closed while the default goes false and true again', () => {
+    start(true);
+    press();
+    expect([state.open, at(true), at(false), at(true)]).toEqual([false, false, false, false]);
+  });
+
+  it('opened at a closed default: open while the default goes true and false again', () => {
+    start(false);
+    press();
+    expect([state.open, at(true), at(false)]).toEqual([true, true, true]);
+  });
+
+  it('a second press puts it back the other way', () => {
+    start(true);
+    press();
+    press();
+    expect([state.open, at(false)]).toEqual([true, true]);
+  });
+});
+
+describe('the Tasting fold of the batch row', () => {
+  const noop = () => {};
+  const draft = {
+    churnDate: '2026-08-02',
+    asMade: {},
+    stepChanges: {},
+    outOfMachineTempC: '',
+    churnDurationMinutes: '',
+    exitConsistency: '',
+    airiness: '',
+    atDraw: '',
+    atTheMachine: '',
+    ingredientNotes: '',
+    nextTimeNote: '',
+    tastingOpen: false,
+    tastedDate: '',
+    temperingMinutes: '',
+    tastingTempC: '',
+    marks: {},
+    note: '',
+    defects: [],
+    declaredDefects: [],
+    fromFreezer: '',
+    meltTestG: '',
+    meltStyle: '',
+  };
+
+  const row = (props) => (
+    <MemoryRouter>
+      <BatchRow
+        version={oliveOilVersion}
+        catalog={SEED_CATALOG}
+        batches={[augustSecondBatch]}
+        openBatch={augustSecondBatch}
+        fieldErrors={{}}
+        onChangeRecordField={noop}
+        onChangeSegment={noop}
+        onChangeRecordMark={noop}
+        onClearAxisMark={noop}
+        onChangeDefect={noop}
+        onToggleDeclaredDefect={noop}
+        onRemoveTasting={noop}
+        onUndoRemove={noop}
+        onAddTasting={noop}
+        onStartAmending={noop}
+        onCancelRecording={noop}
+        onSaveBatch={noop}
+        onStartRecording={noop}
+        {...props}
+      />
+    </MemoryRouter>
+  );
+
+  it('closed, then a Correct opened and cancelled: still closed', () => {
+    const reading = { mode: 'reading', openPen: null, draft: null };
+    const { container, root } = mount(row(reading));
+    const fold = () => container.querySelector('button[aria-controls="fold-tasting"]');
+    act(() => fold().click());
+    expect(fold().getAttribute('aria-expanded')).toBe('false');
+    act(() => root.render(row({ mode: 'recording', openPen: 'amend', draft })));
+    act(() => root.render(row(reading)));
+    expect(fold().getAttribute('aria-expanded')).toBe('false');
   });
 });

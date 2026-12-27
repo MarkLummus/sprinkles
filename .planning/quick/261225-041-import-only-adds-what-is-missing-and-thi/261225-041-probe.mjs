@@ -220,6 +220,28 @@ async function phoneScene(engine, context, base) {
   const tapped = await page.locator('.sc-entry').nth(2).getByRole('link').tap({ timeout: 2000 }).then(() => true, () => false);
   await sleep(1000);
   check(tapped && where(page) === tasting, `${engine} LOSS 393: the Tasting link opens its batch by tap`, [tapped, where(page)]);
+
+  // 261226-tis: a name that is one long word breaks inside its row, at the phone's width and the wider ones.
+  const olive = (await db(page, 'all', 'recipes')).find((recipe) => recipe.name === 'Olive Oil Ice Cream');
+  await db(page, 'put', 'recipes', { ...olive, name: 'Unbroken'.repeat(16) });
+  const widths = [];
+  for (const width of [393, 1024, 1366]) {
+    await page.setViewportSize({ width, height: width === 393 ? 852 : 1024 });
+    await go(page, base, '/this-device');
+    await drawn(page, 4);
+    widths.push(await page.evaluate((at) => {
+      const textRight = (element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getBoundingClientRect().right;
+      };
+      const rows = [...document.querySelectorAll('li.sc-entry')];
+      const past = rows.flatMap((row) => [...row.querySelectorAll('.sc-entry__what, .sc-body--quiet')].map((line) => Math.round(textRight(line) - row.getBoundingClientRect().right)));
+      return { width: at, sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth, rows: rows.length, pastRow: Math.max(...past), long: rows.some((row) => row.textContent.includes('Unbroken'.repeat(16))) };
+    }, width));
+    await shot(page, `${engine}-${width}-long-word`);
+  }
+  check(widths.every((seen) => seen.rows === 4 && seen.long && seen.sideways <= 0 && seen.pastRow <= 0), `${engine} LOSS 393, 1024 and 1366: a ${'Unbroken'.length * 16} letter word stays inside its row, no sideways scroll`, widths);
 }
 
 // A draft that holds back a change from a second device, and Cancel of it in another window.
@@ -266,6 +288,39 @@ async function heldScene(engine, browser, base) {
   check(focused && after.lead, `${engine} LOSS the section went with it, so the focus is on the State block's heading`, after);
   const rest = await poll(async () => [await readBar(b.page), (await list(b.page)).headings, ((await readDb(b.page, ['drafts'])).stores.drafts ?? []).length], ([status, headings, drafts]) => status?.words === 'Up to date' && headings.length === 0 && drafts === 0, 20000, 200);
   check(rest.ok, `${engine} KEEP then the bar reads "Up to date" and nothing is listed`, rest.value);
+
+  // 261226-tis: two rows under To look at, each cleared in the second window while this one has the focus on it. The
+  // notes are put in the store as the sync leaves a record it cannot add.
+  const names = ['Set aside probe one', 'Set aside probe two'];
+  const createdAt = Date.now();
+  for (const [index, name] of names.entries()) {
+    const id = `probe-aside-${index}`;
+    await db(b.page, 'put', 'syncNotes', { key: `setAside:recipes:${id}`, kind: 'setAside', tbl: 'recipes', id, problems: [], incoming: { rev: 1, seq: 1, body: { id, name } }, cleared: false, createdAt: createdAt - index * 1000 });
+  }
+  for (const page of [b.page, second]) {
+    await go(page, base, '/this-device');
+    await drawn(page, 2, 'To look at');
+  }
+  await b.page.evaluate(() => { window.__probeNoReload = true; });
+  const clearElsewhere = async (left) => {
+    const mine = b.page.getByRole('button', { name: 'Clear', exact: true }).first();
+    const had = await mine.focus().then(() => mine.evaluate((button) => document.activeElement === button), () => false);
+    await second.getByRole('button', { name: 'Clear', exact: true }).first().click();
+    await drawn(b.page, left, 'To look at');
+    await sleep(300);
+    return b.page.evaluate((hadFocus) => ({
+      had: hadFocus,
+      rows: [...document.querySelectorAll('li.sc-entry .sc-entry__what')].map((what) => what.textContent),
+      same: window.__probeNoReload === true,
+      clear: document.activeElement?.textContent === 'Clear' && Boolean(document.activeElement.closest('li.sc-entry')),
+      lead: document.activeElement?.classList.contains('sc-lead') ?? false,
+      focus: document.activeElement?.outerHTML.slice(0, 120),
+    }), had);
+  };
+  const one = await clearElsewhere(1);
+  check(one.had && same(one.rows, [names[1]]) && one.same && one.clear, `${engine} LOSS a row cleared in another window hands the focus to the next row's Clear`, one);
+  const none = await clearElsewhere(0);
+  check(none.had && none.rows.length === 0 && none.same && none.lead, `${engine} LOSS the last row cleared in another window leaves the focus on the State block's heading`, none);
 }
 
 // ---- plan 02: Import only adds --------------------------------------------------------------------------------------

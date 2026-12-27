@@ -43,7 +43,10 @@
 //                      failing store, is sent by a tab in sight with no nudge, the runs never overlapping, and a healthy
 //                      Save makes no request from the other tab (261226-tip). Then, with Rename open in two tabs, a held
 //                      change lands when the last of them lets go, and a focus event dispatched in the page checks once,
-//                      moving neither the scroll place nor the focus, and costs no second check beside a return (261226-tiq)
+//                      moving neither the scroll place nor the focus, and costs no second check beside a return (261226-tiq).
+//                      A real press on an empty part of the page checks once and keeps the scroll place; a first press
+//                      on Rename keeps the form and the typed word, the change held until Cancel; and a return that
+//                      raises focus twice before its own event checks once (261227-c2n)
 //   --signin           the entry restarted with DEV_SIGNED_OUT: a run ends Sign in again; its button writes the
 //                      kept drafts and leaves for the sign-in address; restarted signed in, the return sends what
 //                      waited (SIGN-04)
@@ -1180,6 +1183,17 @@ async function twoTabsEngine(engine, launcher, launchOptions) {
     const landedName = await poll(() => recipeName(w1), (shown) => shown === HELD_NAME, 8000);
     check(stillHeld?.words === '1 change not shown' && landed.ok && landedName.ok, tag('after Cancel in tab 1 the change is still held, and with tab 2 closed tab 1 reads "Up to date" within 8 s and shows B\'s name, with no nudge'), JSON.stringify([stillHeld?.words, landed.value?.words, landedName.value]));
 
+    // A click or a touch into the window asks for a check 1 s later, or 10 s after the last run's start if that is
+    // longer (261227-c2n). Each one below waits until 10.5 s after tab 1's last request, so that it takes the 1 s.
+    const rested = async () => {
+      for (;;) {
+        const last = log.findLast((note) => note.tab === 'A-w1');
+        const left = (last?.end ?? last?.start ?? 0) + 10500 - Date.now();
+        if (left <= 0) return;
+        await sleep(left);
+      }
+    };
+
     // One focus event, dispatched by script: a browser raises it when the window is clicked into.
     await renameOnB(FOCUS_NAME);
     const place = () =>
@@ -1187,14 +1201,17 @@ async function twoTabsEngine(engine, launcher, launchOptions) {
         y: Math.round(Math.max(window.scrollY, ...[...document.querySelectorAll('*')].map((el) => el.scrollTop))),
         search: document.activeElement === document.querySelector('a[href="/search"]'),
       }));
-    await w1.evaluate((top) => {
-      document.querySelector('a[href="/search"]').focus({ preventScroll: true });
-      const scroller = [...document.querySelectorAll('*')].find((el) => el.scrollHeight > el.clientHeight + 200 && getComputedStyle(el).overflowY !== 'visible' && el !== document.documentElement && el !== document.body);
-      if (scroller) scroller.scrollTop = top;
-      window.scrollTo(0, top);
-    }, 500);
+    const scrollDown = () =>
+      w1.evaluate((top) => {
+        document.querySelector('a[href="/search"]').focus({ preventScroll: true });
+        const scroller = [...document.querySelectorAll('*')].find((el) => el.scrollHeight > el.clientHeight + 200 && getComputedStyle(el).overflowY !== 'visible' && el !== document.documentElement && el !== document.body);
+        if (scroller) scroller.scrollTop = top;
+        window.scrollTo(0, top);
+      }, 500);
+    await scrollDown();
     await sleep(1300);
     const placeBefore = await place();
+    await rested();
     const focusMark = log.length;
     await w1.evaluate(() => window.dispatchEvent(new Event('focus')));
     const clicked = await poll(() => recipeName(w1), (shown) => shown === FOCUS_NAME, 8000);
@@ -1203,7 +1220,8 @@ async function twoTabsEngine(engine, launcher, launchOptions) {
     const placeAfter = await place();
     check(placeBefore.y > 100 && placeBefore.search && Math.abs(placeAfter.y - placeBefore.y) <= 2 && placeAfter.search, tag('and the scroll place is within 2 px and Search still has the focus'), JSON.stringify([placeBefore, placeAfter]));
 
-    // A return raises focus before its own event or after it: one check each way.
+    // A return raises focus before its own event or after it: one check each way. The focus alone now asks a second
+    // later, and the return that follows takes its place.
     const hiddenMark = log.length;
     await w1.evaluate(() => {
       Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
@@ -1225,6 +1243,73 @@ async function twoTabsEngine(engine, launcher, launchOptions) {
     await sleep(2500);
     const returnFirst = gets(returnMark, 'A-w1');
     check(whileHidden === 0 && focusFirst === 1 && returnFirst === 1, tag('one GET each: a focus while the page reads hidden and then the return, and the return and then a focus'), JSON.stringify({ whileHidden, focusFirst, returnFirst }));
+
+    // A real press on an empty part of the page (261227-c2n).
+    const [PRESS_NAME, FORM_NAME] = ['Standard Base, pressed', 'Standard Base, under a form'];
+    await renameOnB(PRESS_NAME);
+    await scrollDown();
+    await sleep(500);
+    await rested();
+    const spot = await w1.evaluate(() => {
+      for (let y = window.innerHeight - 40; y > 100; y -= 20) {
+        for (let x = 20; x < window.innerWidth; x += 40) {
+          const hit = document.elementFromPoint(x, y);
+          if (hit && !hit.closest('a, button, input, select, textarea, label, summary, [role="button"]')) return { x, y };
+        }
+      }
+      return null;
+    });
+    const beforePress = await place();
+    const pressMark = log.length;
+    const pressedAt = Date.now();
+    await w1.mouse.click(spot.x, spot.y);
+    const pressed = await poll(() => recipeName(w1), (shown) => shown === PRESS_NAME, 8000);
+    await sleep(Math.max(0, pressedAt + 12000 - Date.now()));
+    const afterPress = await place();
+    check(
+      pressed.ok && gets(pressMark, 'A-w1') === 1 && beforePress.y > 100 && Math.abs(afterPress.y - beforePress.y) <= 2,
+      tag('a press on an empty part of the page shows B\'s new name, with one GET of /api/changes from tab 1 in 12 s, the scroll place within 2 px'),
+      JSON.stringify({ spot, name: pressed.value, gets: gets(pressMark, 'A-w1'), before: beforePress.y, after: afterPress.y }),
+    );
+
+    // The first press is on Rename: the form it opens holds the change that arrives a second later.
+    await renameOnB(FORM_NAME);
+    await rested();
+    const nameBefore = await recipeName(w1);
+    const renamePressedAt = Date.now();
+    await press(w1, 'Rename');
+    await typed.fill('walk pressed');
+    const typedAfter = Date.now() - renamePressedAt;
+    const formHeld = await waitBar(w1, '1 change not shown', 20000);
+    const kept = {
+      word: await typed.inputValue(),
+      name: await w1.getByLabel('Recipe name', { exact: true }).inputValue(),
+      focused: await typed.evaluate((el) => el === document.activeElement),
+    };
+    await form(w1).getByRole('button', { name: 'Cancel', exact: true }).click();
+    const letIn = await poll(() => recipeName(w1), (shown) => shown === FORM_NAME, 8000);
+    check(
+      typedAfter < 1000 && formHeld.ok && kept.word === 'walk pressed' && kept.name === nameBefore && kept.focused && letIn.ok,
+      tag('a first press on Rename opens the form with the old name; "1 change not shown", the typed word, the name and the focus stand; Cancel shows B\'s name'),
+      JSON.stringify({ typedAfter, bar: formHeld.value?.words, ...kept, nameBefore, after: letIn.value }),
+    );
+
+    // The iPad's order of a return from the Home Screen, with no change waiting.
+    await rested();
+    const orderMark = log.length;
+    await w1.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await sleep(500);
+    await w1.evaluate(() => {
+      delete document.visibilityState;
+      window.dispatchEvent(new Event('focus'));
+      window.dispatchEvent(new Event('focus'));
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await sleep(12000);
+    check(gets(orderMark, 'A-w1') === 1, tag('a return that raises focus twice before its own event makes one GET of /api/changes from tab 1 in 12 s'), JSON.stringify(gets(orderMark, 'A-w1')));
     await a.context.close();
     await b.context.close();
   });

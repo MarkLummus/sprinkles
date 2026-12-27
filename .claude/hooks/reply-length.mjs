@@ -29,7 +29,7 @@ export function warning(entries) {
 
   const total = counts.reduce((sum, count) => sum + count, 0);
   const lengths = long.length > 0 ? ` ${long.length} of ${counts.length} ran over ${MOST_WORDS} words (longest ${Math.max(...long)}).` : '';
-  return `Reply length: since his message before this one Mark was sent ${counts.length} ${counts.length === 1 ? 'reply' : 'replies'} (${total} words).${lengths} Keep to "Reports to Mark" in .claude/output-styles/sarge.md, unless he asked for the detail. Don't mention this note to him.\n`;
+  return `Reply length: since his message before this one Mark was sent ${counts.length} ${counts.length === 1 ? 'reply' : 'replies'} (${total} words).${lengths} Keep to "Reports to Mark" in .claude/output-styles/sarge.md, unless he asked for the detail.\n`;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

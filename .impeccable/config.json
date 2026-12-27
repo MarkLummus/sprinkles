@@ -21,6 +21,24 @@
         "value": "\\s*var\\(--face-(text|hand)\\)/.test(rule.declarations))",
         "createdAt": "2026-12-02T01:46:54.971Z",
         "reason": "Claude: home.test.js regex assertion over --face-text/--face-hand tokens; a test pattern, not a font in use"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "\\s*var\\(--face-text\\)/)",
+        "files": [
+          "app/src/styles/cross-cutting.test.js"
+        ],
+        "createdAt": "2026-12-27T16:20:16.439Z",
+        "reason": "Claude: a regular expression in a test that asserts the documented face tokens, not a font declaration"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "\\s*var\\(--face-hand\\)/)",
+        "files": [
+          "app/src/styles/cross-cutting.test.js"
+        ],
+        "createdAt": "2026-12-27T16:20:16.452Z",
+        "reason": "Claude: a regular expression in a test that asserts the documented face tokens, not a font declaration"
       }
     ]
   }

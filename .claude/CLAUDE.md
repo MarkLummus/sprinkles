@@ -32,10 +32,9 @@ The workspace lives in `app/`. Commands: `npm --prefix app run dev`, `npm --pref
 
 ## Conventions
 
-- Domain math lives in framework-free modules under `app/src/domain/` — no framework, DOM, or store import; the domain test suite runs under Vitest's `node` environment to keep that provable.
+- Domain math lives in framework-free modules under `app/src/domain/`.
 - Every store access goes through the repository seam (`app/src/store/repository.js`); only `app/src/store/db.js`, behind it, imports `idb`.
 - Every visual value (colour, face, size, spacing, rule weight) reads through a CSS custom property defined in `app/src/styles/tokens.css`; no component or stylesheet carries a literal.
-- Notes and prose render as text, never as markup — no `dangerouslySetInnerHTML` anywhere under `app/src`.
 - Agent-facing prose, git commit messages, and browser-test input values are English — pinned against language drift in agent runs.
 - Device UAT (iPad or iPhone over the LAN) is served from `npm --prefix app run build && npm --prefix app run preview -- --host`, never the dev server; why in `.planning/notes/2026-10-01-engineering-notes.md`. The preview build has no central store, since `SPRINKLES_CENTRAL` is on only for the deploy and this phase's walks, so the first copy and `/api` are checked on the hosted address after a deploy, or over the LAN through the dev entry with a switch-on build.
 - Only one Vite process per workspace; kill the duplicate before measuring anything; why in `.planning/notes/2026-10-01-engineering-notes.md`.

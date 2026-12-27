@@ -9,7 +9,7 @@ For a fresh session. Read `COMPARISON.md` beside this file first; the evidence a
 1. **Every browser needs Update** after this deploy: a window on an older build can still delete a draft that no longer fits (before a3867ada any kind; before 644c19e4 an Edit, by its Cancel), and before cd9df957 its Import still replaces newer work.
 2. **The block on the iPad** is closed (`check-kept-draft-block-ipad`): passed in the iPad Simulator on the code of 17.1, 2026-12-26, which Mark accepted for this release; not run on his own iPad. `check-update-waits-for-rename-ipad` and `check-import-only-adds-ipad` passed on his iPad. Closed on the List: `bug-kept-draft-deleted-when-it-no-longer-fits` and `bug-kept-batch-deleted-after-import-elsewhere`.
 3. **Two windows:** findings 2 and 3 of `261224-gjd-VERIFICATION.md` and both findings of `261224-ov8-VERIFICATION.md` go with step 5.
-4. **Step 5 is live:** Phase 17.1, nine plans, in `.planning/phases/17.1-one-editing-window-per-browser/` (17.1-09-SUMMARY.md). Two checks wait on Mark's iPad: `check-import-after-use-it-here-ipad` and `check-sleeping-tab-keeps-words-ipad`; if one fails, `05d33a42` is put back first. The phase is not verified yet (`/gsd-verify-work 17.1`). Next: step 6, whose bugs stand on the List as `work: queued`.
+4. **Step 5 is live:** Phase 17.1, nine plans, in `.planning/phases/17.1-one-editing-window-per-browser/` (17.1-09-SUMMARY.md). Its two checks passed on Mark's iPad, 2026-12-26. The phase is not verified yet (`/gsd-verify-work 17.1`). Next: step 6, whose bugs stand on the List as `work: queued`.
    - **Answered by Mark, 2026-12-25:** the look of `17.1-02-name-form-with-row.png` is approved. The three small edits he said yes to after Fable's review of the final plans are made (2026-12-25): in plan 05 and the diff, `olderWindowHas` says no until this window's own mark is granted (two tests, red without it); plan 02's words on one Save; plan 09, the previous version goes back first if an iPad row fails.
    - Plan 03 onward: a held control pressed again while the notice stands does not move the focus to its words again unless the caller remounts it (17.1-01-SUMMARY.md).
    - Plan 03 left (17.1-03-SUMMARY.md): `press` calls flushSync, so it is for presses, never an effect; a notice that goes by itself while its words have the focus leaves the focus on the page body; nothing of the notice has been seen in a real browser before plan 04's probe.
@@ -19,7 +19,7 @@ For a fresh session. Read `COMPARISON.md` beside this file first; the evidence a
      - Its two notes for plan 04 are settled there (17.1-04-SUMMARY.md): of two presses the last one opens, and focus goes to the button that opens the form.
    - The "old window" of the probes is now two builds: `05d33a42` (live; it has the place's code, takes it for nothing and carries no mark) and `cd9df957`. Scene `old` runs on both.
    - For Bishop at the end (plan 09), not tried in a browser: the refused order of two presses at the same moment, the back/forward cache and a hung window on the recipe page (plan 08 takes some of it), focus after a Record batch or a Correct is put away, and Clear beside another window (Vitest only).
-   - New on the List, 2026-12-26: `decide-rename-beside-held-change` and `bug-kept-draft-block-swaps-unsaid`. Of the four sync bug rows only `bug-sync-both-windows-pen-keeps-change-held` changed (gone by its steps, still met with a lost Rename); all four stay for step 6.
+   - **Step 6 is being planned, 2026-12-26,** five quick plans: 261226-tio (Rename), 261226-tip and 261226-tiq (the sync, in that order), 261226-tis (This device), 261226-tit (a closed section, a swapped draft). Mark answered `decide-rename-beside-held-change` (keep both; the work is `todo-rename-keeps-both-beside-held-change`), and Fix on `bug-kept-draft-block-swaps-unsaid` and `bug-long-word-widens-this-device-phone`. The four sync bug rows of 17.1-RESULTS.md stay for this step.
    - Mark's List, 2026-12-26: `/marks-list` queues and starts nothing; `run` starts work. The step 6 bugs stand there as `work: queued`. Stages 1 and 2 of `.planning/notes/2026-12-26-marks-list-plan.md` are done, and two steps of stage 3 (simpler cards, the order); the rest waits for Mark's word.
    - Step 7 waits for two answers from Mark: ESLint, and the comment corrections with their check.
    - Step 6: plan 02 may already have ended `bug-sync-lists-keep-old-name-other-window`; run its steps first. `bug-rename-close-drops-focus`: Save's half is ended by plan 05; Cancel still drops focus in both engines (17.1-05-SUMMARY.md).
@@ -68,7 +68,7 @@ He asked for the work to start in a fresh session, after a clear. Steps 1 and 2 
 
 ## Waiting on Mark
 
-- `check-import-after-use-it-here-ipad` and `check-sleeping-tab-keeps-words-ipad`, ready since the deploy of 2026-12-26
+- Nothing on his iPad. The questions of the step 6 plans, when they are written
 
 Do not fix a bug before he has answered its row.
 

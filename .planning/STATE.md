@@ -5,7 +5,7 @@ milestone_name: Central storage and hosting on Cloudflare
 current_phase: "17.1"
 current_phase_name: One editing window per browser
 status: planning
-stopped_at: "Phase 17.1 is live (d0042f30, 2026-12-26), nine plans of nine; two checks wait on Mark's iPad. Next is step 6. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md"
+stopped_at: "Phase 17.1 is live (d0042f30, 2026-12-26), nine plans of nine; its two checks passed on Mark's iPad. Step 6 is being planned. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md"
 last_updated: "2026-12-27T01:46:50.000Z"
 last_activity: 2026-12-26
 last_activity_desc: Phase 17.1 deployed
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-23)
 
 Phase: 17.1 — One editing window per browser
 Plan: 9 of 9
-Status: Live, two device checks open
+Status: Live, not verified
 Last activity: 2026-12-26 - Phase 17.1 deployed
 
 Progress: [████████░░] 75% (6 of 8 v2.1 phases)
@@ -423,7 +423,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-27T01:46:50.000Z
-Stopped at: Phase 17.1 is live (d0042f30, 2026-12-26), nine plans of nine; two checks wait on Mark's iPad. Next is step 6. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
+Stopped at: Phase 17.1 is live (d0042f30, 2026-12-26), nine plans of nine; its two checks passed on Mark's iPad. Step 6 is being planned. Start at Resume here in .planning/architecture-reviews/2026-12-24/PLAN.md
 Resume file: None
 
 ## Operator Next Steps

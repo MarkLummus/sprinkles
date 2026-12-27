@@ -1053,6 +1053,232 @@ describe('the sign-in state at the opening read (bug-sync-signed-out-reload-flas
   });
 });
 
+describe('a focus of the window starts a run, once for each return (decide-sync-check-on-window-focus)', () => {
+  // The rule reads performance.now(); the fake clock of the other tests holds only the timers. It stands still until
+  // a test moves it.
+  let at = 0;
+  let clock = null;
+  beforeEach(() => {
+    at = 10000;
+    clock = vi.spyOn(performance, 'now').mockImplementation(() => at);
+    showAs('visible');
+  });
+  afterEach(() => clock.mockRestore());
+
+  const later = (ms) => {
+    at += ms;
+  };
+  const focus = () => window.dispatchEvent(new Event('focus'));
+  const becomes = (state) => {
+    showAs(state);
+    document.dispatchEvent(new Event('visibilitychange'));
+  };
+  const idle = () => settled(() => seen.value.sync.running === false);
+
+  it('F1: a focus more than a second after the last run checks once', async () => {
+    const { requests } = await openedDevice();
+    later(1001);
+    await act(async () => focus());
+    await settled(() => gets(requests).length === 1);
+    await quiet();
+    expect(gets(requests)).toHaveLength(1);
+    expect(posts(requests)).toHaveLength(0);
+  });
+
+  const RETURNS = [
+    [
+      'a focus while the page is hidden, then visible',
+      () => {
+        showAs('hidden');
+        focus();
+        becomes('visible');
+      },
+    ],
+    [
+      'visible, then a focus at once',
+      () => {
+        becomes('visible');
+        focus();
+      },
+    ],
+    [
+      'visible, then a focus 200 ms later',
+      () => {
+        becomes('visible');
+        later(200);
+        focus();
+      },
+    ],
+    [
+      'a persisted pageshow, then a focus',
+      () => {
+        pageshow(true);
+        focus();
+      },
+    ],
+  ];
+
+  describe.each(RETURNS)('F2: %s', (_, comesBack) => {
+    it.each([
+      ['with the first pull answered at once', false],
+      ['with the first pull held', true],
+    ])('one check in all, %s', async (__, held) => {
+      const { requests, control } = await openedDevice();
+      later(1001);
+      let release = () => {};
+      if (held) control.holdGet = new Promise((resolve) => (release = resolve));
+      await act(async () => comesBack());
+      await settled(() => gets(requests).length === 1);
+      await quiet();
+      expect(gets(requests)).toHaveLength(1);
+
+      control.holdGet = null;
+      await act(async () => release());
+      await idle();
+      await quiet();
+      expect(gets(requests)).toHaveLength(1);
+    });
+  });
+
+  it('F3: a second focus within a second of the last run does nothing; a second after it, it checks', async () => {
+    const { requests } = await openedDevice();
+    later(1001);
+    await act(async () => focus());
+    await settled(() => gets(requests).length === 1);
+    await idle();
+
+    later(999);
+    await act(async () => focus());
+    await quiet();
+    expect(gets(requests)).toHaveLength(1);
+
+    later(1);
+    await act(async () => focus());
+    await settled(() => gets(requests).length === 2);
+    await quiet();
+    expect(gets(requests)).toHaveLength(2);
+  });
+
+  it('F4: a focus before the open run has started, or just after it, adds no request to the open run\'s', async () => {
+    const central = fakeCentral();
+    const { repository } = await joinedDevice(central);
+    const { requests, control, client } = watched(central);
+    // The provider's first read of the device is held, so the open run has not started.
+    let read;
+    const firstRead = new Promise((resolve) => (read = resolve));
+    const deviceSyncState = repository.deviceSyncState.bind(repository);
+    vi.spyOn(repository, 'deviceSyncState').mockImplementation(async () => {
+      await firstRead;
+      return deviceSyncState();
+    });
+    let release;
+    control.holdGet = new Promise((resolve) => (release = resolve));
+    await mountProvider({ repository, client });
+    later(5000);
+    await act(async () => focus());
+    await quiet();
+    // Only the open-time check of /api/state has asked anything.
+    expect([...gets(requests), ...posts(requests)]).toEqual([]);
+
+    await act(async () => read());
+    await settled(() => gets(requests).length === 1);
+    await act(async () => focus());
+    await quiet();
+    control.holdGet = null;
+    await act(async () => release());
+    await settled(() => seen.value?.known === true && seen.value.sync.running === false && seen.value.sync.lastCheckedAt !== null);
+    await quiet();
+    // The open run's kept pass and its pull, and nothing more.
+    expect(gets(requests)).toHaveLength(2);
+    expect(posts(requests)).toHaveLength(0);
+  });
+
+  it('F5: with the store failing, a focus runs at once, and the next try comes 5 s after that run ends, on the one timer', async () => {
+    const central = fakeCentral();
+    const { repository } = await joinedDevice(central);
+    const store = { failing: false };
+    const { requests, client } = watched(async (path, init) =>
+      store.failing ? new Response('{}', { status: 500, headers: { 'Content-Type': 'application/json' } }) : central(path, init),
+    );
+    await mountProvider({ repository, client });
+    await settled(() => seen.value?.known === true && seen.value.sync.running === false && seen.value.sync.lastCheckedAt !== null);
+    await quiet(10);
+    store.failing = true;
+    requests.length = 0;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    later(1001);
+    await act(async () => focus());
+    await pumpUntil(() => seen.value.sync.failed === true && seen.value.sync.running === false);
+    await pump(4);
+    // One run: the request and its two further tries.
+    expect(requests).toHaveLength(3);
+    expect(vi.getTimerCount()).toBe(1);
+    await advance(4999);
+    await pump();
+    expect(requests).toHaveLength(3);
+    await advance(1);
+    await pumpUntil(() => requests.length === 6);
+    await pumpUntil(() => seen.value.sync.running === false);
+  });
+
+  it('F6: a focus whose run found another window syncing does not stop the return that follows from sending', async () => {
+    const { repository, requests } = await openedDevice();
+    const other = otherWindow(repository);
+    expect(await repository.takeSyncLease('another tab', Date.now(), 60000)).toBe(true);
+    // The other window saves and is closed: nothing sends it from there.
+    const [recipe] = await other.listRecipes();
+    await act(async () => {
+      await other.saveRecipe({ ...recipe, name: 'Saved in the other window' });
+    });
+    await settled(() => seen.value.waiting === 1);
+    const tries = vi.spyOn(repository, 'takeSyncLease');
+
+    later(1001);
+    await act(async () => focus());
+    await settled(() => tries.mock.calls.length === 1 && seen.value.sync.running === false);
+    await quiet();
+    expect(requests).toEqual([]);
+
+    later(300);
+    await act(async () => becomes('hidden'));
+    await repository.releaseSyncLease('another tab');
+    later(300);
+    await act(async () => becomes('visible'));
+    await settled(() => posts(requests).length === 1);
+    await settled(() => seen.value.waiting === 0 && seen.value.sync.running === false);
+  });
+
+  it('F7: with the clock standing still, a focus checks, and a return after it checks again', async () => {
+    const { requests } = await openedDevice();
+    later(1001);
+    await act(async () => focus());
+    await settled(() => gets(requests).length === 1);
+    await idle();
+
+    await act(async () => becomes('hidden'));
+    await act(async () => becomes('visible'));
+    await settled(() => gets(requests).length === 2);
+    await quiet();
+    expect(gets(requests)).toHaveLength(2);
+  });
+
+  it('after the unmount a focus starts nothing, and its listener is gone', async () => {
+    const added = vi.spyOn(window, 'addEventListener');
+    const removed = vi.spyOn(window, 'removeEventListener');
+    const { requests } = await openedDevice();
+    const listeners = added.mock.calls.filter(([type]) => type === 'focus');
+    expect(listeners).toHaveLength(1);
+    await act(async () => mounted.pop().root.unmount());
+    expect(removed.mock.calls.some(([type, listener]) => type === 'focus' && listener === listeners[0][1])).toBe(true);
+    later(1001);
+    await act(async () => focus());
+    await quiet();
+    expect(requests).toEqual([]);
+    added.mockRestore();
+    removed.mockRestore();
+  });
+});
+
 describe('the provider gives its listeners and its timer back', () => {
   it('unmounting removes every listener it added and clears the timer: no run follows an event or a Save after it', async () => {
     const windowAdd = vi.spyOn(window, 'addEventListener');

@@ -41,7 +41,9 @@
 //                      tab 1 pulls, both tabs' bars reading "1 change not shown" until Cancel in tab 2 (K76). Then
 //                      the try again: a Save whose tab is closed, or whose sync finds a tab that is closed mid sync or a
 //                      failing store, is sent by a tab in sight with no nudge, the runs never overlapping, and a healthy
-//                      Save makes no request from the other tab (261226-tip)
+//                      Save makes no request from the other tab (261226-tip). Then, with Rename open in two tabs, a held
+//                      change lands when the last of them lets go, and a focus event dispatched in the page checks once,
+//                      moving neither the scroll place nor the focus, and costs no second check beside a return (261226-tiq)
 //   --signin           the entry restarted with DEV_SIGNED_OUT: a run ends Sign in again; its button writes the
 //                      kept drafts and leaves for the sign-in address; restarted signed in, the return sends what
 //                      waited (SIGN-04)
@@ -1128,6 +1130,101 @@ async function twoTabsEngine(engine, launcher, launchOptions) {
       JSON.stringify({ restedFour, bars: upFour.map((got) => got.value), requests: tried.length, overlaps: together }),
     );
     console.log(`INFO ${engine} two-tabs failing store ${tried.map((note) => `${note.tab}:${note.method}@${note.start - tried[0].start}`).join(' ')}`);
+
+    // A held change and a click into a window (261226-tiq), in fresh tabs of device A on Standard Base, version 2, which
+    // is long enough to scroll.
+    await tab1.close();
+    await tab4.close();
+    const openOnBase = async (name) => {
+      const page = await a.context.newPage();
+      page.__walkTag = name;
+      traceRequests(page, log);
+      await openRecipe(page, base, PEN_RECIPE, PEN_VERSION);
+      await waitBar(page, 'Up to date', 20000);
+      return page;
+    };
+    // B renames once it shows the name device A holds, so that no clash is made.
+    const renameOnB = async (name) => {
+      const current = (await readDb(w1, ['recipes'])).stores.recipes.find((recipe) => recipe.id === PEN_RECIPE).name;
+      await openRecipe(b.page, base, PEN_RECIPE, PEN_VERSION);
+      await nudge(b.page);
+      await poll(() => recipeName(b.page), (shown) => shown === current, 20000, 100);
+      await renameRecipe(b.page, name);
+      await sleep(700);
+      await waitBar(b.page, 'Up to date', 20000);
+    };
+    const form = (page) => page.locator('.notebook-recipe__form');
+    const press = (page, name) => page.getByRole('button', { name, exact: true }).first().click();
+    const gets = (from, name) => log.slice(from).filter((note) => note.tab === name && note.method === 'GET' && note.path === '/api/changes').length;
+    const [HELD_NAME, FOCUS_NAME] = ['Standard Base, held', 'Standard Base, clicked into'];
+
+    const w1 = await openOnBase('A-w1');
+    const w2 = await openOnBase('A-w2');
+    await press(w1, 'Rename');
+    const typed = w1.getByLabel('Recipe description', { exact: true });
+    await typed.fill('walk');
+    await press(w2, 'Rename');
+    await press(w2, 'Use it here');
+    await form(w2).waitFor({ state: 'visible', timeout: 10000 });
+    await sleep(500);
+    await renameOnB(HELD_NAME);
+    await nudge(w2);
+    const bothHeld = await Promise.all([w1, w2].map((page) => waitBar(page, '1 change not shown', 20000)));
+    check(bothHeld.every((got) => got.ok) && (await typed.inputValue()) === 'walk', tag('with Rename open in two tabs, B\'s rename is held: both bars read "1 change not shown"'), JSON.stringify(bothHeld.map((got) => got.value)));
+
+    await form(w1).getByRole('button', { name: 'Cancel', exact: true }).click();
+    await sleep(1500);
+    const stillHeld = await readBar(w1);
+    await w2.close();
+    const landed = await waitBar(w1, 'Up to date', 8000);
+    const landedName = await poll(() => recipeName(w1), (shown) => shown === HELD_NAME, 8000);
+    check(stillHeld?.words === '1 change not shown' && landed.ok && landedName.ok, tag('after Cancel in tab 1 the change is still held, and with tab 2 closed tab 1 reads "Up to date" within 8 s and shows B\'s name, with no nudge'), JSON.stringify([stillHeld?.words, landed.value?.words, landedName.value]));
+
+    // One focus event, dispatched by script: a browser raises it when the window is clicked into.
+    await renameOnB(FOCUS_NAME);
+    const place = () =>
+      w1.evaluate(() => ({
+        y: Math.round(Math.max(window.scrollY, ...[...document.querySelectorAll('*')].map((el) => el.scrollTop))),
+        search: document.activeElement === document.querySelector('a[href="/search"]'),
+      }));
+    await w1.evaluate((top) => {
+      document.querySelector('a[href="/search"]').focus({ preventScroll: true });
+      const scroller = [...document.querySelectorAll('*')].find((el) => el.scrollHeight > el.clientHeight + 200 && getComputedStyle(el).overflowY !== 'visible' && el !== document.documentElement && el !== document.body);
+      if (scroller) scroller.scrollTop = top;
+      window.scrollTo(0, top);
+    }, 500);
+    await sleep(1300);
+    const placeBefore = await place();
+    const focusMark = log.length;
+    await w1.evaluate(() => window.dispatchEvent(new Event('focus')));
+    const clicked = await poll(() => recipeName(w1), (shown) => shown === FOCUS_NAME, 8000);
+    await sleep(1500);
+    check(clicked.ok && gets(focusMark, 'A-w1') === 1, tag('a focus event shows B\'s new name, with one GET of /api/changes from tab 1'), JSON.stringify([clicked.value, gets(focusMark, 'A-w1')]));
+    const placeAfter = await place();
+    check(placeBefore.y > 100 && placeBefore.search && Math.abs(placeAfter.y - placeBefore.y) <= 2 && placeAfter.search, tag('and the scroll place is within 2 px and Search still has the focus'), JSON.stringify([placeBefore, placeAfter]));
+
+    // A return raises focus before its own event or after it: one check each way.
+    const hiddenMark = log.length;
+    await w1.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+      window.dispatchEvent(new Event('focus'));
+    });
+    await sleep(1500);
+    const whileHidden = gets(hiddenMark, 'A-w1');
+    await w1.evaluate(() => {
+      delete document.visibilityState;
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await sleep(2500);
+    const focusFirst = gets(hiddenMark, 'A-w1');
+    const returnMark = log.length;
+    await w1.evaluate(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new Event('focus'));
+    });
+    await sleep(2500);
+    const returnFirst = gets(returnMark, 'A-w1');
+    check(whileHidden === 0 && focusFirst === 1 && returnFirst === 1, tag('one GET each: a focus while the page reads hidden and then the return, and the return and then a focus'), JSON.stringify({ whileHidden, focusFirst, returnFirst }));
     await a.context.close();
     await b.context.close();
   });

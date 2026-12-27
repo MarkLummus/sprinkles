@@ -505,9 +505,9 @@ export function createSync({
 
     chainSent += progress.sentCount;
     let lastResult = null;
-    if (end === 'ok') {
-      if (chainSent > 0) lastResult = { kind: 'sent', count: chainSent };
-      else if (progress.sentChanges === 0) lastResult = { kind: 'nothing', at: now() };
+    if (chainSent > 0) lastResult = { kind: 'sent', count: chainSent };
+    else if (end === 'ok') {
+      if (progress.sentChanges === 0) lastResult = { kind: 'nothing', at: now() };
     } else if (end === 'offline') {
       lastResult = { kind: 'offline' };
     }

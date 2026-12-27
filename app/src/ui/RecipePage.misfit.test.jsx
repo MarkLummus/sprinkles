@@ -949,6 +949,29 @@ describe('what clears the block, and Discard', () => {
     await discards(win);
   });
 
+  // 261227-1vp: the two clicks of a double-click are one gesture, which never tells and deletes.
+  it.each([1, 0])('a double-click on Discard after a swap only tells; a separate press (detail %s) discards', async (detail) => {
+    const win = await misfitIn1();
+    const theirs = newer(await draftNow(ELSE));
+    await put('drafts', theirs);
+    await win.tell();
+    await settle(() => block(win)?.textContent.includes('newer words'));
+    const deleted = vi.spyOn(modules[0].repository, 'deleteDraft');
+    const click = (count) =>
+      act(async () => buttonOf(win, 'Discard').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: count })));
+    buttonOf(win, 'Discard').focus();
+    await click(1);
+    await click(2);
+    await rest();
+    expect(win.notices.filter(Boolean)).toEqual([READ_IT]);
+    expect(deleted).not.toHaveBeenCalled();
+    expect(await draftNow(ELSE)).toEqual(theirs);
+    await click(detail);
+    await settle(() => !block(win));
+    expect(win.notices.at(-1)).toBe(DISCARDED);
+    expect(await draftNow(ELSE)).toBeUndefined();
+  });
+
   it('gone and told, then another: it says so, as a replaced one does', async () => {
     const win = await misfitIn1();
     const theirs = newer(await draftNow(ELSE));

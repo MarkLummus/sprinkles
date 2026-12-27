@@ -1227,6 +1227,33 @@ describe('words typed in Rename keep the page from the Edit page', () => {
     expect((await draftNow('editable-v1')).payload.versionLabel).toBe('kept words');
   });
 
+  // 261227-1vp: a refusal can find the focus on nothing, as after Use it here; the form that holds the page takes it.
+  const EDITS = [
+    ['Edit', null],
+    ['Resume editing', 'edit'],
+  ];
+  it.each(EDITS)('%s refused with the focus on nothing: the name field takes it', async (words, kept) => {
+    if (kept) await keep(kept, 'kept words');
+    const win = await openWindow(1, EDITABLE);
+    await typeName(win);
+    buttonOf(win, words).focus();
+    await act(async () => {
+      clickNow(win, words);
+      document.activeElement.blur();
+    });
+    await refused(win, held('opening Edit'));
+    expect(document.activeElement).toBe(field(win, 'Recipe name'));
+  });
+
+  it.each(EDITS)('guard: %s refused with the focus on the pressed button: it stays there', async (words, kept) => {
+    if (kept) await keep(kept, 'kept words');
+    const win = await openWindow(1, EDITABLE);
+    await typeName(win);
+    await press(win, words);
+    await refused(win, held('opening Edit'));
+    expect(document.activeElement).toBe(buttonOf(win, words));
+  });
+
   it('guard: Rename open with nothing changed, Edit goes to its page', async () => {
     const win = await openWindow(1, EDITABLE);
     await press(win, 'Rename');

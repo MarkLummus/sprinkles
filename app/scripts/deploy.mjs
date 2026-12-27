@@ -215,7 +215,7 @@ export async function runDeploy(deps = {}) {
   }
   log('GATE PASS keychain');
 
-  // 9a. lint: hooks and unused code (app/eslint.config.js). It stands before the release-check gate, so a
+  // 9a. lint: the rules of app/eslint.config.js. It stands before the release-check gate, so a
   // finding is shown before anybody is sent to run that, since its fix voids the pass.
   const lint = d.spawn('npm', ['run', 'lint'], { cwd: path.join(root, 'app') });
   if (lint.error || lint.status !== 0) {

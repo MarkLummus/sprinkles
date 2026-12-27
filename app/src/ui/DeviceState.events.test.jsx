@@ -115,6 +115,24 @@ async function storeRecord(central, id) {
   return page.items.find((item) => item.kind === 'record' && item.id === id);
 }
 
+// Another window of this browser: a second repository over the same database, told of this one's saves and telling it
+// of its own, with no engine. The database is whichever globalThis.indexedDB holds.
+function otherWindow(repository) {
+  const other = createRepository();
+  repository.connectOtherTabs(new FakeBroadcastChannel('sprinkles-store'));
+  other.connectOtherTabs(new FakeBroadcastChannel('sprinkles-store'));
+  return other;
+}
+
+// That window's own run, straight to the store.
+async function sendsFromThere(other, central) {
+  const engine = createSync({ repository: other, client: createClient({ transport: central }), sleep: async () => {}, channel: null });
+  await act(async () => {
+    expect((await engine.run('other window')).end).toBe('ok');
+  });
+  engine.dispose();
+}
+
 const seen = { value: null };
 function Probe() {
   const value = useDeviceState();
@@ -437,46 +455,65 @@ describe('a second after a change (the debounce) and the rules around it', () =>
     expect(control.mostInFlight).toBe(1);
   });
 
-  it("another tab's run: a tab whose last run ended busy, with a change waiting, runs once more, a second later, when the ran message comes, and not before (E28, X51)", async () => {
-    const { repository, requests } = await openedDevice({ held: true });
+  it('a run that finds another window syncing is tried again while something is unsent, and a ran message starts nothing (bug-sync-save-waits-when-other-tab-run-ends-quiet)', async () => {
+    showAs('visible');
+    const { repository, requests } = await openedDevice();
     const otherTab = new FakeBroadcastChannel('sprinkles-sync');
+    expect(await repository.takeSyncLease('another tab', Date.now(), 60000)).toBe(true);
+    const tries = vi.spyOn(repository, 'takeSyncLease');
+    const ended = async (count) => {
+      await pumpUntil(() => tries.mock.calls.length === count && seen.value.sync.running === false);
+      await pump(4);
+    };
     await withFakeClock(async () => {
-      await saveRecipeName(repository, 'Saved in the tab that lost the lock');
+      await saveRecipeName(repository, 'Saved while the other window was syncing');
       await pumpUntil(() => seen.value.waiting === 1);
-      // The Save's own run ends busy: the other tab holds the lock, so nothing goes out and nothing follows.
+      // The Save's own run ends busy: the other window holds the lock, so nothing goes out.
       await advance(1000);
+      await ended(1);
+      await advance(4999);
       await pump();
-      expect(requests).toEqual([]);
-      expect(seen.value.waiting).toBe(1);
+      expect(tries).toHaveBeenCalledTimes(1);
 
-      // The other tab lets go of the lock, runs, and says so. No timer polls for it before the message comes.
+      // Still held at the first try: no request, and the next one comes 10 s later.
+      await advance(1);
+      await ended(2);
+      expect(requests).toEqual([]);
+
+      // The other window lets go and says so. The message starts nothing; the next try sends.
       await repository.releaseSyncLease('another tab');
-      await advance(30000);
-      await pump();
-      expect(requests).toEqual([]);
-
       await act(async () => otherTab.postMessage({ type: 'ran' }));
       await pump();
-      expect(requests).toEqual([]); // the message makes no request of its own
-      await advance(999);
+      await advance(9999);
       await pump();
+      expect(tries).toHaveBeenCalledTimes(2);
       expect(requests).toEqual([]);
       await advance(1);
       await pumpUntil(() => posts(requests).length === 1);
-      await pumpUntil(() => seen.value.waiting === 0);
+      await pumpUntil(() => seen.value.waiting === 0 && seen.value.sync.running === false);
+      await advance(200000);
+      await pump();
+      expect(posts(requests)).toHaveLength(1);
     });
   });
 
-  it("another tab's run with nothing waiting here starts no run", async () => {
-    const { repository, requests } = await openedDevice({ held: true });
-    await repository.releaseSyncLease('another tab');
-    const otherTab = new FakeBroadcastChannel('sprinkles-sync');
+  it('a busy end with nothing unsent makes no request and leaves no timer', async () => {
+    showAs('visible');
+    const central = fakeCentral();
+    const { repository } = await joinedDevice(central);
+    const { requests, client } = watched(central);
+    expect(await repository.takeSyncLease('another tab', Date.now(), 60000)).toBe(true);
+    const tries = vi.spyOn(repository, 'takeSyncLease');
     await withFakeClock(async () => {
-      await act(async () => otherTab.postMessage({ type: 'ran' }));
+      await mountProvider({ repository, client });
+      await pumpUntil(() => tries.mock.calls.length === 1 && seen.value?.known === true && seen.value.sync.running === false);
+      await pump(10);
+      await advance(200000);
       await pump();
-      await advance(5000);
-      await pump();
-      expect(requests).toEqual([]);
+      expect(gets(requests)).toEqual([]);
+      expect(posts(requests)).toEqual([]);
+      expect(tries).toHaveBeenCalledTimes(1);
+      expect(vi.getTimerCount()).toBe(0);
     });
   });
 
@@ -501,7 +538,7 @@ describe('a second after a change (the debounce) and the rules around it', () =>
     });
   });
 
-  it("a tab whose last run ended offline does not run on another tab's ran message either: only a busy end is followed", async () => {
+  it("a tab whose last run ended offline does not run on another tab's ran message either", async () => {
     const { repository, requests, control } = await openedDevice();
     const otherTab = new FakeBroadcastChannel('sprinkles-sync');
     await withFakeClock(async () => {
@@ -557,6 +594,14 @@ describe('the try again after an Offline end (bug-sync-airplane-off-does-not-sen
     if (mode.value === 'tooOld') {
       return new Response(JSON.stringify({ error: 'update', dataVersion: 1e6 }), { status: 426, headers: { 'Content-Type': 'application/json' } });
     }
+    const json = { 'Content-Type': 'application/json' };
+    if (mode.value === 'failed') return new Response('{}', { status: 500, headers: json });
+    if (mode.value === 'updating') return new Response(JSON.stringify({ error: 'updating' }), { status: 503, headers: json });
+    // The POST is answered with every change refused, for the reason after the colon.
+    if (mode.value.startsWith('refused:') && init?.method === 'POST') {
+      const results = JSON.parse(init.body).changes.map(({ opKey }) => ({ opKey, outcome: 'refused', reason: mode.value.slice('refused:'.length) }));
+      return new Response(JSON.stringify({ dataVersion: DATA_VERSION, results, clears: [] }), { status: 200, headers: json });
+    }
     return central(path, init);
   };
 
@@ -581,7 +626,7 @@ describe('the try again after an Offline end (bug-sync-airplane-off-does-not-sen
     await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
     watch.requests.length = 0;
     recorded.length = 0;
-    return { repository, mode, ...watch };
+    return { central, repository, mode, ...watch };
   }
 
   const latest = () => recorded.at(-1);
@@ -698,7 +743,7 @@ describe('the try again after an Offline end (bug-sync-airplane-off-does-not-sen
     });
   });
 
-  it('R4: with nothing waiting, an online event while offline runs once and leaves no timer', async () => {
+  it('R4: with nothing waiting, an Offline end is tried again at 5 s, and with the connection back the bar reads Up to date', async () => {
     showAs('visible');
     const { requests, control } = await openedRecorded();
     await withFakeClock(async () => {
@@ -708,10 +753,15 @@ describe('the try again after an Offline end (bug-sync-airplane-off-does-not-sen
       await pump(4);
       const made = requests.length;
       expect(made).toBeGreaterThan(0);
-      expect(vi.getTimerCount()).toBe(0);
-      await advance(200000);
+      control.offline = false;
+      await advance(4999);
       await pump();
       expect(requests).toHaveLength(made);
+      await advance(1);
+      await pumpUntil(() => latest().sync.offline === false && latest().sync.running === false);
+      await pump(4);
+      expect(barOf(latest()).first).toBe('Up to date');
+      expect(vi.getTimerCount()).toBe(0);
     });
   });
 
@@ -766,6 +816,140 @@ describe('the try again after an Offline end (bug-sync-airplane-off-does-not-sen
       expect(requests).toHaveLength(6);
       await advance(1);
       await pumpUntil(() => requests.length === 9);
+    });
+  });
+
+  // What makes a run end so, and the flag of the value that then stands.
+  const setEnd = ({ control, mode }, end) => {
+    if (end === 'offline') control.offline = true;
+    else mode.value = end;
+  };
+  const lift = ({ control, mode }) => {
+    control.offline = false;
+    mode.value = 'passes';
+  };
+  const FLAG = { offline: 'offline', failed: 'failed', updating: 'failed' };
+  const endedSo = async (end) => {
+    await pumpUntil(() => latest().sync[FLAG[end]] === true && latest().sync.running === false);
+    await pump(4);
+  };
+  // The try at the next due time goes through and ends the series.
+  const goesThroughAfter = async (wait, { requests }, end) => {
+    const before = requests.length;
+    await advance(wait - 1);
+    await pump();
+    expect(requests).toHaveLength(before);
+    await advance(1);
+    await pumpUntil(() => latest().sync[FLAG[end]] === false && latest().sync.running === false);
+    await pump(4);
+    expect(latest().waiting).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
+  };
+
+  it.each(['offline', 'failed', 'updating'])('a try that finds another window syncing does not end the series after a run that ended %s', async (end) => {
+    showAs('visible');
+    const d = await openedRecorded();
+    await withFakeClock(async () => {
+      setEnd(d, end);
+      await act(async () => window.dispatchEvent(new Event('online')));
+      await endedSo(end);
+      expect(await d.repository.takeSyncLease('another tab', Date.now(), 60000)).toBe(true);
+      const tries = vi.spyOn(d.repository, 'takeSyncLease');
+      const made = d.requests.length;
+      await advance(5000);
+      await pumpUntil(() => tries.mock.calls.length === 1 && latest().sync.running === false);
+      await pump(4);
+      expect(d.requests).toHaveLength(made);
+      await d.repository.releaseSyncLease('another tab');
+      lift(d);
+      await goesThroughAfter(10000, d, end);
+    });
+  });
+
+  it.each(['offline', 'failed', 'updating'])("another window's Save during a run that ends %s does not end the series", async (end) => {
+    showAs('visible');
+    const d = await openedRecorded();
+    const other = otherWindow(d.repository);
+    await withFakeClock(async () => {
+      setEnd(d, end);
+      let release;
+      d.control.holdGet = new Promise((resolve) => (release = resolve));
+      await act(async () => window.dispatchEvent(new Event('online')));
+      await pumpUntil(() => gets(d.requests).length === 1);
+      const [recipe] = await other.listRecipes();
+      await act(async () => {
+        await other.saveRecipe({ ...recipe, name: 'Saved in the other window' });
+      });
+      await pump(10);
+      d.control.holdGet = null;
+      await act(async () => release());
+      await endedSo(end);
+      await sendsFromThere(other, d.central);
+      lift(d);
+      await goesThroughAfter(5000, d, end);
+    });
+  });
+
+  describe.each([
+    ['failed', 3],
+    ['updating', 1],
+  ])('a run that ends %s is tried again (bug-failed-sync-says-will-try-again)', (end, perRun) => {
+    it.each([
+      ['with one change waiting', 1],
+      ['with nothing waiting', 0],
+    ])('%s: 5, 10, 20, 40, 60 and 60 s after each end, until a try goes through', async (_, waiting) => {
+      showAs('visible');
+      const d = await openedRecorded();
+      const { requests } = d;
+      await withFakeClock(async () => {
+        setEnd(d, end);
+        if (waiting) {
+          await saveName(d.repository, 'Saved while the store was in trouble');
+          await advance(1000);
+        } else await act(async () => window.dispatchEvent(new Event('online')));
+        await endedSo(end);
+        expect(requests).toHaveLength(perRun);
+        const from = recorded.length - 1;
+        for (const wait of WAITS) {
+          const before = requests.length;
+          await advance(wait - 1);
+          await pump();
+          expect(requests, `no request ${wait - 1} ms after the end`).toHaveLength(before);
+          await advance(1);
+          await pumpUntil(() => requests.length === before + perRun);
+          await pumpUntil(() => latest().sync.running === false);
+          await pump(4);
+          expect(requests, `one run at ${wait} ms`).toHaveLength(before + perRun);
+        }
+        for (const value of recorded.slice(from)) {
+          expect(value.sync.failed).toBe(true);
+          expect(value.waiting).toBe(waiting);
+          expect(['Up to date', 'Sending']).not.toContain(barOf(value).first);
+        }
+        lift(d);
+        await goesThroughAfter(60000, d, end);
+      });
+    });
+  });
+
+  it.each([
+    ['recipe', 1],
+    ['toolarge', 0],
+  ])('a change the store refuses (%s) starts no try again', async (reason, stillWaiting) => {
+    showAs('visible');
+    const { repository, requests, mode } = await openedRecorded();
+    await withFakeClock(async () => {
+      mode.value = `refused:${reason}`;
+      await saveName(repository, 'Refused by the store');
+      await advance(1000);
+      await pumpUntil(() => posts(requests).length === 1 && latest().sync.running === false);
+      await pump(4);
+      expect(await repository.waitingCount()).toBe(stillWaiting);
+      const made = requests.length;
+      await advance(200000);
+      await pump();
+      expect(requests).toHaveLength(made);
+      expect(vi.getTimerCount()).toBe(0);
     });
   });
 });
@@ -965,6 +1149,7 @@ describe('a save made at any moment of a run is sent (bug-save-as-check-ends-wai
       return other;
     };
     const { repository: raw } = await joinedDevice(central);
+    const factory = globalThis.indexedDB;
     // Each round keeps one copy on this device, so there is one more thing to Clear.
     if (clashes > 0) {
       const b = await otherDevice();
@@ -991,7 +1176,7 @@ describe('a save made at any moment of a run is sent (bug-save-as-check-ends-wai
     await settled(() => seen.value?.known === true && seen.value.sync.running === false && seen.value.sync.lastCheckedAt !== null);
     await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
     watch.requests.length = 0;
-    return { central, raw, hook, mode, otherDevice, ...watch };
+    return { central, factory, raw, hook, mode, otherDevice, ...watch };
   }
 
   // The causes of each end, and how each is lifted.
@@ -1132,14 +1317,14 @@ describe('a save made at any moment of a run is sent (bug-save-as-check-ends-wai
     });
   });
 
-  // With the cause not lifted: the one follow-up run, then nothing. `later` are the runs in the 8 s after it, which
-  // for an Offline end is the first of its own tries.
+  // With the cause not lifted: the one follow-up run, then the try again. `later` are the runs in the 8 s after it: the
+  // first try, at 5 s, for every end but signed out, which a try cannot mend.
   it.each([
     ['offline', 1],
-    ['failed', 0],
+    ['failed', 1],
     ['signedOut', 0],
-    ['updating', 0],
-    ['busy', 0],
+    ['updating', 1],
+    ['busy', 1],
   ])('a Save during a run that keeps ending %s is followed by one run', async (end, later) => {
     const d = await swept();
     await withFakeClock(async () => {
@@ -1174,6 +1359,108 @@ describe('a save made at any moment of a run is sent (bug-save-as-check-ends-wai
       await advance(8000);
       await atRest();
       expect(d.hook.runs - from).toBe(1);
+    });
+  });
+
+  const hiddenOrShown = (state) =>
+    act(async () => {
+      showAs(state);
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+  it("another window's Save that is not sent from there goes from here 5 s later (bug-sync-save-then-close-window-waits)", async () => {
+    showAs('visible');
+    const { repository, requests } = await openedDevice();
+    const other = otherWindow(repository);
+    await withFakeClock(async () => {
+      await rename(other);
+      await pump(10);
+      await advance(4999);
+      await pump();
+      expect(requests).toEqual([]);
+      await advance(1);
+      await pumpUntil(() => posts(requests).length === 1);
+      await pumpUntil(() => seen.value.waiting === 0 && running() === false);
+      await pump(4);
+      expect(await repository.waitingCount()).toBe(0);
+      expect(posts(requests)).toHaveLength(1);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+  });
+
+  it("another window's Save that reaches the store before 5 s makes no request here", async () => {
+    showAs('visible');
+    const { central, repository, requests } = await openedDevice();
+    const other = otherWindow(repository);
+    await withFakeClock(async () => {
+      await rename(other);
+      await pump(10);
+      await advance(2000);
+      await sendsFromThere(other, central);
+      await advance(200000);
+      await pump(20);
+      expect(requests).toEqual([]);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+  });
+
+  it("another window's Clear that is not sent from there goes from here 5 s later", async () => {
+    showAs('visible');
+    const d = await swept({ clashes: 1 });
+    globalThis.indexedDB = d.factory;
+    const other = otherWindow(d.raw);
+    await withFakeClock(async () => {
+      await other.clearEntry((await other.lookAtEntries())[0]);
+      await pump(10);
+      await advance(4999);
+      await pump();
+      expect(d.requests).toEqual([]);
+      await advance(1);
+      await pumpUntil(() => posts(d.requests).length === 1);
+      await atRest();
+      expect(await d.raw.pendingClears()).toEqual([]);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+  });
+
+  it("a hidden page arms no timer for another window's Save, and the return sends it at once", async () => {
+    showAs('visible');
+    const { repository, requests } = await openedDevice();
+    const other = otherWindow(repository);
+    await withFakeClock(async () => {
+      await hiddenOrShown('hidden');
+      await rename(other);
+      await pump(10);
+      expect(vi.getTimerCount()).toBe(0);
+      await advance(200000);
+      await pump();
+      expect(requests).toEqual([]);
+      await hiddenOrShown('visible');
+      await pumpUntil(() => posts(requests).length === 1);
+      await pumpUntil(() => seen.value.waiting === 0 && running() === false);
+    });
+  });
+
+  it('a Clear pressed with no connection, nothing else waiting, is sent by the next try (bug-sync-offline-clear-not-tried-again)', async () => {
+    showAs('visible');
+    const d = await swept({ clashes: 1 });
+    await withFakeClock(async () => {
+      d.control.offline = true;
+      await act(async () => {
+        await d.raw.clearEntry((await d.raw.lookAtEntries())[0]);
+      });
+      await advance(1000);
+      await pumpUntil(() => seen.value.sync.offline === true && running() === false);
+      await pump(4);
+      expect(await d.raw.waitingCount()).toBe(0);
+      expect(posts(d.requests)).toEqual([]);
+      d.control.offline = false;
+      await advance(5000);
+      await pumpUntil(() => posts(d.requests).length === 1);
+      await atRest();
+      expect(await d.raw.pendingClears()).toEqual([]);
+      expect(seen.value.sync.offline).toBe(false);
+      expect(vi.getTimerCount()).toBe(0);
     });
   });
 });

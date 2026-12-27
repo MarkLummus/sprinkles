@@ -1147,6 +1147,62 @@ describe('Sending, the counts and the snapshot', () => {
   });
 });
 
+// Send now's answer goes by what was sent, not by how the run ended (bug-sync-send-now-says-no-connection-after-sending).
+// A first run's requests are the kept pass, the pull, the send and the second pull.
+describe('lastResult after a run that sent and did not go through', () => {
+  it('a send that is answered, with the connection lost right after, answers sent', async () => {
+    const a = await device(fakeCentral());
+    await a.repository.saveVersion(titled(V1, 'Sent, then cut off'));
+    a.gate.downFrom = 4;
+
+    expect((await a.engine.run('press')).end).toBe('offline');
+
+    expect(a.engine.getState()).toMatchObject({ waiting: 0, offline: true, lastResult: { kind: 'sent', count: 1 } });
+  });
+
+  it('a send that is answered, with the store failing right after, answers sent', async () => {
+    const a = await device(fakeCentral());
+    await a.repository.saveVersion(titled(V1, 'Sent, then a store in trouble'));
+    const release = a.gate.holdNext(3);
+    const running = a.engine.run('press');
+    await vi.waitFor(() => expect(a.gate.log).toHaveLength(4));
+    a.gate.fail('stopped', 3);
+    release();
+
+    expect((await running).end).toBe('failed');
+
+    expect(a.engine.getState()).toMatchObject({ waiting: 0, failed: true, lastResult: { kind: 'sent', count: 1 } });
+  });
+
+  it('of eleven changes, with the second send lost, answers what the first sent', async () => {
+    const a = await device(fakeCentral());
+    const recipes = await a.repository.listRecipes();
+    for (const recipe of recipes) await a.repository.saveRecipe({ ...recipe, description: 'Changed' });
+    const versions = (await a.repository.listVersions()).slice(0, 11 - recipes.length);
+    for (const version of versions) await a.repository.saveVersion(titled(version, 'Changed'));
+    expect(await a.repository.waitingCount()).toBe(11);
+    a.gate.downFrom = 4;
+
+    expect((await a.engine.run('press')).end).toBe('offline');
+
+    expect(a.gate.log.filter((request) => request.method === 'POST')).toHaveLength(4);
+    expect(a.engine.getState()).toMatchObject({ waiting: 1, lastResult: { kind: 'sent', count: 10 } });
+  });
+
+  it('with nothing sent, answers offline with no connection, and nothing for a change the store refused', async () => {
+    const a = await device(fakeCentral());
+    const orphan = { ...structuredClone(V1), id: 'v-orphan', recipeId: 'r-missing', parentVersionId: null, sheetCode: codeFromVersionId('v-orphan') };
+    await a.repository.saveVersion(orphan);
+    expect((await a.engine.run('press')).end).toBe('ok');
+    expect(a.engine.getState().lastResult).toBeNull();
+
+    await a.repository.saveVersion(titled(V1, 'Never leaves'));
+    a.gate.fail('offline', 3);
+    expect((await a.engine.run('press')).end).toBe('offline');
+    expect(a.engine.getState().lastResult).toEqual({ kind: 'offline' });
+  });
+});
+
 describe('newWork', () => {
   it('is false after an offline, failed, signedOut, tooOld, updating or busy end with a record waiting, and true after an ok end with a Save made during the run (K41)', async () => {
     const central = fakeCentral();

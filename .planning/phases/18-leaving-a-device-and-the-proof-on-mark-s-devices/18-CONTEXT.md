@@ -93,7 +93,9 @@ Report and check: `.planning/architecture-reviews/2026-12-27/`.
 
 ## Design gate: before planning
 
-Sid draws these, and Mark approves them on the canvas, before `/gsd-plan-phase 18`. Boards at 1366 only.
+**All four boards are approved by Mark as drawn, 2026-12-28** (`look-p18-sign-out`, `look-p18-draft-version-gone`, `look-p18-browser-names`, `look-p18-policy-words`), with library decision 49, an Entry row that holds more under its line. Sources: `.planning/canvas-generators/boards/P18_SignOut.dc.html`, `P18_Draft`, `P18_Names`, `P18_Policy`; to read them, https://claude.ai/artifact/CTssfctU2BKuQDE2iaCUza. Still to do before planning: the snapshot into `.planning/sketches/`, which plans cite.
+
+What was asked for, at 1366 only:
 
 1. **Sign out, redrawn from `R4_SignOut`:** the warning with drafts (D-01), with a refused record by name (D-03), with everything at once and no connection, and when the count could not be read (D-04); the Signed out panel after Remove copy (D-07); the corrected note (D-09). The sketch 021 README leaves open whether the bar above the Signed out panel loses Places, as the first-copy panel's does; ask Mark with the board.
 2. **The drafts list** with a draft whose version is gone, closed and open (D-05).

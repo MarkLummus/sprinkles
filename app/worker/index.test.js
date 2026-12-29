@@ -191,18 +191,23 @@ describe('sweeps that keep the Worker and the app in step', () => {
   });
 });
 
-// 16-07: the Worker logs nothing (T-16-15): no token, email or body can reach a log, because no
-// non-test file in the folder calls console.
-describe('the Worker logs nothing', () => {
+// 16-07: no token, email or body can reach a log (T-16-15): no non-test file in the folder calls console, but for
+// the one line api.js writes on a 500, whose words api.workers.test.js reads.
+describe('the Worker logs nothing but the fault of a 500', () => {
   const workerFiles = readdirSync(new URL('./', import.meta.url)).filter(
     (name) => name.endsWith('.js') && !name.endsWith('.test.js') && name !== 'test-setup.js',
   );
+  const consoleCalls = (name) => readFileSync(new URL(`./${name}`, import.meta.url), 'utf8').match(/\bconsole\s*\./g) ?? [];
 
   it('checks index, api, auth and the data version', () => {
     expect(workerFiles).toEqual(expect.arrayContaining(['index.js', 'api.js', 'auth.js', 'dataVersion.js']));
   });
 
-  it.each(workerFiles)('%s makes no console call', (name) => {
-    expect(readFileSync(new URL(`./${name}`, import.meta.url), 'utf8')).not.toMatch(/\bconsole\s*\./);
+  it.each(workerFiles.filter((name) => name !== 'api.js'))('%s makes no console call', (name) => {
+    expect(consoleCalls(name)).toEqual([]);
+  });
+
+  it('api.js makes exactly one', () => {
+    expect(consoleCalls('api.js')).toHaveLength(1);
   });
 });

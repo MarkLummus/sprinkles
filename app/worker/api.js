@@ -14,8 +14,9 @@
 // the API has, the maker is found or made and ensureSeeded writes the maker's seed if it is not there
 // yet, before the route answers. An unknown path answers 404 first and writes nothing.
 //
-// Every answer is JSON with Cache-Control no-store and nothing else: no cookie, no CORS header. The
-// Worker logs nothing. The maker comes from the verified token and is bound into every statement.
+// Every answer is JSON with Cache-Control no-store and nothing else: no cookie, no CORS header. A 500
+// leaves one log line with the route and the fault's name, and nothing else is logged. The maker comes
+// from the verified token and is bound into every statement.
 import { verifyAccess } from './auth.js';
 import { applyChanges, changes, changesPaging, readChanges } from './changes.js';
 import { json } from './json.js';
@@ -139,7 +140,10 @@ async function pipeline(request, env, options) {
 export async function handleApi(request, env, options) {
   try {
     return await pipeline(request, env, options);
-  } catch {
+  } catch (error) {
+    // A route of ours or 'other', and a name: a message or a path could carry what the maker or a caller wrote.
+    const { pathname } = new URL(request.url);
+    console.error('api failed', Object.hasOwn(ROUTES, pathname) ? pathname : 'other', error?.name ?? 'unknown');
     return json(500, { error: 'failed' });
   }
 }

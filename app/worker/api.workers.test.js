@@ -4,7 +4,7 @@
 // test that writes uses an email of its own.
 import { env, exports } from 'cloudflare:workers';
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { handleApi } from './api.js';
 import { DATA_VERSION } from './dataVersion.js';
 import { SEED_RECORDS } from './seed.generated.js';
@@ -273,6 +273,73 @@ describe('what the API refuses', () => {
     const response = await call('/api/state', { email: 'rejects@sprinkles.test', db: rejecting });
     expect(response.status).toBe(500);
     expect(await response.json()).toEqual({ error: 'failed' });
+  });
+});
+
+// What the log is given, argument by argument: Cloudflare keeps it for days, so nothing of the maker's may be in it.
+describe('a 500 leaves one line with the route and the fault\'s name (bug-one-failing-send-holds-back-the-rest)', () => {
+  const logged = () => {
+    const spies = ['log', 'info', 'warn', 'error', 'debug'].map((method) => vi.spyOn(console, method).mockImplementation(() => {}));
+    return () => spies.flatMap((spy) => spy.mock.calls);
+  };
+  afterEach(() => vi.restoreAllMocks());
+  const failingWith = (thrown) => ({ prepare: (sql) => env.DB.prepare(sql), batch: () => Promise.reject(thrown) });
+
+  it('a database that rejects: the route and the name, and the answer is as before', async () => {
+    const calls = logged();
+    const response = await call('/api/state', { email: 'log-rejects@sprinkles.test', db: failingWith(new Error('database unavailable')) });
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ error: 'failed' });
+    expect(calls()).toEqual([['api failed', '/api/state', 'Error']]);
+  });
+
+  it('a path that is no route reads other, and neither the path nor the query is in the line', async () => {
+    const calls = logged();
+    const response = await call('/api/typed-by-a-caller?private=words', { email: 'log-path@sprinkles.test', db: failingWith(new TypeError('private')) });
+    expect(response.status).toBe(500);
+    expect(calls()).toEqual([['api failed', 'other', 'TypeError']]);
+  });
+
+  it('a thrown value with no name reads unknown', async () => {
+    const calls = logged();
+    await call('/api/state', { email: 'log-nameless@sprinkles.test', db: failingWith('private words') });
+    expect(calls()).toEqual([['api failed', '/api/state', 'unknown']]);
+  });
+
+  it('a send whose write fails: nothing of the email, the record, its words or the message', async () => {
+    const email = 'log-write@sprinkles.test';
+    await call('/api/state', { email });
+    let batches = 0;
+    const db = {
+      prepare: (sql) => env.DB.prepare(sql),
+      batch: (statements) => {
+        batches += 1;
+        return batches === 1 ? env.DB.batch(statements) : Promise.reject(new Error('the private message'));
+      },
+    };
+    const body = JSON.stringify({ id: 'r-private-id', name: 'Private words' });
+    const request = new Request('https://x.test/api/changes', {
+      method: 'POST',
+      headers: { 'cf-access-jwt-assertion': await sign(email), 'x-sprinkles-data-version': String(DATA_VERSION), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ changes: [{ opKey: 'log-op', tbl: 'recipes', id: 'r-private-id', baseRev: 0, base: null, body }], clears: [] }),
+    });
+    const calls = logged();
+    const response = await handleApi(request, { DB: db }, OPTIONS);
+    expect(response.status).toBe(500);
+    expect(batches).toBeGreaterThan(1);
+    expect(calls()).toEqual([['api failed', '/api/changes', 'Error']]);
+  });
+
+  it.each([
+    [200, '/api/state', { email: 'log-ok@sprinkles.test' }],
+    [403, '/api/state', {}],
+    [405, '/api/state', { email: 'log-method@sprinkles.test', method: 'POST' }],
+    [426, '/api/state', { email: 'log-behind@sprinkles.test', options: { dataVersion: 2 } }],
+    [503, '/api/state', { email: 'log-updating@sprinkles.test', version: '2', options: { dataVersion: 2 } }],
+  ])('an answer of %i logs nothing', async (status, path, asked) => {
+    const calls = logged();
+    expect((await call(path, asked)).status).toBe(status);
+    expect(calls()).toEqual([]);
   });
 });
 

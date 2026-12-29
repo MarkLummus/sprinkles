@@ -18,7 +18,8 @@
 // cache headers.
 //
 // The Worker reads only the method, the path and Accept, and under /api the sign-in header and the
-// data version header (api.js); it reads no body and no cookie, and it logs nothing.
+// data version header (api.js); it reads no body and no cookie. It logs only, on a 500, the route and
+// the fault's name (api.js).
 //
 // Phase 16: every /api path goes to handleApi (api.js) before the asset service, so none of them is
 // ever answered with the app page.

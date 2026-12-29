@@ -1874,6 +1874,30 @@ describe('which change is listed (bug-one-failing-send-holds-back-the-rest)', ()
     expect(await a.repository.waitingCount()).toBe(2);
   });
 
+  it('a version made from a failing next version waits, unsent and unlisted', async () => {
+    const a = await failing(isId('new-v2'));
+    await a.repository.saveRecipe(plain('r-new'));
+    await a.repository.saveVersion(newVersion('new-v1', 'r-new'));
+    await a.repository.saveVersion(newVersion('new-v2', 'r-new', 'new-v1'));
+    await a.repository.saveVersion(newVersion('new-v3', 'r-new', 'new-v2'));
+
+    expect((await a.engine.run('test')).end).toBe('ok');
+    expect(await held(a.central, ['r-new', 'new-v1', 'new-v2', 'new-v3'])).toEqual(['r-new', 'new-v1']);
+    expect(await listedIds(a.repository)).toEqual(['new-v2']);
+    expect(await a.repository.waitingCount()).toBe(2);
+  });
+
+  it('a new version of a stored recipe goes although the edit to the recipe itself fails', async () => {
+    const a = await failing(isId('coconut'));
+    await a.repository.saveRecipe(described(coconut, 'stuck'));
+    await a.repository.saveVersion(newVersion('co-next', 'coconut', coconut.versions[1].id));
+
+    expect((await a.engine.run('test')).end).toBe('ok');
+    expect(await held(a.central, ['co-next'])).toEqual(['co-next']);
+    expect(await listedIds(a.repository)).toEqual(['coconut']);
+    expect(await a.repository.waitingCount()).toBe(1);
+  });
+
   it('a failing edit to a version the store holds keeps a new batch of it back, and mended both arrive with no copy', async () => {
     const a = await failing(isId(V1.id));
     await a.repository.saveVersion(titled(V1, 'Edited'));
@@ -1926,6 +1950,19 @@ describe('an edit to a change that failed (bug-one-failing-send-holds-back-the-r
 
     expect((await a.engine.run('put back')).end).toBe('ok');
     expect((await atStore(a.central, 'coconut')).description).toBe(coconut.recipe.description);
+    await nothingLeft(a);
+  });
+
+  it('corrected after a further run with nothing edited, it still goes', async () => {
+    const a = await failing(says('BAD'));
+    await a.repository.saveRecipe(described(coconut, 'BAD'));
+    await a.repository.saveRecipe(described(standard, 'innocent'));
+    await a.engine.run('test');
+    await a.engine.run('nothing edited');
+    await a.repository.saveRecipe(described(coconut, 'corrected'));
+
+    expect((await a.engine.run('corrected')).end).toBe('ok');
+    expect((await atStore(a.central, 'coconut')).description).toBe('corrected');
     await nothingLeft(a);
   });
 

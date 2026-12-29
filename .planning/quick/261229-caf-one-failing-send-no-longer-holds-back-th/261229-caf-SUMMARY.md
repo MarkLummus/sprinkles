@@ -81,7 +81,7 @@ The plan's known limits stand, with no code for them: ten or more bad changes at
 - Nothing pushed or deployed. The log line is proved in workerd only, not read from Cloudflare's log, and no real D1 fault has been seen.
 - An older window beside the new one: the planner ran this on its trial; not rerun here.
 - The planner's measurements (60 generated devices, at most 24 sends in a run) were made on the trial diff and not repeated on this code.
-- Bishop's review after the build is still to do.
+- Check after the build (2026-12-29): passed; three tests added to `sync.test.js`, each seen red against the break it guards. Still unproven: two live windows with real locks, a browser or device.
 
 ## Known Stubs
 

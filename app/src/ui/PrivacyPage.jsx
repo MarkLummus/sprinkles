@@ -103,7 +103,7 @@ export function PrivacyPage() {
       }
       title="Privacy and network policy"
       titleRef={titleRef}
-      date="Changed 22 Dec 2026"
+      date="Changed 29 Dec 2026"
     >
       <Body>
         Sprinkles keeps your recipes on this device.
@@ -118,8 +118,9 @@ export function PrivacyPage() {
       </Body>
       <Heading kind="section">When Sprinkles sends</Heading>
       <Body>
-        A device sends your recipes only when you open Sprinkles, come back to it, come back online, save, or ask it to send.
-        It never sends on a timer, and never while Sprinkles is closed.
+        A device sends only when you open Sprinkles, come back to it, come back online, save, or click or tap in it.
+        If a send fails, it tries again while Sprinkles is on screen.
+        It never sends while Sprinkles is closed.
       </Body>
       <Heading kind="section" id="what-stays" ref={staysRef}>
         What stays on this device
@@ -160,6 +161,9 @@ export function PrivacyPage() {
         The hosting service runs the computers that serve Sprinkles and hold the central copy, so everything sent passes through it, as with any host.
         It records each sign-in: your email, the time, the network address and country it came from, and whether it was let in.
         It keeps that record for 24 hours, and only you can read it.
+        It also records each request Sprinkles makes: the time, the address asked for, your network address and roughly where it is, and the kind of browser.
+        It keeps that record for up to 7 days, and only you can read it.
+        Your recipes are not in it.
       </Body>
       <Heading kind="section">How to remove everything</Heading>
       <Body>
@@ -186,7 +190,8 @@ export function PrivacyPage() {
       </Steps>
       <Body>
         After these steps, the hosting service still has your email, on its list of people who have signed in.
-        It does not say how long it keeps a database after it is deleted.
+        A deleted database can be put back for 7 days.
+        The hosting service does not say when it erases it after that.
       </Body>
       <Heading kind="section">What Sprinkles never does</Heading>
       <Body>

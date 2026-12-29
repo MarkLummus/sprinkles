@@ -125,10 +125,10 @@ describe('PrivacyPage (/privacy)', () => {
     expect(first.getAttribute('href')).toBe('/');
   });
 
-  it('has the title and the date line (D-08: Changed 22 Dec 2026)', () => {
+  it('has the title and the date line (D-08: Changed 29 Dec 2026)', () => {
     const page = mountPage();
     expect(text(page.querySelector('h1'))).toBe('Privacy and network policy');
-    expect(text(page.querySelector('.sc-date'))).toBe('Changed 22 Dec 2026');
+    expect(text(page.querySelector('.sc-date'))).toBe('Changed 29 Dec 2026');
   });
 
   it('has the eight sections in the board order', () => {
@@ -269,9 +269,24 @@ describe('PrivacyPage storage line ("Kept on this device?", D-09, sketch 020)', 
     ]);
     expect(page.querySelectorAll('ol.sc-steps').length).toBe(1);
     expect(page.querySelectorAll('li.sc-step').length).toBe(3);
-    expect(text(page.querySelector('.sc-date'))).toBe('Changed 22 Dec 2026');
+    expect(text(page.querySelector('.sc-date'))).toBe('Changed 29 Dec 2026');
     expect(page.querySelectorAll('a').length).toBe(1);
     expect(page.querySelector('a').getAttribute('href')).toBe('/');
+  });
+});
+
+// The page once said that nothing is sent on a timer and named no record of requests. Both were untrue.
+describe('PrivacyPage says when it sends and what the hosting service records', () => {
+  it('names the retry, the record of requests and how long a deleted database can be put back', () => {
+    const words = text(mountPage());
+    expect(words).toContain(
+      'A device sends only when you open Sprinkles, come back to it, come back online, save, or click or tap in it. If a send fails, it tries again while Sprinkles is on screen. It never sends while Sprinkles is closed.',
+    );
+    expect(words).toContain(
+      'It also records each request Sprinkles makes: the time, the address asked for, your network address and roughly where it is, and the kind of browser. It keeps that record for up to 7 days, and only you can read it. Your recipes are not in it.',
+    );
+    expect(words).toContain('A deleted database can be put back for 7 days. The hosting service does not say when it erases it after that.');
+    expect(words).not.toContain('timer');
   });
 });
 
@@ -534,7 +549,7 @@ describe('PrivacyPage Home Screen advice (OFFL-03, D-11, D-12, D-16, sketch 020)
       'Delete the central copy.',
       'Clear each device.',
     ]);
-    expect(text(page.querySelector('.sc-date'))).toBe('Changed 22 Dec 2026');
+    expect(text(page.querySelector('.sc-date'))).toBe('Changed 29 Dec 2026');
   });
 
   it('takes the focus at /privacy#what-stays on the iPad as it does elsewhere', () => {

@@ -103,11 +103,11 @@ export function useDraftWriter(versionId, family = 'pen', kept = null) {
     pendingDraftRef.current = record;
   }
 
-  // The hook's one way to write: at once, in the same task, since a page that
-  // is going waits for nothing. Only a late write asks the lock list first, so
-  // that word of a place taken comes before it.
+  // The way a waiting record is written: at once, in the same task, since a page
+  // that is going waits for nothing. Only a late write asks the lock list first,
+  // so that word of a place taken comes before it.
   function flushInTime() {
-    return isLate() ? editingPlace.look().then(flushPendingDraft) : flushPendingDraft();
+    return isLate() ? editingPlace.look().then(() => flushPendingDraft()) : flushPendingDraft();
   }
 
   // Writes the record waiting out the debounce at once. Reads refs only, so
@@ -119,7 +119,8 @@ export function useDraftWriter(versionId, family = 'pen', kept = null) {
   // started a moment ago is never reported as done while it is still out. A
   // refused or failed record goes back to waiting, so the next flush retries it
   // with no new typing. An ended writer's flush waits for the end (15-13).
-  function flushPendingDraft() {
+  // `first` is awaited before the record, taken now, is written.
+  function flushPendingDraft(first) {
     if (endedRef.current) return waitForEnd();
     if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
     draftTimerRef.current = null;
@@ -130,7 +131,8 @@ export function useDraftWriter(versionId, family = 'pen', kept = null) {
     draftStoredRef.current = true;
     const generation = generationRef.current;
     const opened = putAwayRef.current;
-    const write = (inflightRef.current ?? Promise.resolve())
+    const before = inflightRef.current ?? Promise.resolve();
+    const write = (first ? before.then(first) : before)
       .then(() => {
         if (putAwayRef.current !== opened) return true;
         return editingPlace.placeGone() ? false : repository.saveDraft(record);
@@ -267,10 +269,10 @@ export function useDraftWriter(versionId, family = 'pen', kept = null) {
     flushPendingDraft();
   }
 
-  // A pen's Save: the newest words are written first, and `save` is given the record they left in the store, to remove
-  // in its own write. Words typed after that are written as ever.
+  // A pen's Save removes the draft it is given, so the record is taken at the press: later words are never in it.
+  // Its write waits for the lock list, so that a window that hung hears it has lost the place and writes over nobody.
   function endWith(save) {
-    return flushInTime().then(() => save(storedRef.current));
+    return flushPendingDraft(editingPlace.look).then(() => save(storedRef.current));
   }
 
   // Another window has the place (17.1): the form closes and its draft stays. Nothing waiting is written and nothing is

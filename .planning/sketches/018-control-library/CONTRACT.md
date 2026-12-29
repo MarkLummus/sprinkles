@@ -118,3 +118,12 @@ Drawn on `round-4-narrow-state-block.html` (canvas board `R4_BlockNarrow`). Targ
 - Measured (WebKit, Chrome in brackets): 638 by 154.7 in a column of 638, 560 by 154.7 at 560, 335 by 154.7 at 335, the action 107.9 by 44 (108.1 by 44), 0px between its left edge and the words'; 335 by 143.7 with no action; as built 640 by 98.7 in a column of 560, 80px past it. Not device-verified: measured with the narrow rules forced into a plain page, not in a narrow window; nothing built.
 
 Section 7's sample step on `round-3-amendment.html` reads "In this Safari tab, tap Export in the bar, or in Tools when the window is narrower." since 2026-12-15 (README decision 48); no rule of section 7 changes.
+
+## 12. The Phase 18 amendment (README decision 49; approved by Mark 2026-12-28, `look-p18-draft-version-gone`)
+
+Drawn on sketch 022, `../022-leaving-a-device/draft-version-gone.html` (board `P18_Draft`, parts 2, 3 and 6) and used on `browser-names.html` there; no file in this folder. Target: every row; the board's words "Proposed" and "Not approved" are history. No new token. Built before the screens that need it (Phase 18).
+
+- 49 · Entry row, more under its line: `div.sc-entry__more`, the last child of `li.sc-entry`, `grid-column: 1 / -1`, `margin-top: var(--gap-s)`. Left out of the markup when there is nothing more. In `EntryRow.css`.
+- What it holds, as drawn: `p.sc-body`, `dl.sc-state__entries` and `div.sc-acts` with an Outline button; or `ul.sc-entry__lines` (margin 0, padding 0, no bullets) with a `p.sc-body` in each `li`; or an In-place choice (`.sc-entry__more .sc-choice`: `width: auto`, `margin-top: 0`), alone or `--gap-s` under the lines.
+- The control that opens it is the row's Word with `aria-expanded`; its words change and focus stays on it.
+- Measured (WebKit, Chrome in brackets): closed 640 by 70, as built; open with four words 640 by 288.5, with fourteen 640 by 776; with three lines 640 by 149.5; "Show words" 90 by 18.2 (90.5 by 18.2), tap area 90 by 44 (90.5 by 44). Not device-verified; not drawn under 724; no screen reader run; nothing built.

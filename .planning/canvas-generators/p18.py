@@ -1,11 +1,13 @@
-# Sid, 2026-12-27 (Phase 18; 18-CONTEXT D-01 to D-22 and its "Design gate"). Four boards on a canvas page of their own, 1366 only. NOT APPROVED: for Mark's look (look-p18-*) and two answers
-# (decide-p18-signed-out-bar-places, decide-p18-failed-send-shown-elsewhere). Nothing is snapshotted into .planning/sketches/ until he approves.
+# Sid, 2026-12-27 (Phase 18; 18-CONTEXT D-01 to D-22 and its "Design gate"). Four boards on a canvas page of their own, 1366 only. APPROVED as drawn by Mark,
+# 2026-12-28 (look-p18-*), with his two answers (decide-p18-signed-out-bar-places, A; decide-p18-failed-send-shown-elsewhere, A). On 2026-12-29 the two questions were settled on the boards:
+# the options not chosen are gone (P18_SignOut part 5, P18_Names part 6, and the one line of P18_Policy's notes that named the question). Nothing else changed, so the boards still say
+# "for Mark's look" and "Not approved". Snapshotted by snapshot022.py into .planning/sketches/022-leaving-a-device/, where the README holds the approval. No canvas holds the settled boards.
 #   P18_SignOut  Sign out: the choice in every case, on the page, and the two Signed out panels. Supersedes R4_SignOut (sketch 021, sign-out.html), which stays as it is.
 #   P18_Draft    A draft whose version is no longer here: its row in the drafts list, closed and open, with a long one. Proposes library decision 49 (an Entry row can hold more under its line).
 #   P18_Names    The lines that name a browser, the lines that cannot, and Your browsers on This device.
 #   P18_Policy   The policy page's changed words, old beside new, and the page whole.
 # As built: p18-capture.mjs (WebKit, 1366, coarse, Phase 17's dev entry over a scratch build). The library's pieces are written in the markup the built components write.
-#   node p18-capture.mjs <commit> ; python3 p18.py measure <out> ; node p18-measure.mjs <out> [shots] ; python3 p18.py <canvas.json read from the artifact root> <out>
+#   node p18-capture.mjs <commit> ; python3 p18.py measure <out> ; node p18-measure.mjs <out> [shots] ; python3 p18.py boards <out> (the boards alone, no canvas) ; python3 p18.py <canvas.json read from the artifact root> <out>
 import json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import p15, p16, p16e, printstart
@@ -15,7 +17,7 @@ PM = json.load(open(HERE + '/p18-measure.json')) if os.path.exists(HERE + '/p18-
 CAP_H = 8000; COMMIT = CAP['commit']; PAGE_NAME = 'v2.1: sign-out and browser names'
 sec, box, cell, row, board, frag = p15.sec, p15.box, p15.cell, p15.row, p15.board, p15.frag
 cap, tbox, tbl, bleed, btn, link, body, section, entries, entry, choice, h1 = p16.cap, p16.tbox, p16.tbl, p16.bleed, p16.btn, p16.link, p16.body, p16.section, p16.entries, p16.entry, p16.choice, p16.h1
-state_block, panel, opt = p16.state_block, p16.panel, p16.opt
+state_block, panel = p16.state_block, p16.panel
 
 # ---- 49 · proposed for the control library (EntryRow.css): an Entry row can hold more under its line, across the whole row. Existing tokens only; the words list is the built .sc-state__entries.
 LIB49 = '''
@@ -68,7 +70,6 @@ def recipe(words): return noted(CAP['recipe']['main']['html'], words)
 def panel_main(p, words=None):
     m = CAP['firstCopy']['main']['html']; i = m.index('<div class="sc-panel">'); return noted(m[:i] + p + '</main>', words)
 NO_PLACES = CAP['firstCopy']['head']['html']
-_h = CAP['device']['head']['html']; WITH_PLACES = _h[:_h.index('<div class="shell__tools">')] + NO_PLACES[NO_PLACES.index('<div class="shell__tools">'):]     # as R4_SignOut drew it: Places and the wordmark's link, no tools
 def piece(html, key, w=640): return f'<div class="asb" style="width:{w}px" data-measure="{key}" data-w="{w}"><div class="sc-read" style="padding:0">{html}</div></div>'
 def pcell(tag, html, key, say=None): return f'<div><span class="lb-tag">{tag}</span>{piece(html, key)}{f"<span class=lb-say>{say}</span>" if say else ""}</div>'
 def two(*cells): return f'<div class="lb-two">{"".join(cells)}</div>'      # two of the page's 640 columns side by side
@@ -126,10 +127,9 @@ def build_signout():
     other = sec('4 · A form is open in another window', 'Sign out follows the one-window rule, with its built notice. Use it here keeps that window\'s draft first, then the choice opens and counts it.',
                 bleed(win(bar('Up to date', 'up-to-date'), device(UP, signout(open_=False), ask=asks(USED, btn('Cancel', 'word'), btn('Use it here'))), 550, 'so12')))
     kept = panel(OUT_T, OUT_KEPT, None, btn('Sign in'), True); gone = panel(OUT_T, OUT_GONE, None, btn('Sign in'), True)
-    after = sec('5 · Signed out, the copy kept', 'In place of every page, in every window of this browser, with a connection and without one: Sprinkles opens from the device. Nothing of the copy shows until you sign in. One question: does the bar keep Places?',
-                opt('A · No Places', True), bleed(win(NO_PLACES, panel_main(kept), 340, 'so13'), 12), cap('The wordmark only, as while Getting your copy shows. Every place would lead back to this panel.'),
-                opt('B · Places stays', top=36), bleed(win(WITH_PLACES, panel_main(kept), 340, 'so14'), 12), cap('As the board of 12 December drew it. Places opens, and each place shows this panel.'))
-    after2 = sec('6 · Signed out, the copy removed', 'Proof that it worked. It stays until you sign in, also after a reload. Drawn with A\'s bar.',
+    after = sec('5 · Signed out, the copy kept', 'In place of every page, in every window of this browser, with a connection and without one: Sprinkles opens from the device. Nothing of the copy shows until you sign in.',
+                bleed(win(NO_PLACES, panel_main(kept), 340, 'so13')), cap('No Places: the wordmark only, as while Getting your copy shows. Every place would lead back to this panel.'))
+    after2 = sec('6 · Signed out, the copy removed', 'Proof that it worked. It stays until you sign in, also after a reload. The same bar.',
                  bleed(win(NO_PLACES, panel_main(gone), 340, 'so15')))
     nocon = sec('7 · Sign in pressed with no connection', 'The panel stays and the page\'s own notice answers, on both panels.', bleed(win(NO_PLACES, panel_main(kept, OUT_NOCONN), 420, 'so16')))
     notes = sec('Notes', '',
@@ -227,7 +227,7 @@ def browser(name, line, held=(), this=False, choosing=False, st=None):
 D1, D2 = 'Next version draft of Coconut, version 2. Last typed 09:05.', 'New recipe draft. Last typed 22 Dec.'
 FAILED = '1 change could not be sent. Open Sprinkles there to see it.'
 THIS = lambda: browser(MAC, 'Last checked 14:02. Last sent 13:40.', this=True)
-B_IPAD = lambda failed=True, **k: browser(IPAD, 'Last checked 09:12. Last sent 09:12.', ([FAILED] if failed else []) + [D1, D2], **k)
+B_IPAD = lambda **k: browser(IPAD, 'Last checked 09:12. Last sent 09:12.', [FAILED, D1, D2], **k)
 B_IPAD2 = lambda: browser(IPAD, 'Last checked 18 Nov. Last sent 2 Nov. No drafts.')
 B_HOME = lambda: browser(HOME, 'Last checked 26 Dec. Last sent 24 Dec.', ['Batch draft of Olive Oil Ice Cream, version 1. Last typed 24 Dec.'])
 B_PHONE = lambda: browser(PHONE, 'Last checked 21 Dec. No drafts.')
@@ -255,9 +255,8 @@ def build_names():
     r = sec('5 · Remove from list', 'It asks first, because the name could be taken for signing that browser out. It is not that, and the question says so.',
             two(pcell('Pressed', browsers(THIS(), B_IPAD(choosing=True), B_HOME()), 'nr1', 'Remove from list again: the row goes, on all your devices. Focus goes to the next row\'s button, else to the heading. A browser that signs out with Remove copy leaves the list by itself.'),
                 pcell('Only this browser', browsers(THIS()), 'nr2', 'No Remove on this one: it would come straight back.')))
-    q = sec('6 · One question: is a failed send told in your other browsers?', 'When a browser holds a change the central store would not take, only that browser says so today. Your purpose for the names was to be sent to the right browser when something needs solving. But saying it elsewhere means one more thing is sent: a count.',
-            two(pcell('<span class="lb-opt">A · Say it in the browser\'s row</span><span class="lb-rec">recommended</span>', browsers(B_IPAD()), 'nq1', 'The count only. Which record it is, you see there. The policy page names it (P18_Policy).'),
-                pcell('<span class="lb-opt">B · Leave it out</span>', browsers(B_IPAD(False)), 'nq2', 'You find out when you next open Sprinkles on that iPad.')))
+    q = sec('6 · A change that could not be sent, told in your other browsers', 'When a browser holds a change the central store would not take, its row says so in every other browser, so you know where to go. One more thing is sent for it: a count.',
+            two(pcell('In the browser\'s row', browsers(B_IPAD()), 'nq1', 'The count only. Which record it is, you see there. The policy page names it (P18_Policy).')))
     notes = sec('Notes', '',
                 tbox('The names', tbl(['Read as', 'When'], [['Safari on iPad · Safari on iPhone · Safari on Mac', 'A Safari tab'], ['Home Screen app on iPad · on iPhone', 'Opened from the Home Screen. In a sentence: "from the Home Screen app on iPad"'], ['Chrome on Mac, Firefox on Mac, and so on', 'Another browser'], ['A browser on iPad', 'The kind is known and the browser is not']]),
                      '<p>What each browser really says about itself has to be tried before this ships: Safari on the iPad claims to be a Mac.</p>'),
@@ -321,7 +320,7 @@ def build_policy():
     b = sec('2 · The page with the new words', 'As it would read in full. The date becomes the day you approve the words.', bleed(win(CAP['policy']['head']['html'], policy_new(), 2140, 'pp1')))
     notes = sec('Notes', '',
                 box('Why each one', [
-                    '<b>What is sent.</b> From the second release every browser sends its kind and its drafts\' kind, recipe, version and time. "How many changes it could not send" is there only if you pick A on P18_Names, part 6.',
+                    '<b>What is sent.</b> From the second release every browser sends its kind and its drafts\' kind, recipe, version and time. "How many changes it could not send" is there because a browser\'s row says so (P18_Names, part 6).',
                     '<b>When Sprinkles sends.</b> "Never on a timer" is not true of the app today: after a failed send it tries again on a timer while its window is on screen, and a click or tap can start a check (read in the code, not run). The new words cover both, and Clear, Remove from list and Sign out.',
                     '<b>What stays.</b> That a draft exists is sent, so "Drafts" can no longer stand among the things that are not. What you type in it still can.',
                     '<b>Where it is kept.</b> The sentence on signing out is needed with the first release, which brings Sign out. The rest goes with the second.',
@@ -357,6 +356,7 @@ def build_boards(out, plain=False):
 if __name__ == '__main__':
     out = sys.argv[2]; os.makedirs(out + '/project', exist_ok=True)
     if sys.argv[1] == 'measure': print(build_boards(out, plain=True))
+    elif sys.argv[1] == 'boards': print(build_boards(out))
     else:
         raw = open(sys.argv[1]).read(); cv = json.loads(raw); sizes = build_boards(out); B = cv['boards']; N = cv['notes']
         page = next((p['id'] for p in cv['pages'] if p['name'] == PAGE_NAME), None)

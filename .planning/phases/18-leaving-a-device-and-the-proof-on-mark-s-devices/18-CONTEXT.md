@@ -95,7 +95,7 @@ Report and check: `.planning/architecture-reviews/2026-12-27/`.
 
 ## Design gate: before planning
 
-**All four boards are approved by Mark as drawn, 2026-12-28** (`look-p18-sign-out`, `look-p18-draft-version-gone`, `look-p18-browser-names`, `look-p18-policy-words`), with library decision 49, an Entry row that holds more under its line. Sources: `.planning/canvas-generators/boards/P18_SignOut.dc.html`, `P18_Draft`, `P18_Names`, `P18_Policy`; to read them, https://claude.ai/artifact/CTssfctU2BKuQDE2iaCUza. Still to do before planning: the snapshot into `.planning/sketches/`, which plans cite.
+**All four boards are approved by Mark as drawn, 2026-12-28** (`look-p18-sign-out`, `look-p18-draft-version-gone`, `look-p18-browser-names`, `look-p18-policy-words`), with library decision 49, an Entry row that holds more under its line. **Plans cite the snapshot, `.planning/sketches/022-leaving-a-device/`:** `README.md` (the decisions, the words that ship, the measures), `sign-out.html`, `draft-version-gone.html`, `browser-names.html`, `policy-words.html`. It is settled to D-28 and D-29. For the policy page's passages changed on 2026-12-29 the built page is the starting point; the README says which. To read the boards as Mark saw them, with both questions open: https://claude.ai/artifact/CTssfctU2BKuQDE2iaCUza.
 
 What was asked for, at 1366 only:
 

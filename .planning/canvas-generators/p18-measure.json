@@ -1,10 +1,10 @@
 {
- "at": "2026-12-27T22:00:50.449Z",
+ "at": "2026-12-29T13:57:51.738Z",
  "webkit": {
   "heights": {
-   "P18_SignOut": 7697,
+   "P18_SignOut": 7205,
    "P18_Draft": 5782,
-   "P18_Names": 7320,
+   "P18_Names": 7291,
    "P18_Policy": 4475
   },
   "docW": {
@@ -205,10 +205,6 @@
    "pageEnd": "526.1px"
   },
   "so13": {
-   "size": "1366 by 340",
-   "btn0": "87.6 by 44"
-  },
-  "so14": {
    "size": "1366 by 340",
    "btn0": "87.6 by 44"
   },
@@ -478,19 +474,6 @@
    "page": "215.3px",
    "pageEnd": "215.3px"
   },
-  "nq2": {
-   "size": "640 by 192.8",
-   "lastRow": "640 by 127",
-   "lastWord": "121 by 18.2",
-   "lastWordHit": "121 by 44",
-   "word": "121 by 18.2",
-   "wordHit": "121 by 44",
-   "maxLines": 1,
-   "browsers": "640 by 128",
-   "browsersEnd": "192.8px",
-   "page": "192.8px",
-   "pageEnd": "192.8px"
-  },
   "po0": {
    "size": "600 by 142.8",
    "page": "142.8px",
@@ -549,10 +532,10 @@
  },
  "chromium": {
   "heights": {
-   "P18_SignOut": 7698,
+   "P18_SignOut": 7205,
    "P18_Draft": 5782,
-   "P18_Names": 7298,
-   "P18_Policy": 4461
+   "P18_Names": 7269,
+   "P18_Policy": 4480
   },
   "docW": {
    "P18_SignOut": 1366,
@@ -752,10 +735,6 @@
    "pageEnd": "526.1px"
   },
   "so13": {
-   "size": "1366 by 340",
-   "btn0": "87.4 by 44"
-  },
-  "so14": {
    "size": "1366 by 340",
    "btn0": "87.4 by 44"
   },
@@ -1024,19 +1003,6 @@
    "browsersEnd": "215.3px",
    "page": "215.3px",
    "pageEnd": "215.3px"
-  },
-  "nq2": {
-   "size": "640 by 192.8",
-   "lastRow": "640 by 127",
-   "lastWord": "121.3 by 18.2",
-   "lastWordHit": "121.3 by 44",
-   "word": "121.3 by 18.2",
-   "wordHit": "121.3 by 44",
-   "maxLines": 1,
-   "browsers": "640 by 128",
-   "browsersEnd": "192.8px",
-   "page": "192.8px",
-   "pageEnd": "192.8px"
   },
   "po0": {
    "size": "600 by 165.3",

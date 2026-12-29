@@ -1,7 +1,7 @@
 # Phase 18: Leaving a device, and the proof on Mark's devices - Context
 
 **Gathered:** 2026-12-27
-**Status:** Decisions complete. Planning waits for Mark's approval of the boards listed under "Design gate".
+**Status:** Decisions complete and the boards approved. Planning waits for the items under "Before planning, beside the boards".
 
 <domain>
 ## Phase Boundary
@@ -71,6 +71,10 @@ Report and check: `.planning/architecture-reviews/2026-12-27/`.
 - **D-28:** **A browser that holds a change it could not send says so in its row under Your browsers,** in every other browser: "1 change could not be sent. Open Sprinkles there to see it." The count is sent, not which record (`decide-p18-failed-send-shown-elsewhere`). It adds to D-16's list of what is sent, and the approved policy words name it.
 - **D-29:** **The bar above the Signed out panel has no Places,** the name Sprinkles only, as while Getting your copy shows (`decide-p18-signed-out-bar-places`, part 5 of P18_SignOut, option A).
 
+### Waiting on Mark
+- `decide-p18-random-code-sentence`: when the policy page names the browser's random code (D-25 sends it from the first release).
+- `look-p18-failed-sends-plural`: the words for more than one failed send (D-28).
+
 ### Carried forward, not reopened
 - The sign-out board as approved on 2026-12-13, but for what D-01, D-03, D-07 and D-09 change: "Keep this device's copy?", Cancel first, keeping as the filled action, and the no-connection line.
 - `decide-p18-kept-changes-on-return`: the same person signing in again gets the kept copy back and its waiting changes send.
@@ -123,7 +127,8 @@ What was asked for, at 1366 only:
 - `CLAUDE.md`, "Process by risk": this phase is high risk
 
 ### Design
-- `.planning/sketches/021-sync-in-the-bar/README.md` and `sign-out.html` (R4_SignOut), `this-device-page.html`, `notices.html`
+- `.planning/sketches/022-leaving-a-device/README.md` and its four boards: the acceptance target. It supersedes 021's `sign-out.html`
+- `.planning/sketches/021-sync-in-the-bar/README.md`, `this-device-page.html`, `notices.html`
 - `.planning/canvas-generators/boards/TR_Drafts.dc.html`, `TR_Import.dc.html`, `TR_Window.dc.html`, `TR_Controls.dc.html`
 - `.planning/sketches/018-control-library/README.md` and `CONTRACT.md`: the In-place choice (decision 36), the State panel, the entry row
 - `.planning/sketches/019-policy-page/README.md` and `policy-page.html`

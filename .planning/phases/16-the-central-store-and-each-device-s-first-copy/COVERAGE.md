@@ -18,6 +18,6 @@ Phase 16 adds the central store: a D1 database behind the Worker, the Worker's o
 | D1 read replication and Sessions API | OPT-OUT | one maker, one region; adds bookmarks to every request for no gain at this size |
 | Workers KV, R2, Durable Objects, Queues | OPT-OUT | nothing in this phase needs them; D1 holds the records |
 | Workers secrets | OPT-OUT | no secret in the Worker: ACCESS_AUD and the team domain are plain vars, checked by the hosting test (HOST-05) |
-| wrangler tail and Workers logs | OPT-OUT | the policy promises no tracking; the Worker logs nothing |
+| wrangler tail and Workers logs | OPT-OUT | the policy promises no tracking; the Worker logs nothing. Changed: Workers Logs are on since 2026-12-14, and the policy page names them since aaa01e5c (2026-12-29) |
 | wrangler dev (local API through the dev entry, LAN for the iPad) | INTEGRATE | |
 | Workers static assets binding (unchanged from Phase 14) | INTEGRATE | |

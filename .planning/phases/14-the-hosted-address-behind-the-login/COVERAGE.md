@@ -23,5 +23,5 @@ Phase 14 hosts the built app on Cloudflare behind Access. The surface below is t
 | Workers vars, secrets, KV, R2, Queues, Durable Objects | OPT-OUT | nothing in this phase needs them; no secret in the Worker or config (HOST-05) |
 | Workers Builds (Git-connected builds) | OPT-OUT | explicitly out of scope: decision 3, HOST-02 (only Mark's command deploys) |
 | Web Analytics and Real User Monitoring | OPT-OUT | explicitly out of scope: POLICY-02; turned off for the host by the Configuration Rule |
-| wrangler tail and Workers logs | OPT-OUT | not needed; the policy promises no tracking of the maker's use |
+| wrangler tail and Workers logs | OPT-OUT | not needed; the policy promises no tracking of the maker's use. Changed: Workers Logs are on since 2026-12-14, and the policy page names them since aaa01e5c (2026-12-29) |
 | Zero Trust session revocation (Users page) | INTEGRATE | |

@@ -6,10 +6,10 @@ current_phase: "17.1"
 current_phase_name: One editing window per browser
 status: planning
 stopped_at: Phase 18 context gathered
-last_updated: "2026-12-29T14:00:42.494Z"
+last_updated: "2026-12-29T14:31:01.161Z"
 last_activity: 2026-12-26
 last_activity_desc: Phase 17.1 deployed
-state_head: aaa01e5ce81eb635cb6fbc4ffdece062d14116fd
+state_head: 65fa7e29d2197e330d4251709dbc3f27bf05fe6e
 progress:
   total_phases: 8
   completed_phases: 6
@@ -381,6 +381,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 76 | The policy page says when Sprinkles sends, and names the record of requests | 2026-12-29 | a92a4e35 | — |
 | 77 | A window on an older build says to close every tab, not to reload | 2026-12-29 | c04012a5 | — |
 | 78 | The policy page names the page and the provider in the record of requests | 2026-12-29 | aaa01e5c | — |
+| 79 | One change the server cannot handle no longer holds back the others, and the server logs the fault's name (261229-caf) | 2026-12-29 | 65fa7e29 | — |
 
 ### Roadmap Evolution
 

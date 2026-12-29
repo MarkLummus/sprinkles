@@ -182,3 +182,7 @@ the press and has only the write wait for the lock list. In the tests:
 
 The four new files in the quick folder and `app/tests/step-aside-wiring.test.js` exist, and every commit in the
 table is an ancestor of HEAD.
+
+## The last check, 2026-12-29
+
+Passed, on 33b58fcc: safe to deploy. The other window's draft stays, in both engines. A failed Save after the place is taken keeps at least what the live build (71309cce) keeps. One moment is worse than live: a page that goes while the lock list is out holds the last words in memory only. Seen in windows closed at the press itself: WebKit lost them in both builds (11 of 12 live, 12 of 12 here), Chrome in neither; closed 5 ms later, nothing was lost.

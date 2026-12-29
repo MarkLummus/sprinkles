@@ -20,7 +20,7 @@ import { getChanges, postChanges } from './client.js';
 export const SYNC_LOCK_NAME = 'sprinkles-sync';
 const CHANNEL_NAME = 'sprinkles-sync';
 
-// Three tries a request, at 0, about 1 s and about 4 s (research A8, D-13); each request has 10 s (client.js).
+// At most three tries a request, at 0, about 1 s and about 4 s (research A8, D-13); each has 10 s (client.js).
 const TRY_WAITS_MS = [1000, 3000];
 // The lease outlasts three 10 s tries and their waits (X33).
 const LEASE_MS = 60000;
@@ -40,7 +40,8 @@ const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const defaultLocks = () => globalThis.navigator?.locks ?? null;
 const defaultChannel = () => (typeof globalThis.BroadcastChannel === 'function' ? new globalThis.BroadcastChannel(CHANNEL_NAME) : null);
 
-// The stop a request makes when it gives up: the run ends with this kind.
+// The stop a request makes when it gives up: the run ends with this kind, except that a send answered failed is
+// passed over and the rest go on.
 class RunStop {
   constructor(end) {
     this.end = end;
@@ -57,6 +58,9 @@ async function opKeyOf({ tbl, id, baseRev, body }) {
   const digest = await subtle.digest('SHA-256', encoder.encode(text));
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
+
+// A change as the repository records it sent and answered: the wire's own texts.
+const sentOf = ({ wire }) => ({ tbl: wire.tbl, id: wire.id, opKey: wire.opKey, body: wire.body });
 
 // One waiting change as the wire holds it: the texts of the body, a batch's base, and the madeFrom of a batch or a
 // new version.
@@ -108,6 +112,28 @@ function cutSends(entries) {
   }
   flush();
   return sends;
+}
+
+const keyOf = ({ change }) => `${change.tbl}:${change.id}`;
+
+// The smallest sends the store can take, in the order given: each change alone, but a new recipe with the version that
+// follows it, since the store refuses a recipe that comes with none.
+function partsOf(entries) {
+  const parts = [];
+  for (const [index, entry] of entries.entries()) {
+    const before = entries[index - 1]?.change;
+    const { tbl, body } = entry.change;
+    if (tbl === 'versions' && before?.tbl === 'recipes' && before.baseRev === 0 && body.recipeId === before.id) parts.at(-1).push(entry);
+    else parts.push([entry]);
+  }
+  return parts;
+}
+
+// The records a change the store does not hold is made from. It goes after them.
+function madeFromKeys({ change: { tbl, baseRev, body } }) {
+  if (baseRev > 0) return [];
+  if (tbl === 'versions') return [`recipes:${body.recipeId}`, `versions:${body.parentVersionId}`];
+  return tbl === 'batches' ? [`versions:${body.versionId}`] : [];
 }
 
 // The applied lists of a ran message as they are kept: only text ids, whatever the message carries.
@@ -362,8 +388,9 @@ export function createSync({
       }
     }
 
-    // A request, tried up to three times: offline and failed are tried again, the rest end the run at once.
-    async function tried(call) {
+    // A request, tried up to three times: offline and failed are tried again, the rest end the run at once. `once`
+    // gives a failed answer no second try, so looking for the change at fault adds no waiting.
+    async function tried(call, { once = false } = {}) {
       await beginDisplay();
       let last;
       for (let attempt = 0; attempt <= TRY_WAITS_MS.length; attempt += 1) {
@@ -371,7 +398,7 @@ export function createSync({
         const answer = await call();
         if (answer.ok) return answer;
         last = answer;
-        if (answer.kind !== 'offline' && answer.kind !== 'failed') break;
+        if (answer.kind !== 'offline' && (answer.kind !== 'failed' || once)) break;
       }
       throw new RunStop(last.kind);
     }
@@ -388,10 +415,10 @@ export function createSync({
       }
     }
 
-    async function sendOne(sendEntries, clears) {
-      if (sendEntries.length > 0) await repository.markSent(sendEntries.map(({ wire }) => ({ tbl: wire.tbl, id: wire.id, opKey: wire.opKey, body: wire.body })));
-      const answer = await tried(() => client.postChanges({ changes: sendEntries.map(({ wire }) => wire), clears }));
-      const sent = sendEntries.map(({ wire }) => ({ tbl: wire.tbl, id: wire.id, opKey: wire.opKey, body: wire.body }));
+    async function sendOne(sendEntries, clears, options) {
+      const sent = sendEntries.map(sentOf);
+      if (sent.length > 0) await repository.markSent(sent);
+      const answer = await tried(() => client.postChanges({ changes: sendEntries.map(({ wire }) => wire), clears }), options);
       const { results, clears: cleared } = answer.data;
       if (sent.length > 0) take(await guarded((pens) => repository.applySent(sent, results, { openPens: pens })));
       let storeWrote = cleared.some((entry) => entry.cleared);
@@ -408,6 +435,81 @@ export function createSync({
       return storeWrote;
     }
 
+    // A refusal made here, for changes the store gave no answer of its own: each is listed under To look at.
+    async function refuseHere(entries, reason) {
+      const sent = entries.map(sentOf);
+      const refused = sent.map(({ opKey }) => ({ opKey, outcome: 'refused', reason }));
+      take(await guarded((pens) => repository.applySent(sent, refused, { openPens: pens })));
+      progress.sentChanges += entries.length;
+    }
+
+    // The store still answers: a repeat of a send it took is answered from its log and writes nothing.
+    async function stillTakes(send) {
+      try {
+        await tried(() => client.postChanges({ changes: send.map(({ wire }) => wire), clears: [] }), { once: true });
+        return true;
+      } catch (error) {
+        if (!(error instanceof RunStop) || error.end !== 'failed') throw error;
+        return false;
+      }
+    }
+
+    // Every change, in passes. A send the store fails does not end the run: the rest go on, and what is left goes again
+    // in its smallest parts until a pass gets nothing more through. What is made from a change still here waits for it.
+    // `outage` says something failed that nothing shows to be the change's own fault.
+    async function sendAll(entries) {
+      // A recipe the store holds is in the way of nothing.
+      const unsent = new Set(entries.filter(({ change }) => change.tbl !== 'recipes' || change.baseRev === 0).map(keyOf));
+      const isListed = (part) => part.some(({ change }) => change.failed);
+      // One listed by an earlier run goes first and alone, so it takes no other change with it.
+      const listed = partsOf(cutSends(entries).flat()).filter(isListed);
+      const apart = new Set(listed.flat());
+      let sends = [...listed, ...cutSends(entries.filter((entry) => !apart.has(entry)))];
+      let storeWrote = false;
+      let failures = 0; // of changes no earlier run listed
+      let anyFailed = false;
+      let lastTaken = null; // the last send the store took after a failure
+      for (;;) {
+        const left = [];
+        const failed = [];
+        let taken = false;
+        for (const send of sends) {
+          const going = [];
+          for (const part of partsOf(send)) {
+            const here = new Set([...going, ...part].map(keyOf));
+            const waits = part.some((entry) => madeFromKeys(entry).some((key) => unsent.has(key) && !here.has(key)));
+            (waits ? left : going).push(...part);
+          }
+          if (going.length === 0) continue;
+          try {
+            if (await sendOne(going, [], { once: failures > 0 || isListed(going) })) storeWrote = true;
+            for (const entry of going) unsent.delete(keyOf(entry));
+            taken = true;
+            if (anyFailed) lastTaken = going;
+          } catch (error) {
+            if (!(error instanceof RunStop) || error.end !== 'failed') throw error;
+            // At once, listed or not: the next run then offers the record as it stands.
+            await repository.markSent(going.map(sentOf), { failed: true });
+            anyFailed = true;
+            left.push(...going);
+            failed.push(going);
+            if (isListed(going)) continue;
+            failures += 1;
+            // The store takes nothing at all: one whole send and each of its changes is enough to know.
+            if (!lastTaken && failures > MAX_CHANGES_PER_SEND) return { storeWrote, outage: true };
+          }
+        }
+        const parts = partsOf(left);
+        if (!taken && parts.length === sends.length) {
+          const known = failed.every(isListed) || (lastTaken !== null && (await stillTakes(lastTaken)));
+          // Of a new recipe and its version, the recipe is named.
+          if (known) await refuseHere(failed.map(([first]) => first), 'failed');
+          return { storeWrote, outage: !known };
+        }
+        sends = parts;
+      }
+    }
+
     let end = 'ok';
     try {
       const device = await repository.deviceSyncState();
@@ -421,7 +523,7 @@ export function createSync({
       await pullAll({ after: (await repository.deviceSyncState())?.cursor ?? 0, moveCursor: true });
       take(await guarded((pens) => repository.retrySetAside({ openPens: pens })));
 
-      // What waits, as the repository lists it (an unanswered send as it was sent, plan 17-19).
+      // What waits, as the repository lists it: an unanswered send as it was sent, a failed one as the record now is.
       savesTaken = saves;
       const waitingNow = await repository.waitingChanges();
       const entries = [];
@@ -432,25 +534,26 @@ export function createSync({
         sentKeys.add(bodyKey(change));
         (bytes > MAX_CHANGE_BYTES ? tooBig : entries).push({ change, wire, bytes });
       }
-      if (tooBig.length > 0) {
-        const sent = tooBig.map(({ wire }) => ({ tbl: wire.tbl, id: wire.id, opKey: wire.opKey, body: wire.body }));
-        const refused = tooBig.map(({ wire }) => ({ opKey: wire.opKey, outcome: 'refused', reason: 'toolarge' }));
-        take(await guarded((pens) => repository.applySent(sent, refused, { openPens: pens })));
-        progress.sentChanges += tooBig.length;
-      }
+      if (tooBig.length > 0) await refuseHere(tooBig, 'toolarge');
       const clears = await repository.pendingClears();
       for (const keptId of clears) sentClears.add(keptId);
-      const sends = cutSends(entries);
-      let storeWrote = false;
       if (entries.length > 0) setState({ sendingCount: entries.length });
-      const pendingClears = [...clears];
-      for (let index = 0; index < sends.length || pendingClears.length > 0; index += 1) {
-        if (await sendOne(sends[index] ?? [], pendingClears.splice(0, MAX_CLEARS_PER_SEND))) storeWrote = true;
+      let { storeWrote, outage } = await sendAll(entries);
+      // The clears go after the changes, so one that fails holds no change back.
+      try {
+        const pendingClears = [...clears];
+        while (pendingClears.length > 0) {
+          if (await sendOne([], pendingClears.splice(0, MAX_CLEARS_PER_SEND))) storeWrote = true;
+        }
+      } catch (error) {
+        if (!(error instanceof RunStop) || error.end !== 'failed') throw error;
+        outage = true;
       }
 
       // Kept copies and restores arrive in the same run.
       if (storeWrote) await pullAll({ after: (await repository.deviceSyncState())?.cursor ?? 0, moveCursor: true });
       take(await guarded((pens) => repository.applyHeld({ openPens: pens })));
+      if (outage) end = 'failed';
     } catch (error) {
       end = error instanceof RunStop ? error.end : 'failed';
     } finally {

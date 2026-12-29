@@ -482,6 +482,82 @@ describe('applySent', () => {
   });
 });
 
+describe('a send that was answered failed (bug-one-failing-send-holds-back-the-rest)', () => {
+  const FAILED = { reason: 'failed' };
+  const answerFailed = (repository, tbl, body) =>
+    repository.applySent([change(tbl, body, 'op')], [result('op', 'refused', 0, 0, null, FAILED)], { openPens: new Set() });
+
+  it('writes the note, keeps the sent mark and leaves the record waiting, listed as failed', async () => {
+    const repository = await joinedDevice();
+    const edited = titled(V1, 'Not taken');
+    await repository.saveVersion(edited);
+    await repository.markSent([change('versions', edited, 'op')]);
+    await answerFailed(repository, 'versions', edited);
+    expect(await noteRows()).toEqual([expect.objectContaining({ key: `unsent:versions:${V1.id}`, kind: 'unsent', reason: 'failed', body: edited })]);
+    expect((await metaRow('versions', V1.id)).sent).toEqual({ opKey: 'op', body: edited });
+    expect(await repository.waitingCount()).toBe(1);
+    expect(await repository.waitingChanges()).toEqual([expect.objectContaining({ id: V1.id, failed: true })]);
+  });
+
+  it('keeps the mark also when the record has gone back to its base, since the store may hold the sent body', async () => {
+    const repository = await joinedDevice();
+    const edited = titled(V1, 'Not taken');
+    await repository.saveVersion(edited);
+    await repository.markSent([change('versions', edited, 'op')]);
+    await repository.saveVersion(structuredClone(V1));
+    await answerFailed(repository, 'versions', edited);
+    expect((await metaRow('versions', V1.id)).sent).toEqual({ opKey: 'op', body: edited });
+    expect(await noteRows()).toHaveLength(1);
+  });
+
+  it('a mark flagged failed no longer decides the body: the present one is listed, at the same rev and base', async () => {
+    const repository = await joinedDevice();
+    const first = churned(B1, 'first churn note');
+    const second = churned(B1, 'second churn note');
+    await repository.saveBatch(first);
+    await repository.markSent([change('batches', first, 'op-1')], { failed: true });
+    expect((await metaRow('batches', B1.id)).sent).toEqual({ opKey: 'op-1', body: first, failed: true });
+    await repository.saveBatch(second);
+    let [waiting] = await repository.waitingChanges();
+    expect(waiting).toMatchObject({ body: second, baseRev: 1, base: B1 });
+
+    await repository.markSent([change('batches', first, 'op-2')]);
+    expect((await metaRow('batches', B1.id)).sent).toEqual({ opKey: 'op-2', body: first });
+    [waiting] = await repository.waitingChanges();
+    expect(waiting.body).toEqual(first);
+  });
+
+  it('a pull that brings the flagged body takes it as the base, and the edit since still waits', async () => {
+    const repository = await joinedDevice();
+    const first = titled(V1, 'First save');
+    const second = titled(V1, 'Second save');
+    await repository.saveVersion(first);
+    await repository.markSent([change('versions', first, 'op')], { failed: true });
+    await repository.saveVersion(second);
+    await repository.applyPulled(page([record('versions', first, 2, 64)]));
+    expect(await repository.getVersion(V1.id)).toEqual(second);
+    expect(await metaRow('versions', V1.id)).toMatchObject({ rev: 2, base: first });
+    expect((await metaRow('versions', V1.id)).sent).toBeUndefined();
+    expect(await repository.waitingChanges()).toEqual([expect.objectContaining({ baseRev: 2, body: second })]);
+  });
+
+  it('a repeat of the same failure keeps cleared and createdAt; an applied answer then removes the note and the mark', async () => {
+    const repository = await joinedDevice();
+    const edited = titled(V1, 'Not taken');
+    await repository.saveVersion(edited);
+    await repository.markSent([change('versions', edited, 'op')]);
+    await answerFailed(repository, 'versions', edited);
+    await repository.clearEntry((await repository.lookAtEntries())[0]);
+    const [cleared] = await noteRows();
+    await answerFailed(repository, 'versions', edited);
+    expect(await noteRows()).toEqual([{ ...cleared, cleared: true }]);
+
+    await repository.applySent([change('versions', edited, 'op')], [result('op', 'applied', 2, 66)], { openPens: new Set() });
+    expect(await noteRows()).toEqual([]);
+    expect((await metaRow('versions', V1.id)).sent).toBeUndefined();
+  });
+});
+
 describe('markSent (K34, K35)', () => {
   it('writes the opKey and body to the syncMeta sent field, and applySent clears it', async () => {
     const repository = await joinedDevice();

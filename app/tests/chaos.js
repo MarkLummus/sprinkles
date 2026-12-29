@@ -12,6 +12,9 @@
 //                   for CPU (Error 1102); the store does not see it
 //   tooOldAt N      the Nth answers 426 (the store holds a newer data version), before the store sees it
 //   updatingAt N    the Nth answers 503 { error: 'updating' }, before the store sees it
+//   failFor         { test, landed }: a POST whose parsed changes test answers true for answers 500 failed, as
+//                   the Worker does; with landed true the store receives it first. Both are read at each
+//                   request, so a test can change its mind between them
 //   slow ms         every answer waits ms after the store has applied the request (a send that stays
 //                   Sending past 500 ms)
 //   deliverTwiceAt N  the Nth request reaches the store and its answer is returned; the same request
@@ -22,7 +25,7 @@
 //
 // The wrapper's own members:
 //   requests       one { n, path, method, did } per request: did is passed, lost answer, offline,
-//                  signed out, stopped, too old, updating, held, delivered twice
+//                  signed out, stopped, too old, updating, failed, held, delivered twice
 //   redeliveries   one { n, response } per second delivery made
 //   flush()        delivers a held or twice-delivered request now, without waiting for the next request,
 //                  and resolves when every delivery has finished
@@ -39,7 +42,7 @@ function opaqueRedirect() {
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export function chaos(transport, plan = {}) {
-  const { loseAnswer, offlineAt, signedOutAt, stoppedAt, tooOldAt, updatingAt, slow, deliverTwiceAt, holdAt } = plan;
+  const { loseAnswer, offlineAt, signedOutAt, stoppedAt, tooOldAt, updatingAt, failFor, slow, deliverTwiceAt, holdAt } = plan;
   let count = 0;
   const requests = [];
   const redeliveries = [];
@@ -90,6 +93,12 @@ export function chaos(transport, plan = {}) {
     if (updatingAt === n) {
       entry.did = 'updating';
       return answerThen(() => reply(new Response(JSON.stringify({ error: 'updating' }), { status: 503, headers: { 'Content-Type': 'application/json' } })));
+    }
+
+    if (failFor && entry.method === 'POST' && failFor.test(JSON.parse(init.body).changes)) {
+      entry.did = 'failed';
+      if (failFor.landed) await transport(path, init);
+      return answerThen(() => reply(new Response(JSON.stringify({ error: 'failed' }), { status: 500, headers: { 'Content-Type': 'application/json' } })));
     }
 
     if (holdAt === n) {

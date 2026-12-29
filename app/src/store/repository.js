@@ -71,10 +71,9 @@ function familyOrNull(kind) {
 
 const SYNC_TABLES = ['recipes', 'versions', 'batches'];
 const SYNC_STORES = [...SYNC_TABLES, 'drafts', 'syncMeta', 'kept', 'syncNotes', 'syncState', 'scales', 'problems', 'styles'];
-// A refusal for one of these depends on a record the store may not hold yet, so
-// the record is sent again at each run; any other reason depends on the record's
-// own body (K37).
-const DEPENDENCY_REASONS = new Set(['version', 'recipe', 'parent', 'noversion']);
+// A refusal for one of these is not settled by the record's own body: it depends on a record the store may not
+// hold yet, or the store failed (`failed`) and may take it later. Such a record is sent again at each run.
+const SENT_AGAIN_REASONS = new Set(['version', 'recipe', 'parent', 'noversion', 'failed']);
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const isString = (value) => typeof value === 'string';
@@ -218,7 +217,7 @@ function refusedAsItIs(ctx, tbl, body) {
   return Boolean(note) && sameRecord(note.body, body);
 }
 function refusedForItsBody(ctx, tbl, body) {
-  return refusedAsItIs(ctx, tbl, body) && !DEPENDENCY_REASONS.has(ctx.notes.get(`unsent:${tbl}:${body.id}`).reason);
+  return refusedAsItIs(ctx, tbl, body) && !SENT_AGAIN_REASONS.has(ctx.notes.get(`unsent:${tbl}:${body.id}`).reason);
 }
 // A copy an Import added here (`added` on its syncMeta row is the body from the file), unchanged, for which the store
 // is known to hold the record in a state this device has not taken (261225-041). The file's copy is not sent over it.
@@ -228,7 +227,7 @@ function heldAtStore(ctx, tbl, body) {
   if (!row?.added || hasBase(row) || !sameRecord(row.added, body)) return false;
   return Boolean(row.incoming) || ctx.notes.has(`setAside:${key}`);
 }
-// A record waits when it differs from its base, has none, or has a send nobody has answered yet (a sent mark, A2).
+// A record waits when it differs from its base, has none, or has a send whose outcome is unknown (a sent mark, A2).
 function isWaiting(ctx, tbl, body) {
   if (heldAtStore(ctx, tbl, body)) return false;
   const row = ctx.meta.get(metaKey(tbl, body.id));
@@ -1349,9 +1348,10 @@ export function createRepository() {
           const row = ctx.meta.get(metaKey(tbl, body.id));
           // With an unanswered send the change is listed as it was sent: the sent body, and the row's rev and base,
           // which are as markSent found them while the mark is on (A2). The record's newer body goes out after the
-          // answer, against the sent body.
-          const listed = row?.sent && isObject(row.sent.body) ? row.sent.body : body;
+          // answer. One answered failed offers the present body, or a corrected record would be held back.
+          const listed = row?.sent && !row.sent.failed && isObject(row.sent.body) ? row.sent.body : body;
           const change = { tbl, id: body.id, baseRev: hasBase(row) ? row.rev : 0 };
+          if (ctx.notes.get(`unsent:${metaKey(tbl, body.id)}`)?.reason === 'failed') change.failed = true;
           if (tbl === 'batches') {
             change.base = hasBase(row) ? row.base : null;
             // The store reads a batch's base only from rev 1 up, and an added one may stand at 0 (landItems).
@@ -1372,14 +1372,16 @@ export function createRepository() {
     },
     // Before a run posts them, each change's opKey and body go on its syncMeta row's sent field, so the device's own
     // body landing after a lost reply is adopted as the base and never read as another device's change (K34, K35).
-    // `changes` are { tbl, id, opKey, body } with body an object or its JSON text.
-    async markSent(changes) {
+    // `changes` are { tbl, id, opKey, body } with body an object or its JSON text. `failed` flags a send the store
+    // answered failed: the mark still says what was sent, and no longer decides what is sent next.
+    async markSent(changes, { failed = false } = {}) {
       const db = await dbPromise;
       const { wrote } = await inTransaction(db, ['syncMeta'], async (tx, queued) => {
         for (const change of changes) {
           const key = metaKey(change.tbl, change.id);
           const row = (await tx.objectStore('syncMeta').get(key)) ?? blankMeta(change.tbl, change.id);
-          queued.push(tx.objectStore('syncMeta').put({ ...row, sent: { opKey: change.opKey, body: parseBody(change.body).value } }));
+          const sent = { opKey: change.opKey, body: parseBody(change.body).value, ...(failed ? { failed } : {}) };
+          queued.push(tx.objectStore('syncMeta').put({ ...row, sent }));
         }
       });
       if (wrote) changed();
@@ -1397,7 +1399,7 @@ export function createRepository() {
     // the guard is released and not skip it as stale. refused writes an unsent note and leaves the record; any other
     // outcome removes the record's unsent note (K31); a refused replay of a body the record no longer holds, while the
     // record equals its base, only clears the sent mark; a held incoming whose seq is at or below the answer's seq is
-    // dropped (D-10). Resolves { applied, held }, each { tbl, id, recipeId }: the records written, and the records
+    // dropped (D-10). For the reason `failed` nobody knows what the store did, so the sent mark stays in every case. Resolves { applied, held }, each { tbl, id, recipeId }: the records written, and the records
     // whose answer was held under a guard.
     async applySent(sent, answer, { openPens } = {}) {
       const db = await dbPromise;
@@ -1420,7 +1422,8 @@ export function createRepository() {
             // A refused replay of a body the record no longer holds, while the record equals its base: nothing on this
             // device is unsent, so the mark goes and no note is written (A2).
             const heldNow = ctx.records[tbl]?.get(id);
-            if (heldNow !== undefined && hasBase(row) && !sameRecord(heldNow, sentBody) && sameRecord(heldNow, row.base)) {
+            const unanswered = r.reason === 'failed';
+            if (!unanswered && heldNow !== undefined && hasBase(row) && !sameRecord(heldNow, sentBody) && sameRecord(heldNow, row.base)) {
               if (row.sent) writeMeta(ctx, withoutField(row, 'sent'));
               continue;
             }
@@ -1437,7 +1440,7 @@ export function createRepository() {
               cleared: same ? prior.cleared : false,
               createdAt: same ? prior.createdAt : now,
             });
-            if (row?.sent) writeMeta(ctx, withoutField(row, 'sent'));
+            if (row?.sent && !unanswered) writeMeta(ctx, withoutField(row, 'sent'));
             continue;
           }
           deleteNote(ctx, `unsent:${key}`);

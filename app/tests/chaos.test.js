@@ -185,3 +185,18 @@ describe('holdAt N', () => {
     expect(await stored(central, 'r-1')).toMatchObject({ rev: 1 });
   });
 });
+
+describe('failFor', () => {
+  it('answers 500 to each POST its test answers true for, and the store gets it only with landed true', async () => {
+    const failFor = { test: (changes) => changes.some((change) => change.id === 'r-1') };
+    const { central, wrapped, client } = setup({ failFor });
+    expect(await client.postChanges(sendOf(create('op-1', 'r-1')))).toEqual({ ok: false, kind: 'failed' });
+    expect(await stored(central, 'r-1')).toBeUndefined();
+    expect((await client.postChanges(sendOf(create('op-2', 'r-2')))).ok).toBe(true);
+
+    failFor.landed = true;
+    expect(await client.postChanges(sendOf(create('op-1', 'r-1')))).toEqual({ ok: false, kind: 'failed' });
+    expect(await stored(central, 'r-1')).toMatchObject({ rev: 1 });
+    expect(wrapped.requests.map((request) => request.did)).toEqual(['failed', 'passed', 'failed']);
+  });
+});

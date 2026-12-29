@@ -1388,3 +1388,107 @@ describe('a Rename saved while another device change waits behind the form', () 
     await endsWith(h, { ...BOTH, name: 'A better name' }, []);
   });
 });
+
+// One change the server cannot handle holds back only what is made from it, and nothing is lost or doubled around it.
+describe('a send the store fails (bug-one-failing-send-holds-back-the-rest)', () => {
+  const carries = (words) => (changes) => changes.some((change) => change.body.includes(words));
+  const description = async (central, id = RECIPE.id) => (await theStore(central)).records.get(`recipes:${id}`).body.description;
+  // A stuck device and another one. The stuck one has a changed recipe the server fails, and a version beside it, so
+  // the run has something to get through.
+  async function stuckDevice(failFor) {
+    const central = fakeCentral();
+    const a = await device(central, { plan: { failFor } });
+    const b = await device(central);
+    await a.repository.saveRecipe(described(RECIPE, 'BAD'));
+    await a.repository.saveVersion(titled(VERSION, 'Beside'));
+    return { central, a, b };
+  }
+  // Once a send has gone, the device's pulls find no connection: the run's closing pull.
+  const cutPullAfterSend = (d) => {
+    const { getChanges, postChanges } = d.client;
+    d.client.postChanges = (send) => {
+      d.client.getChanges = async () => ({ ok: false, kind: 'offline' });
+      return postChanges(send);
+    };
+    return () => Object.assign(d.client, { getChanges, postChanges });
+  };
+
+  it('a change the store wrote and answered failed is not listed at the end, and both devices are equal with no copy', async () => {
+    const { central, a, b } = await stuckDevice({ test: carries('BAD'), landed: true });
+
+    expect((await a.engine.run('a')).end).toBe('ok');
+    expect(await lookAt(a)).toBe(0);
+
+    await runUntilQuiet([a, b]);
+    await expectConverged([a, b], central, { keptWhy: [] });
+    expect(await description(central)).toBe('BAD');
+    expect(await lookAt(a)).toBe(0);
+  });
+
+  it('with the closing pull cut off and a second Save before the next run, the second Save stands with no copy', async () => {
+    const { central, a, b } = await stuckDevice({ test: carries('BAD'), landed: true });
+    const restore = cutPullAfterSend(a);
+    expect((await a.engine.run('a')).end).toBe('offline');
+    restore();
+    await a.repository.saveRecipe(described(RECIPE, 'second'));
+
+    await runUntilQuiet([a, b]);
+    await expectConverged([a, b], central, { keptWhy: [] });
+    expect(await description(central)).toBe('second');
+  });
+
+  it('with the other device changing the recipe between the write and the next pull, the second Save stands and theirs is one copy', async () => {
+    const { central, a, b } = await stuckDevice({ test: carries('BAD'), landed: true });
+    const restore = cutPullAfterSend(a);
+    expect((await a.engine.run('a')).end).toBe('offline');
+    restore();
+    await b.engine.run('b');
+    await b.repository.saveRecipe(described(RECIPE, 'theirs'));
+    await b.engine.run('b');
+    await a.repository.saveRecipe(described(RECIPE, 'second'));
+
+    await runUntilQuiet([a, b]);
+    const store = await expectConverged([a, b], central, { keptWhy: ['clash'] });
+    expect(await description(central)).toBe('second');
+    expect([...store.kept.values()][0].body.description).toBe('theirs');
+  });
+
+  it('a Save of another record and one of the failing record, both during the search, are kept and reach the store', async () => {
+    const failFor = { test: carries('BAD') };
+    const { central, a, b } = await stuckDevice(failFor);
+    const { postChanges } = a.client;
+    let posted = 0;
+    a.client.postChanges = async (send) => {
+      posted += 1;
+      if (posted === 5) {
+        await a.repository.saveVersion(titled(VERSION, 'During'));
+        await a.repository.saveRecipe(described(RECIPE, 'corrected during'));
+      }
+      return postChanges(send);
+    };
+
+    expect(await a.engine.run('a')).toEqual({ end: 'ok', newWork: true });
+    expect(await a.repository.getRecipe(RECIPE.id)).toEqual(described(RECIPE, 'corrected during'));
+
+    await runUntilQuiet([a, b]);
+    await expectConverged([a, b], central, { keptWhy: [] });
+    expect(await description(central)).toBe('corrected during');
+    expect((await theStore(central)).records.get(`versions:${VERSION.id}`).body.sheetTitle).toBe('During');
+    expect(await lookAt(a)).toBe(0);
+  });
+
+  it('the other device changes the same recipe while this one is stuck: once mended, this Save stands and theirs is one copy', async () => {
+    const failFor = { test: carries('BAD') };
+    const { central, a, b } = await stuckDevice(failFor);
+    await a.engine.run('a');
+    expect(await lookAt(a)).toBe(1);
+    await b.repository.saveRecipe(described(RECIPE, 'theirs'));
+    await b.engine.run('b');
+    await a.engine.run('a');
+
+    failFor.test = () => false;
+    await runUntilQuiet([a, b]);
+    await expectConverged([a, b], central, { keptWhy: ['clash'] });
+    expect(await description(central)).toBe('BAD');
+  });
+});

@@ -353,6 +353,17 @@ describe('unsent changes refuse the Import on a joined device', () => {
     expect((await attempt(repository)).ok).toBe(true);
   });
 
+  it('a record whose send the store failed, listed with that same body, does not, and the bar still counts it (bug-one-failing-send-holds-back-the-rest)', async () => {
+    const repository = await joined();
+    const recipe = await rename(repository);
+    const sent = { tbl: 'recipes', id: recipe.id, opKey: 'op', body: JSON.stringify(recipe) };
+    await repository.markSent([sent], { failed: true });
+    await repository.applySent([sent], [{ opKey: 'op', outcome: 'refused', reason: 'failed' }]);
+    expect(await repository.unsentForImport()).toBe(0);
+    expect(await repository.waitingCount()).toBe(1);
+    expect((await attempt(repository)).ok).toBe(true);
+  });
+
   it('a record refused and then changed refuses again', async () => {
     const repository = await joined();
     const recipe = await rename(repository);

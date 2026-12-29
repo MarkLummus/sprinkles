@@ -786,6 +786,88 @@ describe('the try again after an Offline end (bug-sync-airplane-off-does-not-sen
     }
   });
 
+  // A server that answers 500 to every send carrying a change whose body holds `words`.
+  const failingSends = (central, words) => async (path, init) => {
+    if (init?.method === 'POST' && JSON.parse(init.body).changes.some((change) => change.body.includes(words))) {
+      return new Response(JSON.stringify({ error: 'failed' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
+    }
+    return central(path, init);
+  };
+  // A recorded device on that server, with the recipe 'stuck' and, when asked, a second change that goes.
+  async function savedStuck({ beside }) {
+    const central = fakeCentral();
+    const { repository } = await joinedDevice(central);
+    const watch = watched(failingSends(central, 'CANNOT'));
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    mounted.push({ root, container });
+    await act(async () => {
+      root.render(
+        <DeviceStateProvider repository={repository} client={watch.client} sleep={async () => {}}>
+          <Recorder />
+        </DeviceStateProvider>,
+      );
+    });
+    await settled(() => recorded.at(-1)?.known === true && recorded.at(-1).sync.running === false && recorded.at(-1).sync.lastCheckedAt !== null);
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
+    watch.requests.length = 0;
+    const [first, second] = await repository.listRecipes();
+    const save = () =>
+      act(async () => {
+        await repository.saveRecipe({ ...first, name: 'CANNOT' });
+        if (beside) await repository.saveRecipe({ ...second, name: 'Goes' });
+      });
+    return { save, ...watch };
+  }
+
+  it('a run that ends with one change listed leaves no timer, and a click into the window makes one run (bug-one-failing-send-holds-back-the-rest)', async () => {
+    showAs('visible');
+    const { save, requests } = await savedStuck({ beside: true });
+    await withFakeClock(async () => {
+      await save();
+      await advance(1000);
+      await pumpUntil(() => latest().sync.lookAt === 1 && latest().sync.running === false);
+      await pump(4);
+      expect(barOf(latest())).toMatchObject({ first: '1 thing to look at', second: '1 waiting' });
+      expect(vi.getTimerCount()).toBe(0);
+      const before = requests.length;
+      await advance(200000);
+      await pump();
+      expect(requests).toHaveLength(before);
+
+      // The runner measures a click from the last run's start on a clock the fake timers do not hold.
+      const now = performance.now.bind(performance);
+      const clock = vi.spyOn(performance, 'now').mockImplementation(() => now() + 200000);
+      await act(async () => window.dispatchEvent(new Event('pointerdown')));
+      await advance(1000);
+      await pumpUntil(() => requests.length > before && latest().sync.running === false);
+      await pump(4);
+      clock.mockRestore();
+      expect(requests.slice(before)).toEqual([expect.stringMatching(/^GET \/api\/changes/), 'POST /api/changes']);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+  });
+
+  it("a run with one failing change that is not listed is tried again at 5 s (bug-one-failing-send-holds-back-the-rest)", async () => {
+    showAs('visible');
+    const { save, requests } = await savedStuck({ beside: false });
+    await withFakeClock(async () => {
+      await save();
+      await advance(1000);
+      await pumpUntil(() => latest().sync.failed === true && latest().sync.running === false);
+      await pump(4);
+      expect(barOf(latest())).toMatchObject({ first: "Couldn't send", second: '1 waiting' });
+      expect(vi.getTimerCount()).toBe(1);
+      const before = requests.length;
+      await advance(4999);
+      await pump(10);
+      expect(requests).toHaveLength(before);
+      await advance(1);
+      await pumpUntil(() => requests.length > before);
+    });
+  });
+
   it('R6: never two timers: an event during the wait runs and moves the try to 5 s after that run, and the old due time runs nothing', async () => {
     showAs('visible');
     const { repository, requests, control } = await openedRecorded();

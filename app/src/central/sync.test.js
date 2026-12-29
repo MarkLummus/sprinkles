@@ -14,6 +14,7 @@ import { fakeCentral } from '../../tests/fake-central.js';
 import { chaos } from '../../tests/chaos.js';
 import { DATA_VERSION } from '../domain/dataVersion.js';
 import { codeFromVersionId } from '../domain/sheetCode.js';
+import { barLine, pageBlock } from '../domain/syncState.js';
 import { createClient } from './client.js';
 import { runFirstCopy } from './firstCopy.js';
 import { createSync } from './sync.js';
@@ -1808,5 +1809,439 @@ describe('a change the server cannot handle (bug-one-failing-send-holds-back-the
     expect((await atStore(a.central, 'coconut')).description).toBe('stuck');
     expect(await a.repository.waitingCount()).toBe(0);
     expect(await a.repository.lookAtEntries()).toEqual([]);
+  });
+});
+
+const plain = (id, description = '') => ({ id, name: id, description });
+const numbered = (count) => Array.from({ length: count }, (_, index) => `r-${String(index).padStart(2, '0')}`);
+async function saveRecipes(repository, ids, description = '') {
+  for (const id of ids) await repository.saveRecipe(plain(id, description));
+}
+const newVersion = (id, recipeId, parentVersionId = null, over = {}) => ({ ...structuredClone(V1), id, recipeId, parentVersionId, versionLabel: id, sheetCode: codeFromVersionId(id), ...over });
+const newBatch = (id, versionId) => ({ ...structuredClone(B1), id, versionId });
+// The ids the store holds, of those asked for.
+async function held(central, ids) {
+  const found = [];
+  for (const id of ids) if (await storeRecord(central, id)) found.push(id);
+  return found;
+}
+
+describe('which change is listed (bug-one-failing-send-holds-back-the-rest)', () => {
+  it('two failing changes among twelve, in different sends: ten arrive and only those two are listed', async () => {
+    const ids = numbered(12);
+    const a = await failing(isId('r-02', 'r-11'));
+    await saveRecipes(a.repository, ids);
+
+    expect((await a.engine.run('test')).end).toBe('ok');
+    expect(await held(a.central, ids)).toEqual(ids.filter((id) => id !== 'r-02' && id !== 'r-11'));
+    expect(await listedIds(a.repository)).toEqual(['r-02', 'r-11']);
+    expect(await a.repository.waitingCount()).toBe(2);
+  });
+
+  it('a failing new recipe holds its versions and its batch, and only the recipe is listed', async () => {
+    const a = await failing(isId('r-new'));
+    await a.repository.saveRecipe(plain('r-new'));
+    await a.repository.saveVersion(newVersion('new-v1', 'r-new'));
+    await a.repository.saveVersion(newVersion('new-v2', 'r-new', 'new-v1'));
+    await a.repository.saveBatch(newBatch('new-b', 'new-v2'));
+    await a.repository.saveRecipe(plain('r-other'));
+    const all = ['r-new', 'new-v1', 'new-v2', 'new-b'];
+    const beforeItsRecipe = () => a.sends.filter((ids) => ids.some((id) => all.slice(1).includes(id)) && ids.indexOf('r-new') !== 0);
+
+    expect((await a.engine.run('test')).end).toBe('ok');
+    expect(beforeItsRecipe()).toEqual([]);
+    expect(await held(a.central, [...all, 'r-other'])).toEqual(['r-other']);
+    expect(await listedIds(a.repository)).toEqual(['r-new']);
+    expect(await a.repository.waitingCount()).toBe(4);
+
+    a.failFor.test = () => false;
+    expect((await a.engine.run('mended')).end).toBe('ok');
+    expect(await held(a.central, all)).toEqual(all);
+    expect(await a.repository.lookAtEntries()).toEqual([]);
+    expect(await a.repository.waitingCount()).toBe(0);
+  });
+
+  it('a failing next version holds the batch on it, unlisted; its recipe and first version arrive', async () => {
+    const a = await failing(isId('new-v2'));
+    await a.repository.saveRecipe(plain('r-new'));
+    await a.repository.saveVersion(newVersion('new-v1', 'r-new'));
+    await a.repository.saveVersion(newVersion('new-v2', 'r-new', 'new-v1'));
+    await a.repository.saveBatch(newBatch('new-b', 'new-v2'));
+
+    expect((await a.engine.run('test')).end).toBe('ok');
+    expect(await held(a.central, ['r-new', 'new-v1', 'new-v2', 'new-b'])).toEqual(['r-new', 'new-v1']);
+    expect(await listedIds(a.repository)).toEqual(['new-v2']);
+    expect(await a.repository.waitingCount()).toBe(2);
+  });
+
+  it('a failing edit to a version the store holds keeps a new batch of it back, and mended both arrive with no copy', async () => {
+    const a = await failing(isId(V1.id));
+    await a.repository.saveVersion(titled(V1, 'Edited'));
+    await a.repository.saveBatch(newBatch('edit-b', V1.id));
+    await a.repository.saveRecipe(described(coconut, 'beside'));
+
+    await a.engine.run('test');
+    expect(await listedIds(a.repository)).toEqual([V1.id]);
+    a.sends.length = 0;
+    await a.engine.run('again');
+    expect(a.sends).toEqual([[V1.id]]);
+    expect(await held(a.central, ['edit-b'])).toEqual([]);
+
+    a.failFor.test = () => false;
+    expect((await a.engine.run('mended')).end).toBe('ok');
+    expect((await atStore(a.central, V1.id)).sheetTitle).toBe('Edited');
+    expect(await held(a.central, ['edit-b'])).toEqual(['edit-b']);
+    expect(await a.repository.lookAtEntries()).toEqual([]);
+    expect((await snapshot(a.factory)).kept).toEqual([]);
+  });
+
+  it('a Save beside a listed change goes at its first try, in a send without it, with no sleep', async () => {
+    const a = await failing(isId('coconut'));
+    await a.repository.saveRecipe(described(coconut, 'stuck'));
+    await a.repository.saveRecipe(described(standard, 'innocent'));
+    await a.engine.run('test');
+    await a.repository.saveRecipe(described(standard, 'saved beside'));
+    a.sends.length = 0;
+    a.sleeps.length = 0;
+
+    expect((await a.engine.run('beside')).end).toBe('ok');
+    expect(a.sends).toEqual([['coconut'], ['standard-base'], ['coconut']]);
+    expect(a.sleeps).toEqual([]);
+    expect((await atStore(a.central, 'standard-base')).description).toBe('saved beside');
+  });
+});
+
+describe('an edit to a change that failed (bug-one-failing-send-holds-back-the-rest)', () => {
+  const nothingLeft = async (a) => {
+    expect(await a.repository.lookAtEntries()).toEqual([]);
+    expect(await a.repository.waitingCount()).toBe(0);
+  };
+
+  it('put back as it was, it goes in the next run', async () => {
+    const a = await failing(says('BAD'));
+    await a.repository.saveRecipe(described(coconut, 'BAD'));
+    await a.repository.saveRecipe(described(standard, 'innocent'));
+    await a.engine.run('test');
+    await a.repository.saveRecipe(structuredClone(coconut.recipe));
+
+    expect((await a.engine.run('put back')).end).toBe('ok');
+    expect((await atStore(a.central, 'coconut')).description).toBe(coconut.recipe.description);
+    await nothingLeft(a);
+  });
+
+  it('a bad first version of a new recipe, saved over, goes in the next run', async () => {
+    const a = await failing(says('BAD'));
+    await a.repository.saveRecipe(plain('r-new'));
+    await a.repository.saveVersion(newVersion('new-v1', 'r-new', null, { sheetTitle: 'BAD' }));
+    await a.repository.saveRecipe(described(standard, 'innocent'));
+    await a.engine.run('test');
+    expect(await listedIds(a.repository)).toEqual(['r-new']);
+    await a.repository.saveVersion(newVersion('new-v1', 'r-new', null, { sheetTitle: 'fine' }));
+
+    expect((await a.engine.run('saved over')).end).toBe('ok');
+    expect((await atStore(a.central, 'new-v1')).sheetTitle).toBe('fine');
+    await nothingLeft(a);
+  });
+
+  it('edited to other words the server cannot take, it stays listed and counts nothing against an Import', async () => {
+    const a = await failing(says('BAD'));
+    await a.repository.saveRecipe(described(coconut, 'BAD'));
+    await a.repository.saveRecipe(described(standard, 'innocent'));
+    await a.engine.run('test');
+    await a.repository.saveRecipe(described(coconut, 'BAD again'));
+
+    expect((await a.engine.run('still bad')).end).toBe('ok');
+    expect(await listedIds(a.repository)).toEqual(['coconut']);
+    expect(await a.repository.waitingCount()).toBe(1);
+    expect(await a.repository.unsentForImport()).toBe(0);
+  });
+
+  it('eleven bad changes and nothing else end the run failed; the first of them corrected goes in the next', async () => {
+    const ids = numbered(11);
+    const a = await failing(says('BAD'));
+    await saveRecipes(a.repository, ids, 'BAD');
+    expect((await a.engine.run('test')).end).toBe('failed');
+    expect(await a.repository.lookAtEntries()).toEqual([]);
+    await a.repository.saveRecipe(plain('r-00', 'corrected'));
+
+    await a.engine.run('corrected');
+    expect((await atStore(a.central, 'r-00')).description).toBe('corrected');
+  });
+
+  // The server wrote the send and answered failed, and only this change waits, so no pull follows in that run.
+  it.each([
+    ['another device had changed the other part of the batch', false],
+    ['a form on the record was open at the pull', true],
+  ])('a written send answered failed, then an edit to the same part, keeps the edit and one copy: %s', async (_name, formOpen) => {
+    const pens = new Set();
+    const a = await failing(says('mine first'), { openPens: () => [...pens], tabPens: () => [...pens] });
+    const churned = (note) => ({ ...structuredClone(B1), churn: { ...structuredClone(B1.churn), nextTimeNote: note } });
+    a.failFor.landed = true;
+    await a.repository.saveBatch(tasted(await a.repository.getBatch(B1.id), 'mine first'));
+    if (!formOpen) {
+      const b = await device(a.central);
+      await b.repository.saveBatch(churned('theirs'));
+      expect((await b.engine.run('b')).end).toBe('ok');
+      globalThis.indexedDB = a.factory;
+    }
+    expect((await a.engine.run('written')).end).toBe('failed');
+    a.failFor.test = () => false;
+    await a.repository.saveBatch(tasted(await a.repository.getBatch(B1.id), 'mine second'));
+    if (formOpen) pens.add(`batches:${B1.id}`);
+
+    await a.engine.run('next');
+    pens.clear();
+    await a.engine.applyHeld();
+    expect((await a.engine.run('after')).end).toBe('ok');
+    const stored = await atStore(a.central, B1.id);
+    expect(stored.tasting.note).toBe('mine second');
+    expect(stored.churn.nextTimeNote).toBe(formOpen ? B1.churn.nextTimeNote : 'theirs');
+    expect((await a.repository.getBatch(B1.id)).tasting.note).toBe('mine second');
+    expect((await snapshot(a.factory)).kept).toHaveLength(1);
+    expect(await a.repository.waitingCount()).toBe(0);
+  });
+
+  it('an edit made during the search ends the run with newWork true and goes in the next', async () => {
+    const a = await failing(isId('coconut'));
+    await a.repository.saveRecipe(described(coconut, 'stuck'));
+    await a.repository.saveRecipe(described(standard, 'innocent'));
+    const post = a.client.postChanges;
+    a.client.postChanges = async (send) => {
+      if (a.sends.length === 5) await a.repository.saveRecipe(described(standard, 'during'));
+      return post(send);
+    };
+
+    expect(await a.engine.run('test')).toEqual({ end: 'ok', newWork: true });
+    expect(await a.engine.run('next')).toEqual({ end: 'ok', newWork: false });
+    expect((await atStore(a.central, 'standard-base')).description).toBe('during');
+  });
+
+  it('a send that ended offline and was then edited is still repeated as it was sent', async () => {
+    const a = await failing(() => false);
+    const bodies = [];
+    const post = a.client.postChanges;
+    a.client.postChanges = (send) => (bodies.push(...send.changes.map((change) => JSON.parse(change.body).description)), post(send));
+    await a.engine.run('warm');
+    await a.repository.saveRecipe(described(coconut, 'first'));
+    a.gate.downFrom = a.gate.count + 2; // the opening pull answers, then the link goes down
+    expect((await a.engine.run('cut')).end).toBe('offline');
+    a.gate.downFrom = Infinity;
+    await a.repository.saveRecipe(described(coconut, 'second'));
+    bodies.length = 0;
+
+    await a.engine.run('back');
+    expect(bodies).toEqual(['first']);
+  });
+});
+
+describe('who is not blamed (bug-one-failing-send-holds-back-the-rest)', () => {
+  // The server fails every send but those whose number is named.
+  async function takingOnly(...taken) {
+    let count = 0;
+    const a = await failing(() => false);
+    a.failFor.test = () => !taken.includes((count += 1));
+    return a;
+  }
+  const newWaiting = async (a, count) => {
+    await saveRecipes(a.repository, numbered(count));
+    return a.engine.run('test');
+  };
+
+  it('a server that takes nothing: the run ends failed after 13 sends, with nothing listed', async () => {
+    const a = await takingOnly();
+    expect((await newWaiting(a, 25)).end).toBe('failed');
+    expect(a.sends).toHaveLength(13);
+    expect(a.sleeps).toEqual([1000, 3000]);
+    expect(await a.repository.lookAtEntries()).toEqual([]);
+    expect(await a.repository.waitingCount()).toBe(25);
+  });
+
+  it('a server that takes the first send and none after: nothing listed, what went is not waiting, and the pull still runs', async () => {
+    const a = await takingOnly(1);
+    expect((await newWaiting(a, 25)).end).toBe('failed');
+    expect(await a.repository.lookAtEntries()).toEqual([]);
+    expect(await a.repository.waitingCount()).toBe(15);
+    expect(a.gate.log.at(-1).method).toBe('GET');
+  });
+
+  it('a server that fails the first send, takes the second and then nothing: nothing listed, and the rest goes when it is back', async () => {
+    const a = await takingOnly(4);
+    expect((await newWaiting(a, 25)).end).toBe('failed');
+    expect(await a.repository.lookAtEntries()).toEqual([]);
+    expect(await a.repository.waitingCount()).toBe(15);
+
+    a.failFor.test = () => false;
+    expect((await a.engine.run('back')).end).toBe('ok');
+    expect(await a.repository.waitingCount()).toBe(0);
+  });
+
+  it('one change waiting, never listed: three sends, ends failed, nothing listed', async () => {
+    const a = await takingOnly();
+    expect((await newWaiting(a, 1)).end).toBe('failed');
+    expect(a.sends).toHaveLength(3);
+    expect(await a.repository.lookAtEntries()).toEqual([]);
+  });
+
+  it('a failure that ends while the run looks for it: everything arrives and nothing is listed', async () => {
+    let count = 0;
+    const a = await failing(() => false);
+    a.failFor.test = () => (count += 1) <= 3;
+    expect((await newWaiting(a, 3)).end).toBe('ok');
+    expect(await a.repository.lookAtEntries()).toEqual([]);
+    expect(await a.repository.waitingCount()).toBe(0);
+  });
+
+  it('one listed and one new change, the server taking neither: ends failed, only the first listed', async () => {
+    const a = await failing(isId('coconut'));
+    await a.repository.saveRecipe(described(coconut, 'stuck'));
+    await a.repository.saveRecipe(described(standard, 'innocent'));
+    await a.engine.run('test');
+    a.failFor.test = () => true;
+    await a.repository.saveRecipe(described(standard, 'new'));
+
+    expect((await a.engine.run('down')).end).toBe('failed');
+    expect(await listedIds(a.repository)).toEqual(['coconut']);
+    expect(await a.repository.waitingCount()).toBe(2);
+  });
+
+  // The server takes the recipes of a later send only, after the one listed earlier has failed first.
+  it('a send taken after a listed change failed counts as taken after the first failure', async () => {
+    const ids = numbered(11);
+    const a = await failing(isId('coconut', 'r-10'));
+    await a.repository.saveRecipe(described(coconut, 'stuck'));
+    await a.repository.saveRecipe(described(standard, 'innocent'));
+    await a.engine.run('test');
+    await saveRecipes(a.repository, ids);
+
+    expect((await a.engine.run('more')).end).toBe('ok');
+    expect(await listedIds(a.repository)).toEqual(['coconut', 'r-10']);
+    expect(await a.repository.waitingCount()).toBe(2);
+  });
+});
+
+describe('a connection cut while the run looks for the failing change (bug-one-failing-send-holds-back-the-rest)', () => {
+  // The first three posts are the tries of the send of both changes, the fifth is in the search, the seventh is the
+  // repeat before listing.
+  async function cutAt(number, kind, times) {
+    const a = await failing(isId('coconut'));
+    await a.repository.saveRecipe(described(coconut, 'stuck'));
+    await a.repository.saveRecipe(described(standard, 'innocent'));
+    const post = a.client.postChanges;
+    let posted = 0;
+    a.client.postChanges = (send) => {
+      posted += 1;
+      if (posted === number) a.gate.fail(kind, times);
+      return post(send);
+    };
+    return a;
+  }
+
+  it.each([
+    ['offline', 5, 3],
+    ['signedOut', 5, 1],
+    ['tooOld', 5, 1],
+    ['updating', 5, 1],
+    ['offline', 7, 3],
+  ])('%s at post %i ends the run its own way and lists nothing, and a later run sends the rest', async (kind, number, times) => {
+    const a = await cutAt(number, kind, times);
+    expect((await a.engine.run('cut')).end).toBe(kind);
+    expect((await snapshot(a.factory)).syncNotes).toEqual([]);
+
+    // A window that is behind makes no request again, so a new one goes on.
+    a.failFor.test = () => false;
+    const engine = kind === 'tooOld' ? createSync({ repository: a.repository, client: a.client, sleep: async () => {}, locks: fakeLocks(), channel: null }) : a.engine;
+    expect((await engine.run('next')).end).toBe('ok');
+    expect((await atStore(a.central, 'coconut')).description).toBe('stuck');
+    expect((await atStore(a.central, 'standard-base')).description).toBe('innocent');
+    expect(await a.repository.lookAtEntries()).toEqual([]);
+    expect(await a.repository.waitingCount()).toBe(0);
+  });
+});
+
+describe('clears beside a failing change (bug-one-failing-send-holds-back-the-rest)', () => {
+  // A device with one kept copy whose Clear waits to be sent.
+  async function withClear() {
+    const central = fakeCentral();
+    const b = await device(central);
+    const a = await failing(isId('coconut'), { central });
+    await b.repository.saveRecipe(described(standard, 'From B'));
+    await b.engine.run('b');
+    globalThis.indexedDB = a.factory;
+    await a.repository.saveRecipe(described(standard, 'From A'));
+    await a.engine.run('a');
+    await a.repository.clearEntry((await a.repository.lookAtEntries())[0]);
+    expect(await a.repository.pendingClears()).toHaveLength(1);
+    return a;
+  }
+
+  it('the clear is sent', async () => {
+    const a = await withClear();
+    await a.repository.saveRecipe(described(coconut, 'stuck'));
+    await a.repository.saveRecipe(described(standard, 'beside'));
+
+    expect((await a.engine.run('test')).end).toBe('ok');
+    expect(await a.repository.pendingClears()).toEqual([]);
+    expect(await listedIds(a.repository)).toEqual(['coconut']);
+  });
+
+  it('a clear whose own send fails ends the run failed after the changes have gone', async () => {
+    const a = await withClear();
+    await a.repository.saveRecipe(described(standard, 'beside'));
+    a.failFor.test = (changes) => changes.length === 0;
+
+    expect((await a.engine.run('test')).end).toBe('failed');
+    expect((await atStore(a.central, 'standard-base')).description).toBe('beside');
+    expect(await a.repository.waitingCount()).toBe(0);
+    expect(await a.repository.pendingClears()).toHaveLength(1);
+    expect(a.gate.log.at(-1).method).toBe('GET');
+  });
+});
+
+describe('what the maker reads (bug-one-failing-send-holds-back-the-rest)', () => {
+  const words = (engine) => {
+    const state = engine.getState();
+    const input = { ...state, held: state.held.length, now: 1_000_000 };
+    const bar = barLine(input);
+    const page = pageBlock(input);
+    return { bar: [bar.first, bar.second].filter(Boolean).join(' · '), lead: page.lead };
+  };
+  async function stuckBeside() {
+    const a = await failing(isId('coconut'));
+    await a.repository.saveRecipe(described(coconut, 'stuck'));
+    await a.repository.saveRecipe(described(standard, 'innocent'));
+    await a.engine.run('test');
+    return a;
+  }
+  const listed = { bar: '1 thing to look at · 1 waiting', lead: '1 thing to look at' };
+
+  it('one bad change with the others sent, and the next run with only it waiting, read the same', async () => {
+    const a = await stuckBeside();
+    expect(words(a.engine)).toEqual(listed);
+    await a.engine.run('next');
+    expect(words(a.engine)).toEqual(listed);
+  });
+
+  it('corrected, the next run reads Up to date', async () => {
+    const a = await stuckBeside();
+    a.failFor.test = () => false;
+    await a.repository.saveRecipe(described(coconut, 'corrected'));
+    await a.engine.run('corrected');
+    expect(words(a.engine)).toEqual({ bar: 'Up to date', lead: 'Up to date' });
+  });
+
+  it("a bad change that is the only one waiting and was never listed reads Couldn't send", async () => {
+    const a = await failing(isId('coconut'));
+    await a.repository.saveRecipe(described(coconut, 'stuck'));
+    await a.engine.run('test');
+    expect(words(a.engine)).toEqual({ bar: "Couldn't send · 1 waiting", lead: "Couldn't send 1 change" });
+  });
+
+  it("a server that takes no send reads Couldn't send, with the entry of one listed earlier still there", async () => {
+    const a = await stuckBeside();
+    a.failFor.test = () => true;
+    await a.repository.saveRecipe(described(standard, 'new'));
+    await a.engine.run('down');
+    expect(words(a.engine)).toEqual({ bar: "Couldn't send · 2 waiting", lead: "Couldn't send 2 changes" });
+    expect(await listedIds(a.repository)).toEqual(['coconut']);
   });
 });

@@ -34,8 +34,8 @@ export const VERSION_HAS_BATCH_STATUS = 'This version has a batch now. Save as n
 // The version-pen job (Phase 8 cut 5, EDIT-05, D-08): the plan's pen state
 // (usePenDraft), the save lock, the day the pen opened, start and cancel, the
 // eleven edit handlers, both saves, and restorePlan, the pen-side half of a
-// kept draft's restore. It does no draft IO: it receives discardDraft from
-// useDraftWriter. announce and onPageStatus keep those names on purpose, so
+// kept draft's restore. It does no draft IO: it receives discardDraft and endWith
+// from useDraftWriter. announce and onPageStatus keep those names on purpose, so
 // RecipePage.test.jsx can still find which channel each status constant goes
 // through by the name of the function it is passed to. savingRef holds the
 // newest save until it has ended, its draft's delete asked for: the version's
@@ -43,7 +43,7 @@ export const VERSION_HAS_BATCH_STATUS = 'This version has a batch now. Save as n
 // (17.1) takes savingRef with it: a Save that ends after that only puts what it
 // stored in the page's list, and `readAgain` has the page read what it may not
 // lay under a form opened since.
-export function useVersionPen({ version, versions, batches, setMode, setVersion, setVersions, announce, onPageStatus, discardDraft, savingRef, readAgain = () => {}, navigate }) {
+export function useVersionPen({ version, versions, batches, setMode, setVersion, setVersions, announce, onPageStatus, discardDraft, endWith, savingRef, readAgain = () => {}, navigate }) {
   // The plan's own pen draft, its blocked-save message and the field that
   // message names (usePenDraft owns all three).
   const versionPen = usePenDraft();
@@ -228,7 +228,7 @@ export function useVersionPen({ version, versions, batches, setMode, setVersion,
       announce(VERSION_SAVE_ERROR);
       return;
     }
-    const saving = Promise.resolve().then(() => repository.createVersion(child)).then(() => {
+    const saving = endWith((kept) => repository.createVersion(child, { draft: kept })).then(() => {
       // Put away since (17.1): the draft, the form and the address are not this Save's any more.
       if (savingRef.current !== saving) {
         setVersions((prev) => (prev.some((existing) => existing.id === child.id) ? prev : [...prev, child]));
@@ -277,7 +277,7 @@ export function useVersionPen({ version, versions, batches, setMode, setVersion,
       announce(VERSION_SAVE_ERROR);
       return;
     }
-    const saving = Promise.resolve().then(() => repository.saveVersion(updated, { expected: typedOnRef.current ?? version })).then(() => {
+    const saving = endWith((kept) => repository.saveVersion(updated, { expected: typedOnRef.current ?? version, draft: kept })).then(() => {
       if (savingRef.current !== saving) {
         setVersions((prev) => prev.map((existing) => (existing.id === updated.id ? updated : existing)));
         readAgain();

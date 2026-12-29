@@ -22,10 +22,10 @@ import { planImport, recordProblems } from './transfer.js';
 // 'has-batch', a stored version that names it as its parent is 'has-child'
 // (CLASH-03), and a stored version that is not sameRecord-equal to expected is
 // 'changed'. Each goes down the same catch, so nothing is written and no
-// AbortError goes unhandled. Without expected the transaction is exactly the one
-// createVersion has always made.
-async function putVersionChecked(db, version, expected = null) {
-  const tx = expected === null ? db.transaction('versions', 'readwrite') : db.transaction(['versions', 'batches'], 'readwrite');
+// AbortError goes unhandled. A `draft` adds the drafts store, so the version and
+// the end of its draft are written together.
+async function putVersionChecked(db, version, { expected = null, draft = null }) {
+  const tx = db.transaction(['versions', ...(expected === null ? [] : ['batches']), ...(draft === null ? [] : ['drafts'])], 'readwrite');
   const done = tx.done;
   const queued = [];
   try {
@@ -41,7 +41,9 @@ async function putVersionChecked(db, version, expected = null) {
     const problems = sheetCodeProblems(stored, [version]);
     if (problems.length > 0) throw new SheetCodeError(problems);
     queued.push(tx.objectStore('versions').put(version));
+    const ended = await endOwnDraft(tx, draft);
     await Promise.all([...queued, done]);
+    return ended;
   } catch (error) {
     try {
       tx.abort();
@@ -51,6 +53,16 @@ async function putVersionChecked(db, version, expected = null) {
     for (const request of [...queued, done]) request.catch(() => {});
     throw error;
   }
+}
+
+// Removes the draft that a Save ends, in the Save's own transaction, so neither outlives the other. `draft` is the
+// record the form left in the store, null for none; words that another window has written there since stay.
+async function endOwnDraft(tx, draft) {
+  if (draft === null) return false;
+  const drafts = tx.objectStore('drafts');
+  if (!sameRecord(await drafts.get(draft.versionId), draft)) return false;
+  await drafts.delete(draft.versionId);
+  return true;
 }
 
 // The family a stored or incoming draft belongs to, or null for a record whose
@@ -657,9 +669,10 @@ export function createRepository() {
     // page-test stub reads its resolve as saved, so a resolved refusal would
     // read as a successful save in each of them. Called without `expected`
     // (the store's tests and fixtures) it writes as it always did.
-    async saveVersion(version, { expected } = {}) {
-      await putVersionChecked(await dbPromise, version, expected ?? null);
+    async saveVersion(version, { expected, draft } = {}) {
+      const ended = await putVersionChecked(await dbPromise, version, { expected, draft });
       savedHere([version.recipeId]);
+      if (ended) draftSavedHere();
     },
     // A new version is stored the same way. IndexedDB serialises the
     // transaction against any other versions transaction, so two tabs creating
@@ -667,12 +680,13 @@ export function createRepository() {
     // A clash is refused with a SheetCodeError and nothing is written: the code
     // is never re-drawn. A version without a canonical code is a caller bug,
     // refused before the transaction opens.
-    async createVersion(version) {
+    async createVersion(version, { draft } = {}) {
       if (typeof version?.sheetCode !== 'string' || version.sheetCode !== normaliseCode(version.sheetCode)) {
         throw new TypeError(`version ${version?.id} needs a sheetCode in the form XXXX-XXXX`);
       }
-      await putVersionChecked(await dbPromise, version);
+      const ended = await putVersionChecked(await dbPromise, version, { draft });
       savedHere([version.recipeId]);
+      if (ended) draftSavedHere();
     },
     // A creation's Save (MAKE-10): the recipe, its root version and the removal
     // of the version's create draft are ONE readwrite transaction over recipes,
@@ -713,7 +727,7 @@ export function createRepository() {
       draftSavedHere();
     },
     // Save over a first version (STRUCT-04, D-03, D-06): the recipe, the version
-    // and the removal of the kept edit draft are ONE readwrite transaction, and
+    // and the removal of the caller's own `draft` are ONE readwrite transaction, and
     // the checks run inside it, over what it reads, because another tab can
     // record a batch, save a child, open a pen or save over the version between
     // the edit route's read and this write. `expected` is { version, recipe }
@@ -729,7 +743,7 @@ export function createRepository() {
     // done promise, so done is quieted first. Save-over keeps identity: a
     // different Sheet code or createdAt is a caller bug (TypeError), and the
     // Sheet code rule is run over the stored versions as every write does.
-    async saveFirstVersionOver({ recipe, version, expected }) {
+    async saveFirstVersionOver({ recipe, version, expected, draft: own = null }) {
       if (!expected?.version || !expected?.recipe) {
         throw new TypeError('saveFirstVersionOver needs the records the edit read, as expected');
       }
@@ -760,7 +774,7 @@ export function createRepository() {
         if (problems.length > 0) throw new SheetCodeError(problems);
         queued.push(tx.objectStore('recipes').put(recipe));
         queued.push(tx.objectStore('versions').put(version));
-        if (draft && draft.kind === 'edit') queued.push(tx.objectStore('drafts').delete(version.id));
+        await endOwnDraft(tx, own);
         await Promise.all([...queued, done]);
         savedHere([recipe.id]);
         draftSavedHere();
@@ -794,38 +808,35 @@ export function createRepository() {
       const db = await dbPromise;
       return db.get('batches', id);
     },
-    // With `{ expected }`, the batch the pen read, the save is checked against what is stored, in one readwrite
-    // transaction over batches and syncMeta (A25). With no expected, with none stored, or with the stored batch equal
-    // to expected, the batch is put as it always was. When the stored batch differs the save still goes through (D-10:
-    // a Save is never held): it writes mergeBatch's body, the pen's parts where the pen changed them against expected
-    // and the stored parts elsewhere, and writes nothing when no part is taken. When the stored batch equalled its
-    // syncMeta base and the row holds no sent mark, the row's base body becomes expected with its rev and seq left
-    // (K36's precedent), so the next send is merged by part at the store against what the pen started from; a row with
-    // a sent mark keeps its base whatever the save does.
-    async saveBatch(batch, { expected } = {}) {
+    // One readwrite transaction over batches, syncMeta and drafts: `{ draft }` goes with the Save that ends it. With
+    // `{ expected }`, the batch the pen read, the save is checked against what is stored (A25). With no expected, with
+    // none stored, or with the stored batch equal to expected, the batch is put as it always was. When the stored batch
+    // differs the save still goes through (D-10: a Save is never held): it writes mergeBatch's body, the pen's parts
+    // where the pen changed them against expected and the stored parts elsewhere, and writes nothing when no part is
+    // taken. When the stored batch equalled its syncMeta base and the row holds no sent mark, the row's base body
+    // becomes expected with its rev and seq left (K36's precedent), so the next send is merged by part at the store
+    // against what the pen started from; a row with a sent mark keeps its base whatever the save does.
+    async saveBatch(batch, { expected, draft = null } = {}) {
       const db = await dbPromise;
-      if (!expected) {
-        const key = await db.put('batches', batch);
-        await batchSavedHere(db, batch);
-        return key;
-      }
-      const { result: key, wrote } = await inTransaction(db, ['batches', 'syncMeta'], async (tx, queued) => {
+      const { result: ended, wrote } = await inTransaction(db, ['batches', 'syncMeta', 'drafts'], async (tx, queued) => {
+        const ending = await endOwnDraft(tx, draft);
         const stored = await tx.objectStore('batches').get(batch.id);
         const row = await tx.objectStore('syncMeta').get(metaKey('batches', batch.id));
-        if (stored === undefined || sameRecord(stored, expected)) {
+        if (!expected || stored === undefined || sameRecord(stored, expected)) {
           queued.push(tx.objectStore('batches').put(batch));
-          return batch.id;
+          return ending;
         }
         const merged = mergeBatch({ base: expected, current: stored, incoming: batch });
-        if (merged.took.length === 0) return batch.id;
+        if (merged.took.length === 0) return ending;
         queued.push(tx.objectStore('batches').put(merged.body));
         if (hasBase(row) && !row.sent && sameRecord(stored, row.base)) {
           queued.push(tx.objectStore('syncMeta').put({ ...row, base: expected }));
         }
-        return batch.id;
+        return ending;
       });
       if (wrote) await batchSavedHere(db, batch);
-      return key;
+      if (ended) draftSavedHere();
+      return batch.id;
     },
     async getAllBatches() {
       const db = await dbPromise;

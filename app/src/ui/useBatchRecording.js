@@ -68,6 +68,7 @@ export function useBatchRecording({
   setRecordStatus,
   onPageStatus,
   discardDraft,
+  endWith,
   savingRef,
   navigate,
 }) {
@@ -452,7 +453,7 @@ export function useBatchRecording({
         return;
       }
       // The page shows the batch as stored: a part another device changed shows at once.
-      const saving = Promise.resolve().then(() => repository.saveBatch(record, { expected: amendedFrom })).then(
+      const saving = endWith((kept) => repository.saveBatch(record, { expected: amendedFrom, draft: kept })).then(
         () => repository.getBatch(record.id).then((stored) => stored ?? record, () => record),
       ).then((stored) => {
         // Put away since (17.1): the draft, the form and the focus are not this Save's any more.
@@ -491,7 +492,7 @@ export function useBatchRecording({
       return;
     }
 
-    const saving = Promise.resolve().then(() => repository.saveBatch(record)).then(() => {
+    const saving = endWith((kept) => repository.saveBatch(record, { draft: kept })).then(() => {
       if (savingRef.current !== saving) {
         setBatches((prev) => (prev.some((batch) => batch.id === record.id) ? prev : [...prev, record]));
         return;

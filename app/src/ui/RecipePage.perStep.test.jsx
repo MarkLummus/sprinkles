@@ -843,7 +843,7 @@ describe('Save over this version is guarded by the store (T-11-63)', () => {
     const [updated, options] = store.saveVersion.mock.calls[0];
     expect(updated.id).toBe(VERSION);
     expect(updated.versionLabel).toBe('less milk');
-    expect(options).toEqual({ expected: oliveOilVersion });
+    expect(options).toEqual({ expected: oliveOilVersion, draft: expect.objectContaining({ versionId: VERSION, kind: 'plan' }) });
   });
 
   it('shows VERSION_CHANGED_STATUS under the pen when the store says the version changed, keeping the open pen and what was typed', async () => {

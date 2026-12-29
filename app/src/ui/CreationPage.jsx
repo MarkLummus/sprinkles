@@ -789,7 +789,9 @@ export function CreationPage({ record, justStarted = false, mode = 'create', cle
           const expected = { version: stored.version, recipe: (await repository.getRecipe(stored.recipe.id)) ?? stored.recipe };
           const draft = withNewestWords(createDraft, cleanPayload, draftFromVersion(expected.version, expected.recipe, catalog.styles));
           const records = applyEditToVersion({ ...expected, draft, libraryById, styles: catalog.styles });
-          return repository.saveFirstVersionOver({ ...records, expected });
+          // Only the record this page left there goes with the Save: another window's words stay.
+          await writer.inflightRef.current;
+          return repository.saveFirstVersionOver({ ...records, expected, draft: writer.storedRef.current });
         });
         writer.endDraft(savePromise);
         ended = true;

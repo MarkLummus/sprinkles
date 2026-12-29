@@ -320,8 +320,8 @@ const JOBS = [
     markers: [
       ['useRecordDraft()', 1],
       // Plan 17-09 moved this pin: the amend's save now passes the batch its pen opened from as expected.
-      ['repository.saveBatch(record)', 1],
-      ['repository.saveBatch(record, { expected: amendedFrom })', 1],
+      ['repository.saveBatch(record, { draft: kept })', 1],
+      ['repository.saveBatch(record, { expected: amendedFrom, draft: kept })', 1],
       ['createBatch(', 1],
       ['completeRecord(', 1],
       ['onPageStatus(BATCH_SAVED_STATUS)', 2],

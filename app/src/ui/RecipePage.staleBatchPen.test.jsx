@@ -205,7 +205,7 @@ describe('an amend saved over a batch that changed under its pen (A25)', () => {
 
     expect(save).toHaveBeenCalledTimes(1);
     const [record, options] = save.mock.calls[0];
-    expect(options).toEqual({ expected: BATCH });
+    expect(options).toEqual({ expected: BATCH, draft: expect.objectContaining({ versionId: VERSION.id, kind: 'amend' }) });
     expect(await box.repo.getBatch(BATCH.id)).toEqual(record);
     expect(record.churn.nextTimeNote).toBe('A new next time');
   });
@@ -220,7 +220,7 @@ describe('an amend saved over a batch that changed under its pen (A25)', () => {
     await saveBatch();
 
     expect(save).toHaveBeenCalledTimes(1);
-    expect(save.mock.calls[0]).toHaveLength(1);
+    expect(save.mock.calls[0][1]).toEqual({ draft: expect.objectContaining({ versionId: VERSION.id, kind: 'record' }) });
     expect(save.mock.calls[0][0].id).not.toBe(BATCH.id);
   });
 
@@ -245,7 +245,7 @@ describe('an amend saved over a batch that changed under its pen (A25)', () => {
     await saveBatch();
 
     expect(save).toHaveBeenCalledTimes(1);
-    expect(save.mock.calls[0][1]).toEqual({ expected: BATCH });
+    expect(save.mock.calls[0][1]).toEqual({ expected: BATCH, draft: expect.objectContaining({ versionId: VERSION.id, kind: 'amend' }) });
     expect((await box.repo.getBatch(BATCH.id)).churn.nextTimeNote).toBe('From the kept draft');
   });
 
@@ -263,7 +263,7 @@ describe('an amend saved over a batch that changed under its pen (A25)', () => {
     await saveBatch();
 
     expect(save).toHaveBeenCalledTimes(1);
-    expect(save.mock.calls[0]).toHaveLength(1);
+    expect(save.mock.calls[0][1]).toEqual({ draft: expect.objectContaining({ versionId: VERSION.id, kind: 'record' }) });
   });
 });
 

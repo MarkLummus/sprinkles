@@ -34,7 +34,7 @@ const DEBOUNCE_MS = 250;
 const PAGE_ASK = { act: 'draft' };
 
 // The kept draft's writer (Phase 8 cut 5, D-08). It owns the three refs the
-// draft effects share and the two functions that write or end a draft, and it
+// draft effects share and the functions that write or end a draft, and it
 // declares no effect and knows nothing about pens. That is what lets both pen
 // hooks take discardDraft without needing each other to initialise: the shell
 // calls this first, then useVersionPen with discardDraft, then useKeptDraft
@@ -267,6 +267,12 @@ export function useDraftWriter(versionId, family = 'pen', kept = null) {
     flushPendingDraft();
   }
 
+  // A pen's Save: the newest words are written first, and `save` is given the record they left in the store, to remove
+  // in its own write. Words typed after that are written as ever.
+  function endWith(save) {
+    return flushInTime().then(() => save(storedRef.current));
+  }
+
   // Another window has the place (17.1): the form closes and its draft stays. Nothing waiting is written and nothing is
   // deleted, by a timer, a flush, an unmount or the persist effect. Answers whether the form had words of its own.
   function putAwayDraft() {
@@ -280,7 +286,7 @@ export function useDraftWriter(versionId, family = 'pen', kept = null) {
     return words;
   }
 
-  return { draftStoredRef, pendingDraftRef, draftTimerRef, endedRef, inflightRef, generationRef, keepWaiting, flushInTime, discardDraft, endDraft, resumeDraft, putAwayDraft, storedRef, deleteOwn, untouched };
+  return { draftStoredRef, pendingDraftRef, draftTimerRef, endedRef, inflightRef, generationRef, keepWaiting, flushInTime, discardDraft, endDraft, endWith, resumeDraft, putAwayDraft, storedRef, deleteOwn, untouched };
 }
 
 // Every mounted kept-draft writer, and every final flush of a writer that has
@@ -1003,7 +1009,11 @@ export function useKeptDraft({
     window.addEventListener('pagehide', flushInTime);
     document.addEventListener('visibilitychange', handleVisibilityChange);
     const entry = {
-      flush: flushInTime,
+      // The words at once; the answer once a Save that is out has ended too.
+      flush: () => {
+        const words = flushInTime();
+        return Promise.resolve(savingRef.current).then(() => words);
+      },
       generation: () => generationRef.current,
       waiting: () => inflightRef.current !== null || (!endedRef.current && pendingDraftRef.current !== null),
     };

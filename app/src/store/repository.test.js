@@ -652,7 +652,7 @@ describe('saveFirstVersionOver, through the repository seam (STRUCT-04, D-03, D-
     await repository.saveDraft(makeDraft(expected.version.id, { kind: 'edit' }));
     const edited = editedFrom(expected);
 
-    expect(await repository.saveFirstVersionOver({ ...edited, expected })).toEqual({ saved: true });
+    expect(await repository.saveFirstVersionOver({ ...edited, expected, draft: makeDraft(expected.version.id, { kind: 'edit' }) })).toEqual({ saved: true });
 
     const stored = await repository.getVersion(expected.version.id);
     expect(stored).toEqual(edited.version);

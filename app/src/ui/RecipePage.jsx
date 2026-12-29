@@ -237,7 +237,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
     handleSaveBatch,
     closeRecording,
     handleCancelRecording,
-  } = useBatchRecording({ version, catalog, batches, batchId, setBatches, setMode, announce, setFormStatus, setTastingStatus, setRecordStatus, onPageStatus, discardDraft, savingRef, navigate });
+  } = useBatchRecording({ version, catalog, batches, batchId, setBatches, setMode, announce, setFormStatus, setTastingStatus, setRecordStatus, onPageStatus, discardDraft, endWith: draftWriter.endWith, savingRef, navigate });
   const {
     penDraft,
     blockedMessage,
@@ -262,7 +262,7 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
     handleRemovePenNote,
     handleSaveAsNewVersion,
     handleSaveOverVersion,
-  } = useVersionPen({ version, versions, batches, setMode, setVersion, setVersions, announce, onPageStatus, discardDraft, savingRef, readAgain: onReadAgain, navigate });
+  } = useVersionPen({ version, versions, batches, setMode, setVersion, setVersions, announce, onPageStatus, discardDraft, endWith: draftWriter.endWith, savingRef, readAgain: onReadAgain, navigate });
 
   // D-20: the tab title leads with the recipe name while the page is mounted
   // (a plain string, never markup, T-04-27); the print route sets its own.

@@ -587,7 +587,8 @@ describe('the record pen keeps its draft, its tasting section included (04-09, T
     expect(store.drafts.has(VERSION)).toBe(false);
 
     await elapse(1000);
-    expect(store.saveDraft).not.toHaveBeenCalled();
+    // The restored draft is written once more ahead of the Save, never after it.
+    expect(Math.max(0, ...store.saveDraft.mock.invocationCallOrder)).toBeLessThan(store.saveBatch.mock.invocationCallOrder[0]);
     expect(store.drafts.has(VERSION)).toBe(false);
   });
 
@@ -688,7 +689,7 @@ describe('the Correct pen keeps its draft and reopens beside its own batch (04-0
     expect(store.deleteDraft).toHaveBeenCalledWith(VERSION, 'pen', expect.anything());
     await elapse(1000);
     expect(store.drafts.has(VERSION)).toBe(false);
-    expect(store.saveDraft).not.toHaveBeenCalled();
+    expect(Math.max(0, ...store.saveDraft.mock.invocationCallOrder)).toBeLessThan(store.saveBatch.mock.invocationCallOrder[0]);
   });
 
   it('Cancel deletes a restored Correct draft', async () => {

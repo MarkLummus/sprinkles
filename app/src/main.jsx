@@ -22,6 +22,7 @@ import { FirstCopyProvider } from './ui/FirstCopyPanel.jsx';
 import { DeviceStateProvider } from './ui/DeviceState.jsx';
 import { registerSW } from 'virtual:pwa-register';
 import { startNewBuildWatch } from './offline/newBuild.js';
+import { openFailureLine } from './store/openFailure.js';
 import { askToKeepStorage } from './offline/persistence.js';
 
 const root = createRoot(document.getElementById('root'));
@@ -62,7 +63,7 @@ try {
   // "Opening your recipes…" for good (review round 2 A25).
   if (__CENTRAL_STORE__) joined = (await repository.deviceSyncState()) != null;
 } catch (err) {
-  root.render(<p className="app-boot">Couldn’t open your recipes. Try reloading.</p>);
+  root.render(<p className="app-boot">{openFailureLine(err)}</p>);
   throw err;
 }
 

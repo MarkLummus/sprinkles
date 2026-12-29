@@ -95,7 +95,7 @@ Report and check: `.planning/architecture-reviews/2026-12-27/`.
 ## Before planning, beside the boards
 
 - The small release of D-27 live.
-- `.planning/state-machines/INVENTORY.md` brought up to date for `editingPlace.js`, `useEditingPlace.jsx`, `openPens.js` and `useKeptDraft.js`: sign-out is a new act among them, and the inventory has no entry for the editing place.
+- Done 2026-12-29: `.planning/state-machines/INVENTORY.md`, Part K, holds the one editing window and what sign-out meets there. Read it before planning sign-out.
 
 ## Design gate: before planning
 

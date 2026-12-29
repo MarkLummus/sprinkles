@@ -833,6 +833,193 @@ describe('a Save that ends after its form was put away, with the form open again
   });
 });
 
+describe('a Save ends its draft, and keeps what is typed around it', () => {
+  const realPut = IDBObjectStore.prototype.put;
+  afterEach(() => {
+    IDBObjectStore.prototype.put = realPut;
+  });
+
+  const day = () => container.querySelector('input[type="date"]');
+  const batches = async (versionId = VERSION) => (await repo.listBatchesForVersion(versionId)).length;
+  const line = async () => (await draftOf())?.payload.atTheMachine ?? null;
+
+  async function openBatch(text) {
+    await click(button('Record another'));
+    await until(() => batchField());
+    await type(day(), '2026-12-24');
+    await type(batchField(), text);
+  }
+
+  const SAVES = [
+    {
+      name: 'a new batch',
+      path: PATH,
+      versionId: VERSION,
+      open: () => openBatch('typed words'),
+      press: 'Save batch',
+      stored: async () => (await repo.listBatchesForVersion(VERSION)).filter((one) => one.churn.atTheMachine === 'typed words').length,
+    },
+    {
+      name: 'a Correct',
+      path: BATCH_PATH,
+      versionId: VERSION,
+      open: async () => {
+        await click(button('Correct'));
+        await until(() => batchField());
+        await type(batchField(), 'typed words');
+      },
+      press: 'Save batch',
+      stored: async () => ((await repo.getBatch(BATCH)).churn.atTheMachine === 'typed words' ? 1 : 0),
+    },
+    {
+      name: 'Save as new version',
+      path: PATH,
+      versionId: VERSION,
+      open: () => openNext('typed words'),
+      press: 'Save as new version',
+      stored: async () => (await repo.listVersions()).filter((one) => one.versionLabel === 'typed words').length,
+    },
+    {
+      name: 'Save over this version',
+      path: FREE_PATH,
+      versionId: FREE_VERSION,
+      open: async () => {
+        await click(button('Next version'));
+        await until(() => nextForm());
+        await type(field('Version name'), 'typed words');
+      },
+      press: 'Save over this version',
+      stored: async () => ((await repo.getVersion(FREE_VERSION)).versionLabel === 'typed words' ? 1 : 0),
+    },
+  ];
+
+  it.each(SAVES)('$name stores the record once and leaves no draft, with the delete that follows failing', async (one) => {
+    await mount(one.path);
+    await one.open();
+    await written('typed words', one.versionId);
+    const remove = gate('deleteDraft', { fail: true });
+    remove.open();
+    await click(button(one.press));
+    await until(async () => (await one.stored()) === 1);
+    await pause(300);
+    expect([await one.stored(), await draftOf(one.versionId)]).toEqual([1, null]);
+  });
+
+  it('Save as new version held, the form put away for another window, the Save let through: no draft is left', async () => {
+    await mount();
+    await openNext('typed words');
+    const save = gate('createVersion');
+    await click(button('Save as new version'));
+    await until(() => save.reached);
+    await theft();
+    await until(() => !nextForm());
+    save.open();
+    await pause(400);
+    expect((await repo.listVersions()).filter((one) => one.versionLabel === 'typed words')).toHaveLength(1);
+    expect(await draftOf()).toBeNull();
+  });
+
+  // The Save's own transaction waits, as behind a busy store, so a draft write made meanwhile queues after it. The
+  // hold is answered inside an object, so that awaiting the call does not await the hold.
+  async function busy(ms) {
+    const { openDB } = await import('idb');
+    const db = await openDB('sprinkles');
+    const tx = db.transaction(['batches'], 'readwrite');
+    const end = Date.now() + ms;
+    const done = (async () => {
+      while (Date.now() < end) await tx.store.count();
+      await tx.done;
+      db.close();
+    })();
+    closers.push(() => done);
+    return { done };
+  }
+
+  // The Save batch that is out, and how it is let go: it lands, fails, or the store aborts its write.
+  async function savingBatch(how) {
+    let held = null;
+    let save = null;
+    if (how === 'lands') held = await busy(1200);
+    else save = gate('saveBatch', { fail: how === 'fails' });
+    if (how === 'is aborted') {
+      IDBObjectStore.prototype.put = function put(...args) {
+        const request = realPut.apply(this, args);
+        if (this.name === 'batches') {
+          IDBObjectStore.prototype.put = realPut;
+          this.transaction.abort();
+        }
+        return request;
+      };
+    }
+    await click(button('Save batch'));
+    await pause(30);
+    return async () => {
+      if (save) save.open();
+      else await act(() => held.done);
+      await pause(500);
+    };
+  }
+
+  // Guards: what the live build does with words typed around a Save.
+  it.each(['lands', 'fails', 'is aborted'])('guard: typed after the press, the form put away, the Save %s: the words are the draft', async (how) => {
+    await mount();
+    await openBatch('first');
+    await written('first');
+    const before = await batches();
+    const finish = await savingBatch(how);
+    await type(batchField(), 'first and since');
+    await pause(320);
+    await theft();
+    await until(() => notice());
+    await finish();
+    expect([await line(), (await batches()) - before]).toEqual(['first and since', how === 'lands' ? 1 : 0]);
+  });
+
+  it.each(['fails', 'is aborted'])('guard: typed after the press, the form left standing, the Save %s: the words are the draft', async (how) => {
+    await mount();
+    await openBatch('first');
+    await written('first');
+    const before = await batches();
+    const finish = await savingBatch(how);
+    await type(batchField(), 'first and since');
+    await finish();
+    expect([await line(), batchField()?.value, (await batches()) - before]).toEqual(['first and since', 'first and since', 0]);
+  });
+
+  it('guard: pressed within 250 ms of typing, the words are in the store with the Save out, and stay when it fails', async () => {
+    await mount();
+    await openBatch('typed just now');
+    const save = gate('saveBatch', { fail: true });
+    await click(button('Save batch'));
+    await until(() => save.reached);
+    await written('typed just now');
+    await act(async () => window.dispatchEvent(new Event('pagehide')));
+    expect(await line()).toBe('typed just now');
+    // Shown again: a page that is away hears of no place taken.
+    await act(async () => window.dispatchEvent(new Event('pageshow')));
+    await theft();
+    await until(() => notice());
+    save.open();
+    await pause(400);
+    expect(await line()).toBe('typed just now');
+  });
+
+  it('guard: typed after the press, the Save lands with the form still there: one batch, no draft, the form closed', async () => {
+    await mount();
+    await openBatch('first');
+    await written('first');
+    const before = await batches();
+    const save = gate('saveBatch');
+    await click(button('Save batch'));
+    await until(() => save.reached);
+    await type(batchField(), 'first and since');
+    await pause(320);
+    save.open();
+    await pause(600);
+    expect([await draftOf(), (await batches()) - before, batchField()]).toEqual([null, 1, null]);
+  });
+});
+
 describe('back from the back/forward cache with a form nobody typed in', () => {
   it.each([
     ['the version', FREE_VERSION, FREE_PATH, async () => {

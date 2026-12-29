@@ -1072,6 +1072,156 @@ function readDraft(connection, versionId) {
   });
 }
 
+describe('a Save ends its draft in the same write', () => {
+  const batch = { id: 'b1', versionId: 'v1', note: 'first' };
+  const draftFor = (versionId, kind) => makeDraft(versionId, { kind });
+
+  // Each Save with what it needs stored first, the draft of the form that made it, and the record it writes.
+  const SAVES = [
+    {
+      name: 'saveBatch, a new batch',
+      draft: draftFor('v1', 'record'),
+      prepare: async () => {},
+      save: (repository, options) => repository.saveBatch(batch, options),
+      wrote: async (repository) => (await repository.getBatch('b1'))?.note === 'first',
+    },
+    {
+      name: 'saveBatch with expected, a correction',
+      draft: draftFor('v1', 'amend'),
+      prepare: (repository) => repository.saveBatch(batch),
+      save: (repository, options) => repository.saveBatch({ ...batch, note: 'corrected' }, { ...options, expected: batch }),
+      wrote: async (repository) => (await repository.getBatch('b1'))?.note === 'corrected',
+    },
+    {
+      name: 'createVersion',
+      draft: draftFor('v-parent', 'plan'),
+      prepare: async () => {},
+      save: (repository, options) => repository.createVersion(makeVersion('v-new'), options),
+      wrote: async (repository) => Boolean(await repository.getVersion('v-new')),
+    },
+    {
+      name: 'saveVersion',
+      draft: draftFor('v-over', 'plan'),
+      prepare: (repository) => repository.createVersion(makeVersion('v-over')),
+      save: (repository, options) => repository.saveVersion(makeVersion('v-over', { versionLabel: 'over' }), options),
+      wrote: async (repository) => (await repository.getVersion('v-over'))?.versionLabel === 'over',
+    },
+    {
+      name: 'saveVersion with expected',
+      draft: draftFor('v-over', 'plan'),
+      prepare: (repository) => repository.createVersion(makeVersion('v-over')),
+      save: (repository, options) => repository.saveVersion(makeVersion('v-over', { versionLabel: 'over' }), { ...options, expected: makeVersion('v-over') }),
+      wrote: async (repository) => (await repository.getVersion('v-over'))?.versionLabel === 'over',
+    },
+  ];
+
+  // The repository with what a Save needs, and a count of the draft listeners' calls from here on.
+  async function prepared({ prepare, draft }, stored = draft) {
+    const repository = createRepository();
+    await prepare(repository);
+    await repository.saveDraft(stored);
+    const told = vi.fn();
+    repository.subscribeDraftChange(told);
+    return { repository, told };
+  }
+
+  it.each(SAVES)('$name removes the draft it is given, with the record, and tells the draft listeners once', async (one) => {
+    const { repository, told } = await prepared(one);
+    await one.save(repository, { draft: one.draft });
+    expect([await one.wrote(repository), await repository.getDraft(one.draft.versionId), told.mock.calls.length]).toEqual([true, undefined, 1]);
+  });
+
+  it.each(SAVES)('$name leaves a stored draft that differs in one leaf', async (one) => {
+    const changed = { ...one.draft, fields: { ...one.draft.fields, note: 'typed in another window' } };
+    const { repository, told } = await prepared(one, changed);
+    await one.save(repository, { draft: one.draft });
+    expect([await one.wrote(repository), await repository.getDraft(one.draft.versionId), told.mock.calls.length]).toEqual([true, changed, 0]);
+  });
+
+  it.each(SAVES)('$name leaves the stored draft when none is named', async (one) => {
+    const { repository, told } = await prepared(one);
+    await one.save(repository, {});
+    expect([await one.wrote(repository), await repository.getDraft(one.draft.versionId), told.mock.calls.length]).toEqual([true, one.draft, 0]);
+  });
+
+  it('a save over a version that has changed leaves the draft and the version as they were', async () => {
+    const repository = createRepository();
+    const stored = makeVersion('v-over', { versionLabel: 'saved since' });
+    await repository.createVersion(stored);
+    const draft = draftFor('v-over', 'plan');
+    await repository.saveDraft(draft);
+    const error = await repository
+      .saveVersion(makeVersion('v-over', { versionLabel: 'stale' }), { expected: makeVersion('v-over'), draft })
+      .catch((e) => e);
+    expect(error).toBeInstanceOf(VersionChangedError);
+    expect([await repository.getVersion('v-over'), await repository.getDraft('v-over')]).toEqual([stored, draft]);
+  });
+
+  it('a Sheet code clash leaves the draft and stores no version', async () => {
+    const repository = createRepository();
+    await repository.createVersion(makeVersion(COLLIDING_ID_A));
+    const draft = draftFor('v-parent', 'plan');
+    await repository.saveDraft(draft);
+    const error = await repository.createVersion(makeVersion(COLLIDING_ID_B), { draft }).catch((e) => e);
+    expect(error).toBeInstanceOf(SheetCodeError);
+    expect([await repository.getVersion(COLLIDING_ID_B), await repository.getDraft('v-parent')]).toEqual([undefined, draft]);
+  });
+
+  it.each([
+    ['a new batch', undefined],
+    ['a correction', batch],
+  ])('%s the store cannot clone leaves the draft and the batch as they were', async (_name, expected) => {
+    const repository = createRepository();
+    if (expected) await repository.saveBatch(expected);
+    const draft = draftFor('v1', 'record');
+    await repository.saveDraft(draft);
+    const { result, seen } = await unhandledDuring(() =>
+      repository.saveBatch({ ...batch, note: 'unstorable', notClonable: () => {} }, { expected, draft }).catch((e) => e),
+    );
+    expect([result.name, seen]).toEqual(['DataCloneError', []]);
+    expect([await repository.getBatch('b1'), await repository.getDraft('v1')]).toEqual([expected, draft]);
+  });
+
+  it('a correction whose merge takes nothing writes no batch and tells no store listener, and the draft goes', async () => {
+    const repository = createRepository();
+    const since = { ...batch, note: 'changed on another device' };
+    await repository.saveBatch(since);
+    const draft = draftFor('v1', 'amend');
+    await repository.saveDraft(draft);
+    const put = vi.fn();
+    const told = vi.fn();
+    repository.subscribeStoreChange(put);
+    repository.subscribeDraftChange(told);
+    expect(await repository.saveBatch(batch, { expected: batch, draft })).toBe('b1');
+    expect([await repository.getBatch('b1'), await repository.getDraft('v1')]).toEqual([since, undefined]);
+    expect([put.mock.calls.length, told.mock.calls.length]).toEqual([0, 1]);
+  });
+
+  it('two Saves naming one draft, started together, both write, and the draft goes', async () => {
+    const repository = createRepository();
+    const draft = draftFor('v1', 'record');
+    await repository.saveDraft(draft);
+    const { result, seen } = await unhandledDuring(() =>
+      Promise.all([repository.saveBatch(batch, { draft }), repository.saveBatch({ ...batch, id: 'b2' }, { draft })]),
+    );
+    expect([result, seen]).toEqual([['b1', 'b2'], []]);
+    expect([(await repository.getAllBatches()).map((one) => one.id), await repository.getDraft('v1')]).toEqual([['b1', 'b2'], undefined]);
+  });
+
+  it.each([
+    ['removes the edit draft it is given', false],
+    ['leaves an edit draft changed since', true],
+  ])('saveFirstVersionOver %s', async (_name, changedSince) => {
+    const repository = createRepository();
+    const { expected } = await storedRoot(repository);
+    const draft = makeDraft(expected.version.id, { kind: 'edit' });
+    const changed = { ...draft, fields: { ...draft.fields, note: 'typed in another window' } };
+    await repository.saveDraft(changedSince ? changed : draft);
+    expect(await repository.saveFirstVersionOver({ ...editedFrom(expected), expected, draft })).toEqual({ saved: true });
+    expect(await repository.getDraft(expected.version.id)).toEqual(changedSince ? changed : undefined);
+  });
+});
+
 describe('stepping aside for a newer database version, through the repository seam', () => {
   afterEach(() => {
     vi.unstubAllGlobals();

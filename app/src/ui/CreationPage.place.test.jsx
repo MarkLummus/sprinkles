@@ -536,6 +536,22 @@ describe.each(EDITORS)('$title loses the place while a Save or a Cancel is out',
   });
 });
 
+describe('Edit beside words another window has written since', () => {
+  it('Save over this version succeeds, and that draft stays', async () => {
+    const kind = EDITORS[1];
+    await kind.ready();
+    await openEditor(kind);
+    await type(field('Recipe name'), 'Typed name');
+    await written('Typed name', kind.versionId);
+    const mine = await draftOf(kind.versionId);
+    const theirs = { ...mine, payload: { ...mine.payload, name: 'typed in another window' } };
+    await repo.saveDraft(theirs);
+    await click(button('Save'));
+    await until(() => status() === kind.savedStatus);
+    expect([await kind.stored(), await draftOf(kind.versionId)]).toEqual([true, theirs]);
+  });
+});
+
 // What each address awaits before its editor shows: the route's own, then CreationPage's, which fill the form.
 const OPENING = {
   'New recipe': [

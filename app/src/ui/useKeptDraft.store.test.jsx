@@ -29,7 +29,9 @@ function Harness({ page, versionId, kept, clean }) {
   const [createDraft, setCreateDraft] = useState(() => payload(versionId, ''));
   const [cleanPayload] = useState(() => (clean === null ? null : payload(versionId, clean)));
   const penOpenedAtRef = useRef(null);
+  const savingRef = useRef(null);
   const { draftRestoreDone } = useKeptDraft({
+    savingRef,
     writer,
     versionId,
     recipeId: `r-${versionId}`,
@@ -53,6 +55,7 @@ function Harness({ page, versionId, kept, clean }) {
     navigate: () => {},
   });
   page.writer = writer;
+  page.savingRef = savingRef;
   page.restored = draftRestoreDone;
   page.name = createDraft.name;
   page.set = (name) => setCreateDraft(payload(versionId, name));
@@ -120,6 +123,73 @@ function hide() {
 afterEach(async () => {
   vi.restoreAllMocks();
   for (const { root } of roots.splice(0)) await act(async () => root.unmount());
+});
+
+describe('a pen’s Save and its writer', () => {
+  // The writer alone, as a pen holds it: the record is handed to it, with no effect to hand it another.
+  async function penWriter() {
+    const versionId = nextId();
+    const page = { versionId };
+    function Pen() {
+      page.writer = useDraftWriter(versionId);
+      return null;
+    }
+    const root = createRoot(document.createElement('div'));
+    roots.push({ root });
+    await act(async () => root.render(<Pen />));
+    return page;
+  }
+  const words = (versionId, note) => ({ versionId, kind: 'record', payload: { note } });
+  const saver = (versionId) => vi.fn(async () => (await stored(versionId)) ?? null);
+
+  it('calls the save after the write that is out and the key inside the debounce, with the record they stored', async () => {
+    const { versionId, writer } = await penWriter();
+    const gate = gateSaves();
+    writer.keepWaiting(words(versionId, 'first'));
+    writer.flushInTime();
+    writer.keepWaiting(words(versionId, 'second'));
+    const save = saver(versionId);
+    const done = writer.endWith(save);
+    await pause(30);
+    expect(save).not.toHaveBeenCalled();
+    gate.open();
+    expect(await done).toEqual(words(versionId, 'second'));
+    expect(save.mock.calls).toEqual([[words(versionId, 'second')]]);
+  });
+
+  it('gives the save null with nothing kept', async () => {
+    const { writer } = await penWriter();
+    const save = vi.fn(async () => 'saved');
+    expect(await writer.endWith(save)).toBe('saved');
+    expect(save.mock.calls).toEqual([[null]]);
+  });
+
+  it('still runs the save after a write that was refused, with the record stored before it', async () => {
+    const { versionId, writer } = await penWriter();
+    writer.keepWaiting(words(versionId, 'first'));
+    await writer.flushInTime();
+    vi.spyOn(repository, 'saveDraft').mockResolvedValueOnce(false);
+    writer.keepWaiting(words(versionId, 'second'));
+    const save = saver(versionId);
+    await writer.endWith(save);
+    expect(save.mock.calls).toEqual([[words(versionId, 'first')]]);
+  });
+
+  it('the page’s flush writes the waiting words at once, and answers only when the Save has ended', async () => {
+    const page = await written();
+    const out = deferred();
+    page.savingRef.current = out.promise;
+    await page.type('Lemons');
+    let answer;
+    await act(async () => {
+      flushAllKeptDrafts().then((all) => (answer = all));
+    });
+    await pause(50);
+    expect([await storedName(page.versionId), answer]).toEqual(['Lemons', undefined]);
+    await act(async () => out.resolve());
+    await until(() => answer !== undefined);
+    expect(answer).toBe(true);
+  });
 });
 
 describe('a form put away for another window', () => {

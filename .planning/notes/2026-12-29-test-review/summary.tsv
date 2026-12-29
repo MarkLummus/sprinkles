@@ -1,0 +1,113 @@
+fig-01-lactose	11	5	0	79s	src/domain/composition.js	figures: lactose fraction 0.545 -> 0.55
+fig-02-milkfat-dairy	5	4	0	100s	src/domain/composition.js	figures: milkfat counts non-dairy rows
+fig-03-pod-uses-pac	15	7	0	81s	src/domain/composition.js	figures: POD lactose term uses PAC constant
+fig-04-solids-drops-stabilizer	4	4	0	84s	src/domain/composition.js	figures: solids leaves out stabilizer
+save-01-skip-changed-check	3	3	0	69s	src/store/repository.js	save: version save no longer refuses when the stored version changed
+save-02-skip-has-batch	3	3	0	60s	src/store/repository.js	save: a version with a batch can be written over
+draft-01-family-guard	2	1	0	60s	src/store/repository.js	drafts: saveDraft writes over a draft of another family
+draft-02-delete-shown	10	4	0	60s	src/store/repository.js	drafts: Discard deletes words another window wrote since
+merge-01-batch-base-skip	25	8	0	67s	src/domain/merge.js	merge (device copy only): an untouched part overwrites the store's
+wmerge-01-batch-base-skip	8	4	0	64s	worker/merge.js	merge (Worker copy only): an untouched part overwrites the store's
+wmerge-02-clash-no-keep	9	4	0	60s	worker/merge.js	merge (Worker): a clash keeps no copy of the overwritten body
+auth-01-no-audience	3	2	0	60s	worker/auth.js	sign-in: audience no longer checked
+auth-02-alg	0	0	0	60s	worker/auth.js	sign-in: algorithm no longer pinned
+auth-03-api-skips-refusal	15	5	0	60s	worker/api.js	sign-in: API goes on after a refused sign-in
+sync-01-no-marksent	9	3	0	60s	src/central/sync.js	sync: a send is no longer marked before it is posted (lost-reply safety)
+sync-02-loop-guard	0	0	0	60s	src/central/sync.js	sync: a pull page that does not move on is no longer stopped
+sync-03-opkey-ignores-body	38	4	0	60s	src/central/sync.js	sync: opKey leaves the body out, so a second edit at the same rev replays the first answer
+sync-04-pull-ignores-pens	100	11	0	60s	src/domain/mergeApply.js	sync: a pulled change lands under an open pen or kept draft
+sync-05-never-skip-stale	10	2	0	59s	src/domain/mergeApply.js	sync: a stale page can move a record back
+sync-06-pull-over-waiting	64	6	0	64s	src/domain/mergeApply.js	sync: a pulled change overwrites an unsent local change
+sync-07-listed-as-sent	6	3	0	65s	src/store/repository.js	sync: an unanswered send is listed with the newer body, not as sent
+fc-01-second-apply	6	3	0	60s	src/store/repository.js	first copy: a second apply replaces the joined device's records again
+fc-02-drafts-all-removed	7	3	0	60s	src/domain/firstCopyDrafts.js	first copy: every kept draft is deleted at the copy
+fc-03-problems-ignored	14	1	0	60s	src/central/firstCopy.js	first copy: a copy with whole-copy problems is applied
+fc-04-base-rev	1	1	0	60s	src/central/firstCopy.js	first copy: every base is given rev 1 instead of the store's rev
+imp-01-replaces	18	5	0	60s	src/store/repository.js	import: every row of the file is put, replacing stored records
+imp-02-in-the-way	15	2	0	62s	src/store/repository.js	import: no longer refused while a draft is kept or a change is unsent
+imp-03-no-added-mark	16	2	0	61s	src/store/repository.js	import: added records get no 'added' mark, so a behind device sends its old copy
+w-01-update-no-cas	4	1	0	61s	worker/changes.js	Worker: the record UPDATE drops its rev check (competing sends)
+w-02-replay-reapplied	9	2	0	61s	worker/changes.js	Worker: a repeated opKey is decided again instead of answered from the log
+w-03-lock-guards	4	1	0	60s	worker/changes.js	Worker: an edit to a stored version no longer checks in SQL that no batch or child arrived meanwhile
+w-04-dataversion	6	4	0	63s	worker/api.js	Worker: a device at another data version is no longer refused
+w-05-copy-seq-inclusive	2	1	0	60s	worker/api.js	Worker: copy pages repeat the cursor's record
+cl-01-redirect	33	8	0	60s	src/central/client.js	client: a redirect to the sign-in page is read as a failed request, not signed out
+cl-02-credentials	2	1	0	60s	src/central/client.js	client: redirects are followed (the sign-in page would be fetched cross-origin)
+batch-01-merge-nothing	11	3	0	60s	src/store/repository.js	save: a Correct writes its whole body over a batch changed elsewhere (no merge by part)
+safari-01	2	1	0	60s	src/offline/safariTab.js	offline: Chrome on iOS reads as a Safari tab
+db-01-reset-reaches-10	8	3	0	60s	src/store/db.js	database: the reset reaches a profile at version 10 (real records dropped)
+db-02-reset-stops-at-8	10	3	0	60s	src/store/db.js	database: a profile at version 9 is no longer reset
+db-03-reset-off	17	5	0	60s	src/store/db.js	database: the old-profile reset is gone entirely (the branch no hosted device can take)
+db-04-no-kept-store	844	37	0	166s	src/store/db.js	database: the kept store is not created
+db-05-no-close	7	2	0	59s	src/store/db.js	database: a tab stepping aside does not close its connection
+db-06-no-bound	1	1	0	62s	src/store/db.js	database: a step-aside hook that never settles blocks the newer tab for good
+create-01-draft-stays	5	2	0	62s	src/store/repository.js	save: a creation's Save leaves its create draft in the store
+create-02-draft-held	4	1	0	60s	src/store/repository.js	save: Save over a first version goes through under another pen's kept draft
+code-01-no-sheetcode-check	4	1	0	61s	src/store/repository.js	save: a version is stored with a Sheet code another version holds
+batch-02-snapshot-flaws	589	34	0	166s	src/domain/batch.js	save: a new batch's snapshot drops the recipe's own problems
+batch-03-correct-drops-tasting	20	7	0	60s	src/domain/batch.js	save: a Correct or Record tasting does not store the tasting it was given
+batch-04-snapshot-shared	3	2	0	62s	src/domain/batch.js	save: a batch's snapshot rows are the version's own array, not a copy
+imp-04-unsafe-keys	5	1	0	62s	src/store/transfer.js	import: a file holding __proto__ keys is no longer refused
+main-01-seed-records	1	1	0	63s	src/main.jsx	boot: a central build seeds recipe records onto the device (could write over saved records)
+main-02-no-stepaside-flush	0	0	0	62s	src/main.jsx	boot: kept drafts are not written before a tab steps aside for a newer database
+sw-01-signin-return	1	1	0	61s	sw/sw.js	service worker: the sign-in return is answered from the precached page
+sw-02-skip-always	1	1	0	62s	sw/sw.js	service worker: any message makes the new build take over
+draft-03-no-pagehide	7	3	0	71s	src/ui/useKeptDraft.js	drafts: no flush at pagehide
+draft-04-no-visibility	3	2	0	61s	src/ui/useKeptDraft.js	drafts: no flush when the page is hidden (the iPad's Home Screen press)
+ui-01-aria-pressed	3	1	0	60s	src/ui/BatchRow.jsx	UI: a problem chip's pressed state is inverted
+ui-02-button-tabindex	72	24	0	61s	src/ui/Button.jsx	UI: the shared button loses its tabIndex (iPad Tab skips it)
+ui-03-button-attr-order	34	7	0	60s	src/ui/Button.jsx	HARMLESS: the shared button's attributes in another order (type still wins only if no caller passes one; none does)
+ref-01-class-rename	16	2	0	60s	src/ui/BatchRow.jsx+src/styles/app.css+src/styles/notebook.css	HARMLESS: one class renamed the same way in the component and both stylesheets
+ref-02-css-rule-split	1	1	0	60s	src/styles/notebook.css	HARMLESS: one CSS rule written as two rules with the same selector, same result in a browser
+print-01-guard	8	1	0	59s	src/domain/sheetPages.js	print: no guard under a page's last block
+print-02-instructions	1	1	0	60s	src/domain/sheetPages.js	print: Instructions always follow the row on its last page
+fig-05-trace-edge	1	1	0	59s	src/domain/composition.js	figures: exactly 0.05% reads trace
+fig-06-deviation-unrounded	1	1	0	64s	src/domain/figures.js	figures: a value 0.04 over the band reads '0.0 above'
+fig-07-rowgrams	102	14	0	73s	src/domain/rows.js	figures: a split row counts its first portion only
+fig-08-pac-per-mass	6	2	0	60s	src/domain/composition.js	figures: PAC divided by a mass 0.5 g short (about 0.02 on the olive oil sheet)
+css-01	2	2	0	9s	src/styles/tokens.css	css: delete "--sheet-caption-line-h-touch: var(--touch-min);" at src/styles/tokens.css:287
+css-02	0	0	0	9s	src/styles/app.css	css: delete "white-space: nowrap;" at src/styles/app.css:2107
+css-03	0	0	0	9s	src/styles/print.css	css: delete "font-family: var(--face-grotesk);" at src/styles/print.css:789
+css-04	0	0	0	9s	src/styles/notebook.css	css: delete "align-items: baseline;" at src/styles/notebook.css:1456
+css-05	0	0	0	9s	src/styles/app.css	css: delete "border-radius: 0;" at src/styles/app.css:2145
+css-06	0	0	0	9s	src/styles/notebook.css	css: delete "text-decoration: none;" at src/styles/notebook.css:1344
+css-07	1	1	0	9s	src/styles/notebook.css	css: delete "border-color: var(--app-blue-text);" at src/styles/notebook.css:1827
+css-08	0	0	0	9s	src/styles/print.css	css: delete "justify-self: end;" at src/styles/print.css:365
+css-09	1	1	0	9s	src/styles/home.css	css: delete "display: none;" at src/styles/home.css:420
+css-10	1	1	0	9s	src/styles/app.css	css: delete "forced-color-adjust: none;" at src/styles/app.css:2902
+css-11	0	0	0	9s	src/styles/app.css	css: delete "padding-bottom: var(--gap-m);" at src/styles/app.css:531
+css-12	0	0	0	9s	src/styles/notebook.css	css: delete "box-sizing: border-box;" at src/styles/notebook.css:30
+css-13	3	2	0	9s	src/styles/tokens.css	css: delete "--touch-min: 44px;" at src/styles/tokens.css:244
+css-14	0	0	0	9s	src/styles/notebook.css	css: delete "list-style: none;" at src/styles/notebook.css:514
+css-15	0	0	0	9s	src/styles/shell.css	css: delete "column-gap: var(--gap-m);" at src/styles/shell.css:548
+css-16	1	1	0	9s	src/styles/shell.css	css: delete "background: none;" at src/styles/shell.css:121
+css-17	0	0	0	9s	src/styles/app.css	css: delete "align-items: baseline;" at src/styles/app.css:1313
+css-18	0	0	0	9s	src/styles/app.css	css: delete "margin: var(--gap-xs) 0 0;" at src/styles/app.css:1397
+css-19	0	0	0	9s	src/styles/app.css	css: delete "content: '';" at src/styles/app.css:2222
+css-20	0	0	0	9s	src/styles/notebook.css	css: delete "text-decoration: none;" at src/styles/notebook.css:1397
+css-21	0	0	0	9s	src/styles/notebook.css	css: delete "grid-template-columns: minmax(0,1fr) auto;" at src/styles/notebook.css:524
+css-22	0	0	0	9s	src/styles/app.css	css: delete "gap: var(--gap-l);" at src/styles/app.css:783
+css-23	0	0	0	9s	src/styles/notebook.css	css: delete "font-weight: 600;" at src/styles/notebook.css:1639
+css-24	1	1	0	9s	src/styles/app.css	css: delete "line-height: var(--sheet-leading-section);" at src/styles/app.css:1614
+css-25	0	0	0	9s	src/styles/shell.css	css: delete "border: none;" at src/styles/shell.css:670
+css-26	0	0	0	10s	src/styles/shell.css	css: delete "grid-template-columns: minmax(0,1fr) auto;" at src/styles/shell.css:885
+css-27	0	0	0	10s	src/styles/shell.css	css: delete "font-variant-numeric: tabular-nums;" at src/styles/shell.css:501
+css-28	0	0	0	12s	src/styles/notebook.css	css: delete "padding: 0;" at src/styles/notebook.css:1296
+css-29	0	0	0	9s	src/styles/app.css	css: delete "width: 100%;" at src/styles/app.css:2175
+css-30	0	0	0	9s	src/ui/library/Button.css	css: delete "background: var(--app-background);" at src/ui/library/Button.css:90
+rec-01-defect-miswired	1	1	0	61s	src/ui/useBatchRecording.js	record: pressing a problem chip toggles the wrong list in the tasting
+rec-02-stepchange-noop	1	1	0	60s	src/ui/useBatchRecording.js	record: a step change typed in the batch pen is not kept
+rec-03-amend-no-expected	10	3	0	60s	src/ui/useBatchRecording.js	record: a Correct saves without what it read, so the store cannot merge by part
+rec-04-save-error-closes	1	1	0	60s	src/ui/useBatchRecording.js	record: a new batch whose Save the store fails closes the pen and deletes the draft, saying nothing
+pen-01-save-error-silent	2	2	0	60s	src/ui/useVersionPen.js	version: a Save as new version the store fails closes the pen and deletes the draft
+auth-04-no-exp-required	1	1	0	60s	worker/auth.js	sign-in: a token with no exp is accepted
+redir-01-legacy	0	0	0	64s	src/ui/NotebookRedirects.jsx	routes: an old /recipe address loses its query and adds a history entry
+print-03-webkit-height	25	2	0	65s	src/domain/sheetPages.js	print: the page is laid 60 px taller than the box (WebKit's 900 becomes 960)
+words-01-draft-kept	32	5	0	60s	src/ui/draftNotice.js	words: an approved sentence changes one word
+words-02-updated	1	1	0	60s	src/ui/useSyncNotice.js	words: the page notice names the wrong source
+words-03-save-error	1	1	0	60s	src/ui/useBatchRecording.js	words: a failed batch save says Saved.
+db-07-reset-only-at-9	8	3	0	60s	src/store/db.js	database: only a profile at exactly 9 is reset; versions 1 to 8 are not
+auth-05-email-case	2	2	0	60s	worker/auth.js	sign-in: the email is no longer lowercased (one maker could become two)
+b6q-01-rename-undone	9	4	0	60s	src/domain/creationSave.js	edit: Save on a kept Edit undoes a rename made since (the b6q fault)
+lay-01-kept-block-padding	0	0	0	61s	src/styles/notebook.css	layout: the kept-draft block loses its bottom padding (a visible fault only a browser can measure)
+ui-04-link-tabindex	3	2	0	60s	src/ui/RecipeHistory.jsx	UI: one History link loses its tabIndex (the iPad Tab skips it)

@@ -1278,11 +1278,14 @@
   font-weight: 700;
 }
 
+/* One line: Safari's letters make the longest state a little wider than its
+   node, and a second line falls below the rail and is cut off. */
 .notebook-history__state {
   font-family: var(--face-grotesk);
   font-size: var(--app-size-label);
   line-height: var(--app-notebook-history-row-label-h);
   color: var(--app-text-secondary);
+  white-space: nowrap;
 }
 
 /* UprightRail (sketch 011 decision 19, counts.py's vnode/vrail_; 03.5-17

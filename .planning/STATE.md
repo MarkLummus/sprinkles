@@ -6,10 +6,10 @@ current_phase: "17.1"
 current_phase_name: One editing window per browser
 status: planning
 stopped_at: Phase 18 context gathered
-last_updated: "2026-12-27T21:49:01.006Z"
+last_updated: "2026-12-29T13:50:55.026Z"
 last_activity: 2026-12-26
 last_activity_desc: Phase 17.1 deployed
-state_head: e53da8d8d9afb34d10d3c412455fa64ed6748802
+state_head: a92a4e358d0c81ad39b98ac0863f3eb057d0ab96
 progress:
   total_phases: 8
   completed_phases: 6
@@ -378,6 +378,7 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 261224-r76 | A kept Edit that no longer fits is read on its version's page (bug-kept-draft-deleted-when-it-no-longer-fits, part 2 of 3) | 2026-12-24 | b1f5d09d | [261224-r76-a-kept-edit-that-no-longer-fits-is-read-](./quick/261224-r76-a-kept-edit-that-no-longer-fits-is-read-/) |
 | 261225-041 | Import only adds what is missing; a refused Import goes to This device, which lists this browser's kept drafts | 2026-12-25 | 59014994 | [261225-041-import-only-adds-what-is-missing-and-thi](./quick/261225-041-import-only-adds-what-is-missing-and-thi/) |
 | 75 | The deploy's lint comment names the rules file | 2026-12-27 | b7a3e374 | — |
+| 76 | The policy page says when Sprinkles sends, and names the record of requests | 2026-12-29 | a92a4e35 | — |
 
 ### Roadmap Evolution
 

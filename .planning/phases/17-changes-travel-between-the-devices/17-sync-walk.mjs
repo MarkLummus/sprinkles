@@ -925,6 +925,8 @@ export async function saveOverWithGrams(page, base, grams, { recipeId = PEN_RECI
   await page.getByLabel('Version name', { exact: true }).fill(await page.evaluate(() => document.querySelector('.notebook-helper')?.textContent.replace(/^was /, '') ?? 'v2'));
   await page.getByRole('button', { name: 'Save over this version', exact: true }).click();
   await page.getByRole('button', { name: 'Next version', exact: true }).waitFor({ state: 'visible', timeout: 15000 });
+  // The pen closes a few ms before the bar counts the Save, so until then "Up to date" is the word from before it.
+  await poll(() => readBar(page), (bar) => /\bwaiting$/.test(bar?.words ?? ''), 5000, 20);
 }
 
 const gramsShown = (page) => page.evaluate((label) => document.querySelector(`textarea[aria-label="${label}"]`)?.value ?? null, GRAMS_LABEL);

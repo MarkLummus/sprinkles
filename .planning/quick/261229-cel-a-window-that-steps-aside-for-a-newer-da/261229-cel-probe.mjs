@@ -7,6 +7,8 @@
 // PROBE_DIST=/abs/build [PROBE_NEWER=/abs/newer-build] node <this file>, from the repo root; plain builds.
 // Without PROBE_NEWER one is made from a copy of app/. Ends "PROBE PASS n checks" or "PROBE FAIL m lines".
 
+// PROBE_BEFORE=/abs/build, an earlier build, has an ordinary Save timed on it and on the one under test.
+
 import { spawn, spawnSync } from 'node:child_process';
 import { cpSync, createReadStream, existsSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
@@ -52,6 +54,10 @@ function buildNewer() {
 }
 
 const OLD = named('PROBE_DIST');
+const BEFORE = process.env.PROBE_BEFORE ? named('PROBE_BEFORE') : null;
+// What a Save may cost over the build before it without anyone noticing.
+const NOTICED = 50;
+const SAVES = 15;
 const NEW = process.env.PROBE_NEWER ? named('PROBE_NEWER') : buildNewer();
 const entryOf = (dist) => readFileSync(path.join(dist, 'index.html'), 'utf8').match(/<script type="module"[^>]*src="([^"]+)"/)[1];
 const NEWER_ENTRY = entryOf(NEW);
@@ -71,7 +77,7 @@ const server = http.createServer((request, response) => {
     response.end();
     return;
   }
-  const found = [current, OLD, NEW].map((dist) => path.join(dist, asked)).find((file) => existsSync(file) && statSync(file).isFile()) ?? path.join(current, 'index.html');
+  const found = [current, OLD, NEW, ...(BEFORE ? [BEFORE] : [])].map((dist) => path.join(dist, asked)).find((file) => existsSync(file) && statSync(file).isFile()) ?? path.join(current, 'index.html');
   response.setHeader('content-type', TYPES[path.extname(found)] ?? 'application/octet-stream');
   response.setHeader('cache-control', 'no-store');
   createReadStream(found).pipe(response);
@@ -344,6 +350,54 @@ async function run(engine, launcher, options) {
     check(words.length === 1 && words[0] === 'first and words typed since', said('typed after the press, then taken: those words are the draft'), words);
   });
 
+  // A window that hung is pressed on while it cannot answer: it wakes to a key and a Save already queued, and has
+  // not yet heard that its place is gone. Chrome gets real input; WebKit has both put into the task that wakes.
+  await scene('a window that hung', async ({ context, a }) => {
+    const b = await windowOn(context, VERSION);
+    const noted = async () => (await rows(b, 'batches')).find((batch) => batch.id === 'coconut-v2-batch-01').churn.atTheMachine;
+    const was = await noted();
+    for (const page of [a, b]) await page.setViewportSize({ width: 1366, height: 3200 });
+    await a.bringToFront();
+    await btn(a, 'Correct').click();
+    await atTheMachine(a).click();
+    await sleep(400);
+    await btn(b, 'Next version').click();
+    await sleep(400);
+    await a.bringToFront();
+    await atTheMachine(a).click();
+    await a.keyboard.press('End');
+    await sleep(200);
+    const save = await btn(a, 'Save batch').boundingBox();
+    const scripted = engine === 'webkit';
+    a.evaluate((wakes) => {
+      const end = Date.now() + 5000;
+      while (Date.now() < end);
+      if (!wakes) return;
+      const field = document.querySelector('textarea[aria-label="At the machine"]');
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(field, `${field.value}Z`);
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      [...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Save batch').click();
+    }, scripted).catch(() => {});
+    await sleep(100);
+    if (!scripted) {
+      a.keyboard.type('Z').catch(() => {});
+      a.mouse.click(save.x + 10, save.y + 10).catch(() => {});
+    }
+    await btn(b, 'Use it here').click();
+    await b.locator('textarea[aria-label="Version name"]').fill('typed in the other window');
+    await sleep(700);
+    const held = async () => (await rows(b, 'drafts')).map((draft) => [draft.kind, draft.payload.versionLabel ?? draft.payload.atTheMachine]);
+    const theirs = JSON.stringify([['plan', 'typed in the other window']]);
+    const before = await held();
+    check(JSON.stringify(before) === theirs, said('a window that hung: the other window has the place and its draft'), before);
+    await sleep(5000);
+    const saved = await noted();
+    // Where the caret stood decides where the key went, so only that it is there.
+    check(saved.length === was.length + 1 && saved.includes('Z'), said('woken: its queued key and Save reach the batch'), saved);
+    const after = await held();
+    check(JSON.stringify(after) === theirs, said('woken: the other window’s draft stands'), after);
+  }, `${VERSION}/batch/coconut-v2-batch-01`);
+
   await scene('gone before the newer opens', async ({ context, a }) => {
     await typeRename(a, ' xyz');
     await a.goto(`${elsewhere}/privacy`);
@@ -359,6 +413,61 @@ async function run(engine, launcher, options) {
     const ms = await until(() => isNewer(b));
     check(ms !== null && ms < AT_ONCE, said('gone to another site while the newer waits: the newer window opens'), [ms, await boot(b)]);
   });
+  await browser.close();
+}
+
+// Press to stored, in the page's own clock: from the click on Save batch to the end of the write that holds the batch.
+async function timedSaves(browser, dist, typedJustNow) {
+  current = dist;
+  const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1366, height: 1024 } });
+  const page = await windowOn(context, VERSION);
+  await page.evaluate(() => {
+    const real = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function timed(...args) {
+      const transaction = real.apply(this, args);
+      if (args[1] === 'readwrite' && [args[0]].flat().includes('batches')) {
+        transaction.addEventListener('complete', () => globalThis.__stored?.(performance.now()));
+      }
+      return transaction;
+    };
+  });
+  const took = [];
+  for (let round = 0; round < SAVES; round += 1) {
+    await openBatch(page, 'timed');
+    await sleep(500);
+    if (typedJustNow) await page.keyboard.type('!');
+    took.push(
+      await page.evaluate(
+        () =>
+          new Promise((resolve) => {
+            const save = [...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Save batch');
+            let from = 0;
+            globalThis.__stored = (at) => {
+              globalThis.__stored = null;
+              resolve(at - from);
+            };
+            from = performance.now();
+            save.click();
+          }),
+      ),
+    );
+    await atTheMachine(page).waitFor({ state: 'detached' });
+  }
+  await context.close();
+  return Math.round(took.sort((x, y) => x - y)[Math.floor(SAVES / 2)] * 10) / 10;
+}
+
+async function timing(engine, launcher, options) {
+  const browser = await launcher.launch(options);
+  for (const [what, typedJustNow] of [
+    ['the draft already written', false],
+    ['typed just before the press', true],
+  ]) {
+    const before = await timedSaves(browser, BEFORE, typedJustNow);
+    const after = await timedSaves(browser, OLD, typedJustNow);
+    console.log(`NOTE press to stored, ${what}, median of ${SAVES}: ${before} ms before, ${after} ms now [${engine}]`);
+    check(after <= before + NOTICED, `an ordinary Save is not noticeably slower, ${what} [${engine}]`, [before, after]);
+  }
   await browser.close();
 }
 
@@ -413,6 +522,7 @@ try {
     ['chrome', chromium, { channel: 'chrome' }],
   ]) {
     await run(engine, launcher, options);
+    if (BEFORE) await timing(engine, launcher, options);
   }
   await hidden();
 } catch (error) {

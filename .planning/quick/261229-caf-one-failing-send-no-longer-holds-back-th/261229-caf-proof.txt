@@ -1,0 +1,29 @@
+commit: ceaeccf474aae22698c80fb5fcea27b997bcf031
+app/ changes not committed: 0
+started: 2026-12-29T14:28:49Z
+
+$ npm --prefix app test
+
+> app@0.0.0 test
+> vitest run
+
+
+ RUN  v5.0.3 /Users/mark/Documents/projects/sprinkles/app
+
+T open 26089.952792
+
+ Test Files  234 passed (234)
+      Tests  8747 passed (8747)
+   Start at  09:28:49
+   Duration  59.94s (tests 91%, environment 4%, transform 2%, import 2%)
+
+exit: 0
+
+$ npm --prefix app run lint
+
+> app@0.0.0 lint
+> eslint .
+
+exit: 0
+finished: 2026-12-29T14:29:51Z
+commit after: ceaeccf474aae22698c80fb5fcea27b997bcf031

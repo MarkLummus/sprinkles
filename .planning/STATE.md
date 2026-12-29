@@ -6,10 +6,10 @@ current_phase: "17.1"
 current_phase_name: One editing window per browser
 status: planning
 stopped_at: Phase 18 context gathered
-last_updated: "2026-12-29T14:31:01.161Z"
+last_updated: "2026-12-29T15:23:09.663Z"
 last_activity: 2026-12-26
 last_activity_desc: Phase 17.1 deployed
-state_head: 65fa7e29d2197e330d4251709dbc3f27bf05fe6e
+state_head: 89442b8e8230d3bbcc2c06ea04fb399f610e8ad6
 progress:
   total_phases: 8
   completed_phases: 6
@@ -382,6 +382,8 @@ Decisions are logged in PROJECT.md Key Decisions table; product decisions D01–
 | 77 | A window on an older build says to close every tab, not to reload | 2026-12-29 | c04012a5 | — |
 | 78 | The policy page names the page and the provider in the record of requests | 2026-12-29 | aaa01e5c | — |
 | 79 | One change the server cannot handle no longer holds back the others, and the server logs the fault's name (261229-caf) | 2026-12-29 | 65fa7e29 | — |
+| 80 | A window that steps aside for a newer database keeps typed text and leaves no second draft (261229-cel, aaac0042) | 2026-12-29 | 89442b8e | — |
+| 81 | History keeps Latest on its line in Safari | 2026-12-29 | 89442b8e | — |
 
 ### Roadmap Evolution
 

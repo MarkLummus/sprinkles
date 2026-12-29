@@ -1244,6 +1244,38 @@ describe('stepping aside for a newer database version, through the repository se
     expect(reload).toHaveBeenCalledTimes(1);
     newer.close();
   });
+
+  it('the second hook is asked what holds after the first has answered', async () => {
+    const repository = createRepository();
+    const order = [];
+    let answer;
+    repository.beforeStepAside(
+      () =>
+        new Promise((resolve) => {
+          order.push('flush asked');
+          answer = () => {
+            order.push('flush answered');
+            resolve();
+          };
+        }),
+      () => {
+        order.push('held asked');
+        return null;
+      },
+    );
+    await repository.getDraft('nothing-here');
+    vi.stubGlobal('location', { reload: vi.fn() });
+
+    const opening = new Promise((resolve, reject) => {
+      const request = indexedDB.open(DB_NAME, DB_VERSION + 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await vi.waitFor(() => expect(order).toEqual(['flush asked']));
+    answer();
+    (await opening).close();
+    expect(order).toEqual(['flush asked', 'flush answered', 'held asked']);
+  });
 });
 
 // ------------------------------------------------------------------------------------------------------------

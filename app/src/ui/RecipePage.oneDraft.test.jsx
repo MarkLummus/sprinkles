@@ -45,6 +45,7 @@ async function loadWindow() {
     repository,
     RecipePageForRoute: (await import('../router.jsx')).RecipePageForRoute,
     EditRoute: (await import('./EditRoute.jsx')).EditRoute,
+    updateHeldLine: (await import('./shellUpdate.js')).updateHeldLine,
     CatalogProvider: (await import('./CatalogContext.jsx')).CatalogProvider,
     catalog: await (await import('../store/catalog.js')).loadCatalog(repository),
   };
@@ -924,6 +925,55 @@ describe('a Rename form open when a pen\'s kept draft is another batch\'s', () =
     await act(async () => [...win.container.querySelectorAll('.notebook-recipe__form button')].find((entry) => entry.textContent.trim() === 'Save').click());
     expect(saves.mock.calls[0][1].expected).toEqual(recipe);
     await modules[1].repository.saveRecipe(recipe, { expected: { ...recipe, description: 'from window 2' } });
+  });
+});
+
+// A page that reads again after a move draws no form until it has its version, and the form's words must still hold a
+// newer build back (261229-cel's trial lost them there).
+describe('a typed Rename that goes along holds while its page reads', () => {
+  async function movedWithReadHeld(answer) {
+    const win = await openWindow(1, VERSION);
+    await press(win, 'Rename');
+    await type(win, 'Recipe name', 'typed in Rename');
+    const real = modules[0].repository.getVersion;
+    let go;
+    const gate = new Promise((resolve) => {
+      go = resolve;
+    });
+    vi.spyOn(modules[0].repository, 'getVersion').mockImplementationOnce(async (...args) => {
+      await gate;
+      return answer ? answer() : real(...args);
+    });
+    await act(async () => win.go('/notebook/coconut/coconut-v1'));
+    expect(field(win, 'Recipe name')).toBeNull();
+    return { win, go };
+  }
+
+  it('the page holds at every turn until the form is drawn, and lets go on Cancel there', async () => {
+    const { win, go } = await movedWithReadHeld();
+    const { updateHeldLine } = modules[0];
+    const seen = [updateHeldLine()];
+    await act(async () => go());
+    await settle(() => {
+      seen.push(updateHeldLine());
+      return field(win, 'Recipe name') !== null;
+    });
+    await settle(() => false, 5);
+    seen.push(updateHeldLine());
+    expect(seen).not.toContain(null);
+    expect(field(win, 'Recipe name').value).toBe('typed in Rename');
+    await act(async () => [...win.container.querySelectorAll('.notebook-recipe__form button')].find((entry) => entry.textContent.trim() === 'Cancel').click());
+    expect(updateHeldLine()).toBeNull();
+  });
+
+  it('guard: a read that fails leaves no form and holds nothing', async () => {
+    const { win, go } = await movedWithReadHeld(() => {
+      throw new Error('store down');
+    });
+    await act(async () => go());
+    await settle(() => win.container.textContent.includes(LOAD_ERROR));
+    expect(win.container.textContent).toContain(LOAD_ERROR);
+    expect(modules[0].updateHeldLine()).toBeNull();
   });
 });
 

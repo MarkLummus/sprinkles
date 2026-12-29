@@ -27,7 +27,7 @@ import { PageNotice, usePageNotice } from './PageNotice.jsx';
 import { CatalogFixture } from './catalog.fixtures.jsx';
 import { useDraftWriter, useKeptDraft } from './useKeptDraft.js';
 import { useNewBuild } from './useNewBuild.js';
-import { useShellUpdate } from './shellUpdate.js';
+import { updateFreed, useShellUpdate } from './shellUpdate.js';
 import { RecipeBand } from './RecipeBand.jsx';
 import { NotebookList } from './NotebookPlace.jsx';
 
@@ -750,5 +750,72 @@ describe('Rename and New recipe beside a waiting build, over the real forms', ()
     expect(field(container, 'Name')).toBeNull();
     await expectTaken(container);
     expect(notices(container)).toEqual(['']);
+  });
+
+  // What a window stepping aside for a newer database waits for: whether the end of the last hold has come.
+  function watchFreed() {
+    const watched = { freed: updateFreed(), settled: false };
+    watched.freed?.then(() => {
+      watched.settled = true;
+    });
+    return watched;
+  }
+
+  // A page whose Start is out until `landed`, and then leaves for the editor.
+  function NotebookThatStarts({ landed }) {
+    const [gone, setGone] = useState(false);
+    return gone ? <p>The editor</p> : <NotebookList versions={[]} onStart={() => landed.then(() => setGone(true))} />;
+  }
+
+  it('updateFreed is null with no form, with an untouched Rename and with New recipe open and empty', async () => {
+    const container = await mountForm(
+      <>
+        {rename()}
+        {notebook}
+      </>,
+    );
+    expect(updateFreed()).toBeNull();
+    await clickNamed(container, 'Rename');
+    expect(updateFreed()).toBeNull();
+    await clickNamed(container, 'Cancel');
+    await clickNamed(container, 'New recipe');
+    expect(updateFreed()).toBeNull();
+  });
+
+  it.each([
+    ['Rename', () => rename(), 'Recipe name', 'Olive oil, roasted', 'Olive oil'],
+    ['New recipe', () => notebook, 'Name', 'Pistachio', ''],
+  ])('updateFreed, %s with a typed name, settles on Cancel and on the text cleared', async (opener, page, label, typed, cleared) => {
+    const container = await mountForm(page());
+    for (const end of [() => clickNamed(container, 'Cancel'), () => type(field(container, label), cleared)]) {
+      await clickNamed(container, opener);
+      await type(field(container, label), typed);
+      const watched = watchFreed();
+      await settleMicrotasks();
+      expect([watched.freed instanceof Promise, watched.settled]).toEqual([true, false]);
+      await end();
+      await settleMicrotasks();
+      expect([watched.settled, updateFreed()]).toEqual([true, null]);
+      if (field(container, label)) await clickNamed(container, 'Cancel');
+    }
+  });
+
+  it.each([
+    ['Rename', (landed) => rename(() => landed), 'Recipe name', 'Save'],
+    ['New recipe', (landed) => <NotebookThatStarts landed={landed} />, 'Name', 'Start'],
+  ])('updateFreed, %s with its Save or Start out, settles once that has landed and not before', async (opener, page, label, press) => {
+    let land;
+    const landed = new Promise((resolve) => {
+      land = resolve;
+    });
+    const container = await mountForm(page(landed));
+    await clickNamed(container, opener);
+    await type(field(container, label), 'Pistachio');
+    const watched = watchFreed();
+    await clickNamed(container, press);
+    expect([watched.freed instanceof Promise, watched.settled]).toEqual([true, false]);
+    await act(async () => land());
+    await settleMicrotasks();
+    expect([watched.settled, updateFreed()]).toEqual([true, null]);
   });
 });

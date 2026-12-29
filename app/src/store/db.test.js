@@ -410,6 +410,83 @@ describe('openStore, when another tab holds the old version open (WR-08)', () =>
       newer.close();
     });
 
+    // A form holds typed words: `held` answers a promise until release(), which may put another in its place.
+    function holding() {
+      const state = { promise: null, resolve: null };
+      const hold = () => {
+        state.promise = new Promise((resolve) => {
+          state.resolve = resolve;
+        });
+      };
+      hold();
+      return {
+        held: () => state.promise,
+        release({ again = false } = {}) {
+          const { resolve } = state;
+          if (again) hold();
+          else state.promise = null;
+          resolve();
+        },
+      };
+    }
+
+    // A connection held by a form, with a newer open waiting on it.
+    async function heldOpen() {
+      const reload = vi.fn();
+      vi.stubGlobal('location', { reload });
+      const page = new EventTarget();
+      vi.stubGlobal('addEventListener', page.addEventListener.bind(page));
+      const form = holding();
+      const hook = vi.fn(() => Promise.resolve());
+      const db = await openStore({ beforeStepAside: hook, held: form.held });
+      const newer = { connection: null };
+      const opening = openNewer().then((connection) => (newer.connection = connection));
+      for (let i = 0; i < 200 && hook.mock.calls.length === 0; i += 1) {
+        await tick();
+      }
+      await drain();
+      return { reload, page, form, hook, db, newer, opening };
+    }
+
+    const typed = { versionId: 'typed', kind: 'record', payload: { atTheMachine: 'typed' } };
+
+    it('while a form holds, the newer open waits, also past STEP_ASIDE_MS, and a write still commits', async () => {
+      const { reload, db, newer } = await heldOpen();
+      vi.advanceTimersByTime(STEP_ASIDE_MS * 3);
+      await drain();
+      expect([newer.connection, reload.mock.calls.length, vi.getTimerCount()]).toEqual([null, 0, 0]);
+      await db.put('drafts', typed);
+      expect(await db.get('drafts', 'typed')).toEqual(typed);
+    });
+
+    it('when the hold ends it flushes again, closes, reloads once and lets the newer open in', async () => {
+      const { reload, hook, form, db, opening } = await heldOpen();
+      form.release();
+      const newer = await opening;
+      expect([hook.mock.calls.length, reload.mock.calls.length]).toEqual([2, 1]);
+      expect(() => db.transaction('versions')).toThrow();
+      newer.close();
+    });
+
+    it('a hold put back as the last one ends keeps it waiting', async () => {
+      const { reload, hook, form, newer, opening } = await heldOpen();
+      form.release({ again: true });
+      await drain();
+      expect([hook.mock.calls.length, newer.connection, reload.mock.calls.length]).toEqual([2, null, 0]);
+      form.release();
+      (await opening).close();
+      expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('a page that goes while a form holds closes the connection and reloads nothing', async () => {
+      const { reload, page, db, opening } = await heldOpen();
+      page.dispatchEvent(new Event('pagehide'));
+      const newer = await opening;
+      expect(reload).not.toHaveBeenCalled();
+      expect(() => db.transaction('versions')).toThrow();
+      newer.close();
+    });
+
     it('a hook that settles first leaves no timer behind', async () => {
       const reload = vi.fn();
       vi.stubGlobal('location', { reload });

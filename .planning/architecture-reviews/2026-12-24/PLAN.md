@@ -4,6 +4,8 @@ For a fresh session. Read `COMPARISON.md` beside this file first; the evidence a
 
 ## Resume here (updated 2026-12-27, after the deploy of step 6)
 
+**2026-12-29: `a5ac71ff` is live** (Worker version a295b81c), the release before Phase 18: quicks 261227-l36, 261229-caf and 261229-cel, the policy page's corrections, the line for an older window, and History's Latest. A hotfix starts from it. Next: `/gsd-plan-phase 18`, after Mark's answer to `decide-tests-safe-clean-up`. What follows is the state before it.
+
 `71309cce` is live and pushed (2026-12-27): steps 6 and 7 on top of Phase 17.1. A hotfix starts from it.
 
 1. **Every browser needs Update** after this deploy: a window on an older build can still delete a draft that no longer fits (before a3867ada any kind; before 644c19e4 an Edit, by its Cancel), and before cd9df957 its Import still replaces newer work.

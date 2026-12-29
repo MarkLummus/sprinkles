@@ -5,11 +5,11 @@ milestone_name: Central storage and hosting on Cloudflare
 current_phase: "17.1"
 current_phase_name: One editing window per browser
 status: planning
-stopped_at: context exhaustion at 75% (2026-12-29)
-last_updated: "2026-12-29T15:23:14.659Z"
+stopped_at: "Release before Phase 18 is live (a5ac71ff); next: decide-tests-safe-clean-up, then plan Phase 18"
+last_updated: "2026-12-29T18:51:32.772Z"
 last_activity: 2026-12-26
 last_activity_desc: Phase 17.1 deployed
-state_head: 28e1a5751425660d49322d73745a24bcea4b5108
+state_head: a5ac71ff71e9be8e350e045702df755a95851c38
 progress:
   total_phases: 8
   completed_phases: 6
@@ -429,8 +429,8 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-29T15:23:13.872Z
-Stopped at: context exhaustion at 75% (2026-12-29)
+Last session: 2026-12-29T18:51:32.175Z
+Stopped at: Release before Phase 18 is live (a5ac71ff); next: decide-tests-safe-clean-up, then plan Phase 18
 Resume file: .planning/phases/18-leaving-a-device-and-the-proof-on-mark-s-devices/18-CONTEXT.md
 
 ## Operator Next Steps

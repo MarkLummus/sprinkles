@@ -94,7 +94,7 @@ Report and check: `.planning/architecture-reviews/2026-12-27/`.
 <design_gate>
 ## Before planning, beside the boards
 
-- The small release of D-27 live.
+- Done 2026-12-29: the small release of D-27 is live (`a5ac71ff`, Worker version a295b81c). Every window of every browser needs Update before Phase 18's first release.
 - Done 2026-12-29: `.planning/state-machines/INVENTORY.md`, Part K, holds the one editing window and what sign-out meets there. Read it before planning sign-out.
 
 ## Design gate: before planning

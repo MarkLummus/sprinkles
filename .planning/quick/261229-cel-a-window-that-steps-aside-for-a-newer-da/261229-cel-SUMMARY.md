@@ -26,11 +26,11 @@ decisions:
   - A Save removes only the draft its own form left in the store, inside its own transaction
   - A window with typed text that no draft keeps waits, with no time limit, before it steps aside
 actuals:
-  tokens: 33000
+  tokens: 42600
   tasks: 3
-  commits: 5
+  commits: 9
 plan_head_before: 250940356dbe4af0e3c6bf3434022fe88b73088e
-plan_head_after: e919b11781a771ad38f3b333ecff2f9c7e50e820
+plan_head_after: 9d563c9e1da31f1a251c77c07db2e8bef5abaf3d
 ---
 
 # Quick 261229-cel: a window that steps aside for a newer database
@@ -43,8 +43,9 @@ there are no new words on screen and no record changes shape. Not pushed, not de
 
 - **The Save ends its draft.** `endOwnDraft` in `repository.js`, used by `saveBatch`, `createVersion`,
   `saveVersion` and `saveFirstVersionOver`. It deletes only a stored draft equal leaf by leaf to the one given.
-  The pens call the writer's new `endWith`, which writes the newest words first. The page's registered flush now
-  answers only once a Save under way has ended.
+  The pens call the writer's new `endWith`, which takes the draft record at the press and writes it before the
+  Save. Only that write waits for the lock list, so words typed after the press are never in the draft removed.
+  The page's registered flush now answers only once a Save under way has ended.
 - **The step aside waits.** `updateFreed()` in `shellUpdate.js`; `blocking` in `db.js` loops over the flush and
   the hold, and closes the connection on `pagehide`. The recipe page holds while it reads for a typed Rename that
   has come along from another address.
@@ -58,6 +59,31 @@ there are no new words on screen and no record changes shape. Not pushed, not de
 | `fddf6512` | Task 2 tests |
 | `42371a26` | Task 2: a window with typed text waits |
 | `e919b117` | Task 3: the two probe scripts and the inventory |
+| `aaac0042` | First summary and proof |
+| `b8d90eea` | After the check: tests for the hung window, the typed words and the two mutations |
+| `391e2cd3` | After the check: a window that hung writes over nobody at its Save |
+| `9d563c9e` | After the check: the hung window in two real windows, Save timing, the inventory |
+
+## The fault the check found, and its fix
+
+A Correct open in window A, which hangs; window B takes the place and types a next version; A wakes with a key and
+Save already queued. `e919b117` wrote A's words before A heard that the place was gone, so A's draft replaced B's.
+The live build keeps B's.
+
+The fix first proposed (ask the lock list, then write) cured that and was not taken: the write then held words typed
+while the list was out, and the Save removed them. With the form put away and the Save landing, no draft was left.
+So the record is taken at the press and only its write waits.
+
+| Test | Seen red |
+| --- | --- |
+| A window that hung wakes to a key and a Save (page) | on `e919b117` |
+| Words typed while the lock list is out, form then put away (page) | with the first proposed fix; passes on `e919b117` |
+| The hung window in two real windows (probe) | on `e919b117`, WebKit and Chrome |
+| `main.jsx` hands `updateFreed` to the step aside (`app/tests/step-aside-wiring.test.js`) | with that argument removed |
+| The Edit page's Save waits for its draft write (page) | with that `await` removed |
+
+The wiring test loads `main.jsx` through a Vite server of its own with stand-ins, because Vitest cannot resolve
+`virtual:pwa-register`. It reads no source text and changes no config.
 
 ## Red runs
 
@@ -67,26 +93,37 @@ there are no new words on screen and no record changes shape. Not pushed, not de
 - **Task 2:** 11 failed, 257 passed. The connection closed with a form holding; the second hook was never asked;
   `updateFreed` did not exist; the page held nothing while it read. The failed-read guard passed.
 
-## Proof, on `e919b117` (full output in `261229-cel-proof.txt`)
+## Proof, on `9d563c9e` (full output in `261229-cel-proof.txt`)
 
 | Run | Result |
 | --- | --- |
-| Full suite | 234 files, 8802 tests passed |
+| Full suite | 235 files, 8806 tests passed |
 | Lint | exit 0 |
 | Build, to a scratch folder | exit 0 |
-| Two-window probe, WebKit and Chrome | PROBE PASS 75 checks |
+| Two-window probe, WebKit and Chrome | PROBE PASS 85 checks |
 | Back/forward cache, the Mac's own WebKit | PROBE PASS 6 checks |
 
 On a build of `25094035`, before the change, the probe failed 32 lines (27 passed) and the cache script failed 2
 (4 passed): typed Rename and New recipe lost, and a draft left beside each Save pressed as the newer window asked.
 The guards (nothing typed, words typed after the press, gone to another site) passed there too.
 
+An ordinary Save, press to stored, median of 15, before the task (`25094035`) and now:
+
+| | WebKit | Chrome |
+| --- | --- | --- |
+| Draft already written | 4 ms, then 5 ms | 1.9 ms, then 2.1 ms |
+| Typed just before the press | 2 ms, then 7 ms | 0.9 ms, then 5.1 ms |
+
+The second row is the draft being written ahead of the Save. The probe fails a difference above 50 ms; it times
+this only when `PROBE_BEFORE` names the earlier build.
+
 Neither script is on the release list: each needs a second build with a raised database version, and Vitest holds
 the rules on every run.
 
 ## Departures from the plan
 
-None in what was built. In the tests:
+One, after the check: `endWith` no longer writes through `flushInTime`, as the plan had it. It takes the record at
+the press and has only the write wait for the lock list. In the tests:
 
 - One guard added beyond the listed cases: a failed read leaves no form and holds nothing.
 - Two test helpers gained a line each, with no existing case changed: `loadWindow` in
@@ -99,6 +136,10 @@ None in what was built. In the tests:
 
 ## What still cannot be helped
 
+- **A page that closes while the lock list is out** (a few thousandths of a second, at most one second) can lose what
+  was typed in the last quarter of a second before Save.
+- **A window that has lost the place writes no draft at its Save,** so words typed in that last quarter of a second
+  are lost if the Save then fails too. The live build does the same.
 - **A window the iPad has put to sleep.** It runs no code, so it can neither step aside nor say that it holds text.
   The newer window waits until that window wakes or is closed, as today, and reads "Opening your recipes…" rather
   than the line about other tabs. On waking with typed text the window now keeps it and the newer one goes on
@@ -139,5 +180,5 @@ None in what was built. In the tests:
 
 ## Self-Check: PASSED
 
-The four new files are in the quick folder and `bd7fb3e8`, `53ff8788`, `fddf6512`, `42371a26` and `e919b117` are
-ancestors of HEAD.
+The four new files in the quick folder and `app/tests/step-aside-wiring.test.js` exist, and every commit in the
+table is an ancestor of HEAD.

@@ -1,7 +1,7 @@
-261229-cel: the proof, run on commit e919b11781a771ad38f3b333ecff2f9c7e50e820 (2026-12-29 10:21)
+261229-cel: the proof, run on commit 9d563c9e1da31f1a251c77c07db2e8bef5abaf3d (2026-12-29 11:06)
 Playwright WebKit, the installed Chrome and the Mac's own WebKit. Device-unverified.
 
-== Before the change: both scripts on a build of 25094035 (the scripts' head comments were shortened after this run)
+== Before the task: both scripts, as first written, on a build of 25094035
 261229-cel-probe.mjs:
 FAIL Save: a typed Rename still has its words 3.5 s after the newer window opened [webkit] | null
 FAIL Save: the newer window says to close other tabs [webkit] | null
@@ -45,11 +45,16 @@ FAIL typed, cached while the newer waits: Back shows the same page with its word
 PASS untouched, cached before the newer opens: the newer window opens
 PROBE FAIL 2 lines, 4 passed
 
+== The hung window, on a build of e919b117 (the fault the check found): the lines of the probe that failed
+FAIL woken: the other window’s draft stands [webkit] | [["amend","Churned on Fast/Hard. Warm coconut milk until solids melt; at 30 minutes, added ¼ cup shredded coconut (unsweetened).Z"]]
+FAIL woken: the other window’s draft stands [chrome] | [["amend","Churned on Fast/Hard. Warm coconut milk until solids melt; at 30 minutes, added ¼ cup shredded Zcoconut (unsweetened)."]]
+PROBE FAIL 2 lines, 79 passed
+
 == npm --prefix app test (exit 0)
- Test Files  234 passed (234)
-      Tests  8802 passed (8802)
-   Start at  10:18:33
-   Duration  66.52s (tests 92%, environment 4%, transform 2%, import 2%)
+ Test Files  235 passed (235)
+      Tests  8806 passed (8806)
+   Start at  11:01:02
+   Duration  78.09s (tests 90%, environment 5%, transform 3%, import 2%)
 
 == npm --prefix app run lint (exit 0)
 
@@ -59,18 +64,18 @@ PROBE FAIL 2 lines, 4 passed
 == npm --prefix app run build, to a scratch folder (exit 0)
 rendering chunks...
 computing gzip size...
-../../../../../../private/tmp/claude-501/s/005487959964/scratchpad/cel/dist-proof/sw.mjs  16.92 kB │ gzip: 5.74 kB
+../../../../../../private/tmp/claude-501/s/005487959964/scratchpad/cel/dist-proof2/sw.mjs  16.92 kB │ gzip: 5.74 kB
 
-✓ built in 18ms
+✓ built in 20ms
 
 PWA v2.0.0
 mode      injectManifest
 format:   es
-precache  6 entries (1034.91 KiB)
+precache  6 entries (1034.96 KiB)
 files generated
-  ../../../../../../private/tmp/claude-501/s/005487959964/scratchpad/cel/dist-proof/sw.js
+  ../../../../../../private/tmp/claude-501/s/005487959964/scratchpad/cel/dist-proof2/sw.js
 
-== PROBE_DIST=<that build> node 261229-cel-probe.mjs (exit 0)
+== PROBE_DIST=<that build> PROBE_BEFORE=<build of 25094035> node 261229-cel-probe.mjs (exit 0)
 PASS Save: a typed Rename still has its words 3.5 s after the newer window opened [webkit]
 PASS Save: the newer window says to close other tabs [webkit]
 PASS Save: the newer window opens at once [webkit]
@@ -105,8 +110,15 @@ PASS Save as new version: no pen opens by itself [webkit]
 PASS typed after the press, then taken: one batch more [webkit]
 PASS typed after the press, then taken: the notice says the draft is kept [webkit]
 PASS typed after the press, then taken: those words are the draft [webkit]
+PASS a window that hung: the other window has the place and its draft [webkit]
+PASS woken: its queued key and Save reach the batch [webkit]
+PASS woken: the other window’s draft stands [webkit]
 PASS typed, then gone to another site: the newer window opens [webkit]
 PASS gone to another site while the newer waits: the newer window opens [webkit]
+NOTE press to stored, the draft already written, median of 15: 4 ms before, 5 ms now [webkit]
+PASS an ordinary Save is not noticeably slower, the draft already written [webkit]
+NOTE press to stored, typed just before the press, median of 15: 2 ms before, 7 ms now [webkit]
+PASS an ordinary Save is not noticeably slower, typed just before the press [webkit]
 PASS Save: a typed Rename still has its words 3.5 s after the newer window opened [chrome]
 PASS Save: the newer window says to close other tabs [chrome]
 PASS Save: the newer window opens at once [chrome]
@@ -141,12 +153,19 @@ PASS Save as new version: no pen opens by itself [chrome]
 PASS typed after the press, then taken: one batch more [chrome]
 PASS typed after the press, then taken: the notice says the draft is kept [chrome]
 PASS typed after the press, then taken: those words are the draft [chrome]
+PASS a window that hung: the other window has the place and its draft [chrome]
+PASS woken: its queued key and Save reach the batch [chrome]
+PASS woken: the other window’s draft stands [chrome]
 PASS typed, then gone to another site: the newer window opens [chrome]
 PASS gone to another site while the newer waits: the newer window opens [chrome]
+NOTE press to stored, the draft already written, median of 15: 1.9 ms before, 2.1 ms now [chrome]
+PASS an ordinary Save is not noticeably slower, the draft already written [chrome]
+NOTE press to stored, typed just before the press, median of 15: 0.9 ms before, 5.1 ms now [chrome]
+PASS an ordinary Save is not noticeably slower, typed just before the press [chrome]
 PASS no form, hidden behind the newer window, holds nobody [chrome]
 PASS an untouched Rename, hidden behind the newer window, holds nobody [chrome]
 PASS a closed Rename, hidden behind the newer window, holds nobody [chrome]
-PROBE PASS 75 checks
+PROBE PASS 85 checks
 
 == PROBE_DIST=<that build> node 261229-cel-bfcache.mjs (exit 0)
 PASS typed, cached before the newer opens: the newer window opens

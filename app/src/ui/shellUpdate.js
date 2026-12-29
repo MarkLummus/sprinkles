@@ -17,6 +17,7 @@ export function useShellUpdate() {
 // A hold is a form's word that it has typed text a reload would lose, given as the sentence a refused press
 // says. It stands while the form passes a line, and ends when the form passes null or goes.
 const holds = new Set();
+const waiters = new Set();
 
 export function useHoldUpdate(line) {
   useEffect(() => {
@@ -25,6 +26,9 @@ export function useHoldUpdate(line) {
     holds.add(hold);
     return () => {
       holds.delete(hold);
+      if (holds.size > 0) return;
+      for (const go of waiters) go();
+      waiters.clear();
     };
   }, [line]);
 }
@@ -32,6 +36,12 @@ export function useHoldUpdate(line) {
 // The first hold's sentence, or null when nothing holds Update.
 export function updateHeldLine() {
   return holds.values().next().value?.line ?? null;
+}
+
+// For a window stepping aside for a newer database: null with no hold, else a promise that settles when none is left.
+// A hold may be put back in the same commit, so the one who waits looks again.
+export function updateFreed() {
+  return holds.size === 0 ? null : new Promise((resolve) => waiters.add(resolve));
 }
 
 export function renameUpdateBlockedStatus(name) {

@@ -13,6 +13,7 @@ import { firstDamagedTable, bootDamagedLine } from './store/seedTables.js';
 import { readSeedTables, catalogFrom } from './store/catalog.js';
 import { CatalogProvider } from './ui/CatalogContext.jsx';
 import { flushAllKeptDrafts } from './ui/useKeptDraft.js';
+import { updateFreed } from './ui/shellUpdate.js';
 import { App } from './router.jsx';
 // Phase 16: the one importer of the first copy's panel, read only inside the branch __CENTRAL_STORE__
 // makes live (vite.config.js, review K47). With the switch off the branch is dead and the bundler leaves
@@ -45,9 +46,9 @@ repository.onBlocked(() => {
   root.render(<p className="app-boot">{STORE_BLOCKED_LINE}</p>);
 });
 
-// Another tab opened a newer database version (WR-08): every kept draft is
-// written before this tab closes its connection and reloads onto the new build.
-repository.beforeStepAside(flushAllKeptDrafts);
+// Another tab opened a newer database version (WR-08): every kept draft is written, and typed text that no draft
+// keeps is ended by the maker, before this tab closes its connection and reloads onto the new build.
+repository.beforeStepAside(flushAllKeptDrafts, updateFreed);
 
 // A build with the central store tells the device's other tabs of each Save and Clear, ids only, so their pages read again.
 if (__CENTRAL_STORE__ && typeof BroadcastChannel === 'function') repository.connectOtherTabs(new BroadcastChannel('sprinkles-store'));

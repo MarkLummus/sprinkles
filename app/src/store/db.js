@@ -111,8 +111,9 @@ export const STEP_ASIDE_MS = 2000;
 // The only module under app/src that touches the store library — every
 // other module reaches the store through repository.js's seam (D-06).
 // `onBlocked` is told when this open has to wait for another tab (WR-08);
-// `beforeStepAside` is awaited before this tab lets a newer one in.
-export function openStore({ onBlocked = () => {}, beforeStepAside = () => {} } = {}) {
+// `beforeStepAside` is awaited before this tab lets a newer one in, and `held` then answers
+// null, or a promise while a form still holds typed text.
+export function openStore({ onBlocked = () => {}, beforeStepAside = () => {}, held = () => null } = {}) {
   return openDB(DB_NAME, DB_VERSION, {
     upgrade(db, oldVersion) {
       upgradeStores(db, oldVersion);
@@ -123,28 +124,28 @@ export function openStore({ onBlocked = () => {}, beforeStepAside = () => {} } =
     blocked() {
       onBlocked();
     },
-    // A newer version wants the database (WR-08) and this tab is the old one.
-    // The connection is still open, so the tab first writes what the page
-    // holds through beforeStepAside (main.jsx registers the kept-draft flush
-    // through the repository); the newer tab waits as blocked meanwhile. Then,
-    // whatever the hook answered, the connection closes and the tab reloads
-    // onto the new build; a hook that never settles is given STEP_ASIDE_MS.
-    // Only typing that lands after the close goes unwritten, between the
-    // reload starting and the page going away, because the reload's pagehide
-    // flush finds the connection closed. `location` is absent under the node
-    // test environment.
-    blocking(currentVersion, blockedVersion, event) {
+    // A newer version wants the database (WR-08). This tab writes what the page holds and closes, but waits while a
+    // form holds typed text that no draft keeps: a reload would lose it, and its Save needs this connection.
+    // Typing after the close goes unwritten, since the reload's pagehide flush finds no connection.
+    async blocking(currentVersion, blockedVersion, event) {
       const connection = event.target;
-      let timer;
-      const settled = new Promise((resolve) => resolve(beforeStepAside())).catch(() => {});
-      const bound = new Promise((resolve) => {
-        timer = setTimeout(resolve, STEP_ASIDE_MS);
-      });
-      Promise.race([settled, bound]).then(() => {
+      for (let hold = true; hold; ) {
+        // Bounded, so that a hook which never settles cannot keep the newer tab out. A hold is not: the maker ends it.
+        let timer;
+        const settled = new Promise((resolve) => resolve(beforeStepAside())).catch(() => {});
+        const bound = new Promise((resolve) => {
+          timer = setTimeout(resolve, STEP_ASIDE_MS);
+        });
+        await Promise.race([settled, bound]);
         clearTimeout(timer);
-        connection.close();
-        globalThis.location?.reload();
-      });
+        hold = held();
+        // A page that goes meanwhile lets the newer one in: WebKit keeps it, and its connection, for Back.
+        if (hold) globalThis.addEventListener?.('pagehide', () => connection.close(), { once: true });
+        await hold;
+      }
+      connection.close();
+      // Absent under the node test environment.
+      globalThis.location?.reload();
     },
   });
 }

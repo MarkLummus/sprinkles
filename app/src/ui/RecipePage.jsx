@@ -26,6 +26,7 @@ import { useCatalog } from './CatalogContext.jsx';
 import { usePlace } from './placeContext.js';
 import { editPath } from './notebookPaths.js';
 import { renameHeldStatus } from './draftNotice.js';
+import { renameUpdateBlockedStatus, useHoldUpdate } from './shellUpdate.js';
 import { otherWindowHas, penKey } from './openPens.js';
 import { KeptDraft, misfitSpoken } from './KeptDraft.jsx';
 
@@ -173,6 +174,9 @@ export function RecipePage({ onPageStatus = () => {}, onPenOpenChange = () => {}
       leaveRef.current = null;
     };
   });
+  // A Rename form carried here is drawn once the version is read; until then the page holds for its words.
+  const carriedForm = version === undefined && !loadFailed && renameFormRef.current?.filledFrom.id === recipeId ? renameFormRef.current : null;
+  useHoldUpdate(carriedForm?.changed ? renameUpdateBlockedStatus(carriedForm.filledFrom.name) : null);
   // The newest save of either pen, for useKeptDraft: a page left while it is out keeps the version's claim until it ends.
   const savingRef = useRef(null);
   // flushAllKeptDrafts waits for the writer's newest write and for a final discard's delete, not for a pen's plain

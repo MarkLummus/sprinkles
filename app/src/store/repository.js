@@ -504,9 +504,10 @@ export function createRepository() {
   let blocked = false;
   let blockedListener = null;
   // A newer tab wants the database, so this tab writes what the page holds
-  // before it lets go (WR-08). main.jsx fills the slot with the kept-draft
-  // flush; the store cannot import the UI (D-06).
+  // before it lets go (WR-08), and what it then asks whether a form still holds.
+  // main.jsx fills both slots; the store cannot import the UI (D-06).
   let stepAsideHook = null;
+  let heldHook = null;
   const dbPromise = openStore({
     onBlocked() {
       blocked = true;
@@ -515,6 +516,7 @@ export function createRepository() {
     beforeStepAside() {
       if (stepAsideHook) return stepAsideHook();
     },
+    held: () => heldHook?.() ?? null,
   });
 
   // The store's change signal (D-08): a revision number and the listeners of
@@ -623,8 +625,9 @@ export function createRepository() {
       blockedListener = listener;
       if (blocked) listener();
     },
-    beforeStepAside(hook) {
+    beforeStepAside(hook, held = null) {
       stepAsideHook = hook;
+      heldHook = held;
     },
     // The channel to the other tabs of this device (261220-pyf). A maker write here is posted on it as
     // { type: 'saved', recipeIds }, and a message from another tab calls this repository's listeners with

@@ -65,19 +65,21 @@ Report and check: `.planning/architecture-reviews/2026-12-27/`.
 - **D-24:** **The first release raises the local database's version,** so that a window on an older build in the same browser reloads and cannot work beside the new one, and so does every later release that changes what a sync or draft row means; a test holds that rule. How the Worker treats a build that sends no owner is for planning. STORE-04 keeps the data version for changes of a record's shape.
 - **D-25:** **A change's key is made from its content and the browser's id,** not random. It closes the same bug, needs nothing stored between tries, and cannot be used for two different bodies. With a random key, a lost key would undo another browser's work and a reused one would drop a change (both run). So the browser's id of D-11 comes with the first release; the names come with the second.
 
-### Waiting on Mark
-- `decide-p18-copy-stamped-or-own-database`: mark the copy where it is (recommended) or move it to a database for each person.
-- `decide-p18-two-deferred-bugs-wake`: what to do about the two bugs that D-24 wakes.
+### Answered by Mark, 2026-12-27 (Mark's List)
+- **D-26:** **The copy already in each browser is marked with its owner where it is. Nothing moves, and there is no database for each person** (`decide-p18-copy-stamped-or-own-database`). When a different person signs in on a browser that holds a kept copy, Sprinkles refuses to open it for them and they get no copy of their own there. It can become a database for each person later, before a second email joins the list. — **Reversibility:** reversible — nothing is moved; a later move is its own work.
+- **D-27:** **The two bugs that D-24 wakes are fixed in a small release before this phase's first one** (`decide-p18-two-deferred-bugs-wake`): `bug-other-tab-upgrade-discards-form-text` and `bug-save-during-database-upgrade-keeps-draft`. They happen in the window still on the older build, so the fix must be live first.
+- **D-28:** **A browser that holds a change it could not send says so in its row under Your browsers,** in every other browser: "1 change could not be sent. Open Sprinkles there to see it." The count is sent, not which record (`decide-p18-failed-send-shown-elsewhere`). It adds to D-16's list of what is sent, and the approved policy words name it.
+- **D-29:** **The bar above the Signed out panel has no Places,** the name Sprinkles only, as while Getting your copy shows (`decide-p18-signed-out-bar-places`, part 5 of P18_SignOut, option A).
 
 ### Carried forward, not reopened
 - The sign-out board as approved on 2026-12-13, but for what D-01, D-03, D-07 and D-09 change: "Keep this device's copy?", Cancel first, keeping as the filled action, and the no-connection line.
 - `decide-p18-kept-changes-on-return`: the same person signing in again gets the kept copy back and its waiting changes send.
-- From the architecture review's plan (step 8): an owner on every device copy, checked by the server. How, and whether each person gets a separate local database, is changed or reopened by D-23 and `decide-p18-copy-stamped-or-own-database`.
+- From the architecture review's plan (step 8): an owner on every device copy, checked by the server. How is D-23 and D-26: no separate database for each person.
 - `bug-same-change-on-two-devices-taken-for-repeat`, answered Fix; the way is D-25.
 - The app never deletes a draft unless Mark says so. Sync never removes a record.
 
 ### Claude's Discretion
-- How the owner is named to the device and checked, and how the copy already on each device gets its owner and its own database without losing a record, a waiting change or a draft. **This is the riskiest step of the phase** and follows the update pattern.
+- How the owner is named to the device and checked, and how the copy already on each device gets its owner without losing a record, a waiting change or a draft, and without being claimed for the wrong person. **This is the riskiest step of the phase** and follows the update pattern.
 - How a sign-out made with no connection is remembered and finished at the next connection. Until then the login may still let the same browser straight in, so no words may claim more.
 - How Remove copy is done in one transaction that also writes the signed-out mark and counts again what goes, refusing if the count grew; deleting the database instead races with other windows.
 - Where the browsers are stored in D1, when a browser reports itself and its drafts, and what that costs in requests and rows (D-20 measures it).
@@ -88,7 +90,7 @@ Report and check: `.planning/architecture-reviews/2026-12-27/`.
 <design_gate>
 ## Before planning, beside the boards
 
-- Mark's two answers above.
+- The small release of D-27 live.
 - `.planning/state-machines/INVENTORY.md` brought up to date for `editingPlace.js`, `useEditingPlace.jsx`, `openPens.js` and `useKeptDraft.js`: sign-out is a new act among them, and the inventory has no entry for the editing place.
 
 ## Design gate: before planning
@@ -97,7 +99,7 @@ Report and check: `.planning/architecture-reviews/2026-12-27/`.
 
 What was asked for, at 1366 only:
 
-1. **Sign out, redrawn from `R4_SignOut`:** the warning with drafts (D-01), with a refused record by name (D-03), with everything at once and no connection, and when the count could not be read (D-04); the Signed out panel after Remove copy (D-07); the corrected note (D-09). The sketch 021 README leaves open whether the bar above the Signed out panel loses Places, as the first-copy panel's does; ask Mark with the board.
+1. **Sign out, redrawn from `R4_SignOut`:** the warning with drafts (D-01), with a refused record by name (D-03), with everything at once and no connection, and when the count could not be read (D-04); the Signed out panel after Remove copy (D-07); the corrected note (D-09). The bar above it: D-29.
 2. **The drafts list** with a draft whose version is gone, closed and open (D-05).
 3. **Names:** the lines of D-13 in To look at and in the notices, old entries without a name, and the list of browsers on This device with its drafts and Remove from list (D-14 to D-16).
 4. **The policy page's changed words** (see Specific Ideas), which ship only with Mark's approval.

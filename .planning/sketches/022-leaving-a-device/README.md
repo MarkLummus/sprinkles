@@ -92,7 +92,7 @@ All Mark's. The D numbers are 18-CONTEXT's, which holds each in full.
 - Page notices: "Updated from Safari on iPad."; "Updated from Safari on iPad and the Home Screen app on iPad."; "Updated from 3 browsers."; no name, "Updated from another device."; a form open on it, "Changed in Safari on iPad. What you typed is kept, and so is the change."
 - Waiting for a draft: "A change from Safari on iPad waits for it."; held by a form with no draft, "Changed in Safari on iPad."
 - The list: "Your browsers", "Each as of its last check. A draft opens only in the browser that holds it." Rows: "This browser. Last checked 14:02. Last sent 13:40."; "Last checked 21 Dec. No drafts."
-- **In a browser's row, in every other browser (D-28): "1 change could not be sent. Open Sprinkles there to see it."**, first of its lines. Only the line for one is drawn; for more than one no words are approved.
+- **In a browser's row, in every other browser (D-28): "1 change could not be sent. Open Sprinkles there to see it."**, first of its lines. Only the line for one is drawn. For more than one: "3 changes could not be sent. Open Sprinkles there to see them." (Mark, 2026-12-29, `look-p18-failed-sends-plural`).
 - Drafts held there: "Next version draft of Coconut, version 2. Last typed 09:05."; "New recipe draft. Last typed 22 Dec."; "Batch draft of Olive Oil Ice Cream, version 1. Last typed 24 Dec." The Notes' table holds the rest.
 - "Remove from list" asks "Remove Safari on iPad from this list?", "Nothing changes in that browser. Its sign-in, copy and drafts all stay, and it comes back to this list when it is used again.", "Cancel", "Remove from list".
 
@@ -110,7 +110,7 @@ The board's Notes list the approved lines on sketch 021 and the TR boards that t
 
 Still to build, from the board: "What is sent" (three things, and the note about a browser), "What stays on this device" ("What you type in a draft, until you save it, ...") and "Where it is kept" (the sentence on signing out; "with the notes about your browsers").
 
-**For planning, not settled.** The board's Notes put only the signing-out sentence in the first release and the rest in the second. D-25 came after that: the browser's random id goes with every change from the first release. The page promises to change before anything it does not name is sent, so the sentence on the random code is needed with the first release too, and its end, "so Sprinkles can tell you which browser a change came from", is true only from the second. Splitting it needs Mark's word. The ids that D-23 adds to each request want the same check.
+**Settled by Mark, 2026-12-29** (`decide-p18-random-code-sentence`, B): the approved sentence about the random code stands on the page from the first release, because D-25 sends the browser's random id with every change from then on. Its ending, "so Sprinkles can tell you which browser a change came from", is true only from the second release; he chose it knowing that. The signing-out sentence also comes with the first release, the rest with the second. **Still for planning:** whether the page must name the ids of the maker and the store that D-23 adds to each request.
 
 ## The library
 

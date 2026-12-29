@@ -71,9 +71,9 @@ Report and check: `.planning/architecture-reviews/2026-12-27/`.
 - **D-28:** **A browser that holds a change it could not send says so in its row under Your browsers,** in every other browser: "1 change could not be sent. Open Sprinkles there to see it." The count is sent, not which record (`decide-p18-failed-send-shown-elsewhere`). It adds to D-16's list of what is sent, and the approved policy words name it.
 - **D-29:** **The bar above the Signed out panel has no Places,** the name Sprinkles only, as while Getting your copy shows (`decide-p18-signed-out-bar-places`, part 5 of P18_SignOut, option A).
 
-### Waiting on Mark
-- `decide-p18-random-code-sentence`: when the policy page names the browser's random code (D-25 sends it from the first release).
-- `look-p18-failed-sends-plural`: the words for more than one failed send (D-28).
+### Answered by Mark, 2026-12-29 (Mark's List)
+- **D-30:** **The policy page uses the approved sentence about the browser's random code from the first release on:** "Each browser also gets a random code, sent with every change, so Sprinkles can tell you which browser a change came from." (`decide-p18-random-code-sentence`, B; Mark knows that its ending is true only from the second release.) The rest of "What is sent" about the note on each browser comes with the second release.
+- **D-31:** **For more than one failed send:** "3 changes could not be sent. Open Sprinkles there to see them." (`look-p18-failed-sends-plural`; D-28 holds the line for one.)
 
 ### Carried forward, not reopened
 - The sign-out board as approved on 2026-12-13, but for what D-01, D-03, D-07 and D-09 change: "Keep this device's copy?", Cancel first, keeping as the filled action, and the no-connection line.

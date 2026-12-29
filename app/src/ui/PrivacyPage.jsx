@@ -161,7 +161,7 @@ export function PrivacyPage() {
         The hosting service runs the computers that serve Sprinkles and hold the central copy, so everything sent passes through it, as with any host.
         It records each sign-in: your email, the time, the network address and country it came from, and whether it was let in.
         It keeps that record for 24 hours, and only you can read it.
-        It also records each request Sprinkles makes: the time, the address asked for, your network address and roughly where it is, and the kind of browser.
+        It also records each request Sprinkles makes: the time, the address asked for and the page it came from, your network address, your internet provider and roughly where you are, and the kind of browser.
         It keeps that record for up to 7 days, and only you can read it.
         Your recipes are not in it.
       </Body>

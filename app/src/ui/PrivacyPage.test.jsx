@@ -283,7 +283,7 @@ describe('PrivacyPage says when it sends and what the hosting service records', 
       'A device sends only when you open Sprinkles, come back to it, come back online, save, or click or tap in it. If a send fails, it tries again while Sprinkles is on screen. It never sends while Sprinkles is closed.',
     );
     expect(words).toContain(
-      'It also records each request Sprinkles makes: the time, the address asked for, your network address and roughly where it is, and the kind of browser. It keeps that record for up to 7 days, and only you can read it. Your recipes are not in it.',
+      'It also records each request Sprinkles makes: the time, the address asked for and the page it came from, your network address, your internet provider and roughly where you are, and the kind of browser. It keeps that record for up to 7 days, and only you can read it. Your recipes are not in it.',
     );
     expect(words).toContain('A deleted database can be put back for 7 days. The hosting service does not say when it erases it after that.');
     expect(words).not.toContain('timer');

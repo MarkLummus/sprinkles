@@ -552,6 +552,25 @@ describe('Edit beside words another window has written since', () => {
   });
 });
 
+describe('Edit saved while its draft write is still out', () => {
+  it('Save waits for the write, and no draft is left', async () => {
+    const kind = EDITORS[1];
+    await kind.ready();
+    await openEditor(kind);
+    await type(field('Recipe name'), 'Typed');
+    await written('Typed', kind.versionId);
+    const write = gate('saveDraft');
+    await type(field('Recipe name'), 'Typed name');
+    await until(() => write.reached);
+    await click(button('Save'));
+    await pause(100);
+    write.open();
+    await until(() => status() === kind.savedStatus);
+    await pause(300);
+    expect([await kind.stored(), await draftOf(kind.versionId)]).toEqual([true, null]);
+  });
+});
+
 // What each address awaits before its editor shows: the route's own, then CreationPage's, which fill the form.
 const OPENING = {
   'New recipe': [

@@ -960,6 +960,46 @@ describe('a Save ends its draft, and keeps what is typed around it', () => {
     };
   }
 
+  // A hung window wakes with its key and its Save already queued, and has not yet heard that it lost the place.
+  it('a window that hung wakes to a key and a Save: the other window’s words stay', async () => {
+    await mount(BATCH_PATH);
+    await click(button('Correct'));
+    await until(() => batchField());
+    await type(batchField(), 'first correction');
+    await written('first correction');
+    const theirs = await keptRecord('plan', 'their words');
+    await repo.saveDraft(theirs);
+    await type(batchField(), 'typed on waking');
+    let letGo;
+    const held = new Promise((resolve) => (letGo = resolve));
+    closers.push(letGo);
+    await act(async () => {
+      nodeLocks.request(PLACE, { steal: true }, () => held).catch(() => {});
+      nodeLocks.request(DRAFT_LOCK + VERSION, { steal: true }, () => {}).catch(() => {});
+      button('Save batch').click();
+    });
+    await pause(600);
+    expect(await draftOf()).toEqual(theirs);
+  });
+
+  it('words typed while the lock list is out, the form then put away and the Save landing: they are the draft', async () => {
+    await mount();
+    await openBatch('first');
+    await written('first');
+    const list = gate('query');
+    const save = gate('saveBatch');
+    await click(button('Save batch'));
+    await type(batchField(), 'first and since');
+    list.open();
+    await until(() => save.reached);
+    await pause(320);
+    await theft();
+    await until(() => notice());
+    save.open();
+    await pause(500);
+    expect(await line()).toBe('first and since');
+  });
+
   // Guards: what the live build does with words typed around a Save.
   it.each(['lands', 'fails', 'is aborted'])('guard: typed after the press, the form put away, the Save %s: the words are the draft', async (how) => {
     await mount();

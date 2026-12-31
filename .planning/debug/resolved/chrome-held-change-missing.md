@@ -56,3 +56,8 @@ files_changed: [.planning/phases/17-changes-travel-between-the-devices/17-sync-w
 ## Confirmed by the orchestrator, 2026-12-29
 
 On the failing build itself (ecb480c7), with a plain wait of 3 s after the Save in place of the fix, --pens passes in Chrome twice (32 checks each). The fix went into 17-sync-walk.mjs; nothing under app/ changed.
+
+
+## Corrected, 2026-12-31 (Mark)
+
+The first fix waited for the bar to say "waiting" and dropped the result, so a Save that never registered passed that line. Replaced: saveOverWithGrams reads the device rows, throws unless the version first waits and the store then answers for it (`sent: false` for a Save made offline, the late walk), and --pens ends with a negative check, red when the helper ignores its result (seen in Chrome). Run after it: pens in both engines, late, two-tabs and mow in Chrome. Not rerun: 8u6, rsk, b6t, 041, 62h and the full release check.

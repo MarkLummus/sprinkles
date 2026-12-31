@@ -915,8 +915,26 @@ export async function openPen(page, base, recipeId = PEN_RECIPE, versionId = PEN
   await page.locator(WHY).waitFor({ state: 'visible', timeout: 10000 });
 }
 
-// Save over this version, through the pen's own controls, with the sucrose figure changed to grams.
-export async function saveOverWithGrams(page, base, grams, { recipeId = PEN_RECIPE, versionId = PEN_VERSION } = {}) {
+// The sorted-key text of a record, so that two copies compare whatever order their keys came in.
+const canon = (value) =>
+  JSON.stringify(value, (key, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v));
+
+// A version on the device, beside what the device last had from the central store for it.
+async function versionAndBase(page, versionId) {
+  const { stores } = await readDb(page, ['versions', 'syncMeta']);
+  const meta = stores.syncMeta?.find((row) => row.key === `versions:${versionId}`);
+  return { record: stores.versions?.find((row) => row.id === versionId), base: meta?.base, sending: Boolean(meta?.sent) };
+}
+const versionWaits = ({ record, base, sending }) => sending || canon(record) !== canon(base);
+
+// The central store has answered for the version as the device holds it: nothing of it waits and no send is out.
+export const versionAtStore = (page, versionId, timeout = 20000) =>
+  poll(() => versionAndBase(page, versionId), (now) => now.record !== undefined && !versionWaits(now), timeout, 50);
+
+// Save over this version, through the pen's own controls, with the sucrose figure changed to grams. It throws unless the
+// store has answered for this Save within `within`; `sent: false` is for a Save made with the store out of reach, which
+// only has to be written on the device and waiting.
+export async function saveOverWithGrams(page, base, grams, { recipeId = PEN_RECIPE, versionId = PEN_VERSION, sent = true, within = 20000 } = {}) {
   await openPen(page, base, recipeId, versionId);
   const field = page.getByLabel(GRAMS_LABEL, { exact: true });
   await field.click();
@@ -925,8 +943,11 @@ export async function saveOverWithGrams(page, base, grams, { recipeId = PEN_RECI
   await page.getByLabel('Version name', { exact: true }).fill(await page.evaluate(() => document.querySelector('.notebook-helper')?.textContent.replace(/^was /, '') ?? 'v2'));
   await page.getByRole('button', { name: 'Save over this version', exact: true }).click();
   await page.getByRole('button', { name: 'Next version', exact: true }).waitFor({ state: 'visible', timeout: 15000 });
-  // The pen closes a few ms before the bar counts the Save, so until then "Up to date" is the word from before it.
-  await poll(() => readBar(page), (bar) => /\bwaiting$/.test(bar?.words ?? ''), 5000, 20);
+  // The pen closes a few ms before the bar counts the Save, so the bar's "Up to date" can be the word from before it.
+  // The device's own rows are read instead: first that this version waits, then that the store has answered for it.
+  const written = await poll(() => versionAndBase(page, versionId), versionWaits, 5000, 20);
+  if (!written.ok) throw new Error(`the Save over ${versionId} was not written on the device`);
+  if (sent && !(await versionAtStore(page, versionId, within)).ok) throw new Error(`the Save over ${versionId} did not reach the central store within ${within} ms`);
 }
 
 const gramsShown = (page) => page.evaluate((label) => document.querySelector(`textarea[aria-label="${label}"]`)?.value ?? null, GRAMS_LABEL);
@@ -1543,6 +1564,14 @@ async function pensEngine(engine, launcher, launchOptions) {
     await openRecipe(a.page, base, PEN_RECIPE, PEN_VERSION);
     const winner = await poll(() => sucroseOnPage(a.page), (rows) => rows.some((row) => /73\s*g/.test(row)), 20000);
     check(winner.ok, tag('the version stands as B saved it on A too (sucrose 73 g)'), JSON.stringify(winner.value));
+    // The walk's own Save helper: with the store out of reach it must fail, never report a Save as sent.
+    const cut = await offlineApi(a.context);
+    await cut.on();
+    const refused = await saveOverWithGrams(a.page, base, 74, { within: 3000 }).then(() => null, (error) => String(error.message));
+    check(refused !== null && refused.includes('did not reach the central store'), tag('the walk\'s Save helper fails for a Save that does not reach the store'), String(refused));
+    await cut.off();
+    const after = await versionAtStore(a.page, PEN_VERSION, 30000);
+    check(after.ok, tag('and reports the same Save once the connection is back'), JSON.stringify({ sending: after.value?.sending }));
     await a.context.close();
     await b.context.close();
   });
@@ -1682,7 +1711,7 @@ async function lateEngine(engine, launcher, launchOptions) {
       await offA.on();
       await offB.on();
       await recordBatch(b.page, base, round.recipe, round.version, '2026-12-01', 'walk late machine');
-      await saveOverWithGrams(a.page, base, 71, { recipeId: round.recipe, versionId: round.version });
+      await saveOverWithGrams(a.page, base, 71, { recipeId: round.recipe, versionId: round.version, sent: false });
       await sleep(RUN_ENDS_MS);
       const order = round.first === 'B' ? [[offB, b], [offA, a]] : [[offA, a], [offB, b]];
       for (const [off] of order) {
